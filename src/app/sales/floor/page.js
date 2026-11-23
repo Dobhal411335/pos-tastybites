@@ -51,6 +51,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import NetworkErrorPanel from "@/components/common/NetworkErrorPanel";
+import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 import { employeeFetch } from "@/lib/employeeFetch";
 import { isSalesAdminRole } from "@/utils/roles";
 import { resolveDocumentId, sessionOwnsTable, formatTableLocation } from "@/utils/orderDisplay";
@@ -797,9 +798,11 @@ export default function SalesFloorPage() {
           />
         </div>
       ) : null}
-      <header className="shrink-0 border-b border-zinc-200 bg-white pl-14 pr-4 sm:pr-5 py-2.5 sm:py-3">
+      <header className="shrink-0 border-b border-zinc-200 bg-white px-4 sm:px-5 py-2.5 sm:py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <SalesNavMenuButton />
+            <div className="min-w-0">
             <h1 className="text-base md:text-lg font-bold text-zinc-900 tracking-tight">
               Floor Operations
             </h1>
@@ -808,6 +811,7 @@ export default function SalesFloorPage() {
               {tableCount} Tables • {activeSessionCount} Active
               {activeOrderCount > 0 ? ` • ${activeOrderCount} with orders` : ""}
             </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

@@ -1845,7 +1845,7 @@ export default function OrderPaymentView({
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex h-9 items-center gap-2 rounded-xl border border-zinc-200 bg-red-500 px-3 py-6 text-sm font-bold text-white hover:bg-zinc-50"
+              className="inline-flex h-9 items-center gap-2 rounded-xl border border-zinc-200 bg-red-500 px-3 text-sm font-bold text-white hover:bg-red-600"
             >
               <ArrowLeft className="h-4 w-4" />
               {backLabel}

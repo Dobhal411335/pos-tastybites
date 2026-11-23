@@ -25,6 +25,8 @@ export default function SalesAppShell({ children }) {
     pathname === "/today" ||
     pathname?.endsWith("/today");
   const usesInPageNavButton =
+    isFloorPage ||
+    isTodayOrdersPage ||
     pathname?.startsWith("/sales/orders/") ||
     pathname?.startsWith("/orders/") ||
     pathname?.startsWith("/sales/payment/") ||

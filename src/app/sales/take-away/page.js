@@ -243,13 +243,13 @@ export default function TakeAwayHubPage() {
 
   return (
     <div className="flex h-[calc(100vh-60px)] w-full flex-col overflow-hidden bg-zinc-50">
-      <div className="shrink-0 border-b border-zinc-200 bg-white px-4 py-4 sm:px-6">
+      <div className="shrink-0 border-b border-zinc-200 bg-white px-4 py-2 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3 px-10">
             <Button
               variant="outline"
               size="icon"
-              className="h-10 w-10 shrink-0 rounded-xl border-zinc-200"
+              className="h-10 w-10 shrink-0 rounded-xl cursor-pointer border border-zinc-400"
               onClick={() => router.push("/floor")}
               aria-label="Back to Floor"
             >
