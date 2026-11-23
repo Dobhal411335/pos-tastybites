@@ -29,6 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 import {
   Select,
   SelectContent,
@@ -518,6 +519,7 @@ export default function PrintJobsPage() {
         <div className="flex items-center justify-between gap-2.5 flex-wrap">
           {/* Left: Navigation, Title & Live Total */}
           <div className="flex items-center gap-2">
+            <SalesNavMenuButton className="h-8 w-8 rounded-lg" />
             <Button
               variant="ghost"
               size="sm"

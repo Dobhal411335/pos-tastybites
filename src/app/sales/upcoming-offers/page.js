@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 import { employeeFetch } from "@/lib/employeeFetch";
 import { useSocket } from "@/components/providers/SocketProvider";
 import { getOfferDetailLines } from "@/utils/offerDetails";
@@ -301,6 +302,7 @@ export default function UpcomingOffersPage() {
       <div className="shrink-0 border-b border-stone-200/80 bg-white/90 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <div className="flex min-w-0 items-center gap-3">
+            <SalesNavMenuButton className="h-10 w-10" />
             <Button
               variant="ghost"
               onClick={() => router.push("/floor")}

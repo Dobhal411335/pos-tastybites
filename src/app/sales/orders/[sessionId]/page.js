@@ -34,6 +34,7 @@ import {
   ChevronUp,
   Check,
   SlidersHorizontal,
+  Menu,
 } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -65,6 +66,7 @@ import PrintPreviewModal from "@/components/receipts/PrintPreviewModal";
 import StaffOrderPartyModal from "@/components/sales/StaffOrderPartyModal";
 import IngredientChips from "@/components/menu/IngredientChips";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useSalesNav } from "@/components/providers/SalesNavContext";
 import { buildStaffDiscountState } from "@/lib/orders/staffDiscount";
 import { formatTableLocation, resolveDocumentId } from "@/utils/orderDisplay";
 import { canPayFromCreateOrder } from "@/utils/floorRoles";
@@ -357,6 +359,7 @@ function OrderPageContent() {
   const params = useParams();
   const searchParams = useSearchParams();
   const { user: currentUser } = useAuth();
+  const { openSalesNav } = useSalesNav();
   const router = useRouter();
   const { socket } = useSocket();
   const sessionId = params.sessionId;
@@ -2437,20 +2440,28 @@ function OrderPageContent() {
     return `${panels} · ${gridCols} columns`;
   })();
 
+  const renderNavMenuButton = (className = "") => (
+    <button
+      type="button"
+      onClick={openSalesNav}
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black bg-white text-zinc-800 shadow-sm hover:bg-zinc-50 cursor-pointer ${className}`}
+      aria-label="Open navigation menu"
+      title="Open navigation menu"
+    >
+      <Menu className="h-4 w-4" />
+    </button>
+  );
+
   const renderLayoutControls = () => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-primary px-2.5 py-2 text-[13px] font-bold text-white shadow-sm hover:bg-primary/90"
-          title="Layout options"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-primary text-white shadow-sm hover:bg-primary/90"
+          title={`Layout options · ${layoutSummaryLabel}`}
+          aria-label={`Layout options · ${layoutSummaryLabel}`}
         >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Layout
-          <span className="hidden sm:inline font-semibold text-white">
-            · {layoutSummaryLabel}
-          </span>
-          <ChevronDown className="h-3.5 w-3.5 text-white" />
+          <SlidersHorizontal className="h-4 w-4" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52 bg-white">
@@ -2500,7 +2511,8 @@ function OrderPageContent() {
 
   const renderCategoriesSidebar = () => (
     <div className="w-[250px] shrink-0 flex flex-col border-r border-zinc-200 bg-white">
-      <div className="px-3 py-3 border-b border-zinc-200 shrink-0">
+      <div className="flex items-center gap-2 px-3 py-3 border-b border-zinc-200 shrink-0">
+        {renderNavMenuButton()}
         <p className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
           Categories
         </p>
@@ -2730,7 +2742,7 @@ function OrderPageContent() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-60px)] w-full bg-zinc-50 font-sans overflow-hidden border border-zinc-200 rounded-xl shadow-sm">
+    <div className="flex flex-col h-full w-full bg-zinc-50 font-sans overflow-hidden border border-zinc-200 rounded-xl shadow-sm">
       {/* SPLIT PANELS */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* CATEGORIES SIDEBAR (3-PANEL) */}
@@ -2744,6 +2756,7 @@ function OrderPageContent() {
           <div className="flex flex-col gap-2 px-4 py-3 bg-white border-b border-zinc-200 shrink-0">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
+                {panelLayout !== "3" ? renderNavMenuButton() : null}
                 {isTakeAway ? (
                   <button
                     type="button"

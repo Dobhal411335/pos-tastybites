@@ -14,7 +14,6 @@ export async function proxy(request) {
   const reqId = request.headers.get('x-request-id') || crypto.randomUUID();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-request-id', reqId);
-
   const adminToken = request.cookies.get('token')?.value;
   const employeeToken = request.cookies.get('employee_access_token')?.value;
   

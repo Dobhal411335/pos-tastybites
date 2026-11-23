@@ -797,7 +797,7 @@ export default function SalesFloorPage() {
           />
         </div>
       ) : null}
-      <header className="shrink-0 border-b border-zinc-200 bg-white px-4 sm:px-5 py-2.5 sm:py-3">
+      <header className="shrink-0 border-b border-zinc-200 bg-white pl-14 pr-4 sm:pr-5 py-2.5 sm:py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-base md:text-lg font-bold text-zinc-900 tracking-tight">

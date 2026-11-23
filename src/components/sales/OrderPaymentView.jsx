@@ -63,6 +63,7 @@ import {
   seatKey,
 } from "@/lib/orders/seatHelpers";
 import CustomerReceipt from "@/components/receipts/CustomerReceipt";
+import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -1834,106 +1835,22 @@ export default function OrderPaymentView({
       selectedSplit.mergedFrom.length > 0) ||
       (Array.isArray(selectedSplit.seatNumbers) &&
         selectedSplit.seatNumbers.length > 1));
-
-  const renderItemLines = (groups) =>
-    groups.map((group) => {
-      const seatSubtotal = group.items.reduce(
-        (sum, item) => sum + getItemLineTotal(item),
-        0,
-      );
-      const seatQty = group.items.reduce(
-        (sum, item) => sum + (Number(item.qty) || 0),
-        0,
-      );
-      return (
-        <div key={group.label} className="space-y-2">
-          {showSeatHeaders ? (
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-600">
-                {group.label}
-              </span>
-              <span className="text-[10px] font-bold text-zinc-400 tabular-nums">
-                {seatQty} · ${seatSubtotal.toFixed(2)}
-              </span>
-            </div>
-          ) : null}
-          {group.items.map((item, idx) => {
-            const modifierLines = getReceiptModifierLines(item);
-            return (
-              <div
-                key={item.cartId || `${group.label}-${item.name}-${idx}`}
-                className="text-sm"
-              >
-                <div className="flex justify-between gap-2 font-bold text-zinc-900">
-                  <span className="min-w-0">
-                    {item.isOffer ? (
-                      <span className="mr-1.5 rounded bg-amber-50 px-1 py-0.5 align-middle text-[10px] font-bold text-amber-800 border border-amber-100">
-                        OFFER
-                      </span>
-                    ) : item.productCode ? (
-                      <span className="mr-1 text-orange-600">
-                        {item.productCode}
-                      </span>
-                    ) : null}
-                    {item.qty}× {item.name}
-                    {item.size && item.size !== "Standard"
-                      ? ` (${item.size})`
-                      : ""}
-                  </span>
-                  <span className="shrink-0 tabular-nums">
-                    ${getItemLineTotal(item).toFixed(2)}
-                  </span>
-                </div>
-                {modifierLines.length > 0 ? (
-                  <ul className="mt-1 space-y-0.5 pl-4 text-[11px] text-zinc-600">
-                    {modifierLines.map((line, lineIdx) => (
-                      <li
-                        key={`${line.kind}-${lineIdx}`}
-                        className={
-                          line.kind === "addon-choice-item" ||
-                          line.kind === "choice-item"
-                            ? "pl-2 font-semibold text-sky-800"
-                            : line.kind === "custom-extra"
-                              ? "flex justify-between gap-2 font-semibold text-zinc-800"
-                              : "font-semibold"
-                        }
-                      >
-                        <span>{line.text}</span>
-                        {line.kind === "custom-extra" &&
-                        line.price != null ? (
-                          <span className="shrink-0 text-zinc-700">
-                            +${Number(line.price).toFixed(2)}
-                          </span>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {item.notes ? (
-                  <p className="mt-1 pl-4 text-[11px] font-semibold italic text-amber-800">
-                    Remark: {item.notes}
-                  </p>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      );
-    });
-
   return (
     <>
       <div className="flex h-full min-h-0 w-full flex-col bg-zinc-50">
         {/* Header */}
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 py-2 sm:px-5">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-bold text-zinc-700 hover:bg-zinc-50"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {backLabel}
-          </button>
+          <div className="flex min-w-0 items-center gap-2">
+            <SalesNavMenuButton />
+            <button
+              type="button"
+              onClick={onCancel}
+              className="inline-flex h-9 items-center gap-2 rounded-xl border border-zinc-200 bg-red-500 px-3 py-6 text-sm font-bold text-white hover:bg-zinc-50"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {backLabel}
+            </button>
+          </div>
           <div className="min-w-0 flex-1 text-center px-2">
             <h1 className="text-base font-black tracking-tight text-zinc-900 sm:text-lg">
               Payment

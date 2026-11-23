@@ -29,6 +29,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 import { useSocket } from "@/components/providers/SocketProvider";
 import { employeeFetch } from "@/lib/employeeFetch";
 import { todayRestaurantISO } from "@/lib/restaurantTime";
@@ -314,6 +315,7 @@ export default function SalesReservationsPage() {
       <div className="shrink-0 border-b border-zinc-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
+            <SalesNavMenuButton className="h-10 w-10" />
             <Button
               variant="ghost"
               onClick={() => router.push("/floor")}

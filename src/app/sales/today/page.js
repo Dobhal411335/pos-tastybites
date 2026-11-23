@@ -776,7 +776,7 @@ function TodayOrdersPageContent() {
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
 
         {/* HEADER & FILTERS */}
-        <div className="bg-white px-4 py-3 border-b border-zinc-200 shrink-0 z-10 space-y-3">
+        <div className="bg-white pl-14 pr-4 py-3 border-b border-zinc-200 shrink-0 z-10 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <Button variant="ghost" onClick={() => router.push("/floor")} className="h-10 px-2 border bg-red-500 hover:bg-red-600 text-white shrink-0">
