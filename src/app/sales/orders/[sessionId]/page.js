@@ -105,9 +105,12 @@ import {
   isStandaloneExtraLine,
   isRedundantStandaloneExtraOption,
   mergeChoiceSelections,
-  filterProductChoiceSelections,
   formatChoiceLabelWithQty,
   getSubChoiceName,
+  normalizeAddonChoiceQtyMap,
+  sumAddonChoiceQtyMap,
+  buildAddonChoiceSelectionsFromQtyMaps,
+  validateAddonNestedChoiceQtys,
 } from "@/utils/productChoices";
 import { buildModifiedRequestRemark } from "@/utils/modifiedRequestRemark";
 
@@ -237,26 +240,10 @@ function getAddonKey(addon) {
   return String(addon?._id || addon?.name || "");
 }
 
-function buildAddonChoiceSelections(addon, choicesByGroup = {}, lineQty = 1) {
-  const qty = Math.max(1, Math.floor(Number(lineQty) || 1));
-  const raw = normalizeChoiceOptions(addon?.choiceOptions)
-    .map((group, index) => ({
-      name: group.name,
-      subChoices: (choicesByGroup[index] || []).map((label) =>
-        getSubChoiceName(label),
-      ),
-    }))
-    .filter((group) => group.subChoices.length > 0);
-  return filterProductChoiceSelections(raw, addon?.choiceOptions).map(
-    (group) => ({
-      ...group,
-      // Checkbox applies to every unit of the addon line (absolute line $).
-      subChoices: group.subChoices.map((opt) => ({
-        ...opt,
-        qty,
-      })),
-    }),
-  );
+function formatAddonSubChoiceLabel(opt) {
+  const name = getSubChoiceName(opt);
+  const price = Math.round((Number(opt?.price) || 0) * 100) / 100;
+  return price > 0 ? `${name} (+$${price.toFixed(2)})` : name;
 }
 
 function formatChoiceChipLabel(opt) {
@@ -1302,32 +1289,77 @@ function OrderPageContent() {
       const copy = { ...prev };
       if (next <= 0) {
         delete copy[addonKey];
-      } else {
-        copy[addonKey] = {
-          qty: next,
-          addon,
-          choicesByGroup: copy[addonKey]?.choicesByGroup || {},
-        };
+        return copy;
       }
+
+      const prevEntry = copy[addonKey] || {
+        addon,
+        qty: 0,
+        choicesByGroup: {},
+      };
+      const nested = normalizeChoiceOptions(addon?.choiceOptions);
+      let choicesByGroup = prevEntry.choicesByGroup || {};
+
+      if (nested.length > 0) {
+        // Clamp each nested group so totals never exceed the new addon qty
+        const clamped = {};
+        for (let groupIndex = 0; groupIndex < nested.length; groupIndex += 1) {
+          const map = normalizeAddonChoiceQtyMap(choicesByGroup[groupIndex]);
+          let remaining = next;
+          const nextMap = {};
+          for (const [sub, count] of Object.entries(map)) {
+            if (remaining <= 0) break;
+            const take = Math.min(count, remaining);
+            if (take > 0) {
+              nextMap[sub] = take;
+              remaining -= take;
+            }
+          }
+          clamped[groupIndex] = nextMap;
+        }
+        choicesByGroup = clamped;
+      }
+
+      copy[addonKey] = {
+        qty: next,
+        addon,
+        choicesByGroup,
+      };
       return copy;
     });
   };
 
-  const toggleAddonSubChoice = (addonKey, groupIndex, value) => {
+  const setAddonSubChoiceQty = (addonKey, addon, groupIndex, subChoice, nextQty) => {
     setAddonQtyById((prev) => {
-      const entry = prev[addonKey];
-      if (!entry) return prev;
-      const current = entry.choicesByGroup?.[groupIndex] || [];
-      const nextChoices = current.includes(value)
-        ? current.filter((item) => item !== value)
-        : [...current, value];
+      const entry = prev[addonKey] || { addon, qty: 0, choicesByGroup: {} };
+      const addonQty = Number(entry.qty) || 0;
+      if (addonQty <= 0) return prev;
+
+      const groupMap = normalizeAddonChoiceQtyMap(
+        entry.choicesByGroup?.[groupIndex],
+      );
+      const current = Number(groupMap[subChoice]) || 0;
+      const others = sumAddonChoiceQtyMap(groupMap) - current;
+      const capped = Math.max(
+        0,
+        Math.min(
+          Math.floor(Number(nextQty) || 0),
+          Math.max(0, addonQty - others),
+        ),
+      );
+
+      const nextMap = { ...groupMap };
+      if (capped <= 0) delete nextMap[subChoice];
+      else nextMap[subChoice] = capped;
+
       return {
         ...prev,
         [addonKey]: {
           ...entry,
+          addon,
           choicesByGroup: {
             ...(entry.choicesByGroup || {}),
-            [groupIndex]: nextChoices,
+            [groupIndex]: nextMap,
           },
         },
       };
@@ -1793,6 +1825,23 @@ function OrderPageContent() {
       return;
     }
 
+    for (const entry of addonEntries) {
+      const nested = normalizeChoiceOptions(entry.addon?.choiceOptions);
+      if (!nested.length) continue;
+      const check = validateAddonNestedChoiceQtys(
+        entry.addon,
+        entry.qty,
+        entry.choicesByGroup || {},
+      );
+      if (!check.ok) {
+        toast.error(
+          check.errors[0]?.message ||
+            `Nested choices for ${entry.addon?.name || "addon"} must equal addon quantity.`,
+        );
+        return;
+      }
+    }
+
     const buildPricedSelections = (catalogGroups, pickedByIndex, { single = false } = {}) =>
       normalizeChoiceOptions(catalogGroups)
         .map((group, index) => {
@@ -1921,10 +1970,9 @@ function OrderPageContent() {
     addonEntries.forEach((entry) => {
       const addon = entry.addon;
       const unitPrice = Number(addon.price) || 0;
-      const addonChoiceSelections = buildAddonChoiceSelections(
+      const addonChoiceSelections = buildAddonChoiceSelectionsFromQtyMaps(
         addon,
         entry.choicesByGroup || {},
-        entry.qty,
       );
       const addonChoiceAbs = addonChoiceSelectionsLineTotal({
         addonChoiceSelections,
@@ -4311,81 +4359,173 @@ function OrderPageContent() {
                                               </div>
                                               {addonChoiceGroups.length > 0 && (
                                                 <div className="px-3 pb-3 pt-1 space-y-4 border-t border-zinc-100/80">
+                                                  {qty <= 0 ? (
+                                                    <p className="text-[11px] font-semibold text-zinc-500">
+                                                      Set addon quantity above to choose options
+                                                    </p>
+                                                  ) : null}
                                                   {addonChoiceGroups.map(
-                                                    (group, groupIndex) => (
-                                                      <div
-                                                        key={`${addonKey}-${group.name}-${groupIndex}`}
-                                                        className="space-y-2"
-                                                      >
-                                                        <span className="text-[12px] font-bold text-zinc-800 block">
-                                                          {group.name}
-                                                        </span>
-                                                        <div className="grid grid-cols-1 gap-2">
-                                                          {group.subChoices.map(
-                                                            (choice) => {
-                                                              const optName =
-                                                                getSubChoiceName(
-                                                                  choice,
-                                                                );
-                                                              const optPrice =
-                                                                Math.round(
-                                                                  (Number(
-                                                                    choice?.price,
-                                                                  ) ||
-                                                                    0) *
-                                                                    100,
-                                                                ) / 100;
-                                                              const selected = (
-                                                                choicesByGroup[
-                                                                  groupIndex
-                                                                ] || []
-                                                              ).includes(
-                                                                optName,
-                                                              );
-                                                              return (
-                                                                <label
-                                                                  key={`${addonKey}-${group.name}-${optName}`}
-                                                                  className={`flex items-center justify-between gap-2 border p-2.5 rounded-lg cursor-pointer transition-colors ${
-                                                                    selected
-                                                                      ? "border-orange-500 bg-orange-50/30"
-                                                                      : "border-zinc-200 hover:border-orange-300"
-                                                                  }`}
-                                                                >
-                                                                  <div className="flex-1 flex items-center gap-2 text-[13px] font-bold text-zinc-800 min-w-0">
-                                                                    <input
-                                                                      type="checkbox"
-                                                                      checked={
-                                                                        selected
-                                                                      }
-                                                                      onChange={() =>
-                                                                        toggleAddonSubChoice(
-                                                                          addonKey,
-                                                                          groupIndex,
-                                                                          optName,
-                                                                        )
-                                                                      }
-                                                                      className="w-4 h-4 accent-orange-500 shrink-0"
-                                                                    />
-                                                                    <span className="line-clamp-2 break-words">
-                                                                      {optName}
-                                                                    </span>
-                                                                  </div>
-                                                                  {optPrice >
-                                                                  0 ? (
-                                                                    <span className="shrink-0 tabular-nums text-zinc-700">
-                                                                      +$
-                                                                      {optPrice.toFixed(
-                                                                        2,
+                                                    (group, groupIndex) => {
+                                                      const qtyMap =
+                                                        normalizeAddonChoiceQtyMap(
+                                                          choicesByGroup[
+                                                            groupIndex
+                                                          ],
+                                                        );
+                                                      const selectedTotal =
+                                                        sumAddonChoiceQtyMap(
+                                                          qtyMap,
+                                                        );
+                                                      const mismatch =
+                                                        qty > 0 &&
+                                                        selectedTotal !== qty;
+                                                      const over =
+                                                        selectedTotal > qty;
+                                                      return (
+                                                        <div
+                                                          key={`${addonKey}-${group.name}-${groupIndex}`}
+                                                          className="space-y-2"
+                                                        >
+                                                          <div className="flex flex-wrap items-center justify-between gap-2">
+                                                            <span className="text-[12px] font-bold text-zinc-800">
+                                                              {group.name}
+                                                            </span>
+                                                            <span
+                                                              className={`text-[11px] font-bold tabular-nums ${
+                                                                mismatch
+                                                                  ? "text-red-600"
+                                                                  : selectedTotal ===
+                                                                        qty &&
+                                                                      qty > 0
+                                                                    ? "text-emerald-600"
+                                                                    : "text-zinc-500"
+                                                              }`}
+                                                            >
+                                                              {selectedTotal} /{" "}
+                                                              {qty} selected
+                                                            </span>
+                                                          </div>
+                                                          <div className="grid grid-cols-1 gap-2">
+                                                            {group.subChoices.map(
+                                                              (choice) => {
+                                                                const optName =
+                                                                  getSubChoiceName(
+                                                                    choice,
+                                                                  );
+                                                                const optPrice =
+                                                                  Math.round(
+                                                                    (Number(
+                                                                      choice?.price,
+                                                                    ) ||
+                                                                      0) *
+                                                                      100,
+                                                                  ) / 100;
+                                                                const subQty =
+                                                                  Number(
+                                                                    qtyMap[
+                                                                      optName
+                                                                    ],
+                                                                  ) || 0;
+                                                                const others =
+                                                                  selectedTotal -
+                                                                  subQty;
+                                                                const maxForSub =
+                                                                  Math.max(
+                                                                    0,
+                                                                    qty -
+                                                                      Math.max(
+                                                                        0,
+                                                                        others,
+                                                                      ),
+                                                                  );
+                                                                const canDecrease =
+                                                                  qty > 0 &&
+                                                                  subQty > 0;
+                                                                const canIncrease =
+                                                                  qty > 0 &&
+                                                                  subQty <
+                                                                    maxForSub;
+                                                                return (
+                                                                  <div
+                                                                    key={`${addonKey}-${group.name}-${optName}`}
+                                                                    className={`flex flex-wrap items-center justify-between gap-2 border p-2.5 rounded-lg transition-colors ${
+                                                                      subQty > 0
+                                                                        ? "border-orange-500 bg-orange-50/30"
+                                                                        : "border-zinc-200"
+                                                                    } ${qty <= 0 ? "opacity-50" : ""}`}
+                                                                  >
+                                                                    <span className="flex-1 min-w-0 text-[13px] font-bold text-zinc-800 line-clamp-2 break-words">
+                                                                      {formatAddonSubChoiceLabel(
+                                                                        choice,
                                                                       )}
+                                                                      {optPrice >
+                                                                        0 &&
+                                                                      subQty > 1
+                                                                        ? ` ×${subQty}`
+                                                                        : ""}
                                                                     </span>
-                                                                  ) : null}
-                                                                </label>
-                                                              );
-                                                            },
-                                                          )}
+                                                                    <div className="w-20 shrink-0 flex items-center justify-center gap-1">
+                                                                      <button
+                                                                        type="button"
+                                                                        disabled={
+                                                                          !canDecrease
+                                                                        }
+                                                                        onClick={() =>
+                                                                          setAddonSubChoiceQty(
+                                                                            addonKey,
+                                                                            addon,
+                                                                            groupIndex,
+                                                                            optName,
+                                                                            subQty -
+                                                                              1,
+                                                                          )
+                                                                        }
+                                                                        className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200 disabled:opacity-40"
+                                                                        aria-label={`Decrease ${optName}`}
+                                                                      >
+                                                                        <Minus className="w-3.5 h-3.5" />
+                                                                      </button>
+                                                                      <span className="w-5 text-center font-bold text-sm text-zinc-900">
+                                                                        {
+                                                                          subQty
+                                                                        }
+                                                                      </span>
+                                                                      <button
+                                                                        type="button"
+                                                                        disabled={
+                                                                          !canIncrease
+                                                                        }
+                                                                        onClick={() =>
+                                                                          setAddonSubChoiceQty(
+                                                                            addonKey,
+                                                                            addon,
+                                                                            groupIndex,
+                                                                            optName,
+                                                                            subQty +
+                                                                              1,
+                                                                          )
+                                                                        }
+                                                                        className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200 disabled:opacity-40"
+                                                                        aria-label={`Increase ${optName}`}
+                                                                      >
+                                                                        <Plus className="w-3.5 h-3.5" />
+                                                                      </button>
+                                                                    </div>
+                                                                  </div>
+                                                                );
+                                                              },
+                                                            )}
+                                                          </div>
+                                                          {mismatch ? (
+                                                            <p className="text-[11px] font-semibold text-red-600">
+                                                              {over
+                                                                ? `Too many selections (${selectedTotal}). Must equal addon qty (${qty}).`
+                                                                : `Select more options (${selectedTotal} of ${qty}). Nested choices must match addon quantity.`}
+                                                            </p>
+                                                          ) : null}
                                                         </div>
-                                                      </div>
-                                                    ),
+                                                      );
+                                                    },
                                                   )}
                                                 </div>
                                               )}
