@@ -29,6 +29,7 @@ import { useRestaurantPublic } from "@/context/RestaurantPublicContext";
 import {
   getItemLineTotal,
   getReceiptModifierLines,
+  formatReceiptModifierPriceSuffix,
 } from "@/utils/productChoices";
 import { getOfferDetailLines, isOfferItem } from "@/utils/offerDetails";
 import { todayRestaurantISO } from "@/lib/restaurantTime";
@@ -468,11 +469,20 @@ function ThankYouContent() {
                           ) : null}
                           {modifierLines.length > 0 ? (
                             <ul className="mt-1 space-y-0.5 pl-5">
-                              {modifierLines.map((line, lineIdx) => (
-                                <li key={`${line.kind}-${lineIdx}`}>
-                                  {line.text}
-                                </li>
-                              ))}
+                              {modifierLines.map((line, lineIdx) => {
+                                const priceSuffix =
+                                  formatReceiptModifierPriceSuffix(line);
+                                return (
+                                  <li key={`${line.kind}-${lineIdx}`}>
+                                    {line.text}
+                                    {priceSuffix ? (
+                                      <span className="font-bold text-[var(--customer-ink)]">
+                                        {priceSuffix}
+                                      </span>
+                                    ) : null}
+                                  </li>
+                                );
+                              })}
                             </ul>
                           ) : null}
                           {item.notes ? (

@@ -50,6 +50,9 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 const nextConfig = {
+  experimental: {
+    agentUpgrade: "security",
+  },
   reactStrictMode: false,
   // Allow tablet / LAN access to the Next.js dev server (POS Wi‑Fi testing).
   allowedDevOrigins: [

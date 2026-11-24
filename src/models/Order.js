@@ -20,8 +20,8 @@ const OrderItemSchema = new mongoose.Schema({
   choiceSelections: [
     {
       name: { type: String, trim: true },
-      // Plain labels, or qty labels like "Ranch ×3" for nested addon choices
-      subChoices: [{ type: String, trim: true }],
+      // [{ name, price, qty }] — legacy plain / "Ranch ×3" strings still accepted via normalize
+      subChoices: { type: [mongoose.Schema.Types.Mixed], default: [] },
     },
   ],
   /** Custom data: group name → one selected option string (radio) */
@@ -34,9 +34,9 @@ const OrderItemSchema = new mongoose.Schema({
   addonChoiceSelections: [
     {
       name: { type: String, trim: true },
-      // Nested addon option breakdown for kitchen, e.g. ["Ranch ×3", "BBQ ×1"]
+      // Nested addon options: [{ name, price, qty }] (legacy "Ranch ×3" strings ok)
       // Totals across a group must equal this line's qty when options exist.
-      subChoices: [{ type: String, trim: true }],
+      subChoices: { type: [mongoose.Schema.Types.Mixed], default: [] },
     },
   ],
   drinks: [{ type: String }],

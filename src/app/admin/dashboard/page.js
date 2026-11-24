@@ -336,7 +336,7 @@ export default function AdminDashboardPage() {
       {/* ──────────────────────────────────────────
           HEADER (Glassmorphic)
          ────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 border-b border-stone-200 bg-[#F7F6F3]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-stone-300 bg-[#F7F6F3]/95 backdrop-blur-md">
         <div className="mx-auto flex h-18 max-w-360 items-center justify-between px-6 lg:px-8">
           {/* Left */}
           <div className="flex items-center gap-4">
@@ -375,7 +375,7 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-4">
             <NotificationBell />
 
-            <div className="hidden lg:flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-2 shadow-sm">
+            <div className="hidden lg:flex items-center gap-3 rounded-xl border border-stone-300 bg-white px-3 py-2 shadow-sm">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100">
                 <UserCircle className="h-5 w-5 text-orange-600" />
               </div>
@@ -438,7 +438,7 @@ export default function AdminDashboardPage() {
              ────────────────────────────────────────── */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Orders KPI */}
-            <Card className="bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden relative group">
+            <Card className="bg-white border border-slate-400 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden relative group">
               <CardContent className="p-8 pb-4">
                 <div className="flex justify-between items-start z-10 relative">
                   <div>
@@ -476,7 +476,7 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-slate-100 flex gap-4">
+                <div className="mt-8 pt-6 border-t border-slate-400 flex gap-4">
                   <div className="flex-1">
                     <div className="text-slate-400 text-xs font-bold uppercase mb-1">
                       New
@@ -485,7 +485,7 @@ export default function AdminDashboardPage() {
                       {stats.newCount}
                     </div>
                   </div>
-                  <div className="w-px h-8 bg-slate-100"></div>
+                  <div className="w-px h-10 bg-slate-400"></div>
                   <div className="flex-1">
                     <div className="text-slate-400 text-xs font-bold uppercase mb-1">
                       Pending
@@ -494,7 +494,7 @@ export default function AdminDashboardPage() {
                       {stats.pending}
                     </div>
                   </div>
-                  <div className="w-px h-8 bg-slate-100"></div>
+                  <div className="w-px h-10 bg-slate-400"></div>
                   <div className="flex-1">
                     <div className="text-slate-400 text-xs font-bold uppercase mb-1">
                       Confirmed
@@ -508,7 +508,7 @@ export default function AdminDashboardPage() {
             </Card>
 
             {/* Revenue KPI */}
-            <Card className="bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden relative group">
+            <Card className="bg-white border border-slate-400 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden relative group">
               <CardContent className="p-8 pb-4">
                 <div className="flex justify-between items-start z-10 relative">
                   <div>
@@ -562,7 +562,7 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-slate-100 flex gap-4">
+                <div className="mt-8 pt-6 border-t border-slate-400 flex gap-4">
                   <div className="flex-1">
                     <div className="text-slate-400 text-xs font-bold uppercase mb-1">
                       Taxes
@@ -571,7 +571,7 @@ export default function AdminDashboardPage() {
                       {formatMoney(stats.taxes)}
                     </div>
                   </div>
-                  <div className="w-px h-8 bg-slate-100"></div>
+                  <div className="w-px h-10 bg-slate-400"></div>
                   <div className="flex-1">
                     <div className="text-slate-400 text-xs font-bold uppercase mb-1">
                       Avg Order
@@ -580,7 +580,7 @@ export default function AdminDashboardPage() {
                       {formatMoney(stats.avgOrder)}
                     </div>
                   </div>
-                  <div className="w-px h-8 bg-slate-100"></div>
+                  <div className="w-px h-10 bg-slate-400"></div>
                   <div className="flex-1">
                     <div className="text-slate-400 text-xs font-bold uppercase mb-1">
                       Tips
@@ -664,7 +664,7 @@ export default function AdminDashboardPage() {
               </section>
 
               {/* Remaining quick links */}
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+              <section className="rounded-2xl border border-slate-400 bg-white p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
                 <div className="flex items-center justify-between gap-3 mb-6">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
@@ -933,13 +933,13 @@ function QuickLinkButton({
         highlight
           ? "border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/25 hover:bg-orange-600"
           : isReport
-            ? "border-slate-200 bg-white text-slate-900 shadow-sm hover:border-rose-300 hover:bg-rose-50 hover:shadow-md"
-            : "border-slate-200 bg-white text-slate-900 shadow-sm hover:border-orange-300 hover:bg-orange-50 hover:shadow-md"
+            ? "border-slate-400 bg-white text-slate-900 shadow-sm hover:border-rose-300 hover:bg-rose-50 hover:shadow-md"
+            : "border-slate-400 bg-white text-slate-900 shadow-sm hover:border-orange-300 hover:bg-orange-50 hover:shadow-md"
       }`}
     >
       {Icon ? (
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+          className={`flex h-9 w-9 shrink-0 items-center border justify-center rounded-lg ${
             highlight
               ? "bg-white/20 text-white"
               : isReport
@@ -954,13 +954,13 @@ function QuickLinkButton({
       {chevron ? (
         <ChevronsRight
           className={`h-4 w-4 shrink-0 ${
-            highlight ? "text-white/80" : "text-slate-400 group-hover:text-orange-500"
+            highlight ? "text-white/80" : "text-slate-900 group-hover:text-orange-500"
           }`}
         />
       ) : (
         <ArrowRight
           className={`h-4 w-4 shrink-0 opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5 ${
-            highlight ? "text-white opacity-100" : "text-slate-400"
+            highlight ? "text-white opacity-100" : "text-slate-900"
           }`}
         />
       )}
@@ -1002,14 +1002,14 @@ function ModuleCard({
   };
 
   const Inner = (
-    <Card className="bg-white border border-slate-200/60 rounded-2xl h-full transition-all duration-300 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] hover:-translate-y-1 relative overflow-hidden text-left w-full cursor-pointer">
+    <Card className="bg-white border border-slate-400 rounded-2xl h-full transition-all duration-300 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] hover:-translate-y-1 relative overflow-hidden text-left w-full cursor-pointer">
       {/* Subtle hover gradient background */}
       <div className="absolute inset-0 bg-linear-to-br from-transparent to-slate-50/50 opacity-0 group-hover:opacity-100 transition-opacity" />
 
       <CardContent className="p-8 relative z-10 flex flex-col h-full">
         <div className="flex justify-between items-start mb-6">
           <div
-            className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-colors duration-300 ${colorMap[color]}`}
+            className={`w-14 h-14 border rounded-2xl flex items-center justify-center transition-colors duration-300 ${colorMap[color]}`}
           >
             <Icon
               className={`w-7 h-7 transition-colors duration-300 ${textHoverMap[color] || "group-hover:text-white"}`}

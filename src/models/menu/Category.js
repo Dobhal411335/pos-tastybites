@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 
 const ChoiceOptionSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
-  subChoices: [{ type: String, trim: true }],
+  // Catalog options: [{ name, price }]. Legacy string values still accepted via normalize.
+  subChoices: { type: [mongoose.Schema.Types.Mixed], default: [] },
 });
 
 const CategoryAddonSchema = new mongoose.Schema({

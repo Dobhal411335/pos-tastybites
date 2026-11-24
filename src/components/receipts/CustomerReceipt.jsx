@@ -318,14 +318,19 @@ const CustomerReceipt = ({
                   line.kind === "addon-choice-item" ||
                   line.kind === "choice-item" ||
                   line.kind === "custom-data-item"
-                    ? "pl-2 font-semibold"
+                    ? Number(line.price) > 0
+                      ? "pl-2 font-semibold flex justify-between gap-2"
+                      : "pl-2 font-semibold"
                     : line.kind === "custom-extra"
                       ? "flex justify-between gap-2"
                       : ""
                 }
               >
                 <span>{line.text}</span>
-                {line.kind === "custom-extra" && line.price != null ? (
+                {(line.kind === "custom-extra" ||
+                  line.kind === "choice-item" ||
+                  line.kind === "addon-choice-item") &&
+                Number(line.price) > 0 ? (
                   <span className="shrink-0">
                     +${Number(line.price).toFixed(2)}
                   </span>

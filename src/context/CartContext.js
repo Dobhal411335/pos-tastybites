@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
+import { getItemLineTotal } from "@/utils/productChoices";
 
 const CartContext = createContext(undefined);
 
@@ -84,12 +85,8 @@ export function CartProvider({ children }) {
   );
 
   const displaySubtotal = useMemo(
-    () =>
-      cartItems.reduce(
-        (sum, item) => sum + (Number(item.price) || 0) * (item.quantity || 0),
-        0
-      ),
-    [cartItems]
+    () => cartItems.reduce((sum, item) => sum + getItemLineTotal(item), 0),
+    [cartItems],
   );
 
   return (

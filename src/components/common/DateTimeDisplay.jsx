@@ -41,10 +41,10 @@ export default function DateTimeDisplay({ compact = false }) {
   }
 
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm font-medium text-zinc-700 bg-white">
-      <span>{dateLabel}</span>
-      <span className="text-zinc-400">•</span>
-      <span>{timeLabel}</span>
+    <div className="flex w-full min-w-[300px] items-center gap-2 whitespace-nowrap rounded-lg border border-stone-300 px-3 py-5 text-sm font-medium tabular-nums text-zinc-700">
+      <span className="shrink-0">{dateLabel}</span>
+      <span className="shrink-0 text-zinc-400">•</span>
+      <span className="shrink-0">{timeLabel}</span>
     </div>
   );
 }

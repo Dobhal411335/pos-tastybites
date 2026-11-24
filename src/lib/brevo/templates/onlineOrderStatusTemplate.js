@@ -150,13 +150,32 @@ function renderDetailRow(label, valueHtml) {
     </tr>`;
 }
 
+function formatSelectionSubLabel(entry) {
+  if (entry == null) return "";
+  if (typeof entry === "string" || typeof entry === "number") {
+    return String(entry).trim();
+  }
+  if (typeof entry === "object") {
+    const name = String(entry.name || entry.label || "").trim();
+    if (!name) return "";
+    const qty = Math.max(1, Math.floor(Number(entry.qty) || 1));
+    const label = qty > 1 ? `${name} ×${qty}` : name;
+    const linePrice =
+      Math.round((Number(entry.price) || 0) * qty * 100) / 100;
+    return linePrice > 0
+      ? `${label} (+$${linePrice.toFixed(2)})`
+      : label;
+  }
+  return "";
+}
+
 function renderSelectionGroups(groups = []) {
   if (!Array.isArray(groups) || !groups.length) return "";
   return groups
     .map((group) => {
       const name = String(group?.name || "").trim();
       const subs = (Array.isArray(group?.subChoices) ? group.subChoices : [])
-        .map((s) => String(s || "").trim())
+        .map(formatSelectionSubLabel)
         .filter(Boolean);
       if (!name || !subs.length) return "";
       return `<div style="margin:0 0 4px;"><span style="font-weight:700;color:#111827;">${escapeHtml(name)}</span> — ${subs.map(escapeHtml).join(", ")}</div>`;

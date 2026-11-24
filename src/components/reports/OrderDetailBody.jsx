@@ -220,7 +220,10 @@ function ItemRows({ items, startIndex = 0 }) {
               {modifierLines.map((line, lineIdx) => (
                 <div key={`${line.kind}-${lineIdx}`}>
                   {line.text}
-                  {line.kind === "custom-extra" && Number(line.price) > 0
+                  {(line.kind === "custom-extra" ||
+                    line.kind === "choice-item" ||
+                    line.kind === "addon-choice-item") &&
+                  Number(line.price) > 0
                     ? ` (${money(line.price)})`
                     : ""}
                 </div>

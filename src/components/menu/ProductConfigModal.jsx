@@ -22,7 +22,17 @@ import {
   buildAddonChoiceSelectionsFromQtyMaps,
   validateAddonNestedChoiceQtys,
   mergeChoiceSelections,
+  choiceSelectionsUnitTotal,
+  addonChoiceSelectionsLineTotal,
+  getSubChoiceName,
+  formatChoiceLabelWithQty,
 } from "@/utils/productChoices";
+
+function formatChoicePriceLabel(opt) {
+  const name = getSubChoiceName(opt);
+  const price = Math.round((Number(opt?.price) || 0) * 100) / 100;
+  return price > 0 ? `${name} (+$${price.toFixed(2)})` : name;
+}
 import { cn } from "@/lib/utils";
 import IngredientChips from "@/components/menu/IngredientChips";
 
@@ -170,26 +180,83 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
     })
     .filter((group) => group.subChoices.length > 0);
 
-  const productChoicePayload = choiceOptions
-    .map((group) => ({
-      name: group.name,
-      subChoices: choiceSelections[group.name] || [],
-    }))
-    .filter((group) => group.subChoices.length > 0);
+  const productChoicePayload = useMemo(
+    () =>
+      normalizeChoiceOptions(choiceOptions)
+        .map((group) => {
+          const labels = (choiceSelections[group.name] || [])
+            .map((label) => getSubChoiceName(label))
+            .filter(Boolean);
+          const subChoices = labels
+            .map((label) => {
+              const opt = group.subChoices.find(
+                (sub) => sub.name.toLowerCase() === label.toLowerCase(),
+              );
+              if (!opt) return null;
+              return {
+                name: opt.name,
+                price: Number(opt.price) || 0,
+                qty: 1,
+              };
+            })
+            .filter(Boolean);
+          return { name: group.name, subChoices };
+        })
+        .filter((group) => group.subChoices.length > 0),
+    [choiceOptions, choiceSelections],
+  );
 
   const previewTotal = useMemo(() => {
     let total = 0;
     for (const [key, qty] of Object.entries(variantQtyBySize)) {
       if (!(Number(qty) > 0)) continue;
       const variant = variants[Number(key)];
-      total += (Number(variant?.price) || 0) * Number(qty);
+      const selected = variantChoiceSelections[key] || {};
+      const variantPicks = normalizeChoiceOptions(variant?.choiceOptions)
+        .map((group) => {
+          const label = getSubChoiceName((selected[group.name] || [])[0]);
+          if (!label) return null;
+          const opt = group.subChoices.find(
+            (sub) => sub.name.toLowerCase() === label.toLowerCase(),
+          );
+          if (!opt) return null;
+          return {
+            name: group.name,
+            subChoices: [
+              { name: opt.name, price: Number(opt.price) || 0, qty: 1 },
+            ],
+          };
+        })
+        .filter(Boolean);
+      const lineChoices = mergeChoiceSelections(
+        productChoicePayload,
+        variantPicks,
+      );
+      const unit =
+        (Number(variant?.price) || 0) +
+        choiceSelectionsUnitTotal({ choiceSelections: lineChoices });
+      total += unit * Number(qty);
     }
     for (const entry of Object.values(addonQtyById)) {
       if (!(entry?.qty > 0) || !entry?.addon) continue;
-      total += (Number(entry.addon?.price) || 0) * Number(entry.qty);
+      const addonChoices = buildAddonChoiceSelectionsFromQtyMaps(
+        entry.addon,
+        entry.choicesByGroup || {},
+      );
+      total +=
+        (Number(entry.addon?.price) || 0) * Number(entry.qty) +
+        addonChoiceSelectionsLineTotal({
+          addonChoiceSelections: addonChoices,
+        });
     }
     return total;
-  }, [variantQtyBySize, addonQtyById, variants]);
+  }, [
+    variantQtyBySize,
+    addonQtyById,
+    variants,
+    productChoicePayload,
+    variantChoiceSelections,
+  ]);
 
   if (!product) return null;
 
@@ -257,17 +324,45 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
         [variantKey]: { ...groupMap, [groupName]: [subChoice] },
       };
     });
+    // Selecting a choice picks the variant (qty ≥ 1) so Selected total updates
+    setVariantQtyBySize((prev) => {
+      const current = Math.max(0, Math.floor(Number(prev[variantKey]) || 0));
+      if (current > 0) return prev;
+      return { ...prev, [variantKey]: 1 };
+    });
   };
 
-  const buildVariantChoicePayload = (variantKey, variant) => {
-    const groups = normalizeChoiceOptions(variant?.choiceOptions);
-    const selected = variantChoiceSelections[variantKey] || {};
-    return groups
-      .map((group) => ({
-        name: group.name,
-        subChoices: (selected[group.name] || []).slice(0, 1),
-      }))
+  const buildPricedSelections = (catalogGroups, pickedByName, { single = false } = {}) =>
+    normalizeChoiceOptions(catalogGroups)
+      .map((group) => {
+        const raw = pickedByName(group.name) || [];
+        const labels = (single ? raw.slice(0, 1) : raw)
+          .map((label) => getSubChoiceName(label))
+          .filter(Boolean);
+        const subChoices = labels
+          .map((label) => {
+            const opt = group.subChoices.find(
+              (sub) => sub.name.toLowerCase() === label.toLowerCase(),
+            );
+            if (!opt) return null;
+            return {
+              name: opt.name,
+              price: Number(opt.price) || 0,
+              qty: 1,
+            };
+          })
+          .filter(Boolean);
+        return { name: group.name, subChoices };
+      })
       .filter((group) => group.subChoices.length > 0);
+
+  const buildVariantChoicePayload = (variantKey, variant) => {
+    const selected = variantChoiceSelections[variantKey] || {};
+    return buildPricedSelections(
+      variant?.choiceOptions,
+      (groupName) => selected[groupName] || [],
+      { single: true },
+    );
   };
 
   const toggleCustomDataChoice = (groupName, choice) => {
@@ -403,7 +498,19 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
       );
       const addonChoiceKey = cartChoiceSelectionsKey(addonChoices);
       const choiceSummary = addonChoices
-        .map((group) => `${group.name}: ${group.subChoices.join(", ")}`)
+        .map(
+          (group) =>
+            `${group.name}: ${group.subChoices
+              .map((opt) => {
+                const label = formatChoiceLabelWithQty(opt.name, opt.qty);
+                const linePrice =
+                  Math.round(Number(opt.price) * Number(opt.qty) * 100) / 100;
+                return linePrice > 0
+                  ? `${label} (+$${linePrice.toFixed(2)})`
+                  : label;
+              })
+              .join(", ")}`,
+        )
         .join(" · ");
       const cartKey = buildCartKey([
         product.id,
@@ -574,35 +681,52 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                                             <div className="text-[13px] font-semibold text-zinc-800">
                                               {group.name}
                                             </div>
-                                            <div className="grid gap-2 sm:grid-cols-2">
+                                            <div className="grid gap-2 grid-cols-1">
                                               {(group.subChoices || []).map(
                                                 (sub) => {
+                                                  const optName =
+                                                    getSubChoiceName(sub);
+                                                  const optPrice =
+                                                    Math.round(
+                                                      (Number(sub?.price) ||
+                                                        0) * 100,
+                                                    ) / 100;
                                                   const checked =
-                                                    selected[0] === sub;
+                                                    selected[0] === optName;
                                                   return (
                                                     <label
-                                                      key={sub}
+                                                      key={optName}
                                                       className={cn(
-                                                        "flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 text-sm font-semibold",
+                                                        "flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-2.5 text-sm font-semibold",
                                                         checked
                                                           ? "border-primary bg-primary/5"
                                                           : "border-zinc-200",
                                                       )}
                                                     >
-                                                      <input
-                                                        type="radio"
-                                                        name={`variant-${key}-choice-${group.name}`}
-                                                        checked={checked}
-                                                        onChange={() =>
-                                                          selectVariantChoice(
-                                                            key,
-                                                            group.name,
-                                                            sub,
-                                                          )
-                                                        }
-                                                        className="h-4 w-4 accent-orange-600"
-                                                      />
-                                                      {sub}
+                                                      <span className="flex items-center gap-3 min-w-0">
+                                                        <input
+                                                          type="radio"
+                                                          name={`variant-${key}-choice-${group.name}`}
+                                                          checked={checked}
+                                                          onChange={() =>
+                                                            selectVariantChoice(
+                                                              key,
+                                                              group.name,
+                                                              optName,
+                                                            )
+                                                          }
+                                                          className="h-4 w-4 accent-orange-600 shrink-0"
+                                                        />
+                                                        <span className="truncate">
+                                                          {optName}
+                                                        </span>
+                                                      </span>
+                                                      {optPrice > 0 ? (
+                                                        <span className="shrink-0 tabular-nums">
+                                                          +$
+                                                          {optPrice.toFixed(2)}
+                                                        </span>
+                                                      ) : null}
                                                     </label>
                                                   );
                                                 },
@@ -684,29 +808,40 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                         {group.name}
                       </AccordionTrigger>
                       <AccordionContent className={accordionContentClass}>
-                        <div className="grid gap-2 sm:grid-cols-2">
+                        <div className="grid gap-2 grid-cols-1">
                           {(group.subChoices || []).map((sub) => {
-                            const checked = selected.includes(sub);
+                            const optName = getSubChoiceName(sub);
+                            const optPrice =
+                              Math.round((Number(sub?.price) || 0) * 100) /
+                              100;
+                            const checked = selected.includes(optName);
                             return (
                               <label
-                                key={sub}
+                                key={optName}
                                 className={cn(
-                                  "flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm font-semibold",
+                                  "flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3 text-sm font-semibold",
                                   checked
                                     ? "border-primary bg-primary/5"
                                     : "border-zinc-200",
                                 )}
                               >
-                                <input
-                                  type={multi ? "checkbox" : "radio"}
-                                  name={`choice-${group.name}`}
-                                  checked={checked}
-                                  onChange={() =>
-                                    toggleChoice(group.name, sub, multi)
-                                  }
-                                  className="h-4 w-4 accent-orange-600"
-                                />
-                                {sub}
+                                <span className="flex items-center gap-3 min-w-0">
+                                  <input
+                                    type={multi ? "checkbox" : "radio"}
+                                    name={`choice-${group.name}`}
+                                    checked={checked}
+                                    onChange={() =>
+                                      toggleChoice(group.name, optName, multi)
+                                    }
+                                    className="h-4 w-4 accent-orange-600 shrink-0"
+                                  />
+                                  <span className="truncate">{optName}</span>
+                                </span>
+                                {optPrice > 0 ? (
+                                  <span className="shrink-0 tabular-nums">
+                                    +${optPrice.toFixed(2)}
+                                  </span>
+                                ) : null}
                               </label>
                             );
                           })}
@@ -838,10 +973,17 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                                             {selectedTotal} / {qty} selected
                                           </p>
                                         </div>
-                                        <div className="grid gap-2 sm:grid-cols-2">
+                                        <div className="grid gap-2 grid-cols-1">
                                           {group.subChoices.map((sub) => {
+                                            const optName =
+                                              getSubChoiceName(sub);
+                                            const optPrice =
+                                              Math.round(
+                                                (Number(sub?.price) || 0) *
+                                                  100,
+                                              ) / 100;
                                             const subQty =
-                                              Number(qtyMap[sub]) || 0;
+                                              Number(qtyMap[optName]) || 0;
                                             const others =
                                               selectedTotal - subQty;
                                             const maxForSub = Math.max(
@@ -850,7 +992,7 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                                             );
                                             return (
                                               <div
-                                                key={sub}
+                                                key={optName}
                                                 className={cn(
                                                   "flex flex-wrap items-center justify-between gap-3 rounded-md border px-2.5 py-2",
                                                   subQty > 0
@@ -860,7 +1002,10 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                                                 )}
                                               >
                                                 <span className="text-xs font-semibold text-zinc-800">
-                                                  {sub}
+                                                  {formatChoicePriceLabel(sub)}
+                                                  {optPrice > 0 && subQty > 1
+                                                    ? ` ×${subQty}`
+                                                    : ""}
                                                 </span>
                                                 <QtyStepper
                                                   value={subQty}
@@ -871,7 +1016,7 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                                                       key,
                                                       addon,
                                                       groupIndex,
-                                                      sub,
+                                                      optName,
                                                       next,
                                                     )
                                                   }

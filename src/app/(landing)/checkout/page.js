@@ -14,6 +14,12 @@ import { Label } from "@/components/ui/label";
 import { useCart } from "@/context/CartContext";
 import { useRestaurantPublic } from "@/context/RestaurantPublicContext";
 import { publicApiBase } from "@/lib/public/clientConfig";
+import {
+  getItemLineTotal,
+  getProductChoiceDetailLines,
+  getAddonChoiceDetailLines,
+  getCustomDataDetailLines,
+} from "@/utils/productChoices";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -335,19 +341,33 @@ export default function CheckoutPage() {
           <aside className="sticky top-24 space-y-4 rounded-2xl border border-[var(--border)]/20 bg-white p-6">
             <h2 className="font-bold text-[var(--customer-ink)]">Order summary</h2>
             <ul className="max-h-56 space-y-3 overflow-y-auto">
-              {cartItems.map((item) => (
-                <li key={item.cartKey} className="flex justify-between gap-3 text-sm">
-                  <span className="min-w-0 text-[var(--customer-muted)]">
-                    <span className="font-semibold text-[var(--customer-ink)]">
-                      {item.quantity}×
-                    </span>{" "}
-                    {item.name}
-                  </span>
-                  <span className="shrink-0 font-bold tabular-nums">
-                    ${(item.price * item.quantity).toFixed(2)}
-                  </span>
-                </li>
-              ))}
+              {cartItems.map((item) => {
+                const detailLines = [
+                  ...getCustomDataDetailLines(item),
+                  ...getProductChoiceDetailLines(item),
+                  ...getAddonChoiceDetailLines(item),
+                ];
+                return (
+                  <li key={item.cartKey} className="flex justify-between gap-3 text-sm">
+                    <span className="min-w-0 text-[var(--customer-muted)]">
+                      <span className="font-semibold text-[var(--customer-ink)]">
+                        {item.quantity}×
+                      </span>{" "}
+                      {item.name}
+                      {detailLines.length > 0 ? (
+                        <span className="mt-0.5 block text-[11px] text-zinc-500">
+                          {detailLines
+                            .map((line) => `${line.label}: ${line.value}`)
+                            .join(" · ")}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="shrink-0 font-bold tabular-nums">
+                      ${getItemLineTotal(item).toFixed(2)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
             <div className="space-y-2 border-t border-zinc-100 pt-3 text-sm">
               <div className="flex justify-between">

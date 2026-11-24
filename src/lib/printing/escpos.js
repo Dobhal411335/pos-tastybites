@@ -295,6 +295,40 @@ function cleanList(list) {
   return list.map((value) => String(value).trim()).filter(Boolean);
 }
 
+/** Accept legacy string or `{ name, price, qty }` selection entries. */
+function formatSelectionSubForPrint(entry) {
+  if (entry == null) return null;
+  if (typeof entry === "string" || typeof entry === "number") {
+    const text = String(entry).trim();
+    if (!text) return null;
+    const match = text.match(/^(.*?)(?:\s*[×xX*]\s*(\d+))\s*$/);
+    const name = match?.[1] ? String(match[1]).trim() : text;
+    const qty = match?.[2]
+      ? Math.max(1, Math.floor(Number(match[2]) || 1))
+      : 1;
+    const label = qty > 1 ? `${name} ×${qty}` : name;
+    return { label, price: 0 };
+  }
+  if (typeof entry === "object") {
+    const name = String(entry.name || entry.label || "").trim();
+    if (!name) return null;
+    const rawQty = Number(entry.qty);
+    const qty = Number.isFinite(rawQty)
+      ? Math.max(1, Math.floor(rawQty))
+      : 1;
+    const unitPrice = Math.round((Number(entry.price) || 0) * 100) / 100;
+    const linePrice = Math.round(unitPrice * qty * 100) / 100;
+    const label = qty > 1 ? `${name} ×${qty}` : name;
+    return { label, price: linePrice > 0 ? linePrice : 0 };
+  }
+  return null;
+}
+
+function selectionSubsForPrint(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(formatSelectionSubForPrint).filter(Boolean);
+}
+
 function isStyleOption(opt, preparationStyle) {
   const value = String(opt || "").trim();
   const lower = value.toLowerCase();
@@ -323,26 +357,34 @@ function isRedundantStandaloneExtraOption(item, opt) {
   return new RegExp(`^(?:addons|extras)\\s*:\\s*${escaped}$`, "i").test(label);
 }
 
-/** Mirrors getReceiptModifierLines from productChoices.js (custom extras handled separately). */
+/**
+ * Mirrors getReceiptModifierLines from productChoices.js (custom extras separate).
+ * Returns `{ text, price? }` so bills can right-align amounts; KOT uses text only.
+ */
 function getReceiptModifierLines(item) {
   const lines = [];
+  const push = (text, price) => {
+    const row = { text: String(text || "") };
+    if (Number(price) > 0) row.price = Number(price);
+    lines.push(row);
+  };
   // Extra addon lines: title is the addon name — skip prep style under the line.
   const isExtra = isStandaloneExtraLine(item);
   const style = String(item?.preparationStyle || "").trim();
-  if (style && !isExtra) lines.push(`+ ${style}`);
+  if (style && !isExtra) push(`+ ${style}`);
 
   if (isOfferItem(item)) {
     const inclusions = cleanList(item?.inclusions);
     const choices = cleanList(item?.choices);
     const drinks = cleanList(item?.drinks);
-    if (inclusions.length) lines.push(`Includes: ${inclusions.join(", ")}`);
-    if (choices.length) lines.push(`Choices: ${choices.join(", ")}`);
-    if (drinks.length) lines.push(`Drinks: ${drinks.join(", ")}`);
+    if (inclusions.length) push(`Includes: ${inclusions.join(", ")}`);
+    if (choices.length) push(`Choices: ${choices.join(", ")}`);
+    if (drinks.length) push(`Drinks: ${drinks.join(", ")}`);
     if (lines.length > (style && !isExtra ? 1 : 0)) return lines;
 
     for (const opt of item?.options || []) {
       const text = String(opt || "").trim();
-      if (/^(includes|choices|drinks)\s*:/i.test(text)) lines.push(text);
+      if (/^(includes|choices|drinks)\s*:/i.test(text)) push(text);
     }
     return lines;
   }
@@ -352,34 +394,33 @@ function getReceiptModifierLines(item) {
       const name = String(group?.name || "").trim();
       const subs = cleanList(group?.subChoices);
       if (!name || !subs.length) continue;
-      lines.push(`${name}:`);
-      for (const sub of subs) lines.push(`  • ${sub}`);
+      push(`${name}:`);
+      for (const sub of subs) push(`  • ${sub}`);
     }
   }
   if (Array.isArray(item?.choiceSelections)) {
     for (const group of item.choiceSelections) {
       const name = String(group?.name || "").trim();
-      const subs = cleanList(group?.subChoices);
+      const subs = selectionSubsForPrint(group?.subChoices);
       if (!name || !subs.length) continue;
-      lines.push(`${name}:`);
-      for (const sub of subs) lines.push(`  • ${sub}`);
+      push(`${name}:`);
+      for (const sub of subs) push(`  • ${sub.label}`, sub.price);
     }
   }
   if (Array.isArray(item?.addonChoiceSelections)) {
     for (const group of item.addonChoiceSelections) {
       const name = String(group?.name || "").trim();
-      // subChoices may already include qty labels, e.g. "Ranch ×3"
-      const subs = cleanList(group?.subChoices);
+      const subs = selectionSubsForPrint(group?.subChoices);
       if (!name || !subs.length) continue;
-      lines.push(`${name}:`);
-      for (const sub of subs) lines.push(`  • ${sub}`);
+      push(`${name}:`);
+      for (const sub of subs) push(`  • ${sub.label}`, sub.price);
     }
   }
   for (const opt of item?.options || []) {
     if (isStyleOption(opt, item?.preparationStyle)) continue;
     if (isRedundantStandaloneExtraOption(item, opt)) continue;
     const label = String(opt || "").trim();
-    if (label) lines.push(`+ ${label}`);
+    if (label) push(`+ ${label}`);
   }
   return lines;
 }
@@ -410,6 +451,27 @@ function getCustomExtraPrintRows(item) {
     });
   }
   return rows;
+}
+
+function choiceGroupsUnitTotal(list) {
+  if (!Array.isArray(list)) return 0;
+  return selectionSubsForPrint(
+    list.flatMap((group) =>
+      Array.isArray(group?.subChoices) ? group.subChoices : [],
+    ),
+  ).reduce((sum, sub) => sum + (Number(sub.price) || 0), 0);
+}
+
+function itemLineTotalForPrint(item) {
+  const qty = Math.max(0, Number(item?.qty ?? item?.quantity) || 0);
+  const unit =
+    (Number(item?.price) || 0) +
+    customExtrasUnitTotal(item?.customExtras) +
+    choiceGroupsUnitTotal(item?.choiceSelections);
+  // Addon nested choice prices are absolute (qty already on each option)
+  return (
+    unit * qty + choiceGroupsUnitTotal(item?.addonChoiceSelections)
+  );
 }
 
 function customExtrasUnitTotal(list) {
@@ -467,11 +529,15 @@ function writeTicketItem(e, item, { qtySep = "x", includeSeats = false } = {}) {
     writeWrapped(e, `       Course: ${item.course}`);
   }
   for (const line of getReceiptModifierLines(item)) {
-    writeWrapped(e, `       ${line}`);
+    writeWrapped(e, `       ${line.text}`);
   }
-  // KOT/bar: name + qty only (no amount column)
+  // KOT/bar: custom extras show name + price (choice options stay name-only)
   for (const row of getCustomExtraPrintRows(item)) {
-    writeWrapped(e, `       ${row.left}`);
+    if (row.right) {
+      e.line(formatTwoColumnLine(`       ${row.left}`, row.right));
+    } else {
+      writeWrapped(e, `       ${row.left}`);
+    }
   }
   if (item.notes || item.specialInstructions) {
     writeWrapped(
@@ -500,9 +566,7 @@ function writeReceiptItem(e, item) {
   const name = buildTicketItemName(item);
   const left =
     Number(qty) > 1 ? `${qty} x ${name}` : name;
-  const unit =
-    (Number(item.price) || 0) + customExtrasUnitTotal(item.customExtras);
-  const right = money(unit * Number(qty || 1));
+  const right = money(itemLineTotalForPrint(item));
   const first = formatTwoColumnLine(left, right);
   // If name was truncated for the price column, print remainder on next lines
   const maxLeft = activeWidth - right.length - 1;
@@ -514,7 +578,16 @@ function writeReceiptItem(e, item) {
     e.line(first);
   }
   for (const line of getReceiptModifierLines(item)) {
-    writeWrapped(e, `   ${line}`);
+    if (Number(line.price) > 0) {
+      e.line(
+        formatTwoColumnLine(
+          `   ${line.text}`,
+          `+$${Number(line.price).toFixed(2)}`,
+        ),
+      );
+    } else {
+      writeWrapped(e, `   ${line.text}`);
+    }
   }
   // Right-align custom-extra amount under AMOUNT column (not inline after name)
   for (const row of getCustomExtraPrintRows(item)) {

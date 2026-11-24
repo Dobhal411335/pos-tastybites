@@ -52,6 +52,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import NetworkErrorPanel from "@/components/common/NetworkErrorPanel";
 import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
+import NotificationBell from "@/components/common/NotificationBell";
 import { employeeFetch } from "@/lib/employeeFetch";
 import { isSalesAdminRole } from "@/utils/roles";
 import { resolveDocumentId, sessionOwnsTable, formatTableLocation } from "@/utils/orderDisplay";
@@ -798,7 +799,7 @@ export default function SalesFloorPage() {
           />
         </div>
       ) : null}
-      <header className="shrink-0 border-b border-zinc-200 bg-white px-4 sm:px-5 py-2.5 sm:py-3">
+      <header className="shrink-0 border-b border-zinc-400 bg-white px-4 sm:px-5 py-2.5 sm:py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <SalesNavMenuButton />
@@ -929,6 +930,7 @@ export default function SalesFloorPage() {
               </div>
             </PopoverContent>
           </Popover>
+            <NotificationBell viewAllHref="/sales/notifications" />
           </div>
         </div>
       </header>
@@ -1110,11 +1112,11 @@ export default function SalesFloorPage() {
         </div>
         </div>
 
-        <aside className="hidden h-full max-h-full min-h-0 w-[260px] shrink-0 flex-col overflow-hidden border-l border-zinc-200 bg-white lg:flex">
-          <div className="shrink-0 border-b border-zinc-100 px-4 py-2.5">
-            <p className="text-[11px] font-extrabold uppercase tracking-widest text-zinc-400">
+        <aside className="hidden h-full max-h-full min-h-0 w-[260px] shrink-0 flex-col overflow-hidden border-l border-zinc-400 bg-white lg:flex">
+          <div className="shrink-0 border-b border-zinc-400 px-4 py-2.5">
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-zinc-900">
               Needs attention
-            </p>
+            </p>  
             <p className="mt-0.5 text-sm font-bold text-zinc-900">
               Today’s open orders
             </p>
@@ -1168,12 +1170,12 @@ export default function SalesFloorPage() {
                 type="button"
                 onClick={() => router.push(item.href)}
                 className={cn(
-                  "flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors hover:brightness-[0.98]",
+                  "flex w-full items-center gap-2.5 rounded-xl border px-3 py-4 text-left transition-colors hover:brightness-[0.98]",
                   item.tone,
                 )}
               >
-                <item.Icon className="h-4 w-4 shrink-0 opacity-80" />
-                <span className="min-w-0 flex-1 text-xs font-extrabold">
+                <item.Icon className="h-5 w-5 shrink-0 opacity-80" />
+                <span className="min-w-0 flex-1 text-sm font-bold">
                   {item.label}
                 </span>
                 <span

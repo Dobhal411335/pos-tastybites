@@ -345,7 +345,7 @@ export default function NotificationBell({
               variant="ghost"
               size="sm"
               onClick={toggleSound}
-              className="h-8 px-2 text-xs text-zinc-600"
+              className="h-8 px-2 text-xs text-black hover:text-white"
               title={
                 soundOn
                   ? audioUnlocked
@@ -366,7 +366,7 @@ export default function NotificationBell({
                 variant="ghost"
                 size="sm"
                 onClick={handleMarkAllRead}
-                className="text-zinc-600 h-8 px-2 text-xs"
+                className="text-black hover:text-white h-8 px-2 text-xs"
               >
                 <CheckCheck className="mr-1 h-3.5 w-3.5" />
                 Read all
@@ -385,7 +385,7 @@ export default function NotificationBell({
               placeholder="Search..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 bg-stone-50 border-transparent h-9 text-sm rounded-lg"
+              className="pl-8 bg-stone-50 border-stone-400 h-9 text-sm rounded-lg"
             />
           </div>
         </div>

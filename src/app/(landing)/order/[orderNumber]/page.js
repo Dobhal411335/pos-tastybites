@@ -12,6 +12,7 @@ import OrderStatusTracker from "@/components/ordering/OrderStatusTracker";
 import {
   getReceiptModifierLines,
   getItemLineTotal,
+  formatReceiptModifierPriceSuffix,
 } from "@/utils/productChoices";
 
 function formatTime12h(timeStr) {
@@ -191,19 +192,28 @@ function OrderContent() {
                       </div>
                       {modifierLines.length > 0 ? (
                         <ul className="mt-1 space-y-0.5 pl-5 text-xs text-zinc-600">
-                          {modifierLines.map((line, lineIdx) => (
-                            <li
-                              key={`${line.kind}-${lineIdx}`}
-                              className={
-                                line.kind === "addon-choice-item" ||
-                                line.kind === "choice-item"
-                                  ? "pl-2 font-semibold text-sky-800"
-                                  : "font-semibold text-zinc-700"
-                              }
-                            >
-                              {line.text}
-                            </li>
-                          ))}
+                          {modifierLines.map((line, lineIdx) => {
+                            const priceSuffix =
+                              formatReceiptModifierPriceSuffix(line);
+                            return (
+                              <li
+                                key={`${line.kind}-${lineIdx}`}
+                                className={
+                                  line.kind === "addon-choice-item" ||
+                                  line.kind === "choice-item"
+                                    ? "pl-2 font-semibold text-sky-800"
+                                    : "font-semibold text-zinc-700"
+                                }
+                              >
+                                {line.text}
+                                {priceSuffix ? (
+                                  <span className="font-bold text-zinc-800">
+                                    {priceSuffix}
+                                  </span>
+                                ) : null}
+                              </li>
+                            );
+                          })}
                         </ul>
                       ) : null}
                       {item.notes ? (

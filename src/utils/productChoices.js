@@ -5,6 +5,105 @@ export function cleanChoiceList(list) {
   return list.map((value) => String(value).trim()).filter(Boolean);
 }
 
+function roundMoney(value) {
+  return Math.round((Number(value) || 0) * 100) / 100;
+}
+
+/** Catalog / selection option name from string or `{ name }`. */
+export function getSubChoiceName(entry) {
+  if (entry == null) return "";
+  if (typeof entry === "string" || typeof entry === "number") {
+    return String(entry).trim();
+  }
+  if (typeof entry === "object") {
+    return String(entry.name || entry.label || "").trim();
+  }
+  return "";
+}
+
+/** Catalog subChoice: `{ name, price }` (legacy string → price 0). */
+export function normalizeCatalogSubChoice(entry) {
+  if (entry == null) return null;
+  if (typeof entry === "string" || typeof entry === "number") {
+    const name = String(entry).trim();
+    if (!name) return null;
+    return { name, price: 0 };
+  }
+  if (typeof entry === "object") {
+    const name = String(entry.name || entry.label || "").trim();
+    if (!name) return null;
+    const price = roundMoney(entry.price);
+    return { name, price: price >= 0 ? price : 0 };
+  }
+  return null;
+}
+
+/** Selection subChoice: `{ name, price, qty }` (legacy string / qty label supported). */
+export function normalizeSelectionSubChoice(entry) {
+  if (entry == null) return null;
+  if (typeof entry === "string" || typeof entry === "number") {
+    const parsed = parseChoiceLabelWithQty(entry);
+    if (!parsed.name || parsed.qty <= 0) return null;
+    return { name: parsed.name, price: 0, qty: parsed.qty };
+  }
+  if (typeof entry === "object") {
+    const rawName = String(entry.name || entry.label || "").trim();
+    if (!rawName) return null;
+    const parsed = parseChoiceLabelWithQty(rawName);
+    const name = parsed.name || rawName;
+    const rawQty = Number(entry.qty);
+    const qty = Number.isFinite(rawQty)
+      ? Math.max(1, Math.floor(rawQty))
+      : parsed.qty || 1;
+    const price = roundMoney(entry.price);
+    return { name, price: price >= 0 ? price : 0, qty };
+  }
+  return null;
+}
+
+export function normalizeCatalogSubChoices(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const entry of list) {
+    const opt = normalizeCatalogSubChoice(entry);
+    if (!opt) continue;
+    const key = opt.name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(opt);
+  }
+  return out;
+}
+
+export function normalizeSelectionSubChoices(list) {
+  if (!Array.isArray(list)) return [];
+  const byName = new Map();
+  for (const entry of list) {
+    const opt = normalizeSelectionSubChoice(entry);
+    if (!opt) continue;
+    const key = opt.name.toLowerCase();
+    const prev = byName.get(key);
+    if (prev) {
+      byName.set(key, {
+        name: prev.name,
+        price: prev.price || opt.price,
+        qty: prev.qty + opt.qty,
+      });
+    } else {
+      byName.set(key, opt);
+    }
+  }
+  return [...byName.values()];
+}
+
+/** Display label, e.g. "Ranch ×3". */
+export function formatSelectionSubChoiceLabel(entry) {
+  const opt = normalizeSelectionSubChoice(entry);
+  if (!opt) return "";
+  return formatChoiceLabelWithQty(opt.name, opt.qty);
+}
+
 /** Parse "Ranch ×3" / "Ranch x3" into { name, qty }. */
 export function parseChoiceLabelWithQty(raw) {
   const text = String(raw || "").trim();
@@ -31,7 +130,7 @@ export function normalizeChoiceOptions(list) {
   return list
     .map((group) => ({
       name: String(group?.name || "").trim(),
-      subChoices: cleanChoiceList(group?.subChoices),
+      subChoices: normalizeCatalogSubChoices(group?.subChoices),
     }))
     .filter((group) => group.name && group.subChoices.length > 0);
 }
@@ -41,7 +140,7 @@ export function normalizeChoiceSelections(list) {
   return list
     .map((group) => ({
       name: String(group?.name || "").trim(),
-      subChoices: cleanChoiceList(group?.subChoices),
+      subChoices: normalizeSelectionSubChoices(group?.subChoices),
     }))
     .filter((group) => group.name && group.subChoices.length > 0);
 }
@@ -144,8 +243,7 @@ export function filterCustomDataSelections(selected, allowed) {
 }
 
 /**
- * Keep only allowed choice names. Preserves qty labels like "Ranch ×3"
- * so online/POS addon nested qtys survive reprice + Order save.
+ * Keep only allowed choice names. Attaches catalog prices and preserves qty.
  */
 export function filterProductChoiceSelections(selected, allowed) {
   const allowedGroups = normalizeChoiceOptions(allowed);
@@ -156,35 +254,49 @@ export function filterProductChoiceSelections(selected, allowed) {
       );
       if (!match) return null;
       const allowByLower = new Map(
-        match.subChoices.map((value) => [value.toLowerCase(), value]),
+        match.subChoices.map((opt) => [opt.name.toLowerCase(), opt]),
       );
 
-      // Merge duplicate base names and keep qty
-      const qtyByName = new Map();
+      const byName = new Map();
       for (const value of sel.subChoices) {
-        const parsed = parseChoiceLabelWithQty(value);
-        if (!parsed.name) continue;
-        const allowedName = allowByLower.get(parsed.name.toLowerCase());
-        if (!allowedName) continue;
-        qtyByName.set(
-          allowedName,
-          (qtyByName.get(allowedName) || 0) + parsed.qty,
-        );
+        const parsed = normalizeSelectionSubChoice(value);
+        if (!parsed?.name) continue;
+        const allowedOpt = allowByLower.get(parsed.name.toLowerCase());
+        if (!allowedOpt) continue;
+        const prev = byName.get(allowedOpt.name);
+        const nextQty = (prev?.qty || 0) + parsed.qty;
+        byName.set(allowedOpt.name, {
+          name: allowedOpt.name,
+          price: allowedOpt.price,
+          qty: nextQty,
+        });
       }
 
-      const subChoices = [...qtyByName.entries()]
-        .map(([name, qty]) => formatChoiceLabelWithQty(name, qty))
-        .filter(Boolean);
+      const subChoices = [...byName.values()].filter((opt) => opt.qty > 0);
       if (!subChoices.length) return null;
       return { name: match.name, subChoices };
     })
     .filter(Boolean);
 }
 
+function formatDetailSubChoices(subChoices) {
+  return normalizeSelectionSubChoices(subChoices)
+    .map((opt) => {
+      const label = formatChoiceLabelWithQty(opt.name, opt.qty);
+      const linePrice = roundMoney(opt.price * opt.qty);
+      if (linePrice > 0) {
+        return `${label} (+$${linePrice.toFixed(2)})`;
+      }
+      return label;
+    })
+    .filter(Boolean)
+    .join(", ");
+}
+
 export function getProductChoiceDetailLines(item) {
   return normalizeChoiceSelections(item?.choiceSelections).map((group) => ({
     label: group.name,
-    value: group.subChoices.join(", "),
+    value: formatDetailSubChoices(group.subChoices),
   }));
 }
 
@@ -200,18 +312,18 @@ export function getCustomDataDetailLines(item) {
 export function getAddonChoiceDetailLines(item) {
   return normalizeChoiceSelections(item?.addonChoiceSelections).map((group) => ({
     label: group.name,
-    value: group.subChoices.join(", "),
+    value: formatDetailSubChoices(group.subChoices),
   }));
 }
 
-/** Normalize nested addon choice qty map: { [subChoice]: qty }. Accepts legacy string[]. */
+/** Normalize nested addon choice qty map: { [subChoice]: qty }. Accepts legacy string[] / objects. */
 export function normalizeAddonChoiceQtyMap(raw) {
   if (!raw) return {};
   if (Array.isArray(raw)) {
     const map = {};
-    for (const value of cleanChoiceList(raw)) {
-      const parsed = parseChoiceLabelWithQty(value);
-      if (!parsed.name || parsed.qty <= 0) continue;
+    for (const value of raw) {
+      const parsed = normalizeSelectionSubChoice(value);
+      if (!parsed?.name || parsed.qty <= 0) continue;
       map[parsed.name] = (Number(map[parsed.name]) || 0) + parsed.qty;
     }
     return map;
@@ -246,10 +358,24 @@ export function buildAddonChoiceSelectionsFromQtyMaps(
   choicesByGroup = {},
 ) {
   return normalizeChoiceOptions(addon?.choiceOptions)
-    .map((group, index) => ({
-      name: group.name,
-      subChoices: formatAddonChoiceSubChoices(choicesByGroup[index]),
-    }))
+    .map((group, index) => {
+      const qtyMap = normalizeAddonChoiceQtyMap(choicesByGroup[index]);
+      const priceByName = new Map(
+        group.subChoices.map((opt) => [opt.name.toLowerCase(), opt.price]),
+      );
+      const subChoices = Object.entries(qtyMap)
+        .map(([name, qty]) => {
+          const count = Math.max(0, Math.floor(Number(qty) || 0));
+          if (!name || count <= 0) return null;
+          return {
+            name,
+            price: priceByName.get(name.toLowerCase()) || 0,
+            qty: count,
+          };
+        })
+        .filter(Boolean);
+      return { name: group.name, subChoices };
+    })
     .filter((group) => group.subChoices.length > 0);
 }
 
@@ -425,15 +551,26 @@ export function getReceiptModifierLines(item) {
   for (const group of normalizeChoiceSelections(item?.choiceSelections)) {
     lines.push({ kind: "choice", text: `${group.name}:` });
     for (const sub of group.subChoices) {
-      lines.push({ kind: "choice-item", text: `• ${sub}` });
+      const label = formatChoiceLabelWithQty(sub.name, sub.qty);
+      const linePrice = roundMoney(sub.price * sub.qty);
+      lines.push({
+        kind: "choice-item",
+        text: `• ${label}`,
+        ...(linePrice > 0 ? { price: linePrice, qty: sub.qty } : {}),
+      });
     }
   }
 
   for (const group of normalizeChoiceSelections(item?.addonChoiceSelections)) {
     lines.push({ kind: "addon-choice", text: `${group.name}:` });
     for (const sub of group.subChoices) {
-      // Preserves qty labels from Order.addonChoiceSelections, e.g. "Hot Sauce ×3"
-      lines.push({ kind: "addon-choice-item", text: `• ${sub}` });
+      const label = formatChoiceLabelWithQty(sub.name, sub.qty);
+      const linePrice = roundMoney(sub.price * sub.qty);
+      lines.push({
+        kind: "addon-choice-item",
+        text: `• ${label}`,
+        ...(linePrice > 0 ? { price: linePrice, qty: sub.qty } : {}),
+      });
     }
   }
 
@@ -460,7 +597,13 @@ export function cartChoiceSelectionsKey(selections) {
   return JSON.stringify(
     normalizeChoiceSelections(selections).map((group) => ({
       name: group.name,
-      subChoices: [...group.subChoices].sort(),
+      subChoices: [...group.subChoices]
+        .map((opt) => ({
+          name: opt.name,
+          qty: opt.qty,
+          price: opt.price,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
     })),
   );
 }
@@ -514,9 +657,76 @@ export function cartCustomExtrasKey(list) {
   return JSON.stringify(normalizeCustomExtras(list));
 }
 
-/** Line total including nested custom extras (price × qty). */
+/** Σ(price × qty) across selection groups. */
+export function choiceGroupsUnitTotal(list) {
+  return normalizeChoiceSelections(list).reduce((sum, group) => {
+    return (
+      sum +
+      group.subChoices.reduce(
+        (groupSum, opt) => groupSum + opt.price * opt.qty,
+        0,
+      )
+    );
+  }, 0);
+}
+
+/**
+ * Product/variant choice unit surcharge (multiplied by item qty).
+ * Addon nested choices are absolute (option.qty already distributes line qty).
+ */
+export function choiceSelectionsUnitTotal(item) {
+  return choiceGroupsUnitTotal(item?.choiceSelections);
+}
+
+export function addonChoiceSelectionsLineTotal(item) {
+  return choiceGroupsUnitTotal(item?.addonChoiceSelections);
+}
+
+/** Line total including nested custom extras and priced choice options. */
 export function getItemLineTotal(item) {
-  const qty = Math.max(0, Number(item?.qty) || 0);
-  const unit = (Number(item?.price) || 0) + customExtrasUnitTotal(item?.customExtras);
-  return unit * qty;
+  const qty = Math.max(0, Number(item?.qty ?? item?.quantity) || 0);
+  const unit =
+    (Number(item?.price) || 0) +
+    customExtrasUnitTotal(item?.customExtras) +
+    choiceSelectionsUnitTotal(item);
+  return unit * qty + addonChoiceSelectionsLineTotal(item);
+}
+
+/** Base (catalog) line amount before choices / extras. */
+export function getItemBaseTotal(item) {
+  const qty = Math.max(0, Number(item?.qty ?? item?.quantity) || 0);
+  return (Number(item?.price) || 0) * qty;
+}
+
+/** Choice + addon-choice money on a line (absolute). */
+export function getItemChoiceTotal(item) {
+  const qty = Math.max(0, Number(item?.qty ?? item?.quantity) || 0);
+  return (
+    choiceSelectionsUnitTotal(item) * qty +
+    addonChoiceSelectionsLineTotal(item)
+  );
+}
+
+/** Stored unit tax × qty. */
+export function getItemTaxTotal(item) {
+  const qty = Math.max(0, Number(item?.qty ?? item?.quantity) || 0);
+  return (Number(item?.tax) || 0) * qty;
+}
+
+/** Food line + tax for a single item. */
+export function getItemGrandTotal(item) {
+  return getItemLineTotal(item) + getItemTaxTotal(item);
+}
+
+/** Append (+$X.XX) for priced choice / custom-extra receipt lines. */
+export function formatReceiptModifierPriceSuffix(line) {
+  if (
+    (line?.kind === "custom-extra" ||
+      line?.kind === "choice-item" ||
+      line?.kind === "addon-choice-item") &&
+    Number(line?.price) > 0
+  ) {
+    return ` (+$${Number(line.price).toFixed(2)})`;
+  }
+  return "";
 }

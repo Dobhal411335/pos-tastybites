@@ -109,9 +109,9 @@ Update every relevant file in this guide (Web Sales, Admin, Mobile, EOD, reports
 | `tax`, `serviceCharge` | Per-unit tax often stored; line tax × qty in some reports |
 | `productType` | `KITCHEN` \| `BAR` |
 | `isOffer`, `inclusions`, `choices`, `drinks` | Offers |
-| `choiceSelections[]` | `{ name, subChoices[] }` — product-level **and** per-variant catalog picks (merged; see variant choiceOptions) |
-| `customDataSelections[]` | `{ name, subChoices[] }` — **one** selected option string per group (radio) |
-| `addonChoiceSelections[]` | Addon breakdown; qty labels like `"Ranch ×3"` |
+| `choiceSelections[]` | `{ name, subChoices: [{ name, price, qty }] }` — product-level **and** per-variant catalog picks (merged; legacy plain strings still normalize) |
+| `customDataSelections[]` | `{ name, subChoices[] }` — **one** selected option string per group (radio; still free / unpriced) |
+| `addonChoiceSelections[]` | Addon breakdown; `{ name, price, qty }` (legacy `"Ranch ×3"` strings still normalize) |
 | `options`, `preparationStyle`, `notes` | Modifiers / remarks |
 | **`customExtras[]`** | Free-text POS extras (see next section) |
 | `sentQty`, `cartId` | KOT sync / cart merge |
@@ -130,9 +130,14 @@ Shape:
 **Line math (shared):**
 
 ```text
-customExtrasUnitTotal = Σ (extra.price × extra.qty)
-itemLineTotal         = (item.price + customExtrasUnitTotal) × item.qty
+customExtrasUnitTotal     = Σ (extra.price × extra.qty)
+choiceSelectionsUnitTotal = Σ (opt.price × opt.qty) over choiceSelections   // per unit
+addonChoiceLineTotal      = Σ (opt.price × opt.qty) over addonChoiceSelections // absolute (qty already distributed)
+itemLineTotal             = (item.price + customExtrasUnitTotal + choiceSelectionsUnitTotal) × item.qty
+                          + addonChoiceLineTotal
 ```
+
+Optional catalog choice prices: empty / missing / `0` = free. Only `price > 0` is charged and shown as money.
 
 Rules:
 
@@ -145,11 +150,11 @@ Rules:
 
 | Platform | File | Functions |
 | --- | --- | --- |
-| Web | [`Web/src/utils/productChoices.js`](../src/utils/productChoices.js) | `normalizeCustomExtras`, `customExtrasUnitTotal`, `cartCustomExtrasKey`, `getItemLineTotal`, `getReceiptModifierLines` |
-| Mobile | [`Mobile/src/utils/productChoices.ts`](../../Mobile/src/utils/productChoices.ts) | same (+ `isValidCustomExtraPrice`, `isValidCustomExtraQty`) |
+| Web | [`Web/src/utils/productChoices.js`](../src/utils/productChoices.js) | `normalizeCustomExtras`, `customExtrasUnitTotal`, `choiceSelectionsUnitTotal`, `addonChoiceSelectionsLineTotal`, `cartCustomExtrasKey`, `getItemLineTotal`, `getReceiptModifierLines` |
+| Mobile | [`Mobile/src/utils/productChoices.ts`](../../Mobile/src/utils/productChoices.ts) | same (+ `isValidCustomExtraPrice`, `isValidCustomExtraQty`) — keep in sync for priced choices |
 | Mobile receipts | [`Mobile/src/utils/receiptFormat.ts`](../../Mobile/src/utils/receiptFormat.ts) | `getReceiptModifierLines` (UI preview) |
-| Web reprice | [`Web/src/lib/orders/repricePosCartItems.js`](../src/lib/orders/repricePosCartItems.js) | Server-side cart → order items |
-| Web EOD tax | [`Web/src/lib/eod/buildTaxBreakdown.js`](../src/lib/eod/buildTaxBreakdown.js) | Uses `customExtrasUnitTotal` |
+| Web reprice | [`Web/src/lib/orders/repricePosCartItems.js`](../src/lib/orders/repricePosCartItems.js) | Server-side cart → order items (attaches catalog choice prices) |
+| Web EOD tax | [`Web/src/lib/eod/buildTaxBreakdown.js`](../src/lib/eod/buildTaxBreakdown.js) | Uses `customExtrasUnitTotal` + choice totals |
 | Web EOD build | [`Web/src/lib/eod/buildEodReport.js`](../src/lib/eod/buildEodReport.js) | Uses `getItemLineTotal` for category/gross |
 
 **When changing pricing:** update Web + Mobile helpers first, then ESC/POS duplicates, then UIs.
@@ -357,27 +362,31 @@ Copy this into the PR / agent task:
 
 ## Checklist: changing variant `choiceOptions` / product `choiceSelections`
 
-- [ ] Product catalog: `variants[].choiceOptions[]` = `{ name, subChoices: string[] }` (same shape as product-level `choiceOptions` and addon nested choices)
-- [ ] Order item: still `choiceSelections[]` — **no new field**; merge product-level + that size’s variant picks (`mergeChoiceSelections`; variant wins on group-name clash)
-- [ ] Product PUT `sanitizeVariants` + admin Pricing & Sizes editor (`AddonChoiceOptionsEditor` per variant)
-- [ ] Public map + POS menu sync pass `variants[].choiceOptions`
-- [ ] `resolveProductChoiceCatalog(product, size)` + `filterProductChoiceSelections` in `repricePosCartItems` (Web; Mobile helper mirror)
-- [ ] Sales POS: Choice Options under each Variants pricing row + per-line merge on confirm
-- [ ] Online `ProductConfigModal`: Choice Options under each variant row + per-line merge
-- [ ] Mobile `ModifierModal` + `ProductVariant` type + menu normalize
-- [ ] Display verify only (cart / CartDrawer / receipts / KOT / ESC/POS / today) — they already read `item.choiceSelections`
+- [ ] Product / Category catalog: `choiceOptions[]` = `{ name, subChoices: [{ name, price }] }` (`price` optional, default `0`; legacy strings normalize to `{ name, price: 0 }`)
+- [ ] Order item: still `choiceSelections[]` / `addonChoiceSelections[]` — **no new field**; persist `{ name, price, qty }` per picked option (legacy strings ok via normalize)
+- [ ] Product PUT `sanitizeChoiceOptions` / `sanitizeVariants` + admin editors (`AddonChoiceOptionsEditor` + product-level Choice Option card)
+- [ ] Public map + POS menu sync pass priced `subChoices`
+- [ ] `normalizeChoiceOptions` / `filterProductChoiceSelections` / `choiceSelectionsUnitTotal` / `addonChoiceSelectionsLineTotal` / `getItemLineTotal` / `getReceiptModifierLines` (Web; Mobile helper mirror)
+- [ ] `repricePosCartItems` + EOD tax line base include choice money
+- [ ] Sales POS: show name + optional `+$` on pickers; cart chips; confirm builds priced selections
+- [ ] Online `ProductConfigModal` + `CartDrawer` + checkout summary (`getItemLineTotal` + detail lines)
+- [ ] ESC/POS customer bill: two-column amount when `price > 0`; KOT name-only
+- [ ] Receipts / `OrderDetailBody` / status emails show optional choice price
+- [ ] Mobile `ModifierModal` + types — keep in sync when Mobile ships the same contract
 
 ---
 
 ## Last known variant choiceOptions contract (reference)
 
 ```text
-Catalog product:  choiceOptions[]           // product-wide groups
-Catalog variant:  variants[].choiceOptions[] // per size/price
-Select (order):   product groups (existing UI) + size groups under that pricing row
-Persist:          item.choiceSelections = product picks ∪ variant picks
-Allowlist:        resolveProductChoiceCatalog(product, item.size)
-Cart/receipt:     same as existing choiceSelections (getReceiptModifierLines / detail lines)
+Catalog:  { name, subChoices: [{ name, price }] }   // price 0 / omitted = free
+Select:   product groups + size groups under that pricing row (+ addon nested)
+Persist:  item.choiceSelections / addonChoiceSelections
+          subChoices: [{ name, price, qty }]  // qty default 1; nested addon qty may be >1
+Allowlist: resolveProductChoiceCatalog / addon.choiceOptions (filter attaches catalog price)
+Line math: (base + customExtras + product/variant choice unit $) × qty
+         + addon nested choice absolute $
+Cart/receipt: name only when free; name + +$X.XX when priced
 ```
 
 Update this section when the contract changes so the next handoff stays accurate.
@@ -412,10 +421,11 @@ Key files: `printJobService.js`, `escpos.js` / `escpos.ts`, `CustomerReceipt.jsx
 
 ## Do not
 
-- Store custom-extra line total inside `item.price`.
+- Store custom-extra or choice-option line totals inside `item.price`.
 - Strip unknown item fields in API mappers without checking this guide.
 - Update only Web helpers and leave Mobile / ESC/POS duplicates stale.
-- Assume EOD UI lists custom extras line-by-line — it aggregates via `getItemLineTotal`; still verify category totals after pricing changes.
+- Multiply addon nested choice `Σ(price×qty)` by `item.qty` again when option qty already distributes the line.
+- Assume EOD UI lists custom extras / choices line-by-line — it aggregates via `getItemLineTotal`; still verify category totals after pricing changes.
 
 ---
 

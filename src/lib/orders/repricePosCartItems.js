@@ -17,6 +17,8 @@ import {
   normalizeChoiceOptions,
   normalizeCustomExtras,
   customExtrasUnitTotal,
+  choiceSelectionsUnitTotal,
+  addonChoiceSelectionsLineTotal,
   validateAddonChoiceSelectionsAgainstLineQty,
   resolveProductChoiceCatalog,
 } from "@/utils/productChoices";
@@ -352,13 +354,22 @@ export async function repricePosCartItems({
         }
       }
 
-      const taxableUnit = unitPrice + customExtrasUnitTotal(customExtras);
+      // Product/variant choice $ are per unit; addon nested choice $ are line-absolute.
+      const choiceUnit = choiceSelectionsUnitTotal({ choiceSelections });
+      const addonChoiceLine = addonChoiceSelectionsLineTotal({
+        addonChoiceSelections,
+      });
+      const taxableUnit =
+        unitPrice + customExtrasUnitTotal(customExtras) + choiceUnit;
+      // Spread absolute addon-choice money across qty for unit tax approximation
+      const taxableForTax =
+        taxableUnit + (qty > 0 ? addonChoiceLine / qty : addonChoiceLine);
       if (product.taxData && (product.taxData.totalPercentage || product.taxData.totalFixed)) {
-        unitTax = taxFromTaxData(product.taxData, taxableUnit);
+        unitTax = taxFromTaxData(product.taxData, taxableForTax);
       } else if (product.taxes?.length) {
-        unitTax = taxFromTaxDocs(product.taxes, taxableUnit);
+        unitTax = taxFromTaxDocs(product.taxes, taxableForTax);
       } else {
-        unitTax = taxFromTaxDocs(globalTaxes, taxableUnit);
+        unitTax = taxFromTaxDocs(globalTaxes, taxableForTax);
       }
     }
 
@@ -405,7 +416,12 @@ export async function repricePosCartItems({
       })(),
     });
 
-    subTotal += (unitPrice + customExtrasUnitTotal(customExtras)) * qty;
+    subTotal +=
+      (unitPrice +
+        customExtrasUnitTotal(customExtras) +
+        choiceSelectionsUnitTotal({ choiceSelections })) *
+        qty +
+      addonChoiceSelectionsLineTotal({ addonChoiceSelections });
     taxTotal += unitTax * qty;
   }
 

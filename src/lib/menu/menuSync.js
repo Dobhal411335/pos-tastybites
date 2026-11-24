@@ -42,13 +42,28 @@ function normalizeCategory(raw) {
   };
 }
 
+function normalizeCatalogSubChoice(entry) {
+  if (entry == null) return null;
+  if (typeof entry === 'string' || typeof entry === 'number') {
+    const name = String(entry).trim();
+    return name ? { name, price: 0 } : null;
+  }
+  if (typeof entry === 'object') {
+    const name = String(entry.name || entry.label || '').trim();
+    if (!name) return null;
+    const price = Math.round((Number(entry.price) || 0) * 100) / 100;
+    return { name, price: price >= 0 ? price : 0 };
+  }
+  return null;
+}
+
 function normalizeChoiceOptions(raw) {
   if (!Array.isArray(raw)) return undefined;
   return raw
     .map((group) => ({
       name: String(group?.name ?? '').trim(),
       subChoices: Array.isArray(group?.subChoices)
-        ? group.subChoices.map((s) => String(s)).filter(Boolean)
+        ? group.subChoices.map(normalizeCatalogSubChoice).filter(Boolean)
         : [],
     }))
     .filter((g) => g.name);

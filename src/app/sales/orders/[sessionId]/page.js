@@ -95,6 +95,8 @@ import {
   normalizeCustomDataSelections,
   normalizeCustomExtras,
   customExtrasUnitTotal,
+  choiceSelectionsUnitTotal,
+  addonChoiceSelectionsLineTotal,
   cartChoiceSelectionsKey,
   cartCustomDataSelectionsKey,
   cartCustomExtrasKey,
@@ -103,6 +105,9 @@ import {
   isStandaloneExtraLine,
   isRedundantStandaloneExtraOption,
   mergeChoiceSelections,
+  filterProductChoiceSelections,
+  formatChoiceLabelWithQty,
+  getSubChoiceName,
 } from "@/utils/productChoices";
 import { buildModifiedRequestRemark } from "@/utils/modifiedRequestRemark";
 
@@ -112,7 +117,10 @@ function formatOrderServerName(order, fallbackUser) {
   if (processed && typeof processed === "object") {
     const name =
       processed.name ||
-      [processed.firstName, processed.lastName].filter(Boolean).join(" ").trim();
+      [processed.firstName, processed.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
     if (name) return name;
   }
   if (fallbackUser) {
@@ -147,7 +155,12 @@ function persistSalesFloorId(floorId) {
 }
 
 function normalizeCartSeatNumber(value) {
-  if (value === undefined || value === null || value === "" || value === "table") {
+  if (
+    value === undefined ||
+    value === null ||
+    value === "" ||
+    value === "table"
+  ) {
     return null;
   }
   const n = Number(value);
@@ -201,10 +214,12 @@ function isSameCartLine(a, b) {
     String(a.preparationStyle || "") === String(b.preparationStyle || "") &&
     Number(a.price) === Number(b.price) &&
     Boolean(a.isOffer) === Boolean(b.isOffer) &&
-    normalizeCartSeatNumber(a.seatNumber) === normalizeCartSeatNumber(b.seatNumber) &&
+    normalizeCartSeatNumber(a.seatNumber) ===
+      normalizeCartSeatNumber(b.seatNumber) &&
     String(a.notes || "").trim() === String(b.notes || "").trim() &&
     cartOptionsKey(a.options) === cartOptionsKey(b.options) &&
-    cartCustomExtrasKey(a.customExtras) === cartCustomExtrasKey(b.customExtras) &&
+    cartCustomExtrasKey(a.customExtras) ===
+      cartCustomExtrasKey(b.customExtras) &&
     cartChoiceSelectionsKey(a.choiceSelections) ===
       cartChoiceSelectionsKey(b.choiceSelections) &&
     cartCustomDataSelectionsKey(a.customDataSelections) ===
@@ -222,13 +237,33 @@ function getAddonKey(addon) {
   return String(addon?._id || addon?.name || "");
 }
 
-function buildAddonChoiceSelections(addon, choicesByGroup = {}) {
-  return normalizeChoiceOptions(addon?.choiceOptions)
+function buildAddonChoiceSelections(addon, choicesByGroup = {}, lineQty = 1) {
+  const qty = Math.max(1, Math.floor(Number(lineQty) || 1));
+  const raw = normalizeChoiceOptions(addon?.choiceOptions)
     .map((group, index) => ({
       name: group.name,
-      subChoices: choicesByGroup[index] || [],
+      subChoices: (choicesByGroup[index] || []).map((label) =>
+        getSubChoiceName(label),
+      ),
     }))
     .filter((group) => group.subChoices.length > 0);
+  return filterProductChoiceSelections(raw, addon?.choiceOptions).map(
+    (group) => ({
+      ...group,
+      // Checkbox applies to every unit of the addon line (absolute line $).
+      subChoices: group.subChoices.map((opt) => ({
+        ...opt,
+        qty,
+      })),
+    }),
+  );
+}
+
+function formatChoiceChipLabel(opt) {
+  const label = formatChoiceLabelWithQty(opt.name, opt.qty);
+  const linePrice =
+    Math.round((Number(opt.price) || 0) * (Number(opt.qty) || 1) * 100) / 100;
+  return linePrice > 0 ? `${label} +$${linePrice.toFixed(2)}` : label;
 }
 
 function buildCartFromOrderItems(items = []) {
@@ -245,11 +280,7 @@ function buildCartFromOrderItems(items = []) {
     const choices = cleanOfferList(item.choices);
     const drinks = cleanOfferList(item.drinks);
     const parts = [];
-    if (
-      item.size &&
-      item.size !== "Standard" &&
-      !isStandaloneExtraLine(item)
-    ) {
+    if (item.size && item.size !== "Standard" && !isStandaloneExtraLine(item)) {
       parts.push(`Size: ${item.size}`);
     }
     if (style) parts.push(`${style}`);
@@ -289,7 +320,9 @@ function buildCartFromOrderItems(items = []) {
       customDataSelections: normalizeCustomDataSelections(
         item.customDataSelections,
       ),
-      addonChoiceSelections: normalizeChoiceSelections(item.addonChoiceSelections),
+      addonChoiceSelections: normalizeChoiceSelections(
+        item.addonChoiceSelections,
+      ),
       customExtras: normalizeCustomExtras(item.customExtras),
       modifier: parts.length > 0 ? parts.join(" | ") : undefined,
       noteWithout: String(item.noteWithout || "").trim(),
@@ -372,8 +405,7 @@ function OrderPageContent() {
   const queryOrderId = searchParams.get("orderId");
   const queryStaffId = searchParams.get("staffId") || "";
   const refreshPay = searchParams.get("refreshPay") === "1";
-  const isFreshDirect =
-    isDirectOrder && searchParams.get("fresh") === "1";
+  const isFreshDirect = isDirectOrder && searchParams.get("fresh") === "1";
   const directOrderStorageKey = `direct-order-${sessionId}`;
 
   // Data states
@@ -442,7 +474,8 @@ function OrderPageContent() {
     name: "TASTY BITES",
   });
   const [redirectAfterPrint, setRedirectAfterPrint] = useState(false);
-  const [pendingReleaseAfterPrint, setPendingReleaseAfterPrint] = useState(false);
+  const [pendingReleaseAfterPrint, setPendingReleaseAfterPrint] =
+    useState(false);
   const [pendingLeaveAfterPrint, setPendingLeaveAfterPrint] = useState(false);
   const [serverName, setServerName] = useState("Server");
   const [kotCartFingerprint, setKotCartFingerprint] = useState(null);
@@ -605,7 +638,8 @@ function OrderPageContent() {
   const isOfferInDateRange = (offer) => {
     if (!offer) return false;
     const now = Date.now();
-    if (offer.validFrom && new Date(offer.validFrom).getTime() > now) return false;
+    if (offer.validFrom && new Date(offer.validFrom).getTime() > now)
+      return false;
     if (offer.validTo && new Date(offer.validTo).getTime() < now) return false;
     return true;
   };
@@ -613,16 +647,23 @@ function OrderPageContent() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [catRes, prodRes, taxRes, serviceTaxRes, headRes, phRes, offerRes] =
-          await Promise.all([
-            fetch("/api/menu/categories?active=1"),
-            fetch("/api/menu/products?active=1"),
-            fetch("/api/tax"),
-            fetch("/api/tax/servicetax?active=1"),
-            fetch("/api/menu/heads?active=1"),
-            fetch("/api/menu/product-heads?active=1"),
-            fetch("/api/menu/offers?active=1"),
-          ]);
+        const [
+          catRes,
+          prodRes,
+          taxRes,
+          serviceTaxRes,
+          headRes,
+          phRes,
+          offerRes,
+        ] = await Promise.all([
+          fetch("/api/menu/categories?active=1"),
+          fetch("/api/menu/products?active=1"),
+          fetch("/api/tax"),
+          fetch("/api/tax/servicetax?active=1"),
+          fetch("/api/menu/heads?active=1"),
+          fetch("/api/menu/product-heads?active=1"),
+          fetch("/api/menu/offers?active=1"),
+        ]);
         const catJson = await catRes.json();
         const prodJson = await prodRes.json();
         const taxJson = await taxRes.json();
@@ -654,7 +695,9 @@ function OrderPageContent() {
           const list = Array.isArray(serviceTaxJson.data)
             ? serviceTaxJson.data
             : [];
-          setServiceTax(list.find((t) => t.status === "Active") || list[0] || null);
+          setServiceTax(
+            list.find((t) => t.status === "Active") || list[0] || null,
+          );
         }
         if (headJson.success) {
           const menuHeads = (headJson.data || []).filter(
@@ -696,7 +739,9 @@ function OrderPageContent() {
 
         // Fetch session and existing order data for table orders
         if (hasTableSession) {
-          const sessionRes = await fetch(`/api/sales/sessions?sessionId=${sessionId}`);
+          const sessionRes = await fetch(
+            `/api/sales/sessions?sessionId=${sessionId}`,
+          );
           const sessionJson = await sessionRes.json();
           if (sessionJson.success && sessionJson.data) {
             const currentSession = sessionJson.data;
@@ -706,9 +751,7 @@ function OrderPageContent() {
               currentSession.primaryTable?.tableNumber ||
               null;
             const floorName =
-              currentSession.floor?.name ||
-              currentSession.floorName ||
-              null;
+              currentSession.floor?.name || currentSession.floorName || null;
             const sessionFloorId = persistSalesFloorId(
               currentSession.floorId ||
                 currentSession.floor?._id ||
@@ -911,9 +954,7 @@ function OrderPageContent() {
     const emp = employees.find(
       (e) => String(e.id || e._id) === String(selectedStaffId),
     );
-    setAppliedDiscount(
-      buildStaffDiscountState(emp?.staffDiscount, emp?.name),
-    );
+    setAppliedDiscount(buildStaffDiscountState(emp?.staffDiscount, emp?.name));
     if (emp?.name) setGuestName(emp.name);
   }, [isStaffOrder, selectedStaffId, employees]);
 
@@ -964,9 +1005,7 @@ function OrderPageContent() {
       params.delete("refreshPay");
       const qs = params.toString();
       router.replace(
-        qs
-          ? `/sales/orders/${sessionId}?${qs}`
-          : `/sales/orders/${sessionId}`,
+        qs ? `/sales/orders/${sessionId}?${qs}` : `/sales/orders/${sessionId}`,
         { scroll: false },
       );
     });
@@ -1004,11 +1043,10 @@ function OrderPageContent() {
         matchesHead = false;
       }
     }
-    const matchesCat =
-      useCategoryFilter
-        ? activeCategory === "All" ||
-          (p.category && p.category.name === activeCategory)
-        : true;
+    const matchesCat = useCategoryFilter
+      ? activeCategory === "All" ||
+        (p.category && p.category.name === activeCategory)
+      : true;
     const matchesSearch = p.name
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
@@ -1083,9 +1121,7 @@ function OrderPageContent() {
           : globalTaxes;
       if (!taxesToUse) return;
       taxesToUse.forEach((t) => {
-        const lineBase =
-          ((Number(item.price) || 0) + customExtrasUnitTotal(item.customExtras)) *
-          (Number(item.qty) || 0);
+        const lineBase = getItemLineTotal(item);
         const amount =
           t.type && t.type.toLowerCase().includes("percent")
             ? lineBase * (t.value / 100)
@@ -1231,6 +1267,12 @@ function OrderPageContent() {
         [variantKey]: { ...groupMap, [groupIndex]: [value] },
       };
     });
+    // Selecting a priced choice should select the variant (qty ≥ 1) so TOTAL updates
+    setVariantQtyBySize((prev) => {
+      const current = Math.max(0, Math.floor(Number(prev[variantKey]) || 0));
+      if (current > 0) return prev;
+      return { ...prev, [variantKey]: 1 };
+    });
   };
 
   const toggleCustomDataChoice = (groupIndex, value) => {
@@ -1329,6 +1371,10 @@ function OrderPageContent() {
     const visibleModifier = getVisibleCartModifier(item);
     const itemKey = item.cartId || `${item.id}-${idx}`;
     const isModifiedRequestOpen = expandedModifiedRequestKeys.has(itemKey);
+    const lineTotal = getItemLineTotal(item);
+    const choiceUnit =
+      choiceSelectionsUnitTotal(item) * Math.max(0, Number(item.qty) || 0) +
+      addonChoiceSelectionsLineTotal(item);
     return (
       <div
         key={itemKey}
@@ -1396,10 +1442,10 @@ function OrderPageContent() {
                       <div className="flex flex-wrap gap-1 mt-1">
                         {group.subChoices.map((choice) => (
                           <span
-                            key={`${group.name}-${choice}`}
+                            key={`${group.name}-${choice.name}`}
                             className="inline-flex items-center rounded-full border border-orange-100 bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-800"
                           >
-                            {choice}
+                            {formatChoiceChipLabel(choice)}
                           </span>
                         ))}
                       </div>
@@ -1409,8 +1455,7 @@ function OrderPageContent() {
               </div>
             ) : null}
             {!isOfferItem(item) &&
-            normalizeChoiceSelections(item.addonChoiceSelections).length >
-              0 ? (
+            normalizeChoiceSelections(item.addonChoiceSelections).length > 0 ? (
               <div className="mt-1.5 space-y-1.5">
                 {normalizeChoiceSelections(item.addonChoiceSelections).map(
                   (group) => (
@@ -1421,10 +1466,10 @@ function OrderPageContent() {
                       <div className="flex flex-wrap gap-1 mt-1">
                         {group.subChoices.map((choice) => (
                           <span
-                            key={`addon-${group.name}-${choice}`}
+                            key={`addon-${group.name}-${choice.name}`}
                             className="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800"
                           >
-                            {choice}
+                            {formatChoiceChipLabel(choice)}
                           </span>
                         ))}
                       </div>
@@ -1474,9 +1519,16 @@ function OrderPageContent() {
               </div>
             ) : null}
           </div>
-          <span className="font-bold text-sm text-zinc-900 shrink-0">
-            ${getItemLineTotal(item).toFixed(2)}
-          </span>
+          <div className="shrink-0 text-right">
+            <span className="font-bold text-sm text-zinc-900">
+              ${lineTotal.toFixed(2)}
+            </span>
+            {choiceUnit > 0 ? (
+              <span className="block text-[10px] font-semibold text-orange-600">
+                incl. choices +${choiceUnit.toFixed(2)}
+              </span>
+            ) : null}
+          </div>
         </div>
         <div className="mt-5 space-y-2">
           <div className="flex items-center justify-between gap-2">
@@ -1655,9 +1707,7 @@ function OrderPageContent() {
     }
     const price = Number(offer.price) || 0;
     const itemTax = calculateOfferTax(offer, price);
-    const inclusions = cleanOfferList(
-      selection.inclusions ?? offer.inclusions,
-    );
+    const inclusions = cleanOfferList(selection.inclusions ?? offer.inclusions);
     // Choices & drinks: at most one each
     const choices = cleanOfferList(selection.choices).slice(0, 1);
     const drinks = cleanOfferList(selection.drinks).slice(0, 1);
@@ -1743,14 +1793,34 @@ function OrderPageContent() {
       return;
     }
 
-    const productChoiceSelections = normalizeChoiceOptions(
+    const buildPricedSelections = (catalogGroups, pickedByIndex, { single = false } = {}) =>
+      normalizeChoiceOptions(catalogGroups)
+        .map((group, index) => {
+          const raw = pickedByIndex(index) || [];
+          const labels = (single ? raw.slice(0, 1) : raw)
+            .map((label) => getSubChoiceName(label))
+            .filter(Boolean);
+          const subChoices = labels
+            .map((label) => {
+              const opt = group.subChoices.find(
+                (sub) => sub.name.toLowerCase() === label.toLowerCase(),
+              );
+              if (!opt) return null;
+              return {
+                name: opt.name,
+                price: Number(opt.price) || 0,
+                qty: 1,
+              };
+            })
+            .filter(Boolean);
+          return { name: group.name, subChoices };
+        })
+        .filter((group) => group.subChoices.length > 0);
+
+    const productChoiceSelections = buildPricedSelections(
       selectedProduct.choiceOptions,
-    )
-      .map((group, index) => ({
-        name: group.name,
-        subChoices: selectedProductChoices[index] || [],
-      }))
-      .filter((group) => group.subChoices.length > 0);
+      (index) => selectedProductChoices[index] || [],
+    );
 
     const customDataSelections = normalizeCustomData(selectedProduct.customData)
       .map((group, groupIndex) => {
@@ -1763,14 +1833,11 @@ function OrderPageContent() {
       .filter((group) => group.subChoices.length > 0);
 
     const buildVariantChoiceSelections = (variantKey, variant) =>
-      normalizeChoiceOptions(variant?.choiceOptions)
-        .map((group, index) => ({
-          name: group.name,
-          subChoices: (
-            selectedVariantChoices[variantKey]?.[index] || []
-          ).slice(0, 1),
-        }))
-        .filter((group) => group.subChoices.length > 0);
+      buildPricedSelections(
+        variant?.choiceOptions,
+        (index) => selectedVariantChoices[variantKey]?.[index] || [],
+        { single: true },
+      );
 
     const newLines = [];
 
@@ -1780,7 +1847,6 @@ function OrderPageContent() {
         if (!variant) return;
         const size = variant.size;
         const unitPrice = Number(variant.price) || 0;
-        const unitTax = calculateItemTax(selectedProduct, unitPrice);
         const options = [];
         if (selectedPreparationStyle) options.push(selectedPreparationStyle);
         const parts = [`Size: ${size}`];
@@ -1788,6 +1854,11 @@ function OrderPageContent() {
         const choiceSelections = mergeChoiceSelections(
           productChoiceSelections,
           buildVariantChoiceSelections(variantKey, variant),
+        );
+        const choiceUnit = choiceSelectionsUnitTotal({ choiceSelections });
+        const unitTax = calculateItemTax(
+          selectedProduct,
+          unitPrice + choiceUnit,
         );
 
         newLines.push({
@@ -1815,7 +1886,13 @@ function OrderPageContent() {
       });
     } else {
       const unitPrice = selectedProduct.price || 0;
-      const unitTax = calculateItemTax(selectedProduct, unitPrice);
+      const choiceUnit = choiceSelectionsUnitTotal({
+        choiceSelections: productChoiceSelections,
+      });
+      const unitTax = calculateItemTax(
+        selectedProduct,
+        unitPrice + choiceUnit,
+      );
       const options = [];
       if (selectedPreparationStyle) options.push(selectedPreparationStyle);
       newLines.push({
@@ -1844,13 +1921,23 @@ function OrderPageContent() {
     addonEntries.forEach((entry) => {
       const addon = entry.addon;
       const unitPrice = Number(addon.price) || 0;
-      const unitTax = calculateItemTax(selectedProduct, unitPrice);
       const addonChoiceSelections = buildAddonChoiceSelections(
         addon,
         entry.choicesByGroup || {},
+        entry.qty,
       );
+      const addonChoiceAbs = addonChoiceSelectionsLineTotal({
+        addonChoiceSelections,
+      });
+      const taxableUnit =
+        unitPrice +
+        (entry.qty > 0 ? addonChoiceAbs / entry.qty : addonChoiceAbs);
+      const unitTax = calculateItemTax(selectedProduct, taxableUnit);
       const choiceSummary = addonChoiceSelections
-        .map((group) => `${group.name}: ${group.subChoices.join(", ")}`)
+        .map(
+          (group) =>
+            `${group.name}: ${group.subChoices.map(formatChoiceChipLabel).join(", ")}`,
+        )
         .join(" · ");
       newLines.push({
         id: selectedProduct._id,
@@ -1927,10 +2014,19 @@ function OrderPageContent() {
         ]);
         const basePrice = Number(item.price) || 0;
         const customSum = customExtrasUnitTotal(nextExtras);
+        const choiceUnit = choiceSelectionsUnitTotal(item);
+        const qty = Math.max(0, Number(item.qty) || 0);
+        const addonAbs = addonChoiceSelectionsLineTotal(item);
         return {
           ...item,
           customExtras: nextExtras,
-          tax: calculateItemTax(item, basePrice + customSum),
+          tax: calculateItemTax(
+            item,
+            basePrice +
+              customSum +
+              choiceUnit +
+              (qty > 0 ? addonAbs / qty : addonAbs),
+          ),
         };
       }),
     );
@@ -1944,10 +2040,19 @@ function OrderPageContent() {
         const nextExtras = current.filter((_, index) => index !== extraIndex);
         const basePrice = Number(item.price) || 0;
         const customSum = customExtrasUnitTotal(nextExtras);
+        const choiceUnit = choiceSelectionsUnitTotal(item);
+        const qty = Math.max(0, Number(item.qty) || 0);
+        const addonAbs = addonChoiceSelectionsLineTotal(item);
         return {
           ...item,
           customExtras: nextExtras,
-          tax: calculateItemTax(item, basePrice + customSum),
+          tax: calculateItemTax(
+            item,
+            basePrice +
+              customSum +
+              choiceUnit +
+              (qty > 0 ? addonAbs / qty : addonAbs),
+          ),
         };
       }),
     );
@@ -2059,8 +2164,7 @@ function OrderPageContent() {
         setActiveOrder((prev) => ({
           ...(prev || {}),
           ...json.data,
-          processedByName:
-            json.data.processedByName || prev?.processedByName,
+          processedByName: json.data.processedByName || prev?.processedByName,
         }));
         setOrderStatus("PENDING");
         const syncedCart = json.data.items?.length
@@ -2162,10 +2266,18 @@ function OrderPageContent() {
   };
 
   const subtotal = cart.reduce((sum, item) => sum + getItemLineTotal(item), 0);
-  const rawTotalTax = cart.reduce(
-    (sum, item) => sum + (item.tax || 0) * item.qty,
-    0,
-  );
+  const rawTotalTax = cart.reduce((sum, item) => {
+    const qty = Math.max(0, Number(item.qty) || 0);
+    const choiceUnit = choiceSelectionsUnitTotal(item);
+    const addonAbs = addonChoiceSelectionsLineTotal(item);
+    const taxableUnit =
+      (Number(item.price) || 0) +
+      customExtrasUnitTotal(item.customExtras) +
+      choiceUnit +
+      (qty > 0 ? addonAbs / qty : addonAbs);
+    const unitTax = calculateItemTax(item, taxableUnit);
+    return sum + unitTax * qty;
+  }, 0);
   const discountAmount = appliedDiscount
     ? appliedDiscount.type === "%"
       ? (subtotal * appliedDiscount.value) / 100
@@ -2179,14 +2291,11 @@ function OrderPageContent() {
   const cartFingerprintNow = getCartFingerprint(cart);
   const hasUnsentCartChanges =
     cart.length > 0 &&
-    (kotCartFingerprint == null ||
-      kotCartFingerprint !== cartFingerprintNow);
+    (kotCartFingerprint == null || kotCartFingerprint !== cartFingerprintNow);
   // KOT is "sent" only when the live cart still matches what was last ticketed.
   // New seat items must re-enable Kitchen / KOT even if an earlier seat was paid.
   const hasSentKot =
-    Boolean(activeOrder) &&
-    orderStatus !== "Draft" &&
-    !hasUnsentCartChanges;
+    Boolean(activeOrder) && orderStatus !== "Draft" && !hasUnsentCartChanges;
   const serverMarkedPaid =
     orderStatus === "PAID" ||
     String(activeOrder?.paymentStatus || "").toUpperCase() === "PAID";
@@ -2196,11 +2305,7 @@ function OrderPageContent() {
     String(activeOrder?.paymentStatus || "").toUpperCase() === "PARTIAL" ||
     (serverMarkedPaid && hasUnsentCartChanges);
   const canCollectPayment = canPayFromCreateOrder(currentUser?.role);
-  const canPay =
-    hasSentKot &&
-    cart.length > 0 &&
-    !isPaid &&
-    canCollectPayment;
+  const canPay = hasSentKot && cart.length > 0 && !isPaid && canCollectPayment;
   const unsettledSeatNumbers = getUnsettledSeatNumbers({
     items: activeOrder?.items || cart,
     paymentSplits: activeOrder?.paymentSplits,
@@ -2314,14 +2419,12 @@ function OrderPageContent() {
         prev
           ? {
               ...prev,
-              releasedSeats:
-                json.data?.releasedSeats ||
-                [
-                  ...(Array.isArray(prev.releasedSeats)
-                    ? prev.releasedSeats
-                    : []),
-                  seatReleaseTarget.seatNumber,
-                ],
+              releasedSeats: json.data?.releasedSeats || [
+                ...(Array.isArray(prev.releasedSeats)
+                  ? prev.releasedSeats
+                  : []),
+                seatReleaseTarget.seatNumber,
+              ],
             }
           : prev,
       );
@@ -2386,7 +2489,7 @@ function OrderPageContent() {
         leaveAfterDirectPay();
         return;
       }
-      goToFloor();    
+      goToFloor();
       return;
     }
     try {
@@ -2430,8 +2533,7 @@ function OrderPageContent() {
     setIsClearOrderModalOpen(false);
   };
 
-  const menuPanelWidth =
-    panelLayout === "3" ? "flex-1 min-w-0" : "w-[65%]";
+  const menuPanelWidth = panelLayout === "3" ? "flex-1 min-w-0" : "w-[65%]";
   const cartPanelWidth =
     panelLayout === "3" ? "w-[32%] min-w-[280px] max-w-[420px]" : "w-[35%]";
 
@@ -2472,8 +2574,7 @@ function OrderPageContent() {
           onClick={() => setPanelLayoutMode("2")}
           className="font-semibold"
         >
-          <Columns2 className="h-4 w-4" />
-          2 panels
+          <Columns2 className="h-4 w-4" />2 panels
           {panelLayout === "2" ? (
             <Check className="ml-auto h-4 w-4 text-orange-600" />
           ) : null}
@@ -2482,8 +2583,7 @@ function OrderPageContent() {
           onClick={() => setPanelLayoutMode("3")}
           className="font-semibold"
         >
-          <Columns3 className="h-4 w-4" />
-          3 panels
+          <Columns3 className="h-4 w-4" />3 panels
           {panelLayout === "3" ? (
             <Check className="ml-auto h-4 w-4 text-orange-600" />
           ) : null}
@@ -2734,10 +2834,7 @@ function OrderPageContent() {
 
   if (isLoading) {
     return (
-      <CreateOrderSkeleton
-        panelLayout={panelLayout}
-        gridCols={gridCols}
-      />
+      <CreateOrderSkeleton panelLayout={panelLayout} gridCols={gridCols} />
     );
   }
 
@@ -3240,7 +3337,10 @@ function OrderPageContent() {
                   </span>
                 </label>
                 <div className="flex">
-                  <Select value={guestCountryCode} onValueChange={setGuestCountryCode}>
+                  <Select
+                    value={guestCountryCode}
+                    onValueChange={setGuestCountryCode}
+                  >
                     <SelectTrigger className="w-28 h-12 text-xs rounded-r-none border-r-0 border-zinc-200 bg-zinc-50 font-medium">
                       <SelectValue placeholder="+1" />
                     </SelectTrigger>
@@ -3355,114 +3455,127 @@ function OrderPageContent() {
       />
 
       {/* OPTIONS MODAL */}
-      {isOptionsModalOpen && selectedProduct && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto p-4 bg-zinc-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-[calc(100vw-2rem)] max-w-[1500px] h-[85dvh] max-h-[calc(100dvh-1rem)] shadow-2xl flex flex-col animate-in zoom-in-95 duration-200">
-            <div className="p-4 bg-zinc-50 border-b border-zinc-100 flex items-center justify-between shrink-0 rounded-t-2xl">
-              <div>
-                <h2 className="text-lg font-bold text-zinc-900">
-                  {isOfferItem(selectedProduct) ? (
-                    <span className="text-[10px] font-bold text-violet-700 bg-violet-50 border border-violet-100 rounded px-1.5 py-0.5 mr-2 align-middle">
-                      OFFER
-                    </span>
-                  ) : selectedProduct.productCode ? (
-                    <span className="text-orange-600 mr-2">
-                      {selectedProduct.productCode}
-                    </span>
-                  ) : null}
-                  {selectedProduct.name}
-                </h2>
-                <p className="text-xs font-medium text-zinc-500 mt-0.5">
-                  {isOfferItem(selectedProduct)
-                    ? "Select inclusions, one choice and one drink"
-                    : "Select variations and extras"}
-                </p>
-              </div>
-              <button
-                onClick={closeOptionsModal}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-600 hover:bg-zinc-200 transition-colors"
+      {isOptionsModalOpen &&
+        selectedProduct &&
+        (() => {
+          const isOffer = isOfferItem(selectedProduct);
+          const offerInclusions = cleanOfferList(selectedProduct.inclusions);
+          const offerChoices = cleanOfferList(selectedProduct.choices);
+          const offerDrinks = cleanOfferList(selectedProduct.drinks);
+          const productCustomDataGroups = normalizeCustomData(
+            selectedProduct.customData,
+          );
+          const productChoiceGroups = normalizeChoiceOptions(
+            selectedProduct.choiceOptions,
+          );
+          const hasVariants =
+            Array.isArray(selectedProduct.variants) &&
+            selectedProduct.variants.length > 0;
+          const hasPrepStyles =
+            Array.isArray(selectedProduct.preparationStyles) &&
+            selectedProduct.preparationStyles.filter(Boolean).length > 0;
+          const hasAddons =
+            Array.isArray(selectedProduct.addons) &&
+            selectedProduct.addons.length > 0;
+
+          const sectionIds = isOffer
+            ? [
+                ...(offerInclusions.length > 0 ? ["inclusions"] : []),
+                ...(offerChoices.length > 0 ? ["choices"] : []),
+                ...(offerDrinks.length > 0 ? ["drinks"] : []),
+              ]
+            : [
+                ...(hasVariants ? ["variants"] : []),
+                ...(hasPrepStyles ? ["preparation"] : []),
+                ...productCustomDataGroups.map(
+                  (group, i) => `custom-${i}-${group.name}`,
+                ),
+                ...productChoiceGroups.map(
+                  (group, i) => `choice-${i}-${group.name}`,
+                ),
+                ...(hasAddons ? ["addons"] : []),
+              ];
+          const defaultOpen = isOffer
+            ? sectionIds[0]
+              ? [sectionIds[0]]
+              : []
+            : sectionIds.filter((sectionId) =>
+                ["variants", "preparation", "addons"].includes(sectionId),
+              );
+          const columnCount = Math.min(3, Math.max(1, sectionIds.length));
+          const sectionColumns = isOffer
+            ? Array.from({ length: columnCount }, (_, columnIndex) =>
+                sectionIds.filter(
+                  (_, sectionIndex) => sectionIndex % columnCount === columnIndex,
+                ),
+              )
+            : [
+                sectionIds.filter((sectionId) => sectionId === "variants"),
+                sectionIds.filter((sectionId) => sectionId === "addons"),
+                sectionIds.filter(
+                  (sectionId) =>
+                    sectionId !== "variants" && sectionId !== "addons",
+                ),
+              ].filter((column) => column.length > 0);
+          const activeColumnCount = Math.max(1, sectionColumns.length);
+          const modalMaxWidthClass =
+            activeColumnCount === 1
+              ? "max-w-[560px]"
+              : activeColumnCount === 2
+                ? "max-w-[1040px]"
+                : "max-w-[1500px]";
+          const optionsGridClass =
+            activeColumnCount === 1
+              ? "grid h-full min-h-0 grid-cols-1 gap-3"
+              : activeColumnCount === 2
+                ? "grid h-full min-h-0 grid-cols-1 gap-3 md:grid-cols-2"
+                : "grid h-full min-h-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3";
+          const accordionItemClass =
+            "min-w-0 overflow-hidden rounded-lg border border-zinc-400 bg-white shadow-none";
+          const accordionTriggerClass =
+            "px-3 py-2.5 text-xs font-bold text-zinc-900 hover:no-underline hover:bg-zinc-50";
+          const accordionContentClass = "min-w-0 px-2.5 pt-2.5 pb-2.5";
+          const productKey =
+            selectedProduct._id ||
+            selectedProduct.id ||
+            selectedProduct.name ||
+            "options";
+
+          return (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto p-4 bg-zinc-900/50 backdrop-blur-sm">
+              <div
+                className={`bg-white rounded-2xl w-[calc(100vw-2rem)] ${modalMaxWidthClass} h-[85dvh] max-h-[calc(100dvh-1rem)] shadow-2xl flex flex-col animate-in zoom-in-95 duration-200`}
               >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+                <div className="p-4 bg-zinc-50 border-b border-zinc-100 flex items-center justify-between shrink-0 rounded-t-2xl">
+                  <div>
+                    <h2 className="text-lg font-bold text-zinc-900">
+                      {isOffer ? (
+                        <span className="text-[10px] font-bold text-violet-700 bg-violet-50 border border-violet-100 rounded px-1.5 py-0.5 mr-2 align-middle">
+                          OFFER
+                        </span>
+                      ) : selectedProduct.productCode ? (
+                        <span className="text-orange-600 mr-2">
+                          {selectedProduct.productCode}
+                        </span>
+                      ) : null}
+                      {selectedProduct.name}
+                    </h2>
+                    <p className="text-xs font-medium text-zinc-500 mt-0.5">
+                      {isOffer
+                        ? "Select inclusions, one choice and one drink"
+                        : "Select variations and extras"}
+                    </p>
+                  </div>
+                  <button
+                    onClick={closeOptionsModal}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-600 hover:bg-zinc-200 transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
 
-            <div className="flex-1 min-h-0 overflow-hidden p-6">
-              {(() => {
-                const isOffer = isOfferItem(selectedProduct);
-                const offerInclusions = cleanOfferList(
-                  selectedProduct.inclusions,
-                );
-                const offerChoices = cleanOfferList(selectedProduct.choices);
-                const offerDrinks = cleanOfferList(selectedProduct.drinks);
-                const productCustomDataGroups = normalizeCustomData(
-                  selectedProduct.customData,
-                );
-                const productChoiceGroups = normalizeChoiceOptions(
-                  selectedProduct.choiceOptions,
-                );
-                const hasVariants =
-                  Array.isArray(selectedProduct.variants) &&
-                  selectedProduct.variants.length > 0;
-                const hasPrepStyles =
-                  Array.isArray(selectedProduct.preparationStyles) &&
-                  selectedProduct.preparationStyles.filter(Boolean).length > 0;
-                const hasAddons =
-                  Array.isArray(selectedProduct.addons) &&
-                  selectedProduct.addons.length > 0;
-
-                const sectionIds = isOffer
-                  ? [
-                      ...(offerInclusions.length > 0 ? ["inclusions"] : []),
-                      ...(offerChoices.length > 0 ? ["choices"] : []),
-                      ...(offerDrinks.length > 0 ? ["drinks"] : []),
-                    ]
-                  : [
-                      ...(hasVariants ? ["variants"] : []),
-                      ...(hasPrepStyles ? ["preparation"] : []),
-                      ...productCustomDataGroups.map(
-                        (group, i) => `custom-${i}-${group.name}`,
-                      ),
-                      ...productChoiceGroups.map(
-                        (group, i) => `choice-${i}-${group.name}`,
-                      ),
-                      ...(hasAddons ? ["addons"] : []),
-                    ];
-                const defaultOpen = isOffer
-                  ? sectionIds[0]
-                    ? [sectionIds[0]]
-                    : []
-                  : sectionIds.filter((sectionId) =>
-                      ["variants", "preparation", "addons"].includes(sectionId),
-                    );
-                const columnCount = Math.min(3, Math.max(1, sectionIds.length));
-                const sectionColumns = isOffer
-                  ? Array.from({ length: columnCount }, (_, columnIndex) =>
-                      sectionIds.filter(
-                        (_, sectionIndex) =>
-                          sectionIndex % columnCount === columnIndex,
-                      ),
-                    )
-                  : [
-                      sectionIds.filter((sectionId) => sectionId === "variants"),
-                      sectionIds.filter((sectionId) => sectionId === "addons"),
-                      sectionIds.filter(
-                        (sectionId) =>
-                          sectionId !== "variants" && sectionId !== "addons",
-                      ),
-                    ].filter((column) => column.length > 0);
-                const accordionItemClass =
-                  "min-w-0 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-none";
-                const accordionTriggerClass =
-                  "px-3 py-2.5 text-xs font-bold text-zinc-900 hover:no-underline hover:bg-zinc-50";
-                const accordionContentClass = "min-w-0 px-2.5 pt-2.5 pb-2.5";
-                const productKey =
-                  selectedProduct._id ||
-                  selectedProduct.id ||
-                  selectedProduct.name ||
-                  "options";
-
-                return (
-                  <div className="grid h-full min-h-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                <div className="flex-1 min-h-0 overflow-hidden p-6">
+                  <div className={optionsGridClass}>
                     {sectionColumns.map((columnSectionIds, columnIndex) => (
                       <div
                         key={`${productKey}-column-${columnIndex}`}
@@ -3476,712 +3589,840 @@ function OrderPageContent() {
                           )}
                           className="min-w-0 space-y-3"
                         >
-                    {isOffer ? (
-                      <>
-                        {offerInclusions.length > 0 &&
-                          columnSectionIds.includes("inclusions") && (
-                          <AccordionItem
-                            value="inclusions"
-                            className={accordionItemClass}
-                          >
-                            <AccordionTrigger
-                              className={accordionTriggerClass}
-                            >
-                              Inclusions
-                            </AccordionTrigger>
-                            <AccordionContent
-                              className={accordionContentClass}
-                            >
-                              <div className="grid gap-2">
-                                {offerInclusions.map((item) => (
-                                  <label
-                                    key={item}
-                                    className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                      selectedOfferInclusions.includes(item)
-                                        ? "border-orange-500 bg-orange-50/30"
-                                        : "border-zinc-200 hover:border-orange-300"
-                                    }`}
+                          {isOffer ? (
+                            <>
+                              {offerInclusions.length > 0 &&
+                                columnSectionIds.includes("inclusions") && (
+                                  <AccordionItem
+                                    value="inclusions"
+                                    className={accordionItemClass}
                                   >
-                                    <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
-                                      <input
-                                        type="checkbox"
-                                        checked={selectedOfferInclusions.includes(
-                                          item,
-                                        )}
-                                        onChange={() =>
-                                          toggleOfferOption(
-                                            setSelectedOfferInclusions,
-                                            item,
-                                          )
-                                        }
-                                        className="w-4 h-4 accent-orange-500"
-                                      />
-                                      <span className="line-clamp-2 break-words">{item}</span>
-                                    </div>
-                                  </label>
-                                ))}
-                              </div>
-                            </AccordionContent>
-                          </AccordionItem>
-                        )}
-
-                        {offerChoices.length > 0 &&
-                          columnSectionIds.includes("choices") && (
-                          <AccordionItem
-                            value="choices"
-                            className={accordionItemClass}
-                          >
-                            <AccordionTrigger
-                              className={accordionTriggerClass}
-                            >
-                              Choices (pick one)
-                            </AccordionTrigger>
-                            <AccordionContent
-                              className={accordionContentClass}
-                            >
-                              <div className="grid gap-2" role="radiogroup" aria-label="Offer choices">
-                                {offerChoices.map((choice) => (
-                                  <label
-                                    key={choice}
-                                    className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                      selectedOfferChoices[0] === choice
-                                        ? "border-orange-500 bg-orange-50/30"
-                                        : "border-zinc-200 hover:border-orange-300"
-                                    }`}
-                                  >
-                                    <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
-                                      <input
-                                        type="radio"
-                                        name="offer-choice"
-                                        checked={selectedOfferChoices[0] === choice}
-                                        onChange={() =>
-                                          selectOfferSingleOption(
-                                            setSelectedOfferChoices,
-                                            choice,
-                                          )
-                                        }
-                                        className="w-4 h-4 accent-orange-500"
-                                      />
-                                      <span className="line-clamp-2 break-words">{choice}</span>
-                                    </div>
-                                  </label>
-                                ))}
-                              </div>
-                            </AccordionContent>
-                          </AccordionItem>
-                        )}
-
-                        {offerDrinks.length > 0 &&
-                          columnSectionIds.includes("drinks") && (
-                          <AccordionItem
-                            value="drinks"
-                            className={accordionItemClass}
-                          >
-                            <AccordionTrigger
-                              className={accordionTriggerClass}
-                            >
-                              Drinks (pick one)
-                            </AccordionTrigger>
-                            <AccordionContent
-                              className={accordionContentClass}
-                            >
-                              <div className="grid gap-2" role="radiogroup" aria-label="Offer drinks">
-                                {offerDrinks.map((drink) => (
-                                  <label
-                                    key={drink}
-                                    className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                      selectedOfferDrinks[0] === drink
-                                        ? "border-orange-500 bg-orange-50/30"
-                                        : "border-zinc-200 hover:border-orange-300"
-                                    }`}
-                                  >
-                                    <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
-                                      <input
-                                        type="radio"
-                                        name="offer-drink"
-                                        checked={selectedOfferDrinks[0] === drink}
-                                        onChange={() =>
-                                          selectOfferSingleOption(
-                                            setSelectedOfferDrinks,
-                                            drink,
-                                          )
-                                        }
-                                        className="w-4 h-4 accent-orange-500"
-                                      />
-                                      <span>{drink}</span>
-                                    </div>
-                                  </label>
-                                ))}
-                              </div>
-                            </AccordionContent>
-                          </AccordionItem>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        {hasVariants && columnSectionIds.includes("variants") && (
-                          <AccordionItem
-                            value="variants"
-                            className={accordionItemClass}
-                          >
-                            <AccordionTrigger
-                              className={accordionTriggerClass}
-                            >
-                              Variants
-                            </AccordionTrigger>
-                            <AccordionContent
-                              className={accordionContentClass}
-                            >
-                              <div className="flex min-w-0 overflow-hidden text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-2 border-b border-zinc-100 pb-2 px-1 gap-1">
-                                <div className="flex-1 min-w-0">
-                                  Option
-                                </div>
-                                <div className="w-20 text-center">Qty</div>
-                                <div className="w-14 text-center">Base</div>
-                                <div className="w-16 text-center">Discount</div>
-                                <div className="w-16 text-center">Tax</div>
-                                <div className="w-20 text-right">Total</div>
-                              </div>
-                              <div className="grid min-w-0 gap-2">
-                                {selectedProduct.variants.map((v, idx) => {
-                                  const variantKey = getVariantKey(v, idx);
-                                  const qty = variantQtyBySize[variantKey] || 0;
-                                  const isChecked = qty > 0;
-                                  const discountAmount = calculateItemDiscount(
-                                    selectedProduct,
-                                    v.price,
-                                  );
-                                  const discountedPrice = Math.max(
-                                    0,
-                                    v.price - discountAmount,
-                                  );
-                                  const taxAmount = calculateItemTax(
-                                    selectedProduct,
-                                    discountedPrice,
-                                  );
-                                  const unitFinal =
-                                    discountedPrice + taxAmount;
-                                  const lineTax = taxAmount * qty;
-                                  const lineTotal = unitFinal * qty;
-
-                                  return (
-                                    <div
-                                      key={variantKey}
-                                      className={`min-w-0 overflow-hidden border p-3 rounded-lg transition-colors gap-1 ${
-                                        isChecked
-                                          ? "border-orange-500 bg-orange-50/30"
-                                          : "border-zinc-200"
-                                      }`}
+                                    <AccordionTrigger
+                                      className={accordionTriggerClass}
                                     >
-                                      <div className="flex min-w-0 items-center gap-1 overflow-hidden">
-                                        <div
-                                          className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-zinc-900" : "text-zinc-700"}`}
-                                        >
-                                          <span className="line-clamp-2 break-words">{v.size}</span>
-                                        </div>
-                                        <div className="w-20 shrink-0 flex items-center justify-center gap-1">
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setVariantQty(variantKey, qty - 1)
-                                            }
-                                            className="w-7 h-7 rounded bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
-                                            aria-label={`Decrease ${v.size}`}
+                                      Inclusions
+                                    </AccordionTrigger>
+                                    <AccordionContent
+                                      className={accordionContentClass}
+                                    >
+                                      <div className="grid gap-2">
+                                        {offerInclusions.map((item) => (
+                                          <label
+                                            key={item}
+                                            className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
+                                              selectedOfferInclusions.includes(
+                                                item,
+                                              )
+                                                ? "border-orange-500 bg-orange-50/30"
+                                                : "border-zinc-200 hover:border-orange-300"
+                                            }`}
                                           >
-                                            <Minus className="w-3.5 h-3.5" />
-                                          </button>
-                                          <span className="w-5 text-center font-bold text-sm text-zinc-900">
-                                            {qty}
-                                          </span>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setVariantQty(variantKey, qty + 1)
-                                            }
-                                            className="w-7 h-7 rounded bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
-                                            aria-label={`Increase ${v.size}`}
-                                          >
-                                            <Plus className="w-3.5 h-3.5" />
-                                          </button>
-                                        </div>
-                                        <div className="w-14 text-center font-bold text-[12px] text-zinc-900">
-                                          ${v.price.toFixed(2)}
-                                        </div>
-                                        <div className="w-16 text-center text-red-500 font-medium text-[12px]">
-                                          {discountAmount > 0
-                                            ? `-$${(discountAmount * Math.max(qty, 1)).toFixed(2)}`
-                                            : "-"}
-                                        </div>
-                                        <div className="w-16 text-center text-zinc-500 font-medium text-[12px]">
-                                          +${(qty > 0 ? lineTax : taxAmount).toFixed(2)}
-                                        </div>
-                                        <div className="w-20 text-right font-bold text-[13px] text-zinc-900">
-                                          $
-                                          {(qty > 0
-                                            ? lineTotal
-                                            : unitFinal
-                                          ).toFixed(2)}
-                                        </div>
-                                      </div>
-                                      {/* <IngredientChips
-                                        ingredients={v.ingredients}
-                                        label="Includes"
-                                      /> */}
-                                      {(() => {
-                                        const variantChoiceGroups =
-                                          normalizeChoiceOptions(
-                                            v.choiceOptions,
-                                          );
-                                        if (!variantChoiceGroups.length)
-                                          return null;
-                                        return (
-                                          <div className="mt-3 space-y-3 border-t border-zinc-100 pt-3">
-                                            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                                              Choice Options
+                                            <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
+                                              <input
+                                                type="checkbox"
+                                                checked={selectedOfferInclusions.includes(
+                                                  item,
+                                                )}
+                                                onChange={() =>
+                                                  toggleOfferOption(
+                                                    setSelectedOfferInclusions,
+                                                    item,
+                                                  )
+                                                }
+                                                className="w-4 h-4 accent-orange-500"
+                                              />
+                                              <span className="line-clamp-2 break-words">
+                                                {item}
+                                              </span>
                                             </div>
-                                            {variantChoiceGroups.map(
-                                              (group, groupIndex) => {
-                                                const selected =
-                                                  selectedVariantChoices[
-                                                    variantKey
-                                                  ]?.[groupIndex] || [];
-                                                return (
-                                                  <div
-                                                    key={`variant-${variantKey}-choice-${groupIndex}`}
-                                                    className="space-y-2"
-                                                    role="radiogroup"
-                                                    aria-label={group.name}
-                                                  >
-                                                    <div className="text-[13px] font-semibold text-zinc-800">
-                                                      {group.name}
-                                                    </div>
-                                                    <div className="grid gap-2 sm:grid-cols-2">
-                                                      {(
-                                                        group.subChoices || []
-                                                      ).map((sub) => {
-                                                        const checked =
-                                                          selected[0] === sub;
-                                                        return (
-                                                          <label
-                                                            key={sub}
-                                                            className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 text-sm font-semibold ${
-                                                              checked
-                                                                ? "border-orange-500 bg-orange-50/30"
-                                                                : "border-zinc-200"
-                                                            }`}
-                                                          >
-                                                            <input
-                                                              type="radio"
-                                                              name={`variant-${variantKey}-choice-${groupIndex}`}
-                                                              checked={checked}
-                                                              onChange={() =>
-                                                                selectVariantSubChoice(
-                                                                  variantKey,
-                                                                  groupIndex,
-                                                                  sub,
-                                                                )
-                                                              }
-                                                              className="h-4 w-4 accent-orange-500"
-                                                            />
-                                                            {sub}
-                                                          </label>
-                                                        );
-                                                      })}
-                                                    </div>
-                                                  </div>
-                                                );
-                                              },
-                                            )}
-                                          </div>
-                                        );
-                                      })()}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </AccordionContent>
-                          </AccordionItem>
-                        )}
+                                          </label>
+                                        ))}
+                                      </div>
+                                    </AccordionContent>
+                                  </AccordionItem>
+                                )}
 
-                        {hasPrepStyles &&
-                          columnSectionIds.includes("preparation") && (
-                          <AccordionItem
-                            value="preparation"
-                            className={accordionItemClass}
-                          >
-                            <AccordionTrigger
-                              className={accordionTriggerClass}
-                            >
-                              Preparation Style
-                            </AccordionTrigger>
-                            <AccordionContent
-                              className={accordionContentClass}
-                            >
-                              <div className="space-y-2">
-                                <div className="grid grid-cols-2 gap-2">
-                                  {selectedProduct.preparationStyles
-                                    .filter(Boolean)
-                                    .map((style) => (
-                                      <label
-                                        key={style}
-                                        className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                          selectedPreparationStyle === style
-                                            ? "border-orange-500 bg-orange-50/30"
-                                            : "border-zinc-200 hover:border-orange-300"
-                                        }`}
-                                      >
-                                        <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
-                                          <input
-                                            type="radio"
-                                            name="preparationStyle"
-                                            checked={
-                                              selectedPreparationStyle === style
-                                            }
-                                            onChange={() =>
-                                              setSelectedPreparationStyle(style)
-                                            }
-                                            className="w-4 h-4 accent-orange-500 shrink-0"
-                                          />
-                                          <span className="min-w-0 line-clamp-2 break-words">
-                                            {style}
-                                          </span>
-                                        </div>
-                                      </label>
-                                    ))}
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setSelectedPreparationStyle("")
-                                  }
-                                  className="text-left text-xs font-semibold text-zinc-500 hover:text-zinc-800 px-1"
-                                >
-                                  Clear style
-                                </button>
-                              </div>
-                            </AccordionContent>
-                          </AccordionItem>
-                        )}
-
-                        {productCustomDataGroups.map((group, groupIndex) => {
-                          const value = `custom-${groupIndex}-${group.name}`;
-                          if (!columnSectionIds.includes(value)) return null;
-                          return (
-                            <AccordionItem
-                              key={value}
-                              value={value}
-                              className={accordionItemClass}
-                            >
-                              <AccordionTrigger
-                                className={accordionTriggerClass}
-                              >
-                                {group.name}
-                              </AccordionTrigger>
-                              <AccordionContent
-                                className={accordionContentClass}
-                              >
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                  {group.subChoices.map((choice) => {
-                                    const selected =
-                                      selectedCustomData[groupIndex] === choice;
-                                    return (
-                                      <label
-                                        key={`${group.name}-${choice}`}
-                                        className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                          selected
-                                            ? "border-violet-500 bg-violet-50/30"
-                                            : "border-zinc-200 hover:border-violet-300"
-                                        }`}
-                                      >
-                                        <div className="flex-1 flex items-center gap-3 text-[14px] font-bold text-zinc-800">
-                                          <input
-                                            type="radio"
-                                            name={`custom-data-${groupIndex}-${group.name}`}
-                                            checked={selected}
-                                            onChange={() =>
-                                              toggleCustomDataChoice(
-                                                groupIndex,
-                                                choice,
-                                              )
-                                            }
-                                            className="w-4 h-4 accent-violet-500"
-                                          />
-                                      <span className="line-clamp-2 break-words">{choice}</span>
-                                        </div>
-                                      </label>
-                                    );
-                                  })}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          );
-                        })}
-
-                        {productChoiceGroups.map((group, groupIndex) => {
-                          const value = `choice-${groupIndex}-${group.name}`;
-                          if (!columnSectionIds.includes(value)) return null;
-                          return (
-                            <AccordionItem
-                              key={value}
-                              value={value}
-                              className={accordionItemClass}
-                            >
-                              <AccordionTrigger
-                                className={accordionTriggerClass}
-                              >
-                                {group.name}
-                              </AccordionTrigger>
-                              <AccordionContent
-                                className={accordionContentClass}
-                              >
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                  {group.subChoices.map((choice) => {
-                                    const selected = (
-                                      selectedProductChoices[groupIndex] || []
-                                    ).includes(choice);
-                                    return (
-                                      <label
-                                        key={`${group.name}-${choice}`}
-                                        className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                          selected
-                                            ? "border-orange-500 bg-orange-50/30"
-                                            : "border-zinc-200 hover:border-orange-300"
-                                        }`}
-                                      >
-                                        <div className="flex-1 flex items-center gap-3 text-[14px] font-bold text-zinc-800">
-                                          <input
-                                            type="checkbox"
-                                            checked={selected}
-                                            onChange={() =>
-                                              toggleProductSubChoice(
-                                                groupIndex,
-                                                choice,
-                                              )
-                                            }
-                                            className="w-4 h-4 accent-orange-500"
-                                          />
-                                          <span>{choice}</span>
-                                        </div>
-                                      </label>
-                                    );
-                                  })}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          );
-                        })}
-
-                        {hasAddons && columnSectionIds.includes("addons") && (
-                          <AccordionItem
-                            value="addons"
-                            className={accordionItemClass}
-                          >
-                            <AccordionTrigger
-                              className={accordionTriggerClass}
-                            >
-                              Addons
-                            </AccordionTrigger>
-                            <AccordionContent
-                              className={accordionContentClass}
-                            >
-                              <div className="flex min-w-0 overflow-hidden text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-2 border-b border-zinc-100 pb-2 px-1 gap-1">
-                                <div className="flex-1 min-w-0">Option</div>
-                                <div className="w-20 shrink-0 text-center">Qty</div>
-                                <div className="w-14 shrink-0 text-center">Base</div>
-                                <div className="w-16 shrink-0 text-center">Discount</div>
-                                <div className="w-16 shrink-0 text-center">Tax</div>
-                                <div className="w-20 shrink-0 text-right">Total</div>
-                              </div>
-                              <div className="grid gap-3">
-                                {selectedProduct.addons.map((addon) => {
-                                  const addonKey = getAddonKey(addon);
-                                  const qty =
-                                    addonQtyById[addonKey]?.qty || 0;
-                                  const choicesByGroup =
-                                    addonQtyById[addonKey]?.choicesByGroup ||
-                                    {};
-                                  const isChecked = qty > 0;
-                                  const discountAmount =
-                                    calculateItemDiscount(
-                                      selectedProduct,
-                                      addon.price,
-                                    );
-                                  const discountedPrice = Math.max(
-                                    0,
-                                    addon.price - discountAmount,
-                                  );
-                                  const taxAmount = calculateItemTax(
-                                    selectedProduct,
-                                    discountedPrice,
-                                  );
-                                  const unitFinal =
-                                    discountedPrice + taxAmount;
-                                  const lineTax = taxAmount * qty;
-                                  const lineTotal = unitFinal * qty;
-                                  const addonChoiceGroups =
-                                    normalizeChoiceOptions(addon.choiceOptions);
-
-                                  return (
-                                    <div
-                                      key={addonKey}
-                                      className={`border rounded-lg transition-colors ${
-                                        isChecked
-                                          ? "border-orange-500 bg-orange-50/30"
-                                          : "border-zinc-200"
-                                      }`}
+                              {offerChoices.length > 0 &&
+                                columnSectionIds.includes("choices") && (
+                                  <AccordionItem
+                                    value="choices"
+                                    className={accordionItemClass}
+                                  >
+                                    <AccordionTrigger
+                                      className={accordionTriggerClass}
                                     >
-                                      <div className="flex items-center p-3">
+                                      Choices (pick one)
+                                    </AccordionTrigger>
+                                    <AccordionContent
+                                      className={accordionContentClass}
+                                    >
                                       <div
-                                        className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-zinc-900" : "text-zinc-700"}`}
-                                        >
-                                        <div className="line-clamp-2 break-words">{addon.name}</div>
-                                          {addon.fromCategory ? (
-                                            <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
-                                              Linked from category
-                                            </span>
-                                          ) : null}
-                                        </div>
-                                        <div className="w-20 shrink-0 flex items-center justify-center gap-1">
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setAddonQty(addon, qty - 1)
-                                            }
-                                            className="w-7 h-7 rounded bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
-                                            aria-label={`Decrease ${addon.name}`}
+                                        className="grid gap-2"
+                                        role="radiogroup"
+                                        aria-label="Offer choices"
+                                      >
+                                        {offerChoices.map((choice) => (
+                                          <label
+                                            key={choice}
+                                            className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
+                                              selectedOfferChoices[0] === choice
+                                                ? "border-orange-500 bg-orange-50/30"
+                                                : "border-zinc-200 hover:border-orange-300"
+                                            }`}
                                           >
-                                            <Minus className="w-3.5 h-3.5" />
-                                          </button>
-                                          <span className="w-5 text-center font-bold text-sm text-zinc-900">
-                                            {qty}
-                                          </span>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setAddonQty(addon, qty + 1)
-                                            }
-                                            className="w-7 h-7 rounded bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
-                                            aria-label={`Increase ${addon.name}`}
+                                            <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
+                                              <input
+                                                type="radio"
+                                                name="offer-choice"
+                                                checked={
+                                                  selectedOfferChoices[0] ===
+                                                  choice
+                                                }
+                                                onChange={() =>
+                                                  selectOfferSingleOption(
+                                                    setSelectedOfferChoices,
+                                                    choice,
+                                                  )
+                                                }
+                                                className="w-4 h-4 accent-orange-500"
+                                              />
+                                              <span className="line-clamp-2 break-words">
+                                                {choice}
+                                              </span>
+                                            </div>
+                                          </label>
+                                        ))}
+                                      </div>
+                                    </AccordionContent>
+                                  </AccordionItem>
+                                )}
+
+                              {offerDrinks.length > 0 &&
+                                columnSectionIds.includes("drinks") && (
+                                  <AccordionItem
+                                    value="drinks"
+                                    className={accordionItemClass}
+                                  >
+                                    <AccordionTrigger
+                                      className={accordionTriggerClass}
+                                    >
+                                      Drinks (pick one)
+                                    </AccordionTrigger>
+                                    <AccordionContent
+                                      className={accordionContentClass}
+                                    >
+                                      <div
+                                        className="grid gap-2"
+                                        role="radiogroup"
+                                        aria-label="Offer drinks"
+                                      >
+                                        {offerDrinks.map((drink) => (
+                                          <label
+                                            key={drink}
+                                            className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
+                                              selectedOfferDrinks[0] === drink
+                                                ? "border-orange-500 bg-orange-50/30"
+                                                : "border-zinc-200 hover:border-orange-300"
+                                            }`}
                                           >
-                                            <Plus className="w-3.5 h-3.5" />
-                                          </button>
+                                            <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
+                                              <input
+                                                type="radio"
+                                                name="offer-drink"
+                                                checked={
+                                                  selectedOfferDrinks[0] ===
+                                                  drink
+                                                }
+                                                onChange={() =>
+                                                  selectOfferSingleOption(
+                                                    setSelectedOfferDrinks,
+                                                    drink,
+                                                  )
+                                                }
+                                                className="w-4 h-4 accent-orange-500"
+                                              />
+                                              <span>{drink}</span>
+                                            </div>
+                                          </label>
+                                        ))}
+                                      </div>
+                                    </AccordionContent>
+                                  </AccordionItem>
+                                )}
+                            </>
+                          ) : (
+                            <>
+                              {hasVariants &&
+                                columnSectionIds.includes("variants") && (
+                                  <AccordionItem
+                                    value="variants"
+                                    className={accordionItemClass}
+                                  >
+                                    <AccordionTrigger
+                                      className={accordionTriggerClass}
+                                    >
+                                      Variants
+                                    </AccordionTrigger>
+                                    <AccordionContent
+                                      className={accordionContentClass}
+                                    >
+                                      <div className="flex min-w-0 overflow-hidden text-[10px] font-bold uppercase tracking-wider text-zinc-900 mb-2 border-b border-zinc-400 pb-2 px-1 gap-1">
+                                        <div className="flex-1 min-w-0">
+                                          Option
                                         </div>
-                                        <div className="w-14 text-center font-bold text-[12px] text-zinc-900">
-                                          +${addon.price.toFixed(2)}
+                                        <div className="w-20 text-center">
+                                          Qty
                                         </div>
-                                        <div className="w-16 text-center text-red-500 font-medium text-[12px]">
-                                          {discountAmount > 0
-                                            ? `-$${(discountAmount * Math.max(qty, 1)).toFixed(2)}`
-                                            : "-"}
+                                        <div className="w-14 text-center">
+                                          Base
                                         </div>
-                                        <div className="w-16 text-center text-zinc-500 font-medium text-[12px]">
-                                          +${(qty > 0 ? lineTax : taxAmount).toFixed(2)}
-                                        </div>
-                                        <div className="w-20 text-right font-bold text-[13px] text-zinc-900">
-                                          +$
-                                          {(qty > 0
-                                            ? lineTotal
-                                            : unitFinal
-                                          ).toFixed(2)}
+                                        <div className="w-20 text-right">
+                                          Total
                                         </div>
                                       </div>
-                                      <div className="px-3 pb-2">
-                                        {/* <IngredientChips
+                                      <div className="grid min-w-0 gap-2">
+                                        {selectedProduct.variants.map(
+                                          (v, idx) => {
+                                            const variantKey = getVariantKey(
+                                              v,
+                                              idx,
+                                            );
+                                            const qty =
+                                              variantQtyBySize[variantKey] || 0;
+                                            const isChecked = qty > 0;
+                                            const discountAmount =
+                                              calculateItemDiscount(
+                                                selectedProduct,
+                                                v.price,
+                                              );
+                                            const discountedPrice = Math.max(
+                                              0,
+                                              v.price - discountAmount,
+                                            );
+                                            // Variant BASE/TOTAL stay variant-only (no choice $ here).
+                                            // Choice prices are applied when the line is added to cart.
+                                            const variantChoiceGroups =
+                                              normalizeChoiceOptions(
+                                                v?.choiceOptions,
+                                              );
+                                            const taxAmount = calculateItemTax(
+                                              selectedProduct,
+                                              discountedPrice,
+                                            );
+                                            const unitFinal =
+                                              discountedPrice + taxAmount;
+                                            const lineTotal = unitFinal * qty;
+
+                                            return (
+                                              <div
+                                                key={variantKey}
+                                                className={`min-w-0 overflow-hidden border p-3 rounded-lg transition-colors gap-1 ${
+                                                  isChecked
+                                                    ? "border-orange-500 bg-orange-50/30"
+                                                    : "border-zinc-400"
+                                                }`}
+                                              >
+                                                <div className="flex min-w-0 items-center gap-1 overflow-hidden">
+                                                  <div
+                                                    className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-zinc-900" : "text-zinc-700"}`}
+                                                  >
+                                                    <span className="line-clamp-2 wrap-break-word">
+                                                      {v.size}
+                                                    </span>
+                                                  </div>
+                                                  <div className="w-20 shrink-0 flex items-center justify-center gap-1">
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        setVariantQty(
+                                                          variantKey,
+                                                          qty - 1,
+                                                        )
+                                                      }
+                                                      className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
+                                                      aria-label={`Decrease ${v.size}`}
+                                                    >
+                                                      <Minus className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    <span className="w-5 text-center font-bold text-sm text-zinc-900">
+                                                      {qty}
+                                                    </span>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        setVariantQty(
+                                                          variantKey,
+                                                          qty + 1,
+                                                        )
+                                                      }
+                                                      className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
+                                                      aria-label={`Increase ${v.size}`}
+                                                    >
+                                                      <Plus className="w-3.5 h-3.5" />
+                                                    </button>
+                                                  </div>
+                                                  <div className="w-14 text-center font-bold text-[12px] text-zinc-900">
+                                                    ${discountedPrice.toFixed(2)}
+                                                  </div>
+
+                                                  <div className="w-20 text-right font-bold text-[13px] text-zinc-900">
+                                                    $
+                                                    {(qty > 0
+                                                      ? lineTotal
+                                                      : unitFinal
+                                                    ).toFixed(2)}
+                                                  </div>
+                                                </div>
+                                                {(() => {
+                                                  if (
+                                                    !variantChoiceGroups.length
+                                                  )
+                                                    return null;
+                                                  return (
+                                                    <div className="mt-3 space-y-3 border-t border-zinc-400 pt-3">
+                                                      <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-800">
+                                                        Choice Options
+                                                      </div>
+                                                      {variantChoiceGroups.map(
+                                                        (group, groupIndex) => {
+                                                          const selected =
+                                                            selectedVariantChoices[
+                                                              variantKey
+                                                            ]?.[groupIndex] ||
+                                                            [];
+                                                          return (
+                                                            <div
+                                                              key={`variant-${variantKey}-choice-${groupIndex}`}
+                                                              className="space-y-2"
+                                                              role="radiogroup"
+                                                              aria-label={
+                                                                group.name
+                                                              }
+                                                            >
+                                                              <div className="text-[13px] font-semibold text-zinc-800">
+                                                                {group.name}
+                                                              </div>
+                                                              <div className="grid gap-2 grid-cols-1">
+                                                                {(
+                                                                  group.subChoices ||
+                                                                  []
+                                                                ).map((sub) => {
+                                                                  const optName =
+                                                                    getSubChoiceName(
+                                                                      sub,
+                                                                    );
+                                                                  const optPrice =
+                                                                    Math.round(
+                                                                      (Number(
+                                                                        sub?.price,
+                                                                      ) ||
+                                                                        0) *
+                                                                        100,
+                                                                    ) / 100;
+                                                                  const checked =
+                                                                    selected[0] ===
+                                                                    optName;
+                                                                  return (
+                                                                    <label
+                                                                      key={
+                                                                        optName
+                                                                      }
+                                                                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-2.5 text-sm font-semibold ${
+                                                                        checked
+                                                                          ? "border-orange-500 bg-orange-50/30"
+                                                                          : "border-zinc-400"
+                                                                      }`}
+                                                                    >
+                                                                      <span className="flex items-center gap-3 min-w-0">
+                                                                        <input
+                                                                          type="radio"
+                                                                          name={`variant-${variantKey}-choice-${groupIndex}`}
+                                                                          checked={
+                                                                            checked
+                                                                          }
+                                                                          onChange={() =>
+                                                                            selectVariantSubChoice(
+                                                                              variantKey,
+                                                                              groupIndex,
+                                                                              optName,
+                                                                            )
+                                                                          }
+                                                                          className="h-4 w-4 accent-orange-500 shrink-0"
+                                                                        />
+                                                                        <span className="truncate">
+                                                                          {
+                                                                            optName
+                                                                          }
+                                                                        </span>
+                                                                      </span>
+                                                                      {optPrice >
+                                                                      0 ? (
+                                                                        <span className="shrink-0 tabular-nums text-zinc-700">
+                                                                          +$
+                                                                          {optPrice.toFixed(
+                                                                            2,
+                                                                          )}
+                                                                        </span>
+                                                                      ) : null}
+                                                                    </label>
+                                                                  );
+                                                                })}
+                                                              </div>
+                                                            </div>
+                                                          );
+                                                        },
+                                                      )}
+                                                    </div>
+                                                  );
+                                                })()}
+                                              </div>
+                                            );
+                                          },
+                                        )}
+                                      </div>
+                                    </AccordionContent>
+                                  </AccordionItem>
+                                )}
+
+                              {hasPrepStyles &&
+                                columnSectionIds.includes("preparation") && (
+                                  <AccordionItem
+                                    value="preparation"
+                                    className={accordionItemClass}
+                                  >
+                                    <AccordionTrigger
+                                      className={accordionTriggerClass}
+                                    >
+                                      Preparation Style
+                                    </AccordionTrigger>
+                                    <AccordionContent
+                                      className={accordionContentClass}
+                                    >
+                                      <div className="space-y-2">
+                                        <div className="grid grid-cols-2 gap-2">
+                                          {selectedProduct.preparationStyles
+                                            .filter(Boolean)
+                                            .map((style) => (
+                                              <label
+                                                key={style}
+                                                className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
+                                                  selectedPreparationStyle ===
+                                                  style
+                                                    ? "border-orange-500 bg-orange-50/30"
+                                                    : "border-zinc-400 hover:border-orange-300"
+                                                }`}
+                                              >
+                                                <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
+                                                  <input
+                                                    type="radio"
+                                                    name="preparationStyle"
+                                                    checked={
+                                                      selectedPreparationStyle ===
+                                                      style
+                                                    }
+                                                    onChange={() =>
+                                                      setSelectedPreparationStyle(
+                                                        style,
+                                                      )
+                                                    }
+                                                    className="w-4 h-4 accent-orange-500 shrink-0"
+                                                  />
+                                                  <span className="min-w-0 line-clamp-2 break-words">
+                                                    {style}
+                                                  </span>
+                                                </div>
+                                              </label>
+                                            ))}
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setSelectedPreparationStyle("")
+                                          }
+                                          className="text-left text-xs font-semibold text-zinc-500 hover:text-zinc-800 px-1"
+                                        >
+                                          Clear style
+                                        </button>
+                                      </div>
+                                    </AccordionContent>
+                                  </AccordionItem>
+                                )}
+
+                              {productCustomDataGroups.map(
+                                (group, groupIndex) => {
+                                  const value = `custom-${groupIndex}-${group.name}`;
+                                  if (!columnSectionIds.includes(value))
+                                    return null;
+                                  return (
+                                    <AccordionItem
+                                      key={value}
+                                      value={value}
+                                      className={accordionItemClass}
+                                    >
+                                      <AccordionTrigger
+                                        className={accordionTriggerClass}
+                                      >
+                                        {group.name}
+                                      </AccordionTrigger>
+                                      <AccordionContent
+                                        className={accordionContentClass}
+                                      >
+                                        <div className="grid grid-cols-2 gap-2">
+                                          {group.subChoices.map((choice) => {
+                                            const selected =
+                                              selectedCustomData[groupIndex] ===
+                                              choice;
+                                            return (
+                                              <label
+                                                key={`${group.name}-${choice}`}
+                                                className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
+                                                  selected
+                                                    ? "border-violet-500 bg-violet-50/30"
+                                                    : "border-zinc-400 hover:border-violet-300"
+                                                }`}
+                                              >
+                                                <div className="flex-1 flex items-center gap-3 text-[14px] font-bold text-zinc-800">
+                                                  <input
+                                                    type="radio"
+                                                    name={`custom-data-${groupIndex}-${group.name}`}
+                                                    checked={selected}
+                                                    onChange={() =>
+                                                      toggleCustomDataChoice(
+                                                        groupIndex,
+                                                        choice,
+                                                      )
+                                                    }
+                                                    className="w-4 h-4 accent-violet-500"
+                                                  />
+                                                  <span className="line-clamp-2 break-words">
+                                                    {choice}
+                                                  </span>
+                                                </div>
+                                              </label>
+                                            );
+                                          })}
+                                        </div>
+                                      </AccordionContent>
+                                    </AccordionItem>
+                                  );
+                                },
+                              )}
+
+                              {productChoiceGroups.map((group, groupIndex) => {
+                                const value = `choice-${groupIndex}-${group.name}`;
+                                if (!columnSectionIds.includes(value))
+                                  return null;
+                                return (
+                                  <AccordionItem
+                                    key={value}
+                                    value={value}
+                                    className={accordionItemClass}
+                                  >
+                                    <AccordionTrigger
+                                      className={accordionTriggerClass}
+                                    >
+                                      {group.name}
+                                    </AccordionTrigger>
+                                    <AccordionContent
+                                      className={accordionContentClass}
+                                    >
+                                      <div className="grid grid-cols-1 gap-2">
+                                        {group.subChoices.map((choice) => {
+                                          const optName =
+                                            getSubChoiceName(choice);
+                                          const optPrice =
+                                            Math.round(
+                                              (Number(choice?.price) || 0) *
+                                                100,
+                                            ) / 100;
+                                          const selected = (
+                                            selectedProductChoices[
+                                              groupIndex
+                                            ] || []
+                                          ).includes(optName);
+                                          return (
+                                            <label
+                                              key={`${group.name}-${optName}`}
+                                              className={`flex items-center justify-between border p-3 rounded-lg cursor-pointer transition-colors ${
+                                                selected
+                                                  ? "border-orange-500 bg-orange-50/30"
+                                                  : "border-zinc-400 hover:border-orange-300"
+                                              }`}
+                                            >
+                                              <div className="flex-1 flex items-center gap-3 text-[14px] font-bold text-zinc-800 min-w-0">
+                                                <input
+                                                  type="checkbox"
+                                                  checked={selected}
+                                                  onChange={() =>
+                                                    toggleProductSubChoice(
+                                                      groupIndex,
+                                                      optName,
+                                                    )
+                                                  }
+                                                  className="w-4 h-4 accent-orange-500 shrink-0"
+                                                />
+                                                <span className="truncate">
+                                                  {optName}
+                                                </span>
+                                              </div>
+                                              {optPrice > 0 ? (
+                                                <span className="shrink-0 text-[13px] font-bold tabular-nums text-zinc-700">
+                                                  +${optPrice.toFixed(2)}
+                                                </span>
+                                              ) : null}
+                                            </label>
+                                          );
+                                        })}
+                                      </div>
+                                    </AccordionContent>
+                                  </AccordionItem>
+                                );
+                              })}
+
+                              {hasAddons &&
+                                columnSectionIds.includes("addons") && (
+                                  <AccordionItem
+                                    value="addons"
+                                    className={accordionItemClass}
+                                  >
+                                    <AccordionTrigger
+                                      className={accordionTriggerClass}
+                                    >
+                                      Addons
+                                    </AccordionTrigger>
+                                    <AccordionContent
+                                      className={accordionContentClass}
+                                    >
+                                      <div className="flex min-w-0 overflow-hidden text-[10px] font-bold uppercase tracking-wider text-zinc-900 mb-2 border-b border-zinc-400 pb-2 px-1 gap-1">
+                                        <div className="flex-1 min-w-0">
+                                          Option
+                                        </div>
+                                        <div className="w-20 shrink-0 text-center">
+                                          Qty
+                                        </div>
+                                        <div className="w-14 shrink-0 text-center">
+                                          Base
+                                        </div>
+                                        <div className="w-20 shrink-0 text-right">
+                                          Total
+                                        </div>
+                                      </div>
+                                      <div className="grid gap-3">
+                                        {selectedProduct.addons.map((addon) => {
+                                          const addonKey = getAddonKey(addon);
+                                          const qty =
+                                            addonQtyById[addonKey]?.qty || 0;
+                                          const choicesByGroup =
+                                            addonQtyById[addonKey]
+                                              ?.choicesByGroup || {};
+                                          const isChecked = qty > 0;
+                                          const discountAmount =
+                                            calculateItemDiscount(
+                                              selectedProduct,
+                                              addon.price,
+                                            );
+                                          const discountedPrice = Math.max(
+                                            0,
+                                            addon.price - discountAmount,
+                                          );
+                                          const taxAmount = calculateItemTax(
+                                            selectedProduct,
+                                            discountedPrice,
+                                          );
+                                          const unitFinal =
+                                            discountedPrice + taxAmount;
+                                          const lineTax = taxAmount * qty;
+                                          const lineTotal = unitFinal * qty;
+                                          const addonChoiceGroups =
+                                            normalizeChoiceOptions(
+                                              addon.choiceOptions,
+                                            );
+
+                                          return (
+                                            <div
+                                              key={addonKey}
+                                              className={`border rounded-lg transition-colors ${
+                                                isChecked
+                                                  ? "border-orange-500 bg-orange-50/30"
+                                                  : "border-zinc-400"
+                                              }`}
+                                            >
+                                              <div className="flex items-center p-3">
+                                                <div
+                                                  className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-zinc-900" : "text-zinc-700"}`}
+                                                >
+                                                  <div className="line-clamp-2 break-words">
+                                                    {addon.name}
+                                                  </div>
+                                                  {addon.fromCategory ? (
+                                                    <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-700">
+                                                      Linked from category
+                                                    </span>
+                                                  ) : null}
+                                                </div>
+                                                <div className="w-20 shrink-0 flex items-center justify-center gap-1">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      setAddonQty(
+                                                        addon,
+                                                        qty - 1,
+                                                      )
+                                                    }
+                                                    className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
+                                                    aria-label={`Decrease ${addon.name}`}
+                                                  >
+                                                    <Minus className="w-3.5 h-3.5" />
+                                                  </button>
+                                                  <span className="w-5 text-center font-bold text-sm text-zinc-900">
+                                                    {qty}
+                                                  </span>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      setAddonQty(
+                                                        addon,
+                                                        qty + 1,
+                                                      )
+                                                    }
+                                                    className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
+                                                    aria-label={`Increase ${addon.name}`}
+                                                  >
+                                                    <Plus className="w-3.5 h-3.5" />
+                                                  </button>
+                                                </div>
+                                                <div className="w-14 text-center font-bold text-[12px] text-zinc-900">
+                                                  +${addon.price.toFixed(2)}
+                                                </div>
+                                                <div className="w-20 text-right font-bold text-[13px] text-zinc-900">
+                                                  +$
+                                                  {(qty > 0
+                                                    ? lineTotal
+                                                    : unitFinal
+                                                  ).toFixed(2)}
+                                                </div>
+                                              </div>
+                                              <div className="px-3 pb-2">
+                                                {/* <IngredientChips
                                           ingredients={addon.ingredients}
                                           label="Addon includes"
                                           compact
                                         /> */}
-                                      </div>
-                                      {addonChoiceGroups.length > 0 && (
-                                        <div className="px-3 pb-3 pt-1 space-y-4 border-t border-zinc-100/80">
-                                          {addonChoiceGroups.map(
-                                            (group, groupIndex) => (
-                                              <div
-                                                key={`${addonKey}-${group.name}-${groupIndex}`}
-                                                className="space-y-2"
-                                              >
-                                                <span className="text-[12px] font-bold text-zinc-800 block">
-                                                  {group.name}
-                                                </span>
-                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                                  {group.subChoices.map(
-                                                    (choice) => {
-                                                      const selected = (
-                                                        choicesByGroup[
-                                                          groupIndex
-                                                        ] || []
-                                                      ).includes(choice);
-                                                      return (
-                                                        <label
-                                                          key={`${addonKey}-${group.name}-${choice}`}
-                                                          className={`flex items-center border p-2.5 rounded-lg cursor-pointer transition-colors ${
-                                                            selected
-                                                              ? "border-orange-500 bg-orange-50/30"
-                                                              : "border-zinc-200 hover:border-orange-300"
-                                                          }`}
-                                                        >
-                                                          <div className="flex-1 flex items-center gap-2 text-[13px] font-bold text-zinc-800">
-                                                            <input
-                                                              type="checkbox"
-                                                              checked={selected}
-                                                              onChange={() =>
-                                                                toggleAddonSubChoice(
-                                                                  addonKey,
-                                                                  groupIndex,
+                                              </div>
+                                              {addonChoiceGroups.length > 0 && (
+                                                <div className="px-3 pb-3 pt-1 space-y-4 border-t border-zinc-100/80">
+                                                  {addonChoiceGroups.map(
+                                                    (group, groupIndex) => (
+                                                      <div
+                                                        key={`${addonKey}-${group.name}-${groupIndex}`}
+                                                        className="space-y-2"
+                                                      >
+                                                        <span className="text-[12px] font-bold text-zinc-800 block">
+                                                          {group.name}
+                                                        </span>
+                                                        <div className="grid grid-cols-1 gap-2">
+                                                          {group.subChoices.map(
+                                                            (choice) => {
+                                                              const optName =
+                                                                getSubChoiceName(
                                                                   choice,
-                                                                )
-                                                              }
-                                                              className="w-4 h-4 accent-orange-500"
-                                                            />
-                                                            <span className="line-clamp-2 break-words">
-                                                              {choice}
-                                                            </span>
-                                                          </div>
-                                                        </label>
-                                                      );
-                                                    },
+                                                                );
+                                                              const optPrice =
+                                                                Math.round(
+                                                                  (Number(
+                                                                    choice?.price,
+                                                                  ) ||
+                                                                    0) *
+                                                                    100,
+                                                                ) / 100;
+                                                              const selected = (
+                                                                choicesByGroup[
+                                                                  groupIndex
+                                                                ] || []
+                                                              ).includes(
+                                                                optName,
+                                                              );
+                                                              return (
+                                                                <label
+                                                                  key={`${addonKey}-${group.name}-${optName}`}
+                                                                  className={`flex items-center justify-between gap-2 border p-2.5 rounded-lg cursor-pointer transition-colors ${
+                                                                    selected
+                                                                      ? "border-orange-500 bg-orange-50/30"
+                                                                      : "border-zinc-200 hover:border-orange-300"
+                                                                  }`}
+                                                                >
+                                                                  <div className="flex-1 flex items-center gap-2 text-[13px] font-bold text-zinc-800 min-w-0">
+                                                                    <input
+                                                                      type="checkbox"
+                                                                      checked={
+                                                                        selected
+                                                                      }
+                                                                      onChange={() =>
+                                                                        toggleAddonSubChoice(
+                                                                          addonKey,
+                                                                          groupIndex,
+                                                                          optName,
+                                                                        )
+                                                                      }
+                                                                      className="w-4 h-4 accent-orange-500 shrink-0"
+                                                                    />
+                                                                    <span className="line-clamp-2 break-words">
+                                                                      {optName}
+                                                                    </span>
+                                                                  </div>
+                                                                  {optPrice >
+                                                                  0 ? (
+                                                                    <span className="shrink-0 tabular-nums text-zinc-700">
+                                                                      +$
+                                                                      {optPrice.toFixed(
+                                                                        2,
+                                                                      )}
+                                                                    </span>
+                                                                  ) : null}
+                                                                </label>
+                                                              );
+                                                            },
+                                                          )}
+                                                        </div>
+                                                      </div>
+                                                    ),
                                                   )}
                                                 </div>
-                                              </div>
-                                            ),
-                                          )}
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </AccordionContent>
-                          </AccordionItem>
-                        )}
-                      </>
-                    )}
+                                              )}
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    </AccordionContent>
+                                  </AccordionItem>
+                                )}
+                            </>
+                          )}
                         </Accordion>
                       </div>
                     ))}
                   </div>
-                );
-              })()}
-            </div>
+                </div>
 
-            <div className="p-4 bg-zinc-50/50 border-t border-zinc-100 flex gap-3 shrink-0 rounded-b-2xl">
-              <Button
-                onClick={closeOptionsModal}
-                variant="outline"
-                className="flex-1 h-12 border-zinc-300 font-bold text-zinc-700 shadow-none hover:bg-white"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={addModifiedItemToCart}
-                className="flex-1 h-12 bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-none"
-              >
-                Add to Cart
-              </Button>
+                <div className="p-4 bg-zinc-50/50 border-t border-zinc-100 flex gap-3 shrink-0 rounded-b-2xl">
+                  <Button
+                    onClick={closeOptionsModal}
+                    variant="outline"
+                    className="flex-1 h-12 border-zinc-400 font-bold text-white cursor-pointer bg-red-500 shadow-none hover:bg-white"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={addModifiedItemToCart}
+                    className="flex-1 h-12 bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-none"
+                  >
+                    Add to Cart
+                  </Button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          );
+        })()}
 
       {/* ADD CUSTOM ITEM MODAL */}
       {customExtraModal && (
@@ -4265,7 +4506,8 @@ function OrderPageContent() {
               {(() => {
                 const unit = Number(customExtraPrice);
                 const qty = Math.floor(Number(customExtraQty));
-                const hasUnit = Number.isFinite(unit) && unit >= 0 && customExtraPrice !== "";
+                const hasUnit =
+                  Number.isFinite(unit) && unit >= 0 && customExtraPrice !== "";
                 const hasQty = Number.isFinite(qty) && qty >= 1;
                 if (!hasUnit || !hasQty) return null;
                 const total = Math.round(unit * qty * 100) / 100;
@@ -4381,10 +4623,14 @@ function OrderPageContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm">
           <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl">
             <div className="p-5 border-b border-zinc-100">
-              <h2 className="text-lg font-bold text-zinc-900">Release Table?</h2>
+              <h2 className="text-lg font-bold text-zinc-900">
+                Release Table?
+              </h2>
               <p className="text-sm font-semibold text-zinc-500 mt-1">
                 Payment is complete
-                {sessionData?.tableNumber ? ` for ${sessionData.tableNumber}` : ""}
+                {sessionData?.tableNumber
+                  ? ` for ${sessionData.tableNumber}`
+                  : ""}
                 {sessionData?.floorName ? ` on ${sessionData.floorName}` : ""}.
                 Do you want to release this table now?
               </p>
@@ -4411,7 +4657,11 @@ function OrderPageContent() {
                 onClick={() => handleReleaseTable(true)}
                 className="flex-1 h-12 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-none text-xs sm:text-sm"
               >
-                {isReleasingTable ? <Loader2 className="w-5 h-5 animate-spin" /> : "Yes, Release"}
+                {isReleasingTable ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  "Yes, Release"
+                )}
               </Button>
             </div>
           </div>

@@ -23,7 +23,11 @@ import {
 } from "@/utils/orderDisplay";
 import {
   getReceiptModifierLines,
-  getItemLineTotal,
+  getItemBaseTotal,
+  getItemChoiceTotal,
+  getItemTaxTotal,
+  getItemGrandTotal,
+  formatReceiptModifierPriceSuffix,
 } from "@/utils/productChoices";
 import { isOfferItem } from "@/utils/offerDetails";
 import { resolveTenders } from "@/lib/eod/eodHelpers";
@@ -1157,8 +1161,12 @@ function TodayOrdersPageContent() {
                   {selectedOrder.items?.map((item, idx) => {
                     // Includes prep style, product choices, nested addon qtys (e.g. Hot Sauce ×3), extras, offers
                     const modifierLines = getReceiptModifierLines(item);
+                    const baseTotal = getItemBaseTotal(item);
+                    const choiceTotal = getItemChoiceTotal(item);
+                    const taxTotal = getItemTaxTotal(item);
+                    const grandTotal = getItemGrandTotal(item);
                     return (
-                      <div key={idx} className="flex justify-between items-start">
+                      <div key={idx} className="flex justify-between items-start gap-3">
                         <div className="flex gap-3 min-w-0">
                           <span className="text-base font-black text-zinc-900 shrink-0">
                             {item.qty}x
@@ -1173,33 +1181,35 @@ function TodayOrdersPageContent() {
                                 Variant: {item.size}
                               </span>
                             ) : null}
-                            {modifierLines.map((line, lineIdx) => (
-                              <span
-                                key={`${line.kind}-${lineIdx}`}
-                                className={`text-sm mt-1 font-semibold block ${line.kind === "addon-choice-item" ||
-                                    line.kind === "choice-item" ||
-                                    line.kind === "custom-data-item"
-                                    ? "pl-3 text-sky-800"
-                                    : line.kind === "custom-data"
-                                      ? "text-violet-900"
-                                      : line.kind === "addon-choice" ||
-                                        line.kind === "choice"
-                                        ? "text-sky-900"
-                                        : line.kind === "custom-extra"
-                                          ? "text-zinc-900"
-                                          : "text-zinc-900 italic"
-                                  }`}
-                              >
-                                {line.text}
-                                {line.kind === "custom-extra" &&
-                                  line.price != null ? (
-                                  <span className="text-zinc-600 font-bold">
-                                    {" "}
-                                    (+${Number(line.price).toFixed(2)})
-                                  </span>
-                                ) : null}
-                              </span>
-                            ))}
+                            {modifierLines.map((line, lineIdx) => {
+                              const priceSuffix =
+                                formatReceiptModifierPriceSuffix(line);
+                              return (
+                                <span
+                                  key={`${line.kind}-${lineIdx}`}
+                                  className={`text-sm mt-1 font-semibold block ${line.kind === "addon-choice-item" ||
+                                      line.kind === "choice-item" ||
+                                      line.kind === "custom-data-item"
+                                      ? "pl-3 text-sky-800"
+                                      : line.kind === "custom-data"
+                                        ? "text-violet-900"
+                                        : line.kind === "addon-choice" ||
+                                          line.kind === "choice"
+                                          ? "text-sky-900"
+                                          : line.kind === "custom-extra"
+                                            ? "text-zinc-900"
+                                            : "text-zinc-900 italic"
+                                    }`}
+                                >
+                                  {line.text}
+                                  {priceSuffix ? (
+                                    <span className="text-zinc-600 font-bold">
+                                      {priceSuffix}
+                                    </span>
+                                  ) : null}
+                                </span>
+                              );
+                            })}
                             {item.notes ? (
                               <span className="text-sm mt-1 text-amber-800 font-semibold italic block">
                                 Remark: {item.notes}
@@ -1207,9 +1217,30 @@ function TodayOrdersPageContent() {
                             ) : null}
                           </div>
                         </div>
-                        <span className="text-base font-bold text-zinc-900 shrink-0 ml-3">
-                          ${getItemLineTotal(item).toFixed(2)}
-                        </span>
+                        <div className="shrink-0 text-right text-sm tabular-nums space-y-0.5 min-w-[7.5rem]">
+                          <div className="flex justify-between gap-3 text-zinc-500 font-semibold">
+                            <span>Base</span>
+                            <span className="text-zinc-900">
+                              ${baseTotal.toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between gap-3 text-zinc-500 font-semibold">
+                            <span>Tax</span>
+                            <span className="text-zinc-900">
+                              ${taxTotal.toFixed(2)}
+                            </span>
+                          </div>
+                          {choiceTotal > 0 ? (
+                            <div className="flex justify-between gap-3 text-orange-600 font-semibold">
+                              <span>Choices</span>
+                              <span>+${choiceTotal.toFixed(2)}</span>
+                            </div>
+                          ) : null}
+                          <div className="flex justify-between gap-3 border-t border-zinc-200 pt-0.5 text-base font-bold text-zinc-900">
+                            <span>Total</span>
+                            <span>${grandTotal.toFixed(2)}</span>
+                          </div>
+                        </div>
                       </div>
                     );
                   })}

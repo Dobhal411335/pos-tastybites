@@ -27,6 +27,8 @@ import {
   getProductChoiceDetailLines,
   getCustomDataDetailLines,
   getAddonChoiceDetailLines,
+  getItemLineTotal,
+  getItemChoiceTotal,
 } from "@/utils/productChoices";
 import { buildModifiedRequestRemark } from "@/utils/modifiedRequestRemark";
 import { countryCodes } from "@/utils/countryCodes";
@@ -126,6 +128,7 @@ function lineNoteParts(item) {
   for (const line of getCustomDataDetailLines(item)) {
     parts.push(`${line.label}: ${line.value}`);
   }
+  // Includes optional (+$X.XX) when choice options are priced
   for (const line of getProductChoiceDetailLines(item)) {
     parts.push(`${line.label}: ${line.value}`);
   }
@@ -133,6 +136,23 @@ function lineNoteParts(item) {
     parts.push(`${line.label}: ${line.value}`);
   }
   return parts;
+}
+
+function CartLinePrice({ item }) {
+  const lineTotal = getItemLineTotal(item);
+  const choiceTotal = getItemChoiceTotal(item);
+  return (
+    <span className="inline-flex flex-col items-start">
+      <span className="text-md font-bold tabular-nums text-primary">
+        ${lineTotal.toFixed(2)}
+      </span>
+      {choiceTotal > 0 ? (
+        <span className="text-[10px] font-semibold text-orange-600">
+          incl. choices +${choiceTotal.toFixed(2)}
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 /**
@@ -520,8 +540,8 @@ export default function CartDrawer({ open = false, onOpenChange, mode = "drawer"
                         Book for a date at checkout (today–{offerMaxDate})
                       </p>
                     ) : null}
-                    <span className="mt-1.5 inline-block text-md font-bold tabular-nums text-primary">
-                      ${(item.price * item.quantity).toFixed(2)}
+                    <span className="mt-1.5 inline-block">
+                      <CartLinePrice item={item} />
                     </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-2 pt-0.5">
@@ -1327,8 +1347,8 @@ function CheckoutFlowModal({
                             );
                           })()}
                         </div>
-                        <span className="shrink-0 font-semibold tabular-nums">
-                          ${(item.price * item.quantity).toFixed(2)}
+                        <span className="shrink-0 text-right">
+                          <CartLinePrice item={item} />
                         </span>
                       </div>
                     ))}

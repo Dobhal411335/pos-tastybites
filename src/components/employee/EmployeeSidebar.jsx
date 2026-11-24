@@ -30,7 +30,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import DateTimeDisplay from "@/components/common/DateTimeDisplay";
-import NotificationBell from "@/components/common/NotificationBell";
 import { employeeFetch } from "@/lib/employeeFetch";
 import { useSocket } from "@/components/providers/SocketProvider";
 import {
@@ -47,6 +46,14 @@ import {
 const NAV_SECTIONS = [
   {
     title: "Operations",
+    tone: {
+      shell: "border-orange-200/80 bg-orange-50/70",
+      label: "text-orange-700",
+      dot: "bg-orange-500",
+      iconIdle: "bg-orange-100 text-orange-600",
+      itemHover: "hover:bg-orange-100/80 hover:text-orange-950",
+      active: "bg-orange-500 text-white shadow-sm shadow-orange-500/25",
+    },
     items: [
       { label: "Floor", href: "/floor", icon: Grid2X2 },
       {
@@ -71,6 +78,14 @@ const NAV_SECTIONS = [
   },
   {
     title: "Reports",
+    tone: {
+      shell: "border-sky-200/80 bg-sky-50/70",
+      label: "text-sky-700",
+      dot: "bg-sky-500",
+      iconIdle: "bg-sky-100 text-sky-600",
+      itemHover: "hover:bg-sky-100/80 hover:text-sky-950",
+      active: "bg-sky-500 text-white shadow-sm shadow-sky-500/25",
+    },
     items: [
       {
         label: "EOD",
@@ -86,6 +101,14 @@ const NAV_SECTIONS = [
   },
   {
     title: "Tools",
+    tone: {
+      shell: "border-emerald-200/80 bg-emerald-50/70",
+      label: "text-emerald-700",
+      dot: "bg-emerald-500",
+      iconIdle: "bg-emerald-100 text-emerald-600",
+      itemHover: "hover:bg-emerald-100/80 hover:text-emerald-950",
+      active: "bg-emerald-500 text-white shadow-sm shadow-emerald-500/25",
+    },
     items: [
       {
         label: "Print Jobs",
@@ -329,10 +352,10 @@ export default function EmployeeSidebar({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="left"
-          className="flex w-[min(320px,100vw)] flex-col gap-0 bg-[#F7F7F7] p-0 sm:max-w-xs"
+          className="flex w-[min(320px,100vw)] flex-col gap-0 border-r border-stone-200 bg-[linear-gradient(180deg,#fff7ed_0%,#f8fafc_28%,#f1f5f9_100%)] p-0 sm:max-w-xs"
         >
-          <SheetHeader className="space-y-3 border-b border-stone-200 bg-white px-5 py-4 pr-12 text-left">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <SheetHeader className="space-y-3 border-b border-orange-100/80 bg-white/80 px-2 py-4 pr-12 text-left backdrop-blur-sm">
+            <div className="flex min-w-0 items-center gap-2.5 px-2">
               <Image
                 src="/BannerImage.png"
                 alt="Tasty Bites"
@@ -343,7 +366,7 @@ export default function EmployeeSidebar({
               />
               <Badge
                 variant="secondary"
-                className="bg-orange-100 text-orange-700 hover:bg-orange-100 uppercase tracking-wider text-[10px] px-2 py-0.5 h-6 shrink-0"
+                className="h-6 shrink-0 bg-orange-100 px-2 py-0.5 text-[10px] uppercase tracking-wider text-orange-700 hover:bg-orange-100"
               >
                 Sales POS
               </Badge>
@@ -352,13 +375,15 @@ export default function EmployeeSidebar({
             <SheetDescription className="sr-only">
               Floor, orders, reports, tools, day close, and logout
             </SheetDescription>
-            <DateTimeDisplay />
+            <div className="w-full min-w-0 px-2">
+              <DateTimeDisplay />
+            </div>
           </SheetHeader>
 
-          <div className="border-b border-stone-200 bg-white px-4 py-3">
+          <div className="border-b border-orange-100/80 bg-linear-to-r from-orange-50 to-amber-50/60 px-4 py-3">
             <div className="flex items-center gap-3">
               <div className="relative shrink-0">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-orange-500 to-orange-600 text-white text-sm font-bold">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-orange-500 to-orange-600 text-sm font-bold text-white">
                   {employeeName?.charAt(0)?.toUpperCase() || "E"}
                 </div>
                 <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
@@ -367,19 +392,26 @@ export default function EmployeeSidebar({
                 <p className="truncate text-sm font-bold text-stone-900">
                   {employeeName || "Employee"}
                 </p>
-                <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-orange-700/80">
                   {employeeRole}
                 </p>
               </div>
-              <NotificationBell viewAllHref="/sales/notifications" />
             </div>
           </div>
 
           <nav className="flex-1 overflow-y-auto px-3 py-4 no-scrollbar">
-            <div className="space-y-5">
+            <div className="space-y-3">
               {NAV_SECTIONS.map((section) => (
-                <div key={section.title}>
-                  <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                <div
+                  key={section.title}
+                  className={`rounded-2xl border p-2 ${section.tone.shell}`}
+                >
+                  <p
+                    className={`mb-2 flex items-center gap-2 px-2 text-[11px] font-bold uppercase tracking-wider ${section.tone.label}`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${section.tone.dot}`}
+                    />
                     {section.title}
                   </p>
                   <div className="space-y-1">
@@ -393,19 +425,27 @@ export default function EmployeeSidebar({
                           key={item.href}
                           href={item.href}
                           onClick={() => onOpenChange?.(false)}
-                          className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors ${
+                          className={`flex min-h-11 items-center gap-3 rounded-xl px-2.5 text-sm font-semibold transition-colors ${
                             active
-                              ? "bg-orange-500 text-white shadow-sm"
-                              : "text-stone-700 hover:bg-stone-200/80 hover:text-stone-900"
+                              ? section.tone.active
+                              : `text-stone-700 ${section.tone.itemHover}`
                           }`}
                         >
-                          <Icon className="h-5 w-5 shrink-0" />
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                              active
+                                ? "bg-white/20 text-white"
+                                : section.tone.iconIdle
+                            }`}
+                          >
+                            <Icon className="h-4 w-4" />
+                          </span>
                           <span className="flex-1 truncate">{item.label}</span>
                           {badgeCount > 0 ? (
                             <span
                               className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
                                 active
-                                  ? "bg-white text-orange-600"
+                                  ? "bg-white text-stone-800"
                                   : "bg-red-500 text-white"
                               }`}
                             >
@@ -421,31 +461,35 @@ export default function EmployeeSidebar({
             </div>
           </nav>
 
-          <div className="shrink-0 space-y-2 border-t border-stone-200 bg-white p-3">
+          <div className="shrink-0 space-y-2 border-t border-stone-200/80 bg-white/90 p-3 backdrop-blur-sm">
             <button
               type="button"
               disabled={loggingOut || closingRestaurant || checkingClose}
               onClick={handleDayCloseClick}
-              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-100 disabled:opacity-50"
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-amber-200/80 bg-amber-50 px-2.5 text-sm font-semibold text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-50"
             >
-              {checkingClose ? (
-                <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
-              ) : (
-                <Home className="h-5 w-5 shrink-0" />
-              )}
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                {checkingClose ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Home className="h-4 w-4" />
+                )}
+              </span>
               <span>Day Close</span>
             </button>
             <button
               type="button"
               disabled={loggingOut || closingRestaurant}
               onClick={handleLogout}
-              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-rose-200/80 bg-rose-50 px-2.5 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-50"
             >
-              {loggingOut ? (
-                <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
-              ) : (
-                <LogOut className="h-5 w-5 shrink-0" />
-              )}
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
+                {loggingOut ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <LogOut className="h-4 w-4" />
+                )}
+              </span>
               <span>Logout</span>
             </button>
           </div>

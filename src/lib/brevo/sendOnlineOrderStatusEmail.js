@@ -7,6 +7,7 @@ import {
 import { todayRestaurantISO } from "@/lib/restaurantTime";
 import Restaurant from "@/models/Restaurant";
 import { logger } from "@/utils/logger";
+import { getItemLineTotal } from "@/utils/productChoices";
 
 const SUBJECTS = {
   placed: (n, brand, { isUpcomingOffer, offerDateLabel } = {}) =>
@@ -101,11 +102,35 @@ function cleanStringList(list = []) {
     .filter(Boolean);
 }
 
+function mapSelectionSubChoice(entry) {
+  if (entry == null) return null;
+  if (typeof entry === "string" || typeof entry === "number") {
+    const name = String(entry).trim();
+    return name ? { name, price: 0, qty: 1 } : null;
+  }
+  if (typeof entry === "object") {
+    const name = String(entry.name || entry.label || "").trim();
+    if (!name) return null;
+    const rawQty = Number(entry.qty);
+    const qty = Number.isFinite(rawQty)
+      ? Math.max(1, Math.floor(rawQty))
+      : 1;
+    const price = Math.round((Number(entry.price) || 0) * 100) / 100;
+    return { name, price: price >= 0 ? price : 0, qty };
+  }
+  return null;
+}
+
 function mapSelectionGroups(groups = []) {
   return (Array.isArray(groups) ? groups : [])
     .map((group) => {
       const name = String(group?.name || "").trim();
-      const subChoices = cleanStringList(group?.subChoices);
+      const subChoices = (Array.isArray(group?.subChoices)
+        ? group.subChoices
+        : []
+      )
+        .map(mapSelectionSubChoice)
+        .filter(Boolean);
       if (!name || !subChoices.length) return null;
       return { name, subChoices };
     })
@@ -151,7 +176,8 @@ function mapItemOptions(item) {
     ...(item?.addonChoiceSelections || []),
   ]) {
     for (const sub of group?.subChoices || []) {
-      const v = String(sub || "")
+      const mapped = mapSelectionSubChoice(sub);
+      const v = String(mapped?.name || sub || "")
         .trim()
         .toLowerCase();
       if (v) known.add(v);
@@ -186,8 +212,9 @@ function mapOrderItems(items = []) {
       customExtras: mapCustomExtras(item?.customExtras),
       notes: String(item?.notes || "").trim() || null,
       lineTotal:
-        item?.lineTotal ??
-        (price != null ? price * qty : null),
+        item?.lineTotal != null
+          ? Number(item.lineTotal)
+          : getItemLineTotal(item),
     };
   });
 }

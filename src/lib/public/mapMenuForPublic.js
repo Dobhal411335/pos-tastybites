@@ -14,11 +14,30 @@ function normalizeIngredientList(ingredients = []) {
   ];
 }
 
+function mapCatalogSubChoice(entry) {
+  if (entry == null) return null;
+  if (typeof entry === "string" || typeof entry === "number") {
+    const name = String(entry).trim();
+    return name ? { name, price: 0 } : null;
+  }
+  if (typeof entry === "object") {
+    const name = String(entry.name || entry.label || "").trim();
+    if (!name) return null;
+    const price = Math.round((Number(entry.price) || 0) * 100) / 100;
+    return { name, price: price >= 0 ? price : 0 };
+  }
+  return null;
+}
+
 function mapChoiceOptions(choiceOptions = []) {
-  return (Array.isArray(choiceOptions) ? choiceOptions : []).map((c) => ({
-    name: c.name,
-    subChoices: c.subChoices || [],
-  }));
+  return (Array.isArray(choiceOptions) ? choiceOptions : [])
+    .map((c) => ({
+      name: String(c?.name || "").trim(),
+      subChoices: (Array.isArray(c?.subChoices) ? c.subChoices : [])
+        .map(mapCatalogSubChoice)
+        .filter(Boolean),
+    }))
+    .filter((c) => c.name && c.subChoices.length > 0);
 }
 
 function activeVariants(variants = []) {

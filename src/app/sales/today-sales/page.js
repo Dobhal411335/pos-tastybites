@@ -43,8 +43,12 @@ import {
   shouldShowTable,
 } from "@/utils/orderDisplay";
 import {
-  getItemLineTotal,
+  getItemBaseTotal,
+  getItemChoiceTotal,
+  getItemTaxTotal,
+  getItemGrandTotal,
   getReceiptModifierLines,
+  formatReceiptModifierPriceSuffix,
 } from "@/utils/productChoices";
 import {
   formatMergedSeatLabel,
@@ -1397,8 +1401,12 @@ export default function EmployeeSalesPage() {
                 <div className="space-y-3.5">
                   {selectedOrder.items?.map((item, idx) => {
                     const modifierLines = getReceiptModifierLines(item);
+                    const baseTotal = getItemBaseTotal(item);
+                    const choiceTotal = getItemChoiceTotal(item);
+                    const taxTotal = getItemTaxTotal(item);
+                    const grandTotal = getItemGrandTotal(item);
                     return (
-                    <div key={idx} className="flex justify-between items-start text-sm">
+                    <div key={idx} className="flex justify-between items-start text-sm gap-3">
                       <div className="flex gap-2.5 min-w-0">
                         <span className="text-sm font-black text-zinc-900 shrink-0">{item.qty}x</span>
                         <div className="min-w-0">
@@ -1406,7 +1414,10 @@ export default function EmployeeSalesPage() {
                           {item.size && item.size !== "Standard" && (
                             <span className="text-xs text-zinc-600 font-semibold block">Variant: {item.size}</span>
                           )}
-                          {modifierLines.map((line, lineIdx) => (
+                          {modifierLines.map((line, lineIdx) => {
+                            const priceSuffix =
+                              formatReceiptModifierPriceSuffix(line);
+                            return (
                             <span
                               key={`${line.kind}-${lineIdx}`}
                               className={`text-xs mt-0.5 font-semibold block ${
@@ -1425,15 +1436,14 @@ export default function EmployeeSalesPage() {
                               }`}
                             >
                               {line.text}
-                              {line.kind === "custom-extra" &&
-                              line.price != null ? (
+                              {priceSuffix ? (
                                 <span className="text-zinc-500 font-bold">
-                                  {" "}
-                                  (+${Number(line.price).toFixed(2)})
+                                  {priceSuffix}
                                 </span>
                               ) : null}
                             </span>
-                          ))}
+                            );
+                          })}
                           {item.notes ? (
                             <span className="text-xs text-amber-800 font-semibold italic block mt-0.5">
                               Remark: {item.notes}
@@ -1441,9 +1451,26 @@ export default function EmployeeSalesPage() {
                           ) : null}
                         </div>
                       </div>
-                      <span className="text-sm font-bold text-zinc-900 shrink-0 ml-3">
-                        ${getItemLineTotal(item).toFixed(2)}
-                      </span>
+                      <div className="shrink-0 text-right text-xs tabular-nums space-y-0.5 min-w-[7rem]">
+                        <div className="flex justify-between gap-2 text-zinc-500 font-semibold">
+                          <span>Base</span>
+                          <span className="text-zinc-900">${baseTotal.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between gap-2 text-zinc-500 font-semibold">
+                          <span>Tax</span>
+                          <span className="text-zinc-900">${taxTotal.toFixed(2)}</span>
+                        </div>
+                        {choiceTotal > 0 ? (
+                          <div className="flex justify-between gap-2 text-orange-600 font-semibold">
+                            <span>Choices</span>
+                            <span>+${choiceTotal.toFixed(2)}</span>
+                          </div>
+                        ) : null}
+                        <div className="flex justify-between gap-2 border-t border-zinc-200 pt-0.5 text-sm font-bold text-zinc-900">
+                          <span>Total</span>
+                          <span>${grandTotal.toFixed(2)}</span>
+                        </div>
+                      </div>
                     </div>
                     );
                   })}

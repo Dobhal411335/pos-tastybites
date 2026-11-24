@@ -9,16 +9,10 @@ import Tax from "@/models/tax/Tax";
 import { markCategoryAddons, mergeAddons, normalizeAddons, normalizeIngredients, stripAddonClientFields } from "@/lib/menu/addons";
 import { recordMenuDeletion } from "@/lib/menu/recordMenuDeletion";
 import { emitMenuStale } from "@/lib/menu/menuStale";
+import { normalizeChoiceOptions } from "@/utils/productChoices";
 
 function sanitizeChoiceOptions(choiceOptions = []) {
-  return (Array.isArray(choiceOptions) ? choiceOptions : [])
-    .map((group) => ({
-      name: String(group?.name || "").trim(),
-      subChoices: (Array.isArray(group?.subChoices) ? group.subChoices : [])
-        .map((value) => String(value || "").trim())
-        .filter(Boolean),
-    }))
-    .filter((group) => group.name && group.subChoices.length > 0);
+  return normalizeChoiceOptions(choiceOptions);
 }
 
 function sanitizeVariants(variants = []) {

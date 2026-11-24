@@ -205,12 +205,18 @@ const KitchenOrderTicket = ({
                                   line.kind === "custom-data-item"
                                     ? "pl-2"
                                     : line.kind === "custom-extra"
-                                      ? "not-italic"
+                                      ? "not-italic flex justify-between gap-2"
                                       : "italic"
                                 }`}
                               >
-                                {/* KOT: name + qty only (no prices); text includes ×qty from helpers */}
-                                {line.text}
+                                {/* KOT: modifiers name-only; custom extras also show price */}
+                                <span>{line.text}</span>
+                                {line.kind === "custom-extra" &&
+                                Number(line.price) > 0 ? (
+                                  <span className="shrink-0 tabular-nums">
+                                    +${Number(line.price).toFixed(2)}
+                                  </span>
+                                ) : null}
                               </div>
                             ))}
                           </div>
