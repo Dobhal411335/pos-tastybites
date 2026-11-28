@@ -2607,6 +2607,7 @@ export default function OrderPaymentView({
                   isStaffOrder={isStaffOrder}
                   appliedDiscount={appliedDiscount}
                   discountAmount={discountAmount}
+                  dayDiscountTotal={Number(order?.dayDiscountTotal || 0)}
                   modalDiscountPct={modalDiscountPct}
                   staffDiscountEmployee={staffDiscountEmployee}
                   availableDiscounts={availableDiscounts}
@@ -3266,6 +3267,7 @@ function FullPayOptions({
   isStaffOrder,
   appliedDiscount,
   discountAmount,
+  dayDiscountTotal = 0,
   modalDiscountPct,
   staffDiscountEmployee,
   availableDiscounts,
@@ -3598,6 +3600,12 @@ function FullPayOptions({
       )}
 
       <div className="space-y-2">
+        {Number(dayDiscountTotal || 0) > 0 ? (
+          <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-900">
+            <span>Day Discount (applied on items)</span>
+            <span>-${Number(dayDiscountTotal).toFixed(2)}</span>
+          </div>
+        ) : null}
         <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
           {isStaffOrder ? "Staff discount" : "Apply discount"}
         </p>

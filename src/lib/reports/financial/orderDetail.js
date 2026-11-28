@@ -46,6 +46,9 @@ export function shapeFinancialOrderItems(items) {
       size: item?.size || "Standard",
       qty: Number(item?.qty) || 0,
       price: r2(item?.price),
+      originalPrice:
+        item?.originalPrice != null ? r2(item.originalPrice) : null,
+      dayDiscount: item?.dayDiscount || null,
       tax: r2(item?.tax),
       serviceCharge: r2(item?.serviceCharge),
       customExtras,
@@ -203,6 +206,7 @@ export function shapeFinancialOrderDetail(order, { processedByName, waivedByName
     discountPercent: order?.discountPercent ?? null,
     subTotal: r2(order?.subTotal),
     discountTotal: r2(order?.discountTotal),
+    dayDiscountTotal: r2(order?.dayDiscountTotal),
     taxTotal: r2(order?.taxTotal),
     serviceChargeTotal: r2(order?.serviceChargeTotal),
     tipAmount: r2(order?.tipAmount),

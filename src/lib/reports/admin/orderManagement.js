@@ -181,6 +181,7 @@ function mapRow(order, tz, view) {
     splitCount: splits.length,
     hasSplits: splits.length > 0,
     total: due,
+    dayDiscountTotal: r2(order.dayDiscountTotal),
     tip: r2(order.tipAmount),
     tipMethod: order.tipMethod || null,
     paymentMethod: order.paymentMethod || null,

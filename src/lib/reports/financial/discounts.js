@@ -93,6 +93,7 @@ export async function buildFinancialDiscounts({ restaurantId, ...filters }) {
     summary: {
       grossSales: kpis.grossSales,
       discounts: kpis.discounts,
+      dayDiscounts: kpis.dayDiscounts,
       netSales: kpis.netSales,
       orders: kpis.orderCount,
     },

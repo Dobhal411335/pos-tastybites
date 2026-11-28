@@ -42,7 +42,7 @@ export default function FinancialDiscountsReport() {
       {data && !data.empty ? (
       <div className="space-y-4">
         <FinancialKpiCards
-          columns={3}
+          columns={4}
           items={[
             {
               label: "Gross Sales",
@@ -56,6 +56,13 @@ export default function FinancialDiscountsReport() {
               money: true,
               icon: Percent,
               tone: "danger",
+            },
+            {
+              label: "Day Discounts",
+              value: data.summary.dayDiscounts ?? 0,
+              money: true,
+              icon: Percent,
+              tone: "warning",
             },
             {
               label: "Net Sales",

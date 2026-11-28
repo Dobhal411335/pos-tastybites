@@ -11,7 +11,7 @@ import { getNextOrderNumber, getNextInvoiceNumber } from "@/utils/generateOrderN
 export const POST = withAuth(async (request) => {
   try {
     const data = await request.json();
-    const { items, subTotal, taxTotal, discountTotal, discountCode, totalAmount, specialNote, staffId } = data;
+    const { items, subTotal, taxTotal, discountTotal, dayDiscountTotal, discountCode, totalAmount, specialNote, staffId } = data;
 
     if (!items || items.length === 0) {
       return sendError(new Error("Empty cart"), "Cart cannot be empty", 400);
@@ -42,6 +42,8 @@ export const POST = withAuth(async (request) => {
         size: item.size || "Standard",
         qty: item.qty,
         price: item.price,
+        originalPrice: item.originalPrice ?? null,
+        dayDiscount: item.dayDiscount || null,
         tax: item.tax || 0,
         options: item.options || [],
         customExtras: Array.isArray(item.customExtras) ? item.customExtras : [],
@@ -49,6 +51,7 @@ export const POST = withAuth(async (request) => {
       subTotal: Number(subTotal) || 0,
       taxTotal: Number(taxTotal) || 0,
       discountTotal: Number(Number(discountTotal).toFixed(2)) || 0,
+      dayDiscountTotal: Number(Number(dayDiscountTotal).toFixed(2)) || 0,
       discountCode: discountCode || null,
       totalAmount: Number(Number(totalAmount).toFixed(2)) || 0,
       specialNote: specialNote,

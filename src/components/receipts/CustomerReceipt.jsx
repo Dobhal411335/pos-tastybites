@@ -68,6 +68,7 @@ const CustomerReceipt = ({
     subTotal = 0,
     taxTotal = 0,
     discountTotal = 0,
+    dayDiscountTotal = 0,
     discountCode,
     giftcardUsedAmount = 0,
     totalAmount = 0,
@@ -467,6 +468,13 @@ const CustomerReceipt = ({
       {/* Totals */}
       <div className="mb-2 space-y-1 text-[11px]">
         <Row label="Subtotal" value={money(resolvedSubTotal)} muted />
+        {Number(dayDiscountTotal || 0) > 0 && (
+          <Row
+            label="Day Discount Saved"
+            value={`-${money(Number(dayDiscountTotal)).slice(1)}`}
+            muted
+          />
+        )}
         {discount > 0 && (
           <>
             <Row

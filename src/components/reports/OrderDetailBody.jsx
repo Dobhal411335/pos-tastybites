@@ -215,6 +215,12 @@ function ItemRows({ items, startIndex = 0 }) {
           {item.category ? (
             <div className="text-[11px] text-zinc-500 mt-0.5">{item.category}</div>
           ) : null}
+          {item.dayDiscount?.dayOfWeek &&
+          Number(item.dayDiscount?.amountDeducted || 0) > 0 ? (
+            <div className="mt-1 inline-flex items-center rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+              {item.dayDiscount.dayOfWeek} Day Discount (-{money(item.dayDiscount.amountDeducted)})
+            </div>
+          ) : null}
           {modifierLines.length > 0 ? (
             <div className="mt-1 space-y-0.5 text-[12px] text-zinc-600 italic">
               {modifierLines.map((line, lineIdx) => (
@@ -512,6 +518,14 @@ export default function OrderDetailBody({ order }) {
           Bill summary
         </h3>
         <TotalsRow label="Subtotal" value={order.subTotal} muted />
+        {Number(order.dayDiscountTotal || 0) > 0 ? (
+          <TotalsRow
+            label="Day Discount (applied on items)"
+            value={Number(order.dayDiscountTotal)}
+            muted
+            negative
+          />
+        ) : null}
         <TotalsRow label={discountLabel} value={discount} muted negative={discount > 0} />
         {hstAmount > 0 && <TotalsRow label="HST" value={hstAmount} muted />}
         {(serviceCharge > 0 || order.serviceChargeName) ? (
