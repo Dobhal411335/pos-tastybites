@@ -11,12 +11,20 @@ import { todayRestaurantISO } from "@/lib/restaurantTime";
 import { toast } from "sonner";
 
 const HEALTH_INTERVAL_MS = 90_000;
+const DRAIN_INTERVAL_MS = 6_000;
 
 function isElectronDesktop() {
   return (
     typeof window !== "undefined" &&
     window.electronPOS?.isDesktop &&
     typeof window.electronPOS?.printRaw === "function"
+  );
+}
+
+function canPrintUsb() {
+  return (
+    isElectronDesktop() &&
+    typeof window.electronPOS?.printUsb === "function"
   );
 }
 
@@ -36,28 +44,50 @@ function isNetworkPrinter(printer) {
   );
 }
 
+function isBuiltInUsbPrinter(printer) {
+  if (String(printer?.connectionType || "").toUpperCase() !== "USB") return false;
+  const sys = String(printer?.systemPrinterName || "").trim().toUpperCase();
+  return (
+    sys === "BUILTIN" ||
+    sys === "ANDROID_BUILTIN" ||
+    sys === "ANDROID-BUILTIN"
+  );
+}
+
+function isWindowsUsbPrinter(printer) {
+  if (printer?.enabled === false) return false;
+  if (String(printer?.connectionType || "").toUpperCase() !== "USB") return false;
+  if (isBuiltInUsbPrinter(printer)) return false;
+  return Boolean(String(printer?.systemPrinterName || "").trim());
+}
+
+function isDesktopPrintable(printer) {
+  if (isNetworkPrinter(printer)) return true;
+  if (canPrintUsb() && isWindowsUsbPrinter(printer)) return true;
+  return false;
+}
+
 /**
- * Exactly one enabled network printer → use for any target.
+ * Exactly one enabled desktop-printable printer → use for any target.
  * Multiple → match by target (and optional printerId).
  */
-function pickNetworkPrinter(printers, { printerId, printerTarget } = {}) {
-  const enabledNet = (printers || []).filter((p) => isNetworkPrinter(p));
-  if (!enabledNet.length) return null;
+function pickDesktopPrinter(printers, { printerId, printerTarget } = {}) {
+  const enabled = (printers || []).filter((p) => isDesktopPrintable(p));
+  if (!enabled.length) return null;
   if (printerId) {
-    const byId = enabledNet.find((p) => String(p._id) === String(printerId));
+    const byId = enabled.find((p) => String(p._id) === String(printerId));
     if (byId) return byId;
   }
-  if (enabledNet.length === 1) return enabledNet[0];
+  if (enabled.length === 1) return enabled[0];
   if (printerTarget) {
-    return enabledNet.find((p) => p.target === printerTarget) || null;
+    return enabled.find((p) => p.target === printerTarget) || null;
   }
   return null;
 }
 
 /**
  * Listens for print jobs on the sales Socket.IO connection and sends
- * ESC/POS bytes to configured LAN/NETWORK printers via Electron IPC.
- * USB jobs are handled by the local Windows print-bridge — skipped here.
+ * ESC/POS bytes to configured LAN/NETWORK and Windows USB printers via Electron IPC.
  * Drains QUEUED jobs on mount, visibility restore, and printer-online.
  * No-op in a normal browser.
  */
@@ -98,12 +128,18 @@ export default function ElectronPrintAgent() {
     if (!socket || !isElectronDesktop()) return undefined;
 
     const findPrinter = (target, printerId) =>
-      pickNetworkPrinter(printersRef.current, {
+      pickDesktopPrinter(printersRef.current, {
         printerId,
         printerTarget: target,
       });
 
     const sendToPrinter = async (printer, dataBase64) => {
+      if (isWindowsUsbPrinter(printer)) {
+        return window.electronPOS.printUsb({
+          systemPrinterName: printer.systemPrinterName,
+          dataBase64,
+        });
+      }
       return window.electronPOS.printRaw({
         host: printer.host,
         port: printer.port,
@@ -131,7 +167,8 @@ export default function ElectronPrintAgent() {
 
       if (
         payload?.connectionType &&
-        String(payload.connectionType).toUpperCase() === "USB"
+        String(payload.connectionType).toUpperCase() === "USB" &&
+        (!canPrintUsb() || isBuiltInUsbPrinter(payload))
       ) {
         return;
       }
@@ -139,12 +176,14 @@ export default function ElectronPrintAgent() {
       processingRef.current.add(jobId);
 
       try {
-        try {
-          const res = await employeeFetch("/api/sales/printers");
-          const json = await res.json();
-          if (json.success) printersRef.current = json.data || [];
-        } catch {
-          // keep cached list if refresh fails
+        if (!printersRef.current.length) {
+          try {
+            const res = await employeeFetch("/api/sales/printers");
+            const json = await res.json();
+            if (json.success) printersRef.current = json.data || [];
+          } catch {
+            // keep cached list if refresh fails
+          }
         }
 
         const printer = findPrinter(
@@ -229,10 +268,10 @@ export default function ElectronPrintAgent() {
           // keep cache
         }
 
-        const hasNetwork = (printersRef.current || []).some((p) =>
-          isNetworkPrinter(p),
+        const hasPrintable = (printersRef.current || []).some((p) =>
+          isDesktopPrintable(p),
         );
-        if (!hasNetwork) return;
+        if (!hasPrintable) return;
 
         const listRes = await employeeFetch(
           `/api/sales/print-jobs?status=QUEUED&limit=20&stats=0&date=${encodeURIComponent(todayRestaurantISO())}`,
@@ -260,18 +299,18 @@ export default function ElectronPrintAgent() {
     };
 
     const handleTest = async (payload) => {
-      if (payload?.connectionType && !isNetworkPrinter(payload)) {
+      if (payload?.connectionType && !isDesktopPrintable(payload)) {
         return;
       }
 
       const printer =
-        pickNetworkPrinter(printersRef.current, {
+        pickDesktopPrinter(printersRef.current, {
           printerId: payload?.printerId,
           printerTarget: payload?.target,
         }) ||
-        (payload?.host ? payload : null);
+        (payload?.host || payload?.systemPrinterName ? payload : null);
 
-      if (!isNetworkPrinter(printer) || !printer?.host) {
+      if (!isDesktopPrintable(printer)) {
         return;
       }
 
@@ -298,7 +337,7 @@ export default function ElectronPrintAgent() {
     };
 
     const handleProbe = async (payload) => {
-      if (payload?.connectionType && !isNetworkPrinter(payload)) {
+      if (payload?.connectionType && !isDesktopPrintable(payload)) {
         return;
       }
 
@@ -313,10 +352,14 @@ export default function ElectronPrintAgent() {
         const cached = printersRef.current.find(
           (p) => String(p._id) === String(printerId),
         );
+        const targetPrinter = cached || payload;
+        const isUsb = isWindowsUsbPrinter(targetPrinter);
         const host = payload?.host || cached?.host;
         const port = payload?.port || cached?.port || 9100;
+        const systemPrinterName =
+          payload?.systemPrinterName || cached?.systemPrinterName;
 
-        if (!host) {
+        if (!isUsb && !host) {
           await employeeFetch(`/api/admin/printers/${printerId}/probe-result`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -330,7 +373,9 @@ export default function ElectronPrintAgent() {
           return;
         }
 
-        const result = await window.electronPOS.probePrinter({ host, port });
+        const result = isUsb
+          ? await window.electronPOS.probePrinter({ systemPrinterName })
+          : await window.electronPOS.probePrinter({ host, port });
         await employeeFetch(`/api/admin/printers/${printerId}/probe-result`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -406,6 +451,9 @@ export default function ElectronPrintAgent() {
 
     void drainQueuedJobs();
     void probeAllLocal();
+    const drainTimer = setInterval(() => {
+      void drainQueuedJobs();
+    }, DRAIN_INTERVAL_MS);
     const healthTimer = setInterval(() => {
       void probeAllLocal();
     }, HEALTH_INTERVAL_MS);
@@ -416,6 +464,7 @@ export default function ElectronPrintAgent() {
       socket.off("PRINTER_PROBE", handleProbe);
       socket.off("connect", drainQueuedJobs);
       document.removeEventListener("visibilitychange", onVisibility);
+      clearInterval(drainTimer);
       clearInterval(healthTimer);
     };
   }, [socket]);

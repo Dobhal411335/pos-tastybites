@@ -53,6 +53,11 @@ function encoder() {
   return {
     init() {
       this.raw([ESC, 0x40]);
+      // Explicitly select Font A, left margin 0, and full print area width for activeWidth
+      this.raw([ESC, 0x4d, 0x00]);
+      this.raw([GS, 0x4c, 0x00, 0x00]);
+      const dots = activeWidth * 12; // 48 cols * 12 = 576 dots (80mm), 32 * 12 = 384 (58mm)
+      this.raw([GS, 0x57, dots & 0xff, (dots >> 8) & 0xff]);
       return this;
     },
     text(str) {

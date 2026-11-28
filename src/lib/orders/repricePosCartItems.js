@@ -4,6 +4,13 @@ import Offer from "@/models/menu/Offer";
 import Tax from "@/models/tax/Tax";
 import ServiceTax from "@/models/tax/ServiceTax";
 import Coupon from "@/models/menu/Coupon";
+import DayDiscount from "@/models/menu/DayDiscount";
+import {
+  getTodayDayContext,
+  isDayDiscountActiveForDate,
+  resolveProductDayDiscount,
+  calcDayDiscountAmount,
+} from "@/lib/orders/dayDiscount";
 import {
   STAFF_DISCOUNT_CODE,
   calcStaffDiscountAmount,
@@ -152,7 +159,7 @@ export async function repricePosCartItems({
     else productIds.push(String(id));
   }
 
-  const [products, offers, globalTaxes, serviceTax] = await Promise.all([
+  const [products, offers, globalTaxes, serviceTax, dayDiscountDocs] = await Promise.all([
     productIds.length
       ? Product.find({
           _id: { $in: productIds },
@@ -173,7 +180,13 @@ export async function repricePosCartItems({
     applyServiceCharge
       ? ServiceTax.findOne({ restaurant: restaurantId, status: "Active" }).lean()
       : Promise.resolve(null),
+    DayDiscount.find({ restaurant: restaurantId, isActive: true }).lean(),
   ]);
+
+  const dayContext = getTodayDayContext();
+  const activeDayDiscounts = (dayDiscountDocs || []).filter((d) =>
+    isDayDiscountActiveForDate(d, dayContext),
+  );
 
   const productMap = new Map(products.map((p) => [String(p._id), p]));
   const offerMap = new Map(offers.map((o) => [String(o._id), o]));
@@ -182,6 +195,7 @@ export async function repricePosCartItems({
   const formattedItems = [];
   let subTotal = 0;
   let taxTotal = 0;
+  let dayDiscountTotal = 0;
 
   for (const item of items) {
     const id = item.id || item.menuItemId;
@@ -211,6 +225,8 @@ export async function repricePosCartItems({
       Boolean(item.isOffer) || /^offers?$/i.test(String(item.category || ""));
 
     let unitPrice = 0;
+    let originalPrice = null;
+    let itemDayDiscount = null;
     let unitTax = 0;
     let name = String(item.name || "").trim() || "Item";
     let productCode = "";
@@ -301,8 +317,32 @@ export async function repricePosCartItems({
         category = item.category || "ITEMS";
         productType = normalizeProductType(product.productType);
       } else {
-        unitPrice =
-          resolveVariantUnitPrice(product, sizes) + addonExtra(product, options);
+        const rawVariantPrice = resolveVariantUnitPrice(product, sizes);
+        const addonsTotal = addonExtra(product, options);
+        const matchedDayDiscount = resolveProductDayDiscount(
+          product,
+          activeDayDiscounts,
+        );
+        const dayDiscountAmount = matchedDayDiscount
+          ? calcDayDiscountAmount(rawVariantPrice, matchedDayDiscount)
+          : 0;
+        const discountedVariantPrice = Math.max(
+          0,
+          rawVariantPrice - dayDiscountAmount,
+        );
+        unitPrice = discountedVariantPrice + addonsTotal;
+        if (dayDiscountAmount > 0) {
+          originalPrice = r2(rawVariantPrice + addonsTotal);
+          itemDayDiscount = {
+            discountId: matchedDayDiscount._id,
+            dayOfWeek: matchedDayDiscount.dayOfWeek,
+            targetType: matchedDayDiscount.targetType,
+            discountType: matchedDayDiscount.discountType,
+            value: matchedDayDiscount.value,
+            amountDeducted: r2(dayDiscountAmount),
+          };
+          dayDiscountTotal += dayDiscountAmount * qty;
+        }
 
         name = product.name;
         productCode = product.productCode || "";
@@ -387,6 +427,8 @@ export async function repricePosCartItems({
       sizes: isExtraLine ? [] : sizes,
       qty,
       price: unitPrice,
+      originalPrice,
+      dayDiscount: itemDayDiscount,
       tax: unitTax,
       serviceCharge: 0,
       options,
@@ -505,6 +547,7 @@ export async function repricePosCartItems({
     serviceChargeTotal,
     serviceChargeName,
     discountTotal,
+    dayDiscountTotal: r2(dayDiscountTotal),
     discountCode: resolvedDiscountCode,
     discountPercent: resolvedDiscountPercent,
     totalAmount,

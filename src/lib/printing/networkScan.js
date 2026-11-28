@@ -15,11 +15,90 @@ export function subnetPrefixFromHost(host) {
   return m ? m[1] : null;
 }
 
+export function isElectronDesktop() {
+  return (
+    typeof window !== "undefined" && Boolean(window.electronPOS?.isDesktop)
+  );
+}
+
 function hasElectronScan() {
   return (
-    typeof window !== "undefined" &&
-    window.electronPOS?.isDesktop &&
+    isElectronDesktop() &&
     typeof window.electronPOS?.scanSubnet === "function"
+  );
+}
+
+export async function getLocalSubnets() {
+  if (
+    isElectronDesktop() &&
+    typeof window.electronPOS?.getLocalSubnets === "function"
+  ) {
+    try {
+      const res = await window.electronPOS.getLocalSubnets();
+      if (res?.success && Array.isArray(res.subnets)) {
+        return res.subnets;
+      }
+    } catch {
+      // fall through
+    }
+  }
+  return [];
+}
+
+/**
+ * List Windows USB / system printers via Electron IPC first,
+ * falling back to the local print-bridge /printers endpoint.
+ * @returns {Promise<{ source: "electron" | "bridge", printers: Array<{ name: string, status?: string }> }>}
+ */
+export async function listUsbPrinters({ bridgeUrl = DEFAULT_BRIDGE } = {}) {
+  if (
+    isElectronDesktop() &&
+    typeof window.electronPOS?.listUsbPrinters === "function"
+  ) {
+    const result = await window.electronPOS.listUsbPrinters();
+    if (result?.success) {
+      return {
+        source: "electron",
+        printers: Array.isArray(result.printers) ? result.printers : [],
+      };
+    }
+    throw new Error(result?.error || "Failed to list Windows printers");
+  }
+
+  const res = await fetch(`${bridgeUrl.replace(/\/$/, "")}/printers`, {
+    method: "GET",
+    mode: "cors",
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(
+      "Print bridge not running — start it or use Desktop POS to list USB printers.",
+    );
+  }
+  const list = await res.json();
+  return {
+    source: "bridge",
+    printers: Array.isArray(list) ? list : [],
+  };
+}
+
+/**
+ * Scan paired/available Bluetooth devices on Windows Electron.
+ * @returns {Promise<Array<{ name: string, address: string, status?: string, connected?: boolean }>>}
+ */
+export async function scanBluetoothPrinters() {
+  if (
+    isElectronDesktop() &&
+    typeof window.electronPOS?.scanBluetooth === "function"
+  ) {
+    const result = await window.electronPOS.scanBluetooth();
+    if (!result?.success) {
+      throw new Error(result?.error || "Bluetooth scan failed");
+    }
+    return Array.isArray(result.devices) ? result.devices : [];
+  }
+  throw new Error(
+    "Bluetooth scanning on Windows requires the Desktop POS app. In a browser, enter the MAC address manually or pair from the Android POS tablet.",
   );
 }
 
@@ -72,5 +151,5 @@ export async function scanSubnetForPrinters({
 }
 
 export function canScanLanPrinters() {
-  return hasElectronScan() || true; // try bridge; UI handles failure toast
+  return hasElectronScan() || Boolean(DEFAULT_BRIDGE);
 }

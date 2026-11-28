@@ -18,8 +18,9 @@ export function SocketProvider({ children, restaurantId, floorId, employeeId }) 
     // Only connect on the client side
     const socketInstance = io(window.location.origin, {
       withCredentials: true,
-      reconnectionAttempts: 5,
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
+      reconnectionDelayMax: 10000,
     });
 
     socketInstance.on("connect", () => {

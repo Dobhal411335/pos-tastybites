@@ -378,6 +378,7 @@ export const POST = withAuth(async (request) => {
       serviceChargeTotal,
       serviceChargeName,
       discountTotal,
+      dayDiscountTotal,
       discountCode,
       discountPercent,
       totalAmount,
@@ -439,6 +440,7 @@ export const POST = withAuth(async (request) => {
         order.serviceChargeTotal = serviceChargeTotal;
         order.serviceChargeName = serviceChargeName || null;
         order.discountTotal = discountTotal;
+        order.dayDiscountTotal = dayDiscountTotal;
         order.discountCode = discountCode || null;
         order.discountPercent = discountPercent ?? null;
         order.totalAmount = totalAmount;
@@ -513,6 +515,7 @@ export const POST = withAuth(async (request) => {
         serviceChargeTotal,
         serviceChargeName: serviceChargeName || null,
         discountTotal,
+        dayDiscountTotal,
         discountCode: discountCode || null,
         discountPercent: discountPercent ?? null,
         totalAmount,
@@ -644,6 +647,7 @@ export const POST = withAuth(async (request) => {
       order.serviceChargeTotal = serviceChargeTotal;
       order.serviceChargeName = serviceChargeName || null;
       order.discountTotal = discountTotal;
+      order.dayDiscountTotal = dayDiscountTotal;
       order.discountCode = discountCode || null;
       order.discountPercent = discountPercent ?? null;
       order.totalAmount = totalAmount;
@@ -799,6 +803,7 @@ export const POST = withAuth(async (request) => {
         serviceChargeTotal,
         serviceChargeName: serviceChargeName || null,
         discountTotal,
+        dayDiscountTotal,
         discountCode: discountCode || null,
         discountPercent: discountPercent ?? null,
         totalAmount,

@@ -105,19 +105,34 @@ export function toPrintJobEventPayload(job, orderNumber, printerConfig = null) {
 
 /**
  * Resolve which printer should handle a job.
- * - Exactly one enabled printer → use it for all targets (single-printer shops)
+ * - Filters by orderType when specified (falling back if none match)
+ * - Exactly one enabled matching printer → use it for all targets (single-printer shops)
  * - Multiple → match by printerTarget (KITCHEN / COUNTER / RECEIPT)
  */
-async function resolvePrinterConfig(restaurantId, printerTarget) {
+async function resolvePrinterConfig(restaurantId, printerTarget, orderType = null) {
   if (!restaurantId) return null;
   const enabled = await PrinterConfig.find({
     restaurant: restaurantId,
     enabled: true,
   }).lean();
   if (!enabled.length) return null;
-  if (enabled.length === 1) return enabled[0];
+
+  const normalizedOrderType = orderType
+    ? String(orderType).toUpperCase().trim()
+    : null;
+  const byOrderType = normalizedOrderType
+    ? enabled.filter(
+        (p) =>
+          !Array.isArray(p.orderTypes) ||
+          p.orderTypes.length === 0 ||
+          p.orderTypes.includes(normalizedOrderType),
+      )
+    : enabled;
+  const pool = byOrderType.length ? byOrderType : enabled;
+
+  if (pool.length === 1) return pool[0];
   if (!printerTarget) return null;
-  return enabled.find((p) => p.target === printerTarget) || null;
+  return pool.find((p) => p.target === printerTarget) || null;
 }
 
 
@@ -144,6 +159,7 @@ export async function createPrintJob({
   idempotencyKey,
   floorId,
   orderNumber,
+  orderType,
 }) {
   if (idempotencyKey) {
     const existing = await PrintJob.findOne({ restaurantId, idempotencyKey });
@@ -152,7 +168,11 @@ export async function createPrintJob({
     }
   }
 
-  const printerConfig = await resolvePrinterConfig(restaurantId, printerTarget);
+  const printerConfig = await resolvePrinterConfig(
+    restaurantId,
+    printerTarget,
+    orderType || metadata?.orderType || null,
+  );
 
   try {
     const job = await PrintJob.create({
@@ -217,6 +237,7 @@ export async function createKotPrintJob({
     requestedBy,
     floorId: order.floor,
     orderNumber: order.orderNumber,
+    orderType: order.orderType || null,
     idempotencyKey,
     metadata: {
       kotItems,
@@ -261,6 +282,7 @@ export async function createBarReceiptPrintJob({
     requestedBy,
     floorId: order.floor,
     orderNumber: order.orderNumber,
+    orderType: order.orderType || null,
     idempotencyKey,
     metadata: {
       kotItems: barItems,
@@ -311,6 +333,7 @@ export async function createReceiptPrintJob({
     requestedBy,
     floorId: order.floor,
     orderNumber: order.orderNumber,
+    orderType: order.orderType || null,
     idempotencyKey,
     metadata: {
       guestCount: guestCount ?? null,
@@ -651,6 +674,26 @@ export async function expireStaleQueuedPrintJobs(restaurantId) {
       businessDate: today,
     });
   }
+
+  // Reclaim stuck PRINTING jobs from today whose agent crashed (> 90s)
+  const stalePrintingCutoff = new Date(Date.now() - 90_000);
+  await PrintJob.updateMany(
+    {
+      restaurantId,
+      isActive: { $ne: false },
+      status: "PRINTING",
+      startedAt: { $lt: stalePrintingCutoff },
+      $expr: {
+        $gte: [{ $ifNull: ["$metadata.requeuedAt", "$createdAt"] }, start],
+      },
+    },
+    {
+      $set: {
+        status: "QUEUED",
+        errorMessage: "Recovered from stalled print attempt",
+      },
+    }
+  );
 
   return { expired, businessDate: today, dayStart: start };
 }

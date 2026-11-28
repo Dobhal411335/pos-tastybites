@@ -12,7 +12,17 @@ import {
   AlertCircle,
   Activity,
   Bluetooth,
+  RefreshCw,
 } from "lucide-react";
+import {
+  getLocalSubnets,
+  isElectronDesktop,
+  listUsbPrinters,
+  scanBluetoothPrinters,
+  scanSubnetForPrinters,
+  subnetPrefixFromHost,
+} from "@/lib/printing/networkScan";
+import { buildTestTicket } from "@/lib/printing/escpos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -144,6 +154,13 @@ export default function AdminPrintersPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [bridgeStatus, setBridgeStatus] = useState("unknown"); // ok | down | unknown
   const [bridgePrinters, setBridgePrinters] = useState([]);
+  const [desktopMode, setDesktopMode] = useState(false);
+  const [scanPrefix, setScanPrefix] = useState("192.168.1");
+  const [scanningNet, setScanningNet] = useState(false);
+  const [discoveredNet, setDiscoveredNet] = useState([]);
+  const [scanningBt, setScanningBt] = useState(false);
+  const [discoveredBt, setDiscoveredBt] = useState([]);
+  const [refreshingUsb, setRefreshingUsb] = useState(false);
 
   const fetchBridge = useCallback(async () => {
     try {
@@ -199,9 +216,103 @@ export default function AdminPrintersPage() {
   useEffect(() => {
     fetchPrinters();
     fetchBridge();
+    void (async () => {
+      const desktop = isElectronDesktop();
+      const subnets = await getLocalSubnets();
+      setDesktopMode(desktop);
+      if (subnets.length) setScanPrefix(subnets[0]);
+      if (desktop) {
+        try {
+          const { printers: usbList } = await listUsbPrinters({
+            bridgeUrl: PRINT_BRIDGE_URL,
+          });
+          setBridgePrinters(usbList);
+        } catch {
+          // ignore
+        }
+      }
+    })();
     const t = setInterval(fetchBridge, 15_000);
     return () => clearInterval(t);
   }, [fetchPrinters, fetchBridge]);
+
+  const startNetworkScan = useCallback(async () => {
+    const inferred =
+      subnetPrefixFromHost(form.host) ||
+      subnetPrefixFromHost(printers.find((p) => p.host)?.host) ||
+      scanPrefix;
+    const prefix = (inferred || scanPrefix || "192.168.1")
+      .trim()
+      .replace(/\.$/, "");
+    setScanPrefix(prefix);
+    setScanningNet(true);
+    setDiscoveredNet([]);
+    try {
+      const found = await scanSubnetForPrinters({
+        subnetPrefix: prefix,
+        port: Number(form.port) || 9100,
+        bridgeUrl: PRINT_BRIDGE_URL,
+      });
+      setDiscoveredNet(found);
+      if (!found.length) {
+        toast.message(
+          `No printers found on ${prefix}.x — enter the IP manually if needed.`,
+        );
+      } else {
+        toast.success(`Found ${found.length} printer(s) on ${prefix}.x`);
+      }
+    } catch (err) {
+      toast.error(
+        err?.message ||
+          "LAN scan needs Desktop POS or a running local print bridge.",
+      );
+    } finally {
+      setScanningNet(false);
+    }
+  }, [form.host, form.port, scanPrefix, printers]);
+
+  const refreshUsbList = useCallback(async () => {
+    setRefreshingUsb(true);
+    try {
+      const { printers: usbList } = await listUsbPrinters({
+        bridgeUrl: PRINT_BRIDGE_URL,
+      });
+      setBridgePrinters(usbList);
+      toast.success(
+        usbList.length
+          ? `Found ${usbList.length} Windows printer(s)`
+          : "No Windows printers found",
+      );
+    } catch (err) {
+      setBridgePrinters([]);
+      toast.error(
+        err?.message ||
+          "Print bridge not running — start it or use Desktop POS to list USB printers.",
+      );
+    } finally {
+      setRefreshingUsb(false);
+    }
+  }, []);
+
+  const startBluetoothScan = useCallback(async () => {
+    setScanningBt(true);
+    setDiscoveredBt([]);
+    try {
+      const devices = await scanBluetoothPrinters();
+      setDiscoveredBt(devices);
+      if (!devices.length) {
+        toast.message(
+          "No paired Bluetooth devices found. Pair the printer in Windows Bluetooth Settings first, then scan again.",
+        );
+      } else {
+        toast.success(`Found ${devices.length} Bluetooth device(s)`);
+      }
+    } catch (err) {
+      toast.error(err?.message || "Bluetooth scan failed");
+    } finally {
+      setScanningBt(false);
+    }
+  }, []);
 
   const resetForm = () => {
     setForm(EMPTY_FORM);
@@ -503,8 +614,25 @@ export default function AdminPrintersPage() {
     try {
       // Windows spooler USB only — built-in Android uses socket PRINTER_TEST like network
       if (isWindowsUsb(printer)) {
+        if (isElectronDesktop() && typeof window.electronPOS?.printUsb === "function") {
+          const dataBase64 = buildTestTicket({
+            name: printer.name,
+            target: printer.target,
+            connectionType: "USB",
+            paperWidthMm: printer.paperWidthMm,
+          });
+          const result = await window.electronPOS.printUsb({
+            systemPrinterName: printer.systemPrinterName,
+            dataBase64,
+          });
+          if (!result?.success) {
+            throw new Error(result?.error || "USB test print failed");
+          }
+          toast.success(`Test print sent to ${printer.systemPrinterName}`);
+          return;
+        }
         if (bridgeStatus !== "ok") {
-          toast.error("Local printer service is not running.");
+          toast.error("Open Desktop POS or start the local printer service.");
           return;
         }
         const res = await fetch(`${PRINT_BRIDGE_URL}/print`, {
@@ -606,26 +734,40 @@ export default function AdminPrintersPage() {
 
       <Card className="border-slate-200 shadow-sm">
         <CardContent className="py-4 flex flex-wrap items-center gap-3 justify-between">
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {desktopMode ? (
+              <Badge className="bg-emerald-100 text-emerald-800">
+                Desktop Print Agent Active (Wi‑Fi/LAN + Windows USB)
+              </Badge>
+            ) : null}
             {bridgeStatus === "ok" ? (
               <Badge className="bg-emerald-100 text-emerald-800">
                 Print bridge connected
               </Badge>
-            ) : bridgeStatus === "down" ? (
+            ) : !desktopMode && bridgeStatus === "down" ? (
               <Badge className="bg-amber-100 text-amber-900 inline-flex items-center gap-1">
                 <AlertCircle className="h-3.5 w-3.5" />
-                Local printer service is not running.
+                Browser mode — open Desktop POS or start local print bridge.
               </Badge>
-            ) : (
+            ) : !desktopMode ? (
               <Badge className="bg-zinc-100 text-zinc-600">
                 Checking print bridge…
               </Badge>
-            )}
-            <span className="text-xs text-slate-400 font-mono">
-              {PRINT_BRIDGE_URL}
-            </span>
+            ) : null}
+            {!desktopMode ? (
+              <span className="text-xs text-slate-400 font-mono">
+                {PRINT_BRIDGE_URL}
+              </span>
+            ) : null}
           </div>
-          <Button size="sm" variant="outline" onClick={fetchBridge}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void fetchBridge();
+              if (desktopMode) void refreshUsbList();
+            }}
+          >
             Refresh status
           </Button>
         </CardContent>
@@ -755,23 +897,57 @@ export default function AdminPrintersPage() {
               </div>
             ) : windowsUsbForm ? (
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="systemPrinterName">
-                  Windows system printer name
-                </Label>
-                <Input
-                  id="systemPrinterName"
-                  placeholder="KPC307-UEWB"
-                  value={form.systemPrinterName}
-                  onChange={(e) =>
-                    setForm({ ...form, systemPrinterName: e.target.value })
-                  }
-                  list="bridge-printer-names"
-                />
-                <datalist id="bridge-printer-names">
-                  {bridgePrinters.map((p) => (
-                    <option key={p.name} value={p.name} />
-                  ))}
-                </datalist>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="systemPrinterName">
+                    Windows system printer name
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={refreshingUsb}
+                    onClick={() => void refreshUsbList()}
+                  >
+                    {refreshingUsb ? (
+                      <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="mr-2 h-3.5 w-3.5" />
+                    )}
+                    Refresh USB list
+                  </Button>
+                </div>
+                {bridgePrinters.length ? (
+                  <Select
+                    value={form.systemPrinterName || undefined}
+                    onValueChange={(systemPrinterName) =>
+                      setForm((p) => ({
+                        ...p,
+                        systemPrinterName,
+                        name: p.name || systemPrinterName,
+                      }))
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Windows printer" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {bridgePrinters.map((bp) => (
+                        <SelectItem key={bp.name} value={bp.name}>
+                          {bp.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    id="systemPrinterName"
+                    placeholder="KPC307-UEWB"
+                    value={form.systemPrinterName}
+                    onChange={(e) =>
+                      setForm({ ...form, systemPrinterName: e.target.value })
+                    }
+                  />
+                )}
                 <p className="text-xs text-slate-500">
                   Must match the name shown in Windows Settings → Printers.
                   IP address is not used for USB.
@@ -779,9 +955,57 @@ export default function AdminPrintersPage() {
               </div>
             ) : bluetoothForm ? (
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="bluetoothAddress">
-                  Bluetooth MAC address
-                </Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="bluetoothAddress">
+                    Bluetooth MAC address
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={scanningBt}
+                    onClick={() => void startBluetoothScan()}
+                  >
+                    {scanningBt ? (
+                      <>
+                        <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                        Scanning…
+                      </>
+                    ) : (
+                      <>
+                        <Bluetooth className="mr-2 h-3.5 w-3.5" />
+                        Scan Bluetooth
+                      </>
+                    )}
+                  </Button>
+                </div>
+                {discoveredBt.length ? (
+                  <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2">
+                    {discoveredBt.map((d) => (
+                      <button
+                        key={d.address}
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            bluetoothAddress: d.address,
+                            name: p.name || d.name,
+                          }))
+                        }
+                        className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm transition ${
+                          form.bluetoothAddress.toUpperCase() === d.address
+                            ? "bg-orange-100 text-orange-900"
+                            : "hover:bg-white"
+                        }`}
+                      >
+                        <span className="truncate font-medium">{d.name}</span>
+                        <span className="ml-2 font-mono text-xs text-slate-500">
+                          {d.address}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
                 <Input
                   id="bluetoothAddress"
                   placeholder="AA:BB:CC:DD:EE:FF"
@@ -789,13 +1013,81 @@ export default function AdminPrintersPage() {
                   onChange={(e) =>
                     setForm({ ...form, bluetoothAddress: e.target.value })
                   }
+                  className="uppercase"
                 />
                 <p className="text-xs text-slate-500">
-                  Classic Bluetooth address used by the Android Sales app.
+                  {desktopMode
+                    ? "Pair Bluetooth printers in Windows Settings first, then click Scan Bluetooth. (For printing from Windows, pair as a Windows printer and select USB, or use Android Sales via MAC.)"
+                    : "Classic Bluetooth address used by the Android Sales app (or scan in Desktop POS)."}
                 </p>
               </div>
             ) : (
               <>
+                <div className="space-y-2 md:col-span-2">
+                  <Label>Subnet (for Wi‑Fi / LAN scan)</Label>
+                  <div className="flex flex-wrap gap-2">
+                    <Input
+                      value={scanPrefix}
+                      onChange={(e) => setScanPrefix(e.target.value)}
+                      placeholder="192.168.1"
+                      className="max-w-[180px]"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={scanningNet}
+                      onClick={() => void startNetworkScan()}
+                    >
+                      {scanningNet ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Scanning…
+                        </>
+                      ) : (
+                        <>
+                          <Wifi className="mr-2 h-4 w-4" />
+                          Scan WIFI/LAN
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Scans{" "}
+                    <span className="font-mono">
+                      {scanPrefix || "192.168.1"}.1–254
+                    </span>{" "}
+                    on port {form.port || 9100}. Needs Desktop POS or local
+                    print bridge.
+                  </p>
+                  {discoveredNet.length ? (
+                    <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2">
+                      {discoveredNet.map((d) => (
+                        <button
+                          key={`${d.host}:${d.port}`}
+                          type="button"
+                          onClick={() =>
+                            setForm((p) => ({
+                              ...p,
+                              host: d.host,
+                              port: String(d.port || 9100),
+                              name: p.name || `LAN ${d.host}`,
+                            }))
+                          }
+                          className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm transition ${
+                            form.host === d.host
+                              ? "bg-orange-100 text-orange-900"
+                              : "hover:bg-white"
+                          }`}
+                        >
+                          <span className="font-mono">
+                            {d.host}:{d.port}
+                          </span>
+                          <span className="text-xs text-slate-500">Select</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="host">IP address / host</Label>
                   <Input

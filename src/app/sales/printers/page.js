@@ -33,9 +33,14 @@ import NetworkErrorPanel from "@/components/common/NetworkErrorPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { employeeFetch } from "@/lib/employeeFetch";
 import {
+  getLocalSubnets,
+  isElectronDesktop,
+  listUsbPrinters,
+  scanBluetoothPrinters,
   scanSubnetForPrinters,
   subnetPrefixFromHost,
 } from "@/lib/printing/networkScan";
+import { buildTestTicket } from "@/lib/printing/escpos";
 import { canManagePrinters } from "@/utils/floorRoles";
 
 const TARGET_LABELS = {
@@ -143,9 +148,13 @@ export default function SalesPrintersPage() {
   const [busyId, setBusyId] = useState(null);
   const [bridgeStatus, setBridgeStatus] = useState("unknown");
   const [bridgePrinters, setBridgePrinters] = useState([]);
+  const [desktopMode, setDesktopMode] = useState(false);
+  const [usbSource, setUsbSource] = useState(null);
   const [scanPrefix, setScanPrefix] = useState("192.168.1");
   const [scanningNet, setScanningNet] = useState(false);
   const [discoveredNet, setDiscoveredNet] = useState([]);
+  const [scanningBt, setScanningBt] = useState(false);
+  const [discoveredBt, setDiscoveredBt] = useState([]);
   const [refreshingUsb, setRefreshingUsb] = useState(false);
 
   const loadPrinters = useCallback(async () => {
@@ -204,6 +213,23 @@ export default function SalesPrintersPage() {
   useEffect(() => {
     void loadPrinters();
     void fetchBridge();
+    void (async () => {
+      const desktop = isElectronDesktop();
+      const subnets = await getLocalSubnets();
+      setDesktopMode(desktop);
+      if (subnets.length) setScanPrefix(subnets[0]);
+      if (desktop) {
+        try {
+          const { source, printers: usbList } = await listUsbPrinters({
+            bridgeUrl: PRINT_BRIDGE_URL,
+          });
+          setUsbSource(source);
+          setBridgePrinters(usbList);
+        } catch {
+          // ignore initial load error
+        }
+      }
+    })();
     const t = setInterval(fetchBridge, 15_000);
     return () => clearInterval(t);
   }, [loadPrinters, fetchBridge]);
@@ -253,18 +279,46 @@ export default function SalesPrintersPage() {
   const refreshUsbList = useCallback(async () => {
     setRefreshingUsb(true);
     try {
-      const status = await fetchBridge();
-      if (status === "down") {
-        toast.error(
-          "Print bridge not running — start it to list Windows USB printers.",
-        );
-      } else {
-        toast.success("USB / Windows printer list refreshed");
-      }
+      const { source, printers: usbList } = await listUsbPrinters({
+        bridgeUrl: PRINT_BRIDGE_URL,
+      });
+      setUsbSource(source);
+      setBridgePrinters(usbList);
+      toast.success(
+        usbList.length
+          ? `Found ${usbList.length} Windows printer(s)`
+          : "No Windows printers found",
+      );
+    } catch (err) {
+      setBridgePrinters([]);
+      toast.error(
+        err?.message ||
+          "Print bridge not running — start it or use Desktop POS to list USB printers.",
+      );
     } finally {
       setRefreshingUsb(false);
     }
-  }, [fetchBridge]);
+  }, []);
+
+  const startBluetoothScan = useCallback(async () => {
+    setScanningBt(true);
+    setDiscoveredBt([]);
+    try {
+      const devices = await scanBluetoothPrinters();
+      setDiscoveredBt(devices);
+      if (!devices.length) {
+        toast.message(
+          "No paired Bluetooth devices found. Pair the printer in Windows Bluetooth Settings first, then scan again.",
+        );
+      } else {
+        toast.success(`Found ${devices.length} Bluetooth device(s)`);
+      }
+    } catch (err) {
+      toast.error(err?.message || "Bluetooth scan failed");
+    } finally {
+      setScanningBt(false);
+    }
+  }, []);
 
   const selectConnection = (connection) => {
     setForm((p) => ({
@@ -281,6 +335,8 @@ export default function SalesPrintersPage() {
       void startNetworkScan();
     } else if (connection === "USB") {
       void refreshUsbList();
+    } else if (connection === "BLUETOOTH" && isElectronDesktop()) {
+      void startBluetoothScan();
     }
   };
 
@@ -583,8 +639,25 @@ export default function SalesPrintersPage() {
     try {
       const conn = formConnectionFromPrinter(printer);
       if (conn === "USB" && !isBuiltInUsb(printer)) {
+        if (isElectronDesktop() && typeof window.electronPOS?.printUsb === "function") {
+          const dataBase64 = buildTestTicket({
+            name: printer.name,
+            target: printer.target,
+            connectionType: "USB",
+            paperWidthMm: printer.paperWidthMm,
+          });
+          const result = await window.electronPOS.printUsb({
+            systemPrinterName: printer.systemPrinterName,
+            dataBase64,
+          });
+          if (!result?.success) {
+            throw new Error(result?.error || "USB test print failed");
+          }
+          toast.success(`Test print sent to ${printer.systemPrinterName}`);
+          return;
+        }
         if (bridgeStatus !== "ok") {
-          toast.error("Local print bridge is not running on this PC.");
+          toast.error("Open Desktop POS or start the local print bridge on this PC.");
           return;
         }
         const res = await fetch(`${PRINT_BRIDGE_URL}/print`, {
@@ -703,15 +776,22 @@ export default function SalesPrintersPage() {
         ) : null}
       </div>
 
-      {bridgeStatus === "ok" ? (
-        <Badge className="bg-emerald-100 text-emerald-800">
-          Print bridge connected
-        </Badge>
-      ) : bridgeStatus === "down" ? (
-        <Badge className="bg-amber-100 text-amber-900">
-          Local print bridge not running (needed for Windows USB)
-        </Badge>
-      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {desktopMode ? (
+          <Badge className="bg-emerald-100 text-emerald-800">
+            Desktop Print Agent Active (Wi‑Fi/LAN + Windows USB)
+          </Badge>
+        ) : null}
+        {bridgeStatus === "ok" ? (
+          <Badge className="bg-emerald-100 text-emerald-800">
+            Print bridge connected
+          </Badge>
+        ) : !desktopMode && bridgeStatus === "down" ? (
+          <Badge className="bg-amber-100 text-amber-900">
+            Browser mode — open Desktop POS or start local print bridge for Windows USB / LAN
+          </Badge>
+        ) : null}
+      </div>
 
       {!sorted.length ? (
         <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50 px-6 py-12 text-center text-stone-500">
@@ -983,7 +1063,55 @@ export default function SalesPrintersPage() {
 
             {form.connection === "BLUETOOTH" ? (
               <div className="space-y-2 sm:col-span-2">
-                <Label>Bluetooth MAC</Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label>Bluetooth MAC</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={scanningBt}
+                    onClick={() => void startBluetoothScan()}
+                  >
+                    {scanningBt ? (
+                      <>
+                        <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                        Scanning…
+                      </>
+                    ) : (
+                      <>
+                        <Bluetooth className="mr-2 h-3.5 w-3.5" />
+                        Scan Bluetooth
+                      </>
+                    )}
+                  </Button>
+                </div>
+                {discoveredBt.length ? (
+                  <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-stone-200 bg-stone-50 p-2">
+                    {discoveredBt.map((d) => (
+                      <button
+                        key={d.address}
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            bluetoothAddress: d.address,
+                            name: p.name || d.name,
+                          }))
+                        }
+                        className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm transition ${
+                          form.bluetoothAddress.toUpperCase() === d.address
+                            ? "bg-orange-100 text-orange-900"
+                            : "hover:bg-white"
+                        }`}
+                      >
+                        <span className="truncate font-medium">{d.name}</span>
+                        <span className="ml-2 font-mono text-xs text-stone-500">
+                          {d.address}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
                 <Input
                   value={form.bluetoothAddress}
                   onChange={(e) =>
@@ -996,9 +1124,9 @@ export default function SalesPrintersPage() {
                   className="uppercase"
                 />
                 <p className="text-xs text-stone-500">
-                  Browsers cannot scan Bluetooth. Pair on the Android POS tablet
-                  (Printer settings → Scan Bluetooth), then paste the MAC here,
-                  or configure fully from mobile.
+                  {desktopMode
+                    ? "Pair Bluetooth printers in Windows Settings first, then click Scan Bluetooth. Note: Windows prints via USB/system queue if paired as a Windows printer; Android Sales prints directly via MAC."
+                    : "In a browser, pair on the Android POS tablet (Printer settings → Scan Bluetooth) or use Desktop POS, then paste the MAC here."}
                 </p>
               </div>
             ) : null}
@@ -1057,8 +1185,9 @@ export default function SalesPrintersPage() {
                       placeholder="EPSON TM-T88"
                     />
                     <p className="text-xs text-stone-500">
-                      No printers listed yet. Start the local print bridge, then
-                      tap Refresh USB list — or type the Windows printer name.
+                      {desktopMode
+                        ? "No printers listed yet. Click Refresh USB list — or type the Windows printer name."
+                        : "No printers listed yet. Start the local print bridge (or open Desktop POS), then tap Refresh USB list — or type the Windows printer name."}
                     </p>
                   </>
                 )}

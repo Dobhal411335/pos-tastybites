@@ -25,6 +25,7 @@ import {
   RefreshCw,
   CalendarDays,
   UtensilsCrossed,
+  Percent,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 import NotificationBell from "@/components/common/NotificationBell";
 import { employeeFetch } from "@/lib/employeeFetch";
 import { isSalesAdminRole } from "@/utils/roles";
+import { isDayDiscountManagerRole } from "@/lib/orders/dayDiscount";
 import { resolveDocumentId, sessionOwnsTable, formatTableLocation } from "@/utils/orderDisplay";
 import { cn } from "@/lib/utils";
 
@@ -295,9 +297,9 @@ export default function SalesFloorPage() {
     (options = {}) => {
       loadData(
         selectedFloorIdRef.current ||
-          readStoredFloorId() ||
-          readUrlFloorId() ||
-          undefined,
+        readStoredFloorId() ||
+        readUrlFloorId() ||
+        undefined,
         options,
       );
     },
@@ -484,9 +486,9 @@ export default function SalesFloorPage() {
 
   const reconfigureGroups = actionView === "RECONFIGURE"
     ? buildCombineGroups(
-        primarySessionTableId,
-        selectedTable?.session?.assignedEmployeeId || currentUserId,
-      )
+      primarySessionTableId,
+      selectedTable?.session?.assignedEmployeeId || currentUserId,
+    )
     : { available: [], mine: [] };
 
   const startSessionGroups = showStartSession
@@ -504,25 +506,23 @@ export default function SalesFloorPage() {
       const siblingIds = isThisSession
         ? []
         : [session?.tableId, ...(session?.linkedTableIds || [])].filter(
-            (id) => id && String(id) !== String(activePrimaryTableId || ""),
-          );
+          (id) => id && String(id) !== String(activePrimaryTableId || ""),
+        );
       return (
         <button
           key={tableId}
           type="button"
           onClick={() => toggleLinkedTable(tableId, siblingIds)}
-          className={`w-full h-12 px-3 rounded-lg border-2 flex items-center gap-3 text-left ${
-            checked
+          className={`w-full h-12 px-3 rounded-lg border-2 flex items-center gap-3 text-left ${checked
               ? "border-orange-400 bg-orange-50"
               : "border-zinc-200 bg-zinc-50"
-          }`}
+            }`}
         >
           <span
-            className={`grid place-content-center h-4 w-4 rounded-sm border shrink-0 ${
-              checked
+            className={`grid place-content-center h-4 w-4 rounded-sm border shrink-0 ${checked
                 ? "bg-orange-500 border-orange-500 text-white"
                 : "border-zinc-400 bg-white"
-            }`}
+              }`}
           >
             {checked ? <Check className="h-3 w-3" /> : null}
           </span>
@@ -804,14 +804,14 @@ export default function SalesFloorPage() {
           <div className="flex min-w-0 items-center gap-2.5">
             <SalesNavMenuButton />
             <div className="min-w-0">
-            <h1 className="text-base md:text-lg font-bold text-zinc-900 tracking-tight">
-              Floor Operations
-            </h1>
-            <p className="text-xs md:text-sm font-medium text-zinc-500 mt-0.5">
-              {activeFloor?.name ? `${activeFloor.name} · ` : ""}
-              {tableCount} Tables • {activeSessionCount} Active
-              {activeOrderCount > 0 ? ` • ${activeOrderCount} with orders` : ""}
-            </p>
+              <h1 className="text-base md:text-lg font-bold text-zinc-900 tracking-tight">
+                Floor Operations
+              </h1>
+              <p className="text-xs md:text-sm font-medium text-zinc-500 mt-0.5">
+                {activeFloor?.name ? `${activeFloor.name} · ` : ""}
+                {tableCount} Tables • {activeSessionCount} Active
+                {activeOrderCount > 0 ? ` • ${activeOrderCount} with orders` : ""}
+              </p>
             </div>
           </div>
 
@@ -860,11 +860,10 @@ export default function SalesFloorPage() {
                       : "lines",
                 )
               }
-              className={`h-9 px-3 rounded-lg text-[13px] font-semibold ${
-                gridMode !== "none"
+              className={`h-9 px-3 rounded-lg text-[13px] font-semibold ${gridMode !== "none"
                   ? "bg-orange-600 shadow-sm text-white hover:bg-orange-600"
                   : "text-stone-500 hover:text-stone-900"
-              }`}
+                }`}
             >
               {gridMode === "lines"
                 ? "Lines"
@@ -875,61 +874,61 @@ export default function SalesFloorPage() {
 
             {/* Online staff — count + names */}
             <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-9 gap-2 rounded-lg border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:text-emerald-900"
-              >
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                </span>
-                <Users className="h-4 w-4" />
-                <span className="font-semibold tabular-nums">
-                  {onlineStaff.count} Online
-                </span>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 p-0 bg-white">
-              <div className="border-b border-stone-100 px-3 py-2">
-                <p className="text-sm font-semibold text-stone-900">
-                  Currently logged in
-                </p>
-                <p className="text-xs text-stone-500">
-                  {onlineStaff.count} staff with an active session
-                </p>
-              </div>
-              <div className="max-h-64 overflow-y-auto py-1">
-                {onlineStaff.online.length === 0 ? (
-                  <p className="px-3 py-4 text-sm text-stone-400">
-                    No one online right now.
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 gap-2 rounded-lg border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:text-emerald-900"
+                >
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                  </span>
+                  <Users className="h-4 w-4" />
+                  <span className="font-semibold tabular-nums">
+                    {onlineStaff.count} Online
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 p-0 bg-white">
+                <div className="border-b border-stone-100 px-3 py-2">
+                  <p className="text-sm font-semibold text-stone-900">
+                    Currently logged in
                   </p>
-                ) : (
-                  onlineStaff.online.map((emp, idx) => (
-                    <div
-                      key={emp.id}
-                      className="flex items-center gap-2.5 px-3 py-2 hover:bg-stone-50"
-                    >
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 border text-xs font-bold text-emerald-800">
-                        {emp.name?.charAt(0)?.toUpperCase() || "?"}
+                  <p className="text-xs text-stone-500">
+                    {onlineStaff.count} staff with an active session
+                  </p>
+                </div>
+                <div className="max-h-64 overflow-y-auto py-1">
+                  {onlineStaff.online.length === 0 ? (
+                    <p className="px-3 py-4 text-sm text-stone-400">
+                      No one online right now.
+                    </p>
+                  ) : (
+                    onlineStaff.online.map((emp, idx) => (
+                      <div
+                        key={emp.id}
+                        className="flex items-center gap-2.5 px-3 py-2 hover:bg-stone-50"
+                      >
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 border text-xs font-bold text-emerald-800">
+                          {emp.name?.charAt(0)?.toUpperCase() || "?"}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-stone-900">
+                            {idx + 1}. {emp.name}
+                          </p>
+                          <p className="truncate text-[11px] text-stone-500 uppercase tracking-wide">
+                            {emp.role || "Staff"}
+                            {emp.employeeId ? ` • ${emp.employeeId}` : ""}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-stone-900">
-                          {idx + 1}. {emp.name}
-                        </p>
-                        <p className="truncate text-[11px] text-stone-500 uppercase tracking-wide">
-                          {emp.role || "Staff"}
-                          {emp.employeeId ? ` • ${emp.employeeId}` : ""}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
+                    ))
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
             <NotificationBell viewAllHref="/sales/notifications" />
           </div>
         </div>
@@ -992,131 +991,130 @@ export default function SalesFloorPage() {
                 let statusClass = "text-zinc-500";
 
                 if (session?.status === "PAYMENT_PENDING") {
-                bgClass =
-                  "bg-emerald-100 border-emerald-400 hover:border-emerald-500";
-                textClass = "text-emerald-950";
-                statusLabel = "PAYMENT";
-                statusClass = "text-emerald-700";
-              } else if (isOther) {
-                bgClass = "bg-red-300 border-red-500 hover:border-red-600";
-                textClass = "text-zinc-800";
-                statusLabel = "BOOKED";
-                statusClass = "text-zinc-600";
-              } else if (isMine && isCombined) {
-                bgClass =
-                  "bg-violet-100 border-violet-400 hover:border-violet-500";
-                textClass = "text-violet-950";
-                statusLabel = "COMBINED";
-                statusClass = "text-violet-700";
-              } else if (isMine && hasOrder) {
-                bgClass =
-                  "bg-orange-100 border-orange-400 hover:border-orange-500";
-                textClass = "text-orange-950";
-                statusLabel = "ORDERING";
-                statusClass = "text-orange-700";
-              } else if (isMine) {
-                bgClass = "bg-sky-50 border-sky-400 hover:border-sky-500";
-                textClass = "text-sky-950";
-                statusLabel = "SERVING";
-                statusClass = "text-sky-700";
-              }
+                  bgClass =
+                    "bg-emerald-100 border-emerald-400 hover:border-emerald-500";
+                  textClass = "text-emerald-950";
+                  statusLabel = "PAYMENT";
+                  statusClass = "text-emerald-700";
+                } else if (isOther) {
+                  bgClass = "bg-red-300 border-red-500 hover:border-red-600";
+                  textClass = "text-zinc-800";
+                  statusLabel = "BOOKED";
+                  statusClass = "text-zinc-600";
+                } else if (isMine && isCombined) {
+                  bgClass =
+                    "bg-violet-100 border-violet-400 hover:border-violet-500";
+                  textClass = "text-violet-950";
+                  statusLabel = "COMBINED";
+                  statusClass = "text-violet-700";
+                } else if (isMine && hasOrder) {
+                  bgClass =
+                    "bg-orange-100 border-orange-400 hover:border-orange-500";
+                  textClass = "text-orange-950";
+                  statusLabel = "ORDERING";
+                  statusClass = "text-orange-700";
+                } else if (isMine) {
+                  bgClass = "bg-sky-50 border-sky-400 hover:border-sky-500";
+                  textClass = "text-sky-950";
+                  statusLabel = "SERVING";
+                  statusClass = "text-sky-700";
+                }
 
-              const employeeFirst =
-                session?.assignedEmployeeName?.split(" ")[0] || null;
+                const employeeFirst =
+                  session?.assignedEmployeeName?.split(" ")[0] || null;
 
-              return (
-                <div
-                  key={tableId}
-                  onClick={() => handleTableClick(table)}
-                  className={`absolute z-10 flex flex-col items-center justify-center border-2 transition-all duration-150 px-2.5 py-2 cursor-pointer ${bgClass} ${table.shape === "round" ? "rounded-full" : "rounded-xl"}`}
-                  style={{
-                    left:
-                      (table.x || 0) -
-                      contentBounds.offsetX -
-                      (table.width || 80) * 0.1,
-                    top:
-                      (table.y || 0) -
-                      contentBounds.offsetY -
-                      (table.height || 80) * 0.1,
-                    width: (table.width || 80) * 1.2,
-                    height: (table.height || 80) * 1.1,
-                    transform: `rotate(${table.rotation}deg)`,
-                    boxSizing: "border-box",
-                  }}
-                >
-                  <div className="flex flex-col items-center justify-center">
-                  <span
-                    className={`w-full truncate text-center text-lg md:text-[14px] font-bold tracking-tight leading-tight ${textClass}`}
+                return (
+                  <div
+                    key={tableId}
+                    onClick={() => handleTableClick(table)}
+                    className={`absolute z-10 flex flex-col items-center justify-center border-2 transition-all duration-150 px-2.5 py-2 cursor-pointer ${bgClass} ${table.shape === "round" ? "rounded-full" : "rounded-xl"}`}
+                    style={{
+                      left:
+                        (table.x || 0) -
+                        contentBounds.offsetX -
+                        (table.width || 80) * 0.1,
+                      top:
+                        (table.y || 0) -
+                        contentBounds.offsetY -
+                        (table.height || 80) * 0.1,
+                      width: (table.width || 80) * 1.2,
+                      height: (table.height || 80) * 1.1,
+                      transform: `rotate(${table.rotation}deg)`,
+                      boxSizing: "border-box",
+                    }}
                   >
-                    {table.tableNumber}
-                  </span>
+                    <div className="flex flex-col items-center justify-center">
+                      <span
+                        className={`w-full truncate text-center text-lg md:text-[14px] font-bold tracking-tight leading-tight ${textClass}`}
+                      >
+                        {table.tableNumber}
+                      </span>
 
-                  <span
-                    className={`mt-1 w-full truncate text-center text-[10px] md:text-md font-bold uppercase tracking-wide leading-none ${statusClass}`}
-                  >
-                    {statusLabel}
-                  </span>
-                  </div>
-
-                  {session ? (
-                    <div className="mt-1.5 flex w-full min-w-0 flex-col items-center gap-0.5">
-                      {employeeFirst && (
-                        <span
-                          className={`w-full truncate text-center text-[10px] font-bold leading-tight ${textClass}`}
-                          title={employeeFirst}
-                        >
-                          {employeeFirst}
-                        </span>
-                      )}
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <Users className={`h-3.5 w-3.5 shrink-0 ${statusClass}`} />
-                        <span className={`text-[11px] font-semibold ${statusClass}`}>
-                          {session.guestCount || session.effectiveSeatCount || table.seats} seats
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-1.5 flex shrink-0 items-center gap-0.5 text-zinc-500">
-                      <Users className="h-3.5 w-3.5 shrink-0" />
-                      <span className="text-xs font-semibold">
-                        {table.seats} seats
+                      <span
+                        className={`mt-1 w-full truncate text-center text-[10px] md:text-md font-bold uppercase tracking-wide leading-none ${statusClass}`}
+                      >
+                        {statusLabel}
                       </span>
                     </div>
-                  )}
 
-                  {/* Lock icon for occupied tables owned by other employees */}
-                  {isOther && (
-                    <div className="absolute -top-1.5 -right-1.5 bg-zinc-700 border-2 border-black rounded-full p-0.5 shadow-sm">
-                      <Lock className="h-3 w-3 text-white" />
-                    </div>
-                  )}
+                    {session ? (
+                      <div className="mt-1.5 flex w-full min-w-0 flex-col items-center gap-0.5">
+                        {employeeFirst && (
+                          <span
+                            className={`w-full truncate text-center text-[10px] font-bold leading-tight ${textClass}`}
+                            title={employeeFirst}
+                          >
+                            {employeeFirst}
+                          </span>
+                        )}
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <Users className={`h-3.5 w-3.5 shrink-0 ${statusClass}`} />
+                          <span className={`text-[11px] font-semibold ${statusClass}`}>
+                            {session.guestCount || session.effectiveSeatCount || table.seats} seats
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-1.5 flex shrink-0 items-center gap-0.5 text-zinc-500">
+                        <Users className="h-3.5 w-3.5 shrink-0" />
+                        <span className="text-xs font-semibold">
+                          {table.seats} seats
+                        </span>
+                      </div>
+                    )}
 
-                  {/* Subtle serving indicator for my own active table */}
-                  {isMine && (
-                    <div
-                      className={`absolute -top-1 -right-1 h-3 w-3 rounded-full border-2 border-black shadow-sm ${
-                        isCombined
-                          ? "bg-violet-500"
-                          : hasOrder
-                            ? "bg-orange-500"
-                            : "bg-sky-500"
-                      }`}
-                    />
-                  )}
-                </div>
-              );
-            })}
+                    {/* Lock icon for occupied tables owned by other employees */}
+                    {isOther && (
+                      <div className="absolute -top-1.5 -right-1.5 bg-zinc-700 border-2 border-black rounded-full p-0.5 shadow-sm">
+                        <Lock className="h-3 w-3 text-white" />
+                      </div>
+                    )}
+
+                    {/* Subtle serving indicator for my own active table */}
+                    {isMine && (
+                      <div
+                        className={`absolute -top-1 -right-1 h-3 w-3 rounded-full border-2 border-black shadow-sm ${isCombined
+                            ? "bg-violet-500"
+                            : hasOrder
+                              ? "bg-orange-500"
+                              : "bg-sky-500"
+                          }`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
 
 
+            </div>
           </div>
-        </div>
         </div>
 
         <aside className="hidden h-full max-h-full min-h-0 w-[260px] shrink-0 flex-col overflow-hidden border-l border-zinc-400 bg-white lg:flex">
           <div className="shrink-0 border-b border-zinc-400 px-4 py-2.5">
             <p className="text-[11px] font-extrabold uppercase tracking-widest text-zinc-900">
               Needs attention
-            </p>  
+            </p>
             <p className="mt-0.5 text-sm font-bold text-zinc-900">
               Today’s open orders
             </p>
@@ -1164,6 +1162,18 @@ export default function SalesFloorPage() {
                 tone: "border-amber-200 bg-amber-50 text-amber-900",
                 badge: "bg-amber-600",
               },
+              ...(isDayDiscountManagerRole(currentUser?.role)
+                ? [
+                  {
+                    href: "/sales/day-discount",
+                    label: "Day Discount",
+                    count: null,
+                    Icon: Percent,
+                    tone: "border-emerald-200 bg-emerald-50 text-emerald-900",
+                    badge: "bg-emerald-600",
+                  },
+                ]
+                : []),
             ].map((item) => (
               <button
                 key={item.href}
@@ -1175,17 +1185,19 @@ export default function SalesFloorPage() {
                 )}
               >
                 <item.Icon className="h-5 w-5 shrink-0 opacity-80" />
-                <span className="min-w-0 flex-1 text-sm font-bold">
+                <span className="min-w-0 flex-1 text-xs font-bold">
                   {item.label}
                 </span>
-                <span
-                  className={cn(
-                    "rounded-md px-1.5 py-0.5 text-[11px] font-black tabular-nums text-white",
-                    item.count > 0 ? item.badge : "bg-zinc-400",
-                  )}
-                >
-                  {item.count}
-                </span>
+                {item.count !== null ? (
+                  <span
+                    className={cn(
+                      "rounded-md px-1.5 py-0.5 text-[10px] font-black tabular-nums text-white",
+                      item.count > 0 ? item.badge : "bg-zinc-400",
+                    )}
+                  >
+                    {item.count}
+                  </span>
+                ) : null}
                 <ArrowRight className="h-3.5 w-3.5 opacity-50" />
               </button>
             ))}
@@ -1195,7 +1207,7 @@ export default function SalesFloorPage() {
               orderAttention.onlineOpen +
               orderAttention.upcomingOffers +
               orderAttention.pendingReservations ===
-            0 ? (
+              0 ? (
               <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <p className="text-xs font-semibold text-emerald-800">
@@ -1341,13 +1353,13 @@ export default function SalesFloorPage() {
               {actionView === "MAIN" &&
                 formatTableLocation(
                   selectedTable?.session?.tableNumbers ||
-                    selectedTable?.tableNumber,
+                  selectedTable?.tableNumber,
                   activeFloor?.name,
                 )}
               {actionView === "READONLY" &&
                 formatTableLocation(
                   selectedTable?.session?.tableNumbers ||
-                    selectedTable?.tableNumber,
+                  selectedTable?.tableNumber,
                   activeFloor?.name,
                 )}
               {actionView === "GUESTS" && "Adjust Guests"}
@@ -1378,7 +1390,7 @@ export default function SalesFloorPage() {
                     {Math.floor(
                       (new Date() -
                         new Date(selectedTable?.session?.openedAt)) /
-                        60000,
+                      60000,
                     )}{" "}
                     min
                   </p>
@@ -1537,7 +1549,7 @@ export default function SalesFloorPage() {
                   <span className="text-zinc-900">
                     {formatTableLocation(
                       selectedTable?.session?.tableNumbers ||
-                        selectedTable?.tableNumber,
+                      selectedTable?.tableNumber,
                       activeFloor?.name,
                     )}
                   </span>{" "}

@@ -113,6 +113,14 @@ import {
   validateAddonNestedChoiceQtys,
 } from "@/utils/productChoices";
 import { buildModifiedRequestRemark } from "@/utils/modifiedRequestRemark";
+import { employeeFetch } from "@/lib/employeeFetch";
+import {
+  resolveProductDayDiscount,
+  calcDayDiscountAmount,
+  formatDayDiscountBadge,
+  formatDayDiscountShort,
+  getTodayDayContext,
+} from "@/lib/orders/dayDiscount";
 
 function formatOrderServerName(order, fallbackUser) {
   if (order?.processedByName) return order.processedByName;
@@ -218,17 +226,17 @@ function isSameCartLine(a, b) {
     Number(a.price) === Number(b.price) &&
     Boolean(a.isOffer) === Boolean(b.isOffer) &&
     normalizeCartSeatNumber(a.seatNumber) ===
-      normalizeCartSeatNumber(b.seatNumber) &&
+    normalizeCartSeatNumber(b.seatNumber) &&
     String(a.notes || "").trim() === String(b.notes || "").trim() &&
     cartOptionsKey(a.options) === cartOptionsKey(b.options) &&
     cartCustomExtrasKey(a.customExtras) ===
-      cartCustomExtrasKey(b.customExtras) &&
+    cartCustomExtrasKey(b.customExtras) &&
     cartChoiceSelectionsKey(a.choiceSelections) ===
-      cartChoiceSelectionsKey(b.choiceSelections) &&
+    cartChoiceSelectionsKey(b.choiceSelections) &&
     cartCustomDataSelectionsKey(a.customDataSelections) ===
-      cartCustomDataSelectionsKey(b.customDataSelections) &&
+    cartCustomDataSelectionsKey(b.customDataSelections) &&
     cartChoiceSelectionsKey(a.addonChoiceSelections) ===
-      cartChoiceSelectionsKey(b.addonChoiceSelections)
+    cartChoiceSelectionsKey(b.addonChoiceSelections)
   );
 }
 
@@ -479,6 +487,10 @@ function OrderPageContent() {
   const [productHeads, setProductHeads] = useState([]);
   const [activeHead, setActiveHead] = useState("All");
   const [offers, setOffers] = useState([]);
+  const [activeDayDiscounts, setActiveDayDiscounts] = useState([]);
+  const [dayDiscountContext, setDayDiscountContext] = useState(() =>
+    getTodayDayContext(),
+  );
   const [isClearOrderModalOpen, setIsClearOrderModalOpen] = useState(false);
   const layoutPrefsLoaded = useRef(false);
 
@@ -642,6 +654,7 @@ function OrderPageContent() {
           headRes,
           phRes,
           offerRes,
+          dayDiscountRes,
         ] = await Promise.all([
           fetch("/api/menu/categories?active=1"),
           fetch("/api/menu/products?active=1"),
@@ -650,6 +663,7 @@ function OrderPageContent() {
           fetch("/api/menu/heads?active=1"),
           fetch("/api/menu/product-heads?active=1"),
           fetch("/api/menu/offers?active=1"),
+          employeeFetch("/api/sales/day-discount?activeToday=true"),
         ]);
         const catJson = await catRes.json();
         const prodJson = await prodRes.json();
@@ -658,6 +672,14 @@ function OrderPageContent() {
         const headJson = await headRes.json();
         const phJson = await phRes.json();
         const offerJson = await offerRes.json();
+        const dayDiscountJson = await dayDiscountRes.json();
+
+        if (dayDiscountJson?.success) {
+          setActiveDayDiscounts(dayDiscountJson.data?.rules || []);
+          if (dayDiscountJson.data?.context) {
+            setDayDiscountContext(dayDiscountJson.data.context);
+          }
+        }
 
         if (catJson.success) {
           const cats = (catJson.data || [])
@@ -741,8 +763,8 @@ function OrderPageContent() {
               currentSession.floor?.name || currentSession.floorName || null;
             const sessionFloorId = persistSalesFloorId(
               currentSession.floorId ||
-                currentSession.floor?._id ||
-                currentSession.floor,
+              currentSession.floor?._id ||
+              currentSession.floor,
             );
             if (sessionFloorId) sessionFloorIdRef.current = sessionFloorId;
             setSessionData({
@@ -1032,7 +1054,7 @@ function OrderPageContent() {
     }
     const matchesCat = useCategoryFilter
       ? activeCategory === "All" ||
-        (p.category && p.category.name === activeCategory)
+      (p.category && p.category.name === activeCategory)
       : true;
     const matchesSearch = p.name
       .toLowerCase()
@@ -1084,6 +1106,10 @@ function OrderPageContent() {
   };
 
   const calculateItemDiscount = (item, basePrice) => {
+    const dayRule = resolveProductDayDiscount(item, activeDayDiscounts);
+    if (dayRule) {
+      return calcDayDiscountAmount(basePrice, dayRule);
+    }
     if (
       item.discount &&
       item.discount.status === "Active" &&
@@ -1438,7 +1464,7 @@ function OrderPageContent() {
               </p>
             ) : null}
             {!isOfferItem(item) &&
-            normalizeCustomDataSelections(item.customDataSelections).length >
+              normalizeCustomDataSelections(item.customDataSelections).length >
               0 ? (
               <div className="mt-1.5 space-y-1.5">
                 {normalizeCustomDataSelections(item.customDataSelections).map(
@@ -1463,7 +1489,7 @@ function OrderPageContent() {
               </div>
             ) : null}
             {!isOfferItem(item) &&
-            normalizeChoiceSelections(item.choiceSelections).length > 0 ? (
+              normalizeChoiceSelections(item.choiceSelections).length > 0 ? (
               <div className="mt-1.5 space-y-1.5">
                 {normalizeChoiceSelections(item.choiceSelections).map(
                   (group) => (
@@ -1487,7 +1513,7 @@ function OrderPageContent() {
               </div>
             ) : null}
             {!isOfferItem(item) &&
-            normalizeChoiceSelections(item.addonChoiceSelections).length > 0 ? (
+              normalizeChoiceSelections(item.addonChoiceSelections).length > 0 ? (
               <div className="mt-1.5 space-y-1.5">
                 {normalizeChoiceSelections(item.addonChoiceSelections).map(
                   (group) => (
@@ -1511,7 +1537,7 @@ function OrderPageContent() {
               </div>
             ) : null}
             {!isOfferItem(item) &&
-            normalizeCustomExtras(item.customExtras).length > 0 ? (
+              normalizeCustomExtras(item.customExtras).length > 0 ? (
               <div className="mt-1.5 space-y-1">
                 {normalizeCustomExtras(item.customExtras).map(
                   (extra, extraIdx) => {
@@ -1555,6 +1581,16 @@ function OrderPageContent() {
             <span className="font-bold text-sm text-zinc-900">
               ${lineTotal.toFixed(2)}
             </span>
+            {item.originalPrice != null && Number(item.originalPrice) > Number(item.price || 0) ? (
+              <span className="block text-[11px] font-semibold text-zinc-400 line-through">
+                ${(Number(item.originalPrice) * Math.max(1, Number(item.qty || 1)) + choiceUnit).toFixed(2)}
+              </span>
+            ) : null}
+            {item.dayDiscount?.dayOfWeek ? (
+              <span className="block text-[10px] font-extrabold text-emerald-700">
+                {item.dayDiscount.dayOfWeek} ({formatDayDiscountShort(item.dayDiscount)})
+              </span>
+            ) : null}
             {choiceUnit > 0 ? (
               <span className="block text-[10px] font-semibold text-orange-600">
                 incl. choices +${choiceUnit.toFixed(2)}
@@ -1573,11 +1609,10 @@ function OrderPageContent() {
             >
               Modified request
               <span
-                className={`inline-flex h-4 w-4 items-center justify-center rounded border ${
-                  isModifiedRequestOpen
-                    ? "border-orange-300 bg-orange-50 text-orange-700"
-                    : "border-zinc-300 bg-white text-zinc-600"
-                }`}
+                className={`inline-flex h-4 w-4 items-center justify-center rounded border ${isModifiedRequestOpen
+                  ? "border-orange-300 bg-orange-50 text-orange-700"
+                  : "border-zinc-300 bg-white text-zinc-600"
+                  }`}
               >
                 {isModifiedRequestOpen ? (
                   <Minus className="w-3 h-3" />
@@ -1698,7 +1733,10 @@ function OrderPageContent() {
       return;
     }
 
-    const price = product.price || 0;
+    const rawPrice = product.price || 0;
+    const dayRule = resolveProductDayDiscount(product, activeDayDiscounts);
+    const dayDiscAmt = dayRule ? calcDayDiscountAmount(rawPrice, dayRule) : 0;
+    const price = Math.max(0, rawPrice - dayDiscAmt);
     const itemTax = calculateItemTax(product, price);
 
     setCart((prev) =>
@@ -1711,6 +1749,18 @@ function OrderPageContent() {
             productCode: product.productCode || "",
             category: product.category?.name || "ITEMS",
             price,
+            originalPrice: dayDiscAmt > 0 ? rawPrice : null,
+            dayDiscount:
+              dayDiscAmt > 0 && dayRule
+                ? {
+                    discountId: dayRule._id,
+                    dayOfWeek: dayRule.dayOfWeek,
+                    targetType: dayRule.targetType,
+                    discountType: dayRule.discountType,
+                    value: dayRule.value,
+                    amountDeducted: dayDiscAmt,
+                  }
+                : null,
             tax: itemTax,
             serviceCharge: 0,
             qty: 1,
@@ -1836,7 +1886,7 @@ function OrderPageContent() {
       if (!check.ok) {
         toast.error(
           check.errors[0]?.message ||
-            `Nested choices for ${entry.addon?.name || "addon"} must equal addon quantity.`,
+          `Nested choices for ${entry.addon?.name || "addon"} must equal addon quantity.`,
         );
         return;
       }
@@ -1895,7 +1945,15 @@ function OrderPageContent() {
         const variant = selectedProduct.variants[Number(variantKey)];
         if (!variant) return;
         const size = variant.size;
-        const unitPrice = Number(variant.price) || 0;
+        const rawUnitPrice = Number(variant.price) || 0;
+        const dayRule = resolveProductDayDiscount(
+          selectedProduct,
+          activeDayDiscounts,
+        );
+        const dayDiscAmt = dayRule
+          ? calcDayDiscountAmount(rawUnitPrice, dayRule)
+          : 0;
+        const unitPrice = Math.max(0, rawUnitPrice - dayDiscAmt);
         const options = [];
         if (selectedPreparationStyle) options.push(selectedPreparationStyle);
         const parts = [`Size: ${size}`];
@@ -1916,6 +1974,18 @@ function OrderPageContent() {
           productCode: selectedProduct.productCode || "",
           category: selectedProduct.category?.name || "ITEMS",
           price: unitPrice,
+          originalPrice: dayDiscAmt > 0 ? rawUnitPrice : null,
+          dayDiscount:
+            dayDiscAmt > 0 && dayRule
+              ? {
+                  discountId: dayRule._id,
+                  dayOfWeek: dayRule.dayOfWeek,
+                  targetType: dayRule.targetType,
+                  discountType: dayRule.discountType,
+                  value: dayRule.value,
+                  amountDeducted: dayDiscAmt,
+                }
+              : null,
           tax: unitTax,
           serviceCharge: 0,
           qty,
@@ -1934,7 +2004,15 @@ function OrderPageContent() {
         });
       });
     } else {
-      const unitPrice = selectedProduct.price || 0;
+      const rawUnitPrice = selectedProduct.price || 0;
+      const dayRule = resolveProductDayDiscount(
+        selectedProduct,
+        activeDayDiscounts,
+      );
+      const dayDiscAmt = dayRule
+        ? calcDayDiscountAmount(rawUnitPrice, dayRule)
+        : 0;
+      const unitPrice = Math.max(0, rawUnitPrice - dayDiscAmt);
       const choiceUnit = choiceSelectionsUnitTotal({
         choiceSelections: productChoiceSelections,
       });
@@ -1950,6 +2028,18 @@ function OrderPageContent() {
         productCode: selectedProduct.productCode || "",
         category: selectedProduct.category?.name || "ITEMS",
         price: unitPrice,
+        originalPrice: dayDiscAmt > 0 ? rawUnitPrice : null,
+        dayDiscount:
+          dayDiscAmt > 0 && dayRule
+            ? {
+                discountId: dayRule._id,
+                dayOfWeek: dayRule.dayOfWeek,
+                targetType: dayRule.targetType,
+                discountType: dayRule.discountType,
+                value: dayRule.value,
+                amountDeducted: dayDiscAmt,
+              }
+            : null,
         tax: unitTax,
         serviceCharge: 0,
         qty: 1,
@@ -2042,11 +2132,11 @@ function OrderPageContent() {
       prev.map((item) =>
         item.id === id || item.cartId === id
           ? {
-              ...item,
-              noteWithout: nextWithout,
-              noteAdd: nextAdd,
-              notes: buildModifiedRequestRemark(nextWithout, nextAdd),
-            }
+            ...item,
+            noteWithout: nextWithout,
+            noteAdd: nextAdd,
+            notes: buildModifiedRequestRemark(nextWithout, nextAdd),
+          }
           : item,
       ),
     );
@@ -2071,9 +2161,9 @@ function OrderPageContent() {
           tax: calculateItemTax(
             item,
             basePrice +
-              customSum +
-              choiceUnit +
-              (qty > 0 ? addonAbs / qty : addonAbs),
+            customSum +
+            choiceUnit +
+            (qty > 0 ? addonAbs / qty : addonAbs),
           ),
         };
       }),
@@ -2097,9 +2187,9 @@ function OrderPageContent() {
           tax: calculateItemTax(
             item,
             basePrice +
-              customSum +
-              choiceUnit +
-              (qty > 0 ? addonAbs / qty : addonAbs),
+            customSum +
+            choiceUnit +
+            (qty > 0 ? addonAbs / qty : addonAbs),
           ),
         };
       }),
@@ -2380,9 +2470,8 @@ function OrderPageContent() {
   const buildPaymentReturnTo = () =>
     hasTableSession
       ? `/sales/orders/${sessionId}`
-      : `/sales/orders/${sessionId}${
-          queryOrderId ? `?orderId=${queryOrderId}` : ""
-        }`;
+      : `/sales/orders/${sessionId}${queryOrderId ? `?orderId=${queryOrderId}` : ""
+      }`;
 
   const openPaymentModal = () => {
     if (orderStatus === "PAID" || isPaid) return;
@@ -2466,14 +2555,14 @@ function OrderPageContent() {
       setActiveOrder((prev) =>
         prev
           ? {
-              ...prev,
-              releasedSeats: json.data?.releasedSeats || [
-                ...(Array.isArray(prev.releasedSeats)
-                  ? prev.releasedSeats
-                  : []),
-                seatReleaseTarget.seatNumber,
-              ],
-            }
+            ...prev,
+            releasedSeats: json.data?.releasedSeats || [
+              ...(Array.isArray(prev.releasedSeats)
+                ? prev.releasedSeats
+                : []),
+              seatReleaseTarget.seatNumber,
+            ],
+          }
           : prev,
       );
       setSeatReleaseTarget(null);
@@ -2673,11 +2762,10 @@ function OrderPageContent() {
               key={cat}
               type="button"
               onClick={() => setActiveCategory(cat)}
-              className={`w-full px-3 py-5 text-left border-b border-zinc-800 gap-2 items-center transition-colors border-l-4 ${
-                isActive
-                  ? "border-l-orange-500 bg-orange-50 text-orange-800"
-                  : "border-l-transparent text-zinc-700 hover:bg-zinc-50"
-              }`}
+              className={`w-full px-3 py-5 text-left border-b border-zinc-800 gap-2 items-center transition-colors border-l-4 ${isActive
+                ? "border-l-orange-500 bg-orange-50 text-orange-800"
+                : "border-l-transparent text-zinc-700 hover:bg-zinc-50"
+                }`}
             >
               <span className="text-[14px] font-bold leading-tight line-clamp-2">
                 {cat}
@@ -2699,11 +2787,10 @@ function OrderPageContent() {
             key={head._id}
             type="button"
             onClick={() => setActiveHead(head.name)}
-            className={`flex flex-col items-center justify-center min-w-[72px] rounded-lg transition-all border px-1 py-1.5 ${
-              isActive
-                ? "border-orange-500 shadow-sm ring-2 ring-orange-500 bg-orange-50 text-orange-700"
-                : "border-zinc-200 bg-zinc-100 text-zinc-700 hover:bg-zinc-200 hover:border-zinc-300"
-            }`}
+            className={`flex flex-col items-center justify-center min-w-[72px] rounded-lg transition-all border px-1 py-1.5 ${isActive
+              ? "border-orange-500 shadow-sm ring-2 ring-orange-500 bg-orange-50 text-orange-700"
+              : "border-zinc-200 bg-zinc-100 text-zinc-700 hover:bg-zinc-200 hover:border-zinc-300"
+              }`}
           >
             {imageUrl ? (
               <span className="relative block w-[64px] h-[40px] rounded-md overflow-hidden bg-zinc-200 shrink-0">
@@ -2764,9 +2851,8 @@ function OrderPageContent() {
           Offer
         </span>
         <div
-          className={`flex flex-1 flex-col items-center justify-center ${
-            imageUrl ? "" : "min-h-[96px] pt-7"
-          }`}
+          className={`flex flex-1 flex-col items-center justify-center ${imageUrl ? "" : "min-h-[96px] pt-7"
+            }`}
         >
           <span className="w-full px-2.5 py-2 text-[13px] font-extrabold text-zinc-900 text-center leading-snug line-clamp-2">
             {offer.name}
@@ -2797,6 +2883,10 @@ function OrderPageContent() {
       product.variants && product.variants.length > 0
         ? product.variants[0].price
         : product.price || 0;
+    const dayRule = resolveProductDayDiscount(product, activeDayDiscounts);
+    const dayDiscAmt = dayRule ? calcDayDiscountAmount(basePrice, dayRule) : 0;
+    const discountedBasePrice = Math.max(0, Number(basePrice) - dayDiscAmt);
+    const hasDayDiscount = Boolean(dayRule && dayDiscAmt > 0);
     const imageUrl = product.salesImage?.url || null;
     const onAdd = () =>
       hasOptions ? handleOpenOptions(product) : addToCart(product);
@@ -2826,11 +2916,14 @@ function OrderPageContent() {
           <span className="absolute top-1.5 right-1.5 z-10 text-[10px] font-black bg-red-600 text-white rounded px-1.5 py-0.5">
             Out
           </span>
+        ) : hasDayDiscount ? (
+          <span className="absolute top-1.5 right-1.5 z-10 rounded-full border border-zinc-300 bg-white/95 px-2 py-0.5 text-[10px] font-black text-zinc-900 shadow-xs">
+            {formatDayDiscountBadge(dayRule)}
+          </span>
         ) : null}
         <div
-          className={`flex flex-1 flex-col items-start justify-center ${
-            imageUrl ? "" : "min-h-[96px]"
-          }`}
+          className={`flex flex-1 flex-col items-start justify-center ${imageUrl ? "" : "min-h-[96px]"
+            }`}
         >
           <span className="inline-flex w-full items-center gap-1.5 px-2.5 py-3 text-[13px] font-extrabold text-zinc-900 text-left leading-snug line-clamp-2">
             {code ? (
@@ -2838,11 +2931,21 @@ function OrderPageContent() {
                 {code}
               </span>
             ) : null}
-            <span className="min-w-0">{product.name}</span>
+            <span className="min-w-0 flex-1">{product.name}</span>
+            {hasDayDiscount ? (
+              <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                {dayRule.dayOfWeek}
+              </span>
+            ) : null}
           </span>
           <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-zinc-200/80">
-            <span className="flex min-w-0 items-center justify-center bg-sky-700 px-2 py-4 text-sm font-black tabular-nums text-white">
-              ${Number(basePrice).toFixed(2)}
+            <span className="flex min-w-0 flex-col items-center justify-center bg-sky-700 px-2 py-2.5 text-sm font-black tabular-nums text-white">
+              <span>${Number(hasDayDiscount ? discountedBasePrice : basePrice).toFixed(2)}</span>
+              {hasDayDiscount ? (
+                <span className="text-[10px] font-semibold line-through opacity-80">
+                  ${Number(basePrice).toFixed(2)}
+                </span>
+              ) : null}
             </span>
             {hasOptions ? (
               <span className="flex min-w-0 items-center justify-center bg-red-600 px-2 py-2 text-xs font-bold text-white">
@@ -3528,43 +3631,43 @@ function OrderPageContent() {
 
           const sectionIds = isOffer
             ? [
-                ...(offerInclusions.length > 0 ? ["inclusions"] : []),
-                ...(offerChoices.length > 0 ? ["choices"] : []),
-                ...(offerDrinks.length > 0 ? ["drinks"] : []),
-              ]
+              ...(offerInclusions.length > 0 ? ["inclusions"] : []),
+              ...(offerChoices.length > 0 ? ["choices"] : []),
+              ...(offerDrinks.length > 0 ? ["drinks"] : []),
+            ]
             : [
-                ...(hasVariants ? ["variants"] : []),
-                ...(hasPrepStyles ? ["preparation"] : []),
-                ...productCustomDataGroups.map(
-                  (group, i) => `custom-${i}-${group.name}`,
-                ),
-                ...productChoiceGroups.map(
-                  (group, i) => `choice-${i}-${group.name}`,
-                ),
-                ...(hasAddons ? ["addons"] : []),
-              ];
+              ...(hasVariants ? ["variants"] : []),
+              ...(hasPrepStyles ? ["preparation"] : []),
+              ...productCustomDataGroups.map(
+                (group, i) => `custom-${i}-${group.name}`,
+              ),
+              ...productChoiceGroups.map(
+                (group, i) => `choice-${i}-${group.name}`,
+              ),
+              ...(hasAddons ? ["addons"] : []),
+            ];
           const defaultOpen = isOffer
             ? sectionIds[0]
               ? [sectionIds[0]]
               : []
             : sectionIds.filter((sectionId) =>
-                ["variants", "preparation", "addons"].includes(sectionId),
-              );
+              ["variants", "preparation", "addons"].includes(sectionId),
+            );
           const columnCount = Math.min(3, Math.max(1, sectionIds.length));
           const sectionColumns = isOffer
             ? Array.from({ length: columnCount }, (_, columnIndex) =>
-                sectionIds.filter(
-                  (_, sectionIndex) => sectionIndex % columnCount === columnIndex,
-                ),
-              )
+              sectionIds.filter(
+                (_, sectionIndex) => sectionIndex % columnCount === columnIndex,
+              ),
+            )
             : [
-                sectionIds.filter((sectionId) => sectionId === "variants"),
-                sectionIds.filter((sectionId) => sectionId === "addons"),
-                sectionIds.filter(
-                  (sectionId) =>
-                    sectionId !== "variants" && sectionId !== "addons",
-                ),
-              ].filter((column) => column.length > 0);
+              sectionIds.filter((sectionId) => sectionId === "variants"),
+              sectionIds.filter((sectionId) => sectionId === "addons"),
+              sectionIds.filter(
+                (sectionId) =>
+                  sectionId !== "variants" && sectionId !== "addons",
+              ),
+            ].filter((column) => column.length > 0);
           const activeColumnCount = Math.max(1, sectionColumns.length);
           const modalMaxWidthClass =
             activeColumnCount === 1
@@ -3607,6 +3710,19 @@ function OrderPageContent() {
                         </span>
                       ) : null}
                       {selectedProduct.name}
+                      {(() => {
+                        const hdrRule = !isOffer
+                          ? resolveProductDayDiscount(
+                              selectedProduct,
+                              activeDayDiscounts,
+                            )
+                          : null;
+                        return hdrRule ? (
+                          <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 align-middle">
+                            {hdrRule.dayOfWeek} · {formatDayDiscountBadge(hdrRule)}
+                          </span>
+                        ) : null;
+                      })()}
                     </h2>
                     <p className="text-xs font-medium text-zinc-500 mt-0.5">
                       {isOffer
@@ -3657,13 +3773,12 @@ function OrderPageContent() {
                                         {offerInclusions.map((item) => (
                                           <label
                                             key={item}
-                                            className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                              selectedOfferInclusions.includes(
-                                                item,
-                                              )
-                                                ? "border-orange-500 bg-orange-50/30"
-                                                : "border-zinc-200 hover:border-orange-300"
-                                            }`}
+                                            className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${selectedOfferInclusions.includes(
+                                              item,
+                                            )
+                                              ? "border-orange-500 bg-orange-50/30"
+                                              : "border-zinc-200 hover:border-orange-300"
+                                              }`}
                                           >
                                             <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
                                               <input
@@ -3712,11 +3827,10 @@ function OrderPageContent() {
                                         {offerChoices.map((choice) => (
                                           <label
                                             key={choice}
-                                            className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                              selectedOfferChoices[0] === choice
-                                                ? "border-orange-500 bg-orange-50/30"
-                                                : "border-zinc-200 hover:border-orange-300"
-                                            }`}
+                                            className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${selectedOfferChoices[0] === choice
+                                              ? "border-orange-500 bg-orange-50/30"
+                                              : "border-zinc-200 hover:border-orange-300"
+                                              }`}
                                           >
                                             <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
                                               <input
@@ -3767,11 +3881,10 @@ function OrderPageContent() {
                                         {offerDrinks.map((drink) => (
                                           <label
                                             key={drink}
-                                            className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                              selectedOfferDrinks[0] === drink
-                                                ? "border-orange-500 bg-orange-50/30"
-                                                : "border-zinc-200 hover:border-orange-300"
-                                            }`}
+                                            className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${selectedOfferDrinks[0] === drink
+                                              ? "border-orange-500 bg-orange-50/30"
+                                              : "border-zinc-200 hover:border-orange-300"
+                                              }`}
                                           >
                                             <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
                                               <input
@@ -3814,104 +3927,125 @@ function OrderPageContent() {
                                     <AccordionContent
                                       className={accordionContentClass}
                                     >
-                                      <div className="flex min-w-0 overflow-hidden text-[10px] font-bold uppercase tracking-wider text-zinc-900 mb-2 border-b border-zinc-400 pb-2 px-1 gap-1">
-                                        <div className="flex-1 min-w-0">
-                                          Option
-                                        </div>
-                                        <div className="w-20 text-center">
-                                          Qty
-                                        </div>
-                                        <div className="w-14 text-center">
-                                          Base
-                                        </div>
-                                        <div className="w-20 text-right">
-                                          Total
-                                        </div>
-                                      </div>
-                                      <div className="grid min-w-0 gap-2">
-                                        {selectedProduct.variants.map(
-                                          (v, idx) => {
-                                            const variantKey = getVariantKey(
-                                              v,
-                                              idx,
-                                            );
-                                            const qty =
-                                              variantQtyBySize[variantKey] || 0;
-                                            const isChecked = qty > 0;
-                                            const discountAmount =
-                                              calculateItemDiscount(
-                                                selectedProduct,
-                                                v.price,
-                                              );
-                                            const discountedPrice = Math.max(
-                                              0,
-                                              v.price - discountAmount,
-                                            );
-                                            // Variant BASE/TOTAL stay variant-only (no choice $ here).
-                                            // Choice prices are applied when the line is added to cart.
-                                            const variantChoiceGroups =
-                                              normalizeChoiceOptions(
-                                                v?.choiceOptions,
-                                              );
-                                            const taxAmount = calculateItemTax(
-                                              selectedProduct,
-                                              discountedPrice,
-                                            );
-                                            const unitFinal =
-                                              discountedPrice + taxAmount;
-                                            const lineTotal = unitFinal * qty;
+                                      {(() => {
+                                        const modalDayRule = resolveProductDayDiscount(
+                                          selectedProduct,
+                                          activeDayDiscounts,
+                                        );
+                                        return (
+                                          <>
+                                            <div className="flex min-w-0 overflow-hidden text-[10px] font-bold uppercase tracking-wider text-zinc-900 mb-2 border-b border-zinc-400 pb-2 px-1 gap-1">
+                                              <div className="flex-1 min-w-0">
+                                                Option
+                                              </div>
+                                              <div className="w-20 text-center">
+                                                Qty
+                                              </div>
+                                              {modalDayRule ? (
+                                                <div className="w-24 text-center text-emerald-700">
+                                                  {modalDayRule.dayOfWeek} Discount
+                                                </div>
+                                              ) : null}
+                                              <div className="w-14 text-center">
+                                                Base
+                                              </div>
+                                              <div className="w-20 text-right">
+                                                Total
+                                              </div>
+                                            </div>
+                                            <div className="grid min-w-0 gap-2">
+                                              {selectedProduct.variants.map(
+                                                (v, idx) => {
+                                                  const variantKey = getVariantKey(
+                                                    v,
+                                                    idx,
+                                                  );
+                                                  const qty =
+                                                    variantQtyBySize[variantKey] || 0;
+                                                  const isChecked = qty > 0;
+                                                  const discountAmount =
+                                                    calculateItemDiscount(
+                                                      selectedProduct,
+                                                      v.price,
+                                                    );
+                                                  const discountedPrice = Math.max(
+                                                    0,
+                                                    v.price - discountAmount,
+                                                  );
+                                                  // Variant BASE/TOTAL stay variant-only (no choice $ here).
+                                                  // Choice prices are applied when the line is added to cart.
+                                                  const variantChoiceGroups =
+                                                    normalizeChoiceOptions(
+                                                      v?.choiceOptions,
+                                                    );
+                                                  const taxAmount = calculateItemTax(
+                                                    selectedProduct,
+                                                    discountedPrice,
+                                                  );
+                                                  const unitFinal =
+                                                    discountedPrice + taxAmount;
+                                                  const lineTotal = unitFinal * qty;
 
-                                            return (
-                                              <div
-                                                key={variantKey}
-                                                className={`min-w-0 overflow-hidden border p-3 rounded-lg transition-colors gap-1 ${
-                                                  isChecked
-                                                    ? "border-orange-500 bg-orange-50/30"
-                                                    : "border-zinc-400"
-                                                }`}
-                                              >
-                                                <div className="flex min-w-0 items-center gap-1 overflow-hidden">
-                                                  <div
-                                                    className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-zinc-900" : "text-zinc-700"}`}
-                                                  >
-                                                    <span className="line-clamp-2 wrap-break-word">
-                                                      {v.size}
-                                                    </span>
-                                                  </div>
-                                                  <div className="w-20 shrink-0 flex items-center justify-center gap-1">
-                                                    <button
-                                                      type="button"
-                                                      onClick={() =>
-                                                        setVariantQty(
-                                                          variantKey,
-                                                          qty - 1,
-                                                        )
-                                                      }
-                                                      className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
-                                                      aria-label={`Decrease ${v.size}`}
+                                                  return (
+                                                    <div
+                                                      key={variantKey}
+                                                      className={`min-w-0 overflow-hidden border p-3 rounded-lg transition-colors gap-1 ${isChecked
+                                                        ? "border-orange-500 bg-orange-50/30"
+                                                        : "border-zinc-400"
+                                                        }`}
                                                     >
-                                                      <Minus className="w-3.5 h-3.5" />
-                                                    </button>
-                                                    <span className="w-5 text-center font-bold text-sm text-zinc-900">
-                                                      {qty}
-                                                    </span>
-                                                    <button
-                                                      type="button"
-                                                      onClick={() =>
-                                                        setVariantQty(
-                                                          variantKey,
-                                                          qty + 1,
-                                                        )
-                                                      }
-                                                      className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
-                                                      aria-label={`Increase ${v.size}`}
-                                                    >
-                                                      <Plus className="w-3.5 h-3.5" />
-                                                    </button>
-                                                  </div>
-                                                  <div className="w-14 text-center font-bold text-[12px] text-zinc-900">
-                                                    ${discountedPrice.toFixed(2)}
-                                                  </div>
+                                                      <div className="flex min-w-0 items-center gap-1 overflow-hidden">
+                                                        <div
+                                                          className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-zinc-900" : "text-zinc-700"}`}
+                                                        >
+                                                          <span className="line-clamp-2 wrap-break-word">
+                                                            {v.size}
+                                                          </span>
+                                                        </div>
+                                                        <div className="w-20 shrink-0 flex items-center justify-center gap-1">
+                                                          <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                              setVariantQty(
+                                                                variantKey,
+                                                                qty - 1,
+                                                              )
+                                                            }
+                                                            className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
+                                                            aria-label={`Decrease ${v.size}`}
+                                                          >
+                                                            <Minus className="w-3.5 h-3.5" />
+                                                          </button>
+                                                          <span className="w-5 text-center font-bold text-sm text-zinc-900">
+                                                            {qty}
+                                                          </span>
+                                                          <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                              setVariantQty(
+                                                                variantKey,
+                                                                qty + 1,
+                                                              )
+                                                            }
+                                                            className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
+                                                            aria-label={`Increase ${v.size}`}
+                                                          >
+                                                            <Plus className="w-3.5 h-3.5" />
+                                                          </button>
+                                                        </div>
+                                                        {modalDayRule ? (
+                                                          <div className="w-24 shrink-0 text-center text-[11px] font-extrabold text-emerald-700">
+                                                            {formatDayDiscountShort(modalDayRule)}
+                                                          </div>
+                                                        ) : null}
+                                                        <div className="w-14 text-center font-bold text-[12px] text-zinc-900">
+                                                          <div>${discountedPrice.toFixed(2)}</div>
+                                                          {discountAmount > 0 ? (
+                                                            <div className="text-[10px] font-semibold text-zinc-400 line-through">
+                                                              ${Number(v.price || 0).toFixed(2)}
+                                                            </div>
+                                                          ) : null}
+                                                        </div>
 
                                                   <div className="w-20 text-right font-bold text-[13px] text-zinc-900">
                                                     $
@@ -3935,7 +4069,7 @@ function OrderPageContent() {
                                                         (group, groupIndex) => {
                                                           const selected =
                                                             selectedVariantChoices[
-                                                              variantKey
+                                                            variantKey
                                                             ]?.[groupIndex] ||
                                                             [];
                                                           return (
@@ -3965,7 +4099,7 @@ function OrderPageContent() {
                                                                         sub?.price,
                                                                       ) ||
                                                                         0) *
-                                                                        100,
+                                                                      100,
                                                                     ) / 100;
                                                                   const checked =
                                                                     selected[0] ===
@@ -3975,11 +4109,10 @@ function OrderPageContent() {
                                                                       key={
                                                                         optName
                                                                       }
-                                                                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-2.5 text-sm font-semibold ${
-                                                                        checked
-                                                                          ? "border-orange-500 bg-orange-50/30"
-                                                                          : "border-zinc-400"
-                                                                      }`}
+                                                                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-2.5 text-sm font-semibold ${checked
+                                                                        ? "border-orange-500 bg-orange-50/30"
+                                                                        : "border-zinc-400"
+                                                                        }`}
                                                                     >
                                                                       <span className="flex items-center gap-3 min-w-0">
                                                                         <input
@@ -4004,7 +4137,7 @@ function OrderPageContent() {
                                                                         </span>
                                                                       </span>
                                                                       {optPrice >
-                                                                      0 ? (
+                                                                        0 ? (
                                                                         <span className="shrink-0 tabular-nums text-zinc-700">
                                                                           +$
                                                                           {optPrice.toFixed(
@@ -4028,6 +4161,9 @@ function OrderPageContent() {
                                           },
                                         )}
                                       </div>
+                                          </>
+                                        );
+                                      })()}
                                     </AccordionContent>
                                   </AccordionItem>
                                 )}
@@ -4053,12 +4189,11 @@ function OrderPageContent() {
                                             .map((style) => (
                                               <label
                                                 key={style}
-                                                className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                                  selectedPreparationStyle ===
+                                                className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${selectedPreparationStyle ===
                                                   style
-                                                    ? "border-orange-500 bg-orange-50/30"
-                                                    : "border-zinc-400 hover:border-orange-300"
-                                                }`}
+                                                  ? "border-orange-500 bg-orange-50/30"
+                                                  : "border-zinc-400 hover:border-orange-300"
+                                                  }`}
                                               >
                                                 <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
                                                   <input
@@ -4123,11 +4258,10 @@ function OrderPageContent() {
                                             return (
                                               <label
                                                 key={`${group.name}-${choice}`}
-                                                className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${
-                                                  selected
-                                                    ? "border-violet-500 bg-violet-50/30"
-                                                    : "border-zinc-400 hover:border-violet-300"
-                                                }`}
+                                                className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${selected
+                                                  ? "border-violet-500 bg-violet-50/30"
+                                                  : "border-zinc-400 hover:border-violet-300"
+                                                  }`}
                                               >
                                                 <div className="flex-1 flex items-center gap-3 text-[14px] font-bold text-zinc-800">
                                                   <input
@@ -4181,21 +4315,20 @@ function OrderPageContent() {
                                           const optPrice =
                                             Math.round(
                                               (Number(choice?.price) || 0) *
-                                                100,
+                                              100,
                                             ) / 100;
                                           const selected = (
                                             selectedProductChoices[
-                                              groupIndex
+                                            groupIndex
                                             ] || []
                                           ).includes(optName);
                                           return (
                                             <label
                                               key={`${group.name}-${optName}`}
-                                              className={`flex items-center justify-between border p-3 rounded-lg cursor-pointer transition-colors ${
-                                                selected
-                                                  ? "border-orange-500 bg-orange-50/30"
-                                                  : "border-zinc-400 hover:border-orange-300"
-                                              }`}
+                                              className={`flex items-center justify-between border p-3 rounded-lg cursor-pointer transition-colors ${selected
+                                                ? "border-orange-500 bg-orange-50/30"
+                                                : "border-zinc-400 hover:border-orange-300"
+                                                }`}
                                             >
                                               <div className="flex-1 flex items-center gap-3 text-[14px] font-bold text-zinc-800 min-w-0">
                                                 <input
@@ -4289,11 +4422,10 @@ function OrderPageContent() {
                                           return (
                                             <div
                                               key={addonKey}
-                                              className={`border rounded-lg transition-colors ${
-                                                isChecked
-                                                  ? "border-orange-500 bg-orange-50/30"
-                                                  : "border-zinc-400"
-                                              }`}
+                                              className={`border rounded-lg transition-colors ${isChecked
+                                                ? "border-orange-500 bg-orange-50/30"
+                                                : "border-zinc-400"
+                                                }`}
                                             >
                                               <div className="flex items-center p-3">
                                                 <div
@@ -4369,7 +4501,7 @@ function OrderPageContent() {
                                                       const qtyMap =
                                                         normalizeAddonChoiceQtyMap(
                                                           choicesByGroup[
-                                                            groupIndex
+                                                          groupIndex
                                                           ],
                                                         );
                                                       const selectedTotal =
@@ -4391,15 +4523,14 @@ function OrderPageContent() {
                                                               {group.name}
                                                             </span>
                                                             <span
-                                                              className={`text-[11px] font-bold tabular-nums ${
-                                                                mismatch
-                                                                  ? "text-red-600"
-                                                                  : selectedTotal ===
-                                                                        qty &&
-                                                                      qty > 0
-                                                                    ? "text-emerald-600"
-                                                                    : "text-zinc-500"
-                                                              }`}
+                                                              className={`text-[11px] font-bold tabular-nums ${mismatch
+                                                                ? "text-red-600"
+                                                                : selectedTotal ===
+                                                                  qty &&
+                                                                  qty > 0
+                                                                  ? "text-emerald-600"
+                                                                  : "text-zinc-500"
+                                                                }`}
                                                             >
                                                               {selectedTotal} /{" "}
                                                               {qty} selected
@@ -4418,12 +4549,12 @@ function OrderPageContent() {
                                                                       choice?.price,
                                                                     ) ||
                                                                       0) *
-                                                                      100,
+                                                                    100,
                                                                   ) / 100;
                                                                 const subQty =
                                                                   Number(
                                                                     qtyMap[
-                                                                      optName
+                                                                    optName
                                                                     ],
                                                                   ) || 0;
                                                                 const others =
@@ -4433,10 +4564,10 @@ function OrderPageContent() {
                                                                   Math.max(
                                                                     0,
                                                                     qty -
-                                                                      Math.max(
-                                                                        0,
-                                                                        others,
-                                                                      ),
+                                                                    Math.max(
+                                                                      0,
+                                                                      others,
+                                                                    ),
                                                                   );
                                                                 const canDecrease =
                                                                   qty > 0 &&
@@ -4444,15 +4575,14 @@ function OrderPageContent() {
                                                                 const canIncrease =
                                                                   qty > 0 &&
                                                                   subQty <
-                                                                    maxForSub;
+                                                                  maxForSub;
                                                                 return (
                                                                   <div
                                                                     key={`${addonKey}-${group.name}-${optName}`}
-                                                                    className={`flex flex-wrap items-center justify-between gap-2 border p-2.5 rounded-lg transition-colors ${
-                                                                      subQty > 0
-                                                                        ? "border-orange-500 bg-orange-50/30"
-                                                                        : "border-zinc-200"
-                                                                    } ${qty <= 0 ? "opacity-50" : ""}`}
+                                                                    className={`flex flex-wrap items-center justify-between gap-2 border p-2.5 rounded-lg transition-colors ${subQty > 0
+                                                                      ? "border-orange-500 bg-orange-50/30"
+                                                                      : "border-zinc-200"
+                                                                      } ${qty <= 0 ? "opacity-50" : ""}`}
                                                                   >
                                                                     <span className="flex-1 min-w-0 text-[13px] font-bold text-zinc-800 line-clamp-2 break-words">
                                                                       {formatAddonSubChoiceLabel(
@@ -4460,7 +4590,7 @@ function OrderPageContent() {
                                                                       )}
                                                                       {optPrice >
                                                                         0 &&
-                                                                      subQty > 1
+                                                                        subQty > 1
                                                                         ? ` ×${subQty}`
                                                                         : ""}
                                                                     </span>
@@ -4477,7 +4607,7 @@ function OrderPageContent() {
                                                                             groupIndex,
                                                                             optName,
                                                                             subQty -
-                                                                              1,
+                                                                            1,
                                                                           )
                                                                         }
                                                                         className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200 disabled:opacity-40"
@@ -4502,7 +4632,7 @@ function OrderPageContent() {
                                                                             groupIndex,
                                                                             optName,
                                                                             subQty +
-                                                                              1,
+                                                                            1,
                                                                           )
                                                                         }
                                                                         className="w-7 h-7 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200 disabled:opacity-40"
@@ -4548,13 +4678,13 @@ function OrderPageContent() {
                   <Button
                     onClick={closeOptionsModal}
                     variant="outline"
-                    className="flex-1 h-12 border-zinc-400 font-bold text-white cursor-pointer bg-red-500 shadow-none hover:bg-white"
+                    className="flex-1 h-12 border-zinc-400 font-bold text-white cursor-pointer bg-red-500 shadow-none hover:bg-red-600 hover:text-white"
                   >
                     Cancel
                   </Button>
                   <Button
                     onClick={addModifiedItemToCart}
-                    className="flex-1 h-12 bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-none"
+                    className="flex-1 h-12 bg-orange-500 hover:bg-orange-600 text-white font-bold cursor-pointer shadow-none"
                   >
                     Add to Cart
                   </Button>

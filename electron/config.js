@@ -1,4 +1,4 @@
-﻿import { app } from 'electron';
+import { app } from 'electron';
 
 /**
  * Desktop POS load URL and navigation allowlist.
@@ -11,6 +11,17 @@
  */
 
 const DEV_PORT = process.env.PORT || 3000;
+
+const RAW_APP_NAME = '__APP_NAME_PLACEHOLDER__';
+const RAW_APP_ID = '__APP_ID_PLACEHOLDER__';
+
+export const APP_NAME = RAW_APP_NAME.startsWith('__')
+  ? 'Tasty Bites POS'
+  : RAW_APP_NAME;
+
+export const APP_ID = RAW_APP_ID.startsWith('__')
+  ? 'com.tastybites.pos'
+  : RAW_APP_ID;
 
 export const PRODUCTION_POS_URL =
   process.env.ELECTRON_PRODUCTION_URL ||
