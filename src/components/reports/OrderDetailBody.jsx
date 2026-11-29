@@ -211,6 +211,11 @@ function ItemRows({ items, startIndex = 0 }) {
                 Offer
               </span>
             ) : null}
+            {item.isTodaySpecial ? (
+              <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-rose-700">
+                Today Special
+              </span>
+            ) : null}
           </div>
           {item.category ? (
             <div className="text-[11px] text-zinc-500 mt-0.5">{item.category}</div>

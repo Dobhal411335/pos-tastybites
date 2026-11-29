@@ -26,6 +26,7 @@ import {
   CalendarDays,
   UtensilsCrossed,
   Percent,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -1172,6 +1173,14 @@ export default function SalesFloorPage() {
                     tone: "border-emerald-200 bg-emerald-50 text-emerald-900",
                     badge: "bg-emerald-600",
                   },
+                  {
+                    href: "/sales/today-special",
+                    label: "Today Special",
+                    count: null,
+                    Icon: Sparkles,
+                    tone: "border-rose-200 bg-rose-50 text-rose-900",
+                    badge: "bg-rose-600",
+                  },
                 ]
                 : []),
             ].map((item) => (
@@ -1180,7 +1189,7 @@ export default function SalesFloorPage() {
                 type="button"
                 onClick={() => router.push(item.href)}
                 className={cn(
-                  "flex w-full items-center gap-2.5 rounded-xl border px-3 py-4 text-left transition-colors hover:brightness-[0.98]",
+                  "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-4 text-left transition-colors hover:brightness-[0.98]",
                   item.tone,
                 )}
               >
@@ -1202,7 +1211,7 @@ export default function SalesFloorPage() {
               </button>
             ))}
 
-            {orderAttention.takeAwayUnpaid +
+            {/* {orderAttention.takeAwayUnpaid +
               orderAttention.staffUnpaid +
               orderAttention.onlineOpen +
               orderAttention.upcomingOffers +
@@ -1214,7 +1223,7 @@ export default function SalesFloorPage() {
                   All clear — no unpaid takeaway, staff, open online, upcoming offer, or pending bookings.
                 </p>
               </div>
-            ) : null}
+            ) : null} */}
           </div>
 
           <div className="shrink-0 border-t border-zinc-100 bg-white px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">

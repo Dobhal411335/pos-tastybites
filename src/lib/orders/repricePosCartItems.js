@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Product from "@/models/menu/Product";
+import TodaySpecial from "@/models/menu/TodaySpecial";
 import Offer from "@/models/menu/Offer";
 import Tax from "@/models/tax/Tax";
 import ServiceTax from "@/models/tax/ServiceTax";
@@ -149,39 +150,55 @@ export async function repricePosCartItems({
   }
 
   const productIds = [];
+  const todaySpecialIds = [];
   const offerIds = [];
   for (const item of items) {
     const id = item.id || item.menuItemId;
     if (!id || !mongoose.Types.ObjectId.isValid(id)) continue;
     const isOffer =
       Boolean(item.isOffer) || /^offers?$/i.test(String(item.category || ""));
+    const isTodaySpecial =
+      !isOffer &&
+      (Boolean(item.isTodaySpecial) ||
+        /^today\s*specials?$/i.test(String(item.category || "")));
     if (isOffer) offerIds.push(String(id));
+    else if (isTodaySpecial) todaySpecialIds.push(String(id));
     else productIds.push(String(id));
   }
 
-  const [products, offers, globalTaxes, serviceTax, dayDiscountDocs] = await Promise.all([
-    productIds.length
-      ? Product.find({
-          _id: { $in: productIds },
-          restaurant: restaurantId,
-          status: "Active",
-        })
-          .populate("taxes")
-          .lean()
-      : [],
-    offerIds.length
-      ? Offer.find({
-          _id: { $in: offerIds },
-          restaurant: restaurantId,
-          status: true,
-        }).lean()
-      : [],
-    Tax.find({ restaurant: restaurantId, status: "Active" }).lean(),
-    applyServiceCharge
-      ? ServiceTax.findOne({ restaurant: restaurantId, status: "Active" }).lean()
-      : Promise.resolve(null),
-    DayDiscount.find({ restaurant: restaurantId, isActive: true }).lean(),
-  ]);
+  const [products, todaySpecials, offers, globalTaxes, serviceTax, dayDiscountDocs] =
+    await Promise.all([
+      productIds.length
+        ? Product.find({
+            _id: { $in: productIds },
+            restaurant: restaurantId,
+            status: "Active",
+          })
+            .populate("taxes")
+            .lean()
+        : [],
+      todaySpecialIds.length
+        ? TodaySpecial.find({
+            _id: { $in: todaySpecialIds },
+            restaurant: restaurantId,
+            status: "Active",
+          })
+            .populate("taxes")
+            .lean()
+        : [],
+      offerIds.length
+        ? Offer.find({
+            _id: { $in: offerIds },
+            restaurant: restaurantId,
+            status: true,
+          }).lean()
+        : [],
+      Tax.find({ restaurant: restaurantId, status: "Active" }).lean(),
+      applyServiceCharge
+        ? ServiceTax.findOne({ restaurant: restaurantId, status: "Active" }).lean()
+        : Promise.resolve(null),
+      DayDiscount.find({ restaurant: restaurantId, isActive: true }).lean(),
+    ]);
 
   const dayContext = getTodayDayContext();
   const activeDayDiscounts = (dayDiscountDocs || []).filter((d) =>
@@ -189,6 +206,7 @@ export async function repricePosCartItems({
   );
 
   const productMap = new Map(products.map((p) => [String(p._id), p]));
+  const todaySpecialMap = new Map(todaySpecials.map((s) => [String(s._id), s]));
   const offerMap = new Map(offers.map((o) => [String(o._id), o]));
   const now = new Date();
 
@@ -223,6 +241,10 @@ export async function repricePosCartItems({
     let options = Array.isArray(item.options) ? item.options.filter(Boolean) : [];
     const isOffer =
       Boolean(item.isOffer) || /^offers?$/i.test(String(item.category || ""));
+    const isTodaySpecial =
+      !isOffer &&
+      (Boolean(item.isTodaySpecial) ||
+        /^today\s*specials?$/i.test(String(item.category || "")));
 
     let unitPrice = 0;
     let originalPrice = null;
@@ -268,9 +290,13 @@ export async function repricePosCartItems({
       choices = filterOfferSelections(item.choices, offer.choices);
       drinks = filterOfferSelections(item.drinks, offer.drinks);
     } else {
-      const product = productMap.get(String(id));
+      const product = isTodaySpecial
+        ? todaySpecialMap.get(String(id))
+        : productMap.get(String(id));
       if (!product) {
-        const err = new Error(`Product not found or inactive: ${name}`);
+        const err = new Error(
+          `${isTodaySpecial ? "Today special" : "Product"} not found or inactive: ${name}`,
+        );
         err.status = 400;
         throw err;
       }
@@ -319,10 +345,9 @@ export async function repricePosCartItems({
       } else {
         const rawVariantPrice = resolveVariantUnitPrice(product, sizes);
         const addonsTotal = addonExtra(product, options);
-        const matchedDayDiscount = resolveProductDayDiscount(
-          product,
-          activeDayDiscounts,
-        );
+        const matchedDayDiscount = isTodaySpecial
+          ? null
+          : resolveProductDayDiscount(product, activeDayDiscounts);
         const dayDiscountAmount = matchedDayDiscount
           ? calcDayDiscountAmount(rawVariantPrice, matchedDayDiscount)
           : 0;
@@ -422,7 +447,11 @@ export async function repricePosCartItems({
       menuItemId: id,
       name,
       productCode,
-      category: isOffer ? "Offers" : category,
+      category: isOffer
+        ? "Offers"
+        : isTodaySpecial
+          ? "Today Special"
+          : category,
       size: sizeLabel,
       sizes: isExtraLine ? [] : sizes,
       qty,
@@ -435,6 +464,7 @@ export async function repricePosCartItems({
       preparationStyle: item.preparationStyle || null,
       productType,
       isOffer,
+      isTodaySpecial,
       customExtras,
       inclusions,
       choices,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useSocket } from "@/components/providers/SocketProvider";
 import {
@@ -35,6 +35,8 @@ import {
   Check,
   SlidersHorizontal,
   Menu,
+  Percent,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -225,6 +227,7 @@ function isSameCartLine(a, b) {
     String(a.preparationStyle || "") === String(b.preparationStyle || "") &&
     Number(a.price) === Number(b.price) &&
     Boolean(a.isOffer) === Boolean(b.isOffer) &&
+    Boolean(a.isTodaySpecial) === Boolean(b.isTodaySpecial) &&
     normalizeCartSeatNumber(a.seatNumber) ===
     normalizeCartSeatNumber(b.seatNumber) &&
     String(a.notes || "").trim() === String(b.notes || "").trim() &&
@@ -491,6 +494,9 @@ function OrderPageContent() {
   const [dayDiscountContext, setDayDiscountContext] = useState(() =>
     getTodayDayContext(),
   );
+  const [todaySpecials, setTodaySpecials] = useState([]);
+  const DAY_DISCOUNT_HEAD = "__DAY_DISCOUNT__";
+  const TODAY_SPECIAL_HEAD = "__TODAY_SPECIAL__";
   const [isClearOrderModalOpen, setIsClearOrderModalOpen] = useState(false);
   const layoutPrefsLoaded = useRef(false);
 
@@ -655,6 +661,7 @@ function OrderPageContent() {
           phRes,
           offerRes,
           dayDiscountRes,
+          todaySpecialRes,
         ] = await Promise.all([
           fetch("/api/menu/categories?active=1"),
           fetch("/api/menu/products?active=1"),
@@ -664,6 +671,7 @@ function OrderPageContent() {
           fetch("/api/menu/product-heads?active=1"),
           fetch("/api/menu/offers?active=1"),
           employeeFetch("/api/sales/day-discount?activeToday=true"),
+          employeeFetch("/api/sales/today-special?activeToday=1"),
         ]);
         const catJson = await catRes.json();
         const prodJson = await prodRes.json();
@@ -673,6 +681,11 @@ function OrderPageContent() {
         const phJson = await phRes.json();
         const offerJson = await offerRes.json();
         const dayDiscountJson = await dayDiscountRes.json();
+        const todaySpecialJson = await todaySpecialRes.json();
+
+        if (todaySpecialJson?.success) {
+          setTodaySpecials(todaySpecialJson.data?.specials || []);
+        }
 
         if (dayDiscountJson?.success) {
           setActiveDayDiscounts(dayDiscountJson.data?.rules || []);
@@ -1747,19 +1760,22 @@ function OrderPageContent() {
             id: product._id,
             name: product.name,
             productCode: product.productCode || "",
-            category: product.category?.name || "ITEMS",
+            category: product.isTodaySpecial
+              ? "Today Special"
+              : product.category?.name || "ITEMS",
+            isTodaySpecial: Boolean(product.isTodaySpecial),
             price,
             originalPrice: dayDiscAmt > 0 ? rawPrice : null,
             dayDiscount:
               dayDiscAmt > 0 && dayRule
                 ? {
-                    discountId: dayRule._id,
-                    dayOfWeek: dayRule.dayOfWeek,
-                    targetType: dayRule.targetType,
-                    discountType: dayRule.discountType,
-                    value: dayRule.value,
-                    amountDeducted: dayDiscAmt,
-                  }
+                  discountId: dayRule._id,
+                  dayOfWeek: dayRule.dayOfWeek,
+                  targetType: dayRule.targetType,
+                  discountType: dayRule.discountType,
+                  value: dayRule.value,
+                  amountDeducted: dayDiscAmt,
+                }
                 : null,
             tax: itemTax,
             serviceCharge: 0,
@@ -1972,19 +1988,22 @@ function OrderPageContent() {
           id: selectedProduct._id,
           name: selectedProduct.name,
           productCode: selectedProduct.productCode || "",
-          category: selectedProduct.category?.name || "ITEMS",
+          category: selectedProduct.isTodaySpecial
+            ? "Today Special"
+            : selectedProduct.category?.name || "ITEMS",
+          isTodaySpecial: Boolean(selectedProduct.isTodaySpecial),
           price: unitPrice,
           originalPrice: dayDiscAmt > 0 ? rawUnitPrice : null,
           dayDiscount:
             dayDiscAmt > 0 && dayRule
               ? {
-                  discountId: dayRule._id,
-                  dayOfWeek: dayRule.dayOfWeek,
-                  targetType: dayRule.targetType,
-                  discountType: dayRule.discountType,
-                  value: dayRule.value,
-                  amountDeducted: dayDiscAmt,
-                }
+                discountId: dayRule._id,
+                dayOfWeek: dayRule.dayOfWeek,
+                targetType: dayRule.targetType,
+                discountType: dayRule.discountType,
+                value: dayRule.value,
+                amountDeducted: dayDiscAmt,
+              }
               : null,
           tax: unitTax,
           serviceCharge: 0,
@@ -2026,19 +2045,22 @@ function OrderPageContent() {
         id: selectedProduct._id,
         name: selectedProduct.name,
         productCode: selectedProduct.productCode || "",
-        category: selectedProduct.category?.name || "ITEMS",
+        category: selectedProduct.isTodaySpecial
+          ? "Today Special"
+          : selectedProduct.category?.name || "ITEMS",
+        isTodaySpecial: Boolean(selectedProduct.isTodaySpecial),
         price: unitPrice,
         originalPrice: dayDiscAmt > 0 ? rawUnitPrice : null,
         dayDiscount:
           dayDiscAmt > 0 && dayRule
             ? {
-                discountId: dayRule._id,
-                dayOfWeek: dayRule.dayOfWeek,
-                targetType: dayRule.targetType,
-                discountType: dayRule.discountType,
-                value: dayRule.value,
-                amountDeducted: dayDiscAmt,
-              }
+              discountId: dayRule._id,
+              dayOfWeek: dayRule.dayOfWeek,
+              targetType: dayRule.targetType,
+              discountType: dayRule.discountType,
+              value: dayRule.value,
+              amountDeducted: dayDiscAmt,
+            }
             : null,
         tax: unitTax,
         serviceCharge: 0,
@@ -2081,7 +2103,10 @@ function OrderPageContent() {
         id: selectedProduct._id,
         name: addon.name || selectedProduct.name,
         productCode: selectedProduct.productCode || "",
-        category: selectedProduct.category?.name || "ITEMS",
+        category: selectedProduct.isTodaySpecial
+          ? "Today Special"
+          : selectedProduct.category?.name || "ITEMS",
+        isTodaySpecial: Boolean(selectedProduct.isTodaySpecial),
         price: unitPrice,
         tax: unitTax,
         serviceCharge: 0,
@@ -2777,6 +2802,48 @@ function OrderPageContent() {
     </div>
   );
 
+  const hasDayDiscountProducts = useMemo(() => {
+    if (!Array.isArray(activeDayDiscounts) || activeDayDiscounts.length === 0) {
+      return false;
+    }
+    return menuItems.some((p) =>
+      Boolean(resolveProductDayDiscount(p, activeDayDiscounts)),
+    );
+  }, [menuItems, activeDayDiscounts]);
+
+  const dayDiscountedProducts = useMemo(() => {
+    if (!Array.isArray(activeDayDiscounts) || activeDayDiscounts.length === 0) {
+      return [];
+    }
+    const q = searchQuery.trim().toLowerCase();
+    return menuItems.filter((p) => {
+      if (!resolveProductDayDiscount(p, activeDayDiscounts)) return false;
+      const matchesCategory =
+        !useCategoryFilter ||
+        activeCategory === "All" ||
+        p.category?.name === activeCategory;
+      const matchesSearch =
+        !q ||
+        p.name?.toLowerCase().includes(q) ||
+        p.productCode?.toLowerCase().includes(q);
+      return matchesCategory && matchesSearch;
+    });
+  }, [menuItems, activeDayDiscounts, activeCategory, searchQuery, useCategoryFilter]);
+
+  const filteredTodaySpecials = useMemo(() => {
+    if (!Array.isArray(todaySpecials) || todaySpecials.length === 0) {
+      return [];
+    }
+    const q = searchQuery.trim().toLowerCase();
+    return todaySpecials.filter((s) => {
+      if (!q) return true;
+      return (
+        s.name?.toLowerCase().includes(q) ||
+        s.productCode?.toLowerCase().includes(q)
+      );
+    });
+  }, [todaySpecials, searchQuery]);
+
   const renderHeadsChips = () => (
     <div className="flex items-center gap-2 px-3 py-2.5 bg-white border-b border-zinc-200 shrink-0 overflow-x-auto custom-scrollbar">
       {heads.map((head) => {
@@ -2813,6 +2880,40 @@ function OrderPageContent() {
           </button>
         );
       })}
+      {hasDayDiscountProducts ? (
+        <button
+          type="button"
+          onClick={() => setActiveHead(DAY_DISCOUNT_HEAD)}
+          className={`flex flex-col items-center justify-center min-w-[72px] rounded-lg transition-all border px-1 py-1.5 ${activeHead === DAY_DISCOUNT_HEAD
+              ? "border-emerald-600 shadow-sm ring-2 ring-emerald-600 bg-emerald-50 text-emerald-800"
+              : "border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300"
+            }`}
+        >
+          <span className="flex items-center justify-center w-[64px] h-[40px] shrink-0">
+            <Percent className="w-5 h-5 text-emerald-700" />
+          </span>
+          <span className="mt-1 px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight">
+            {dayDiscountContext?.weekday || "Today"}
+          </span>
+        </button>
+      ) : null}
+      {todaySpecials.length > 0 ? (
+        <button
+          type="button"
+          onClick={() => setActiveHead(TODAY_SPECIAL_HEAD)}
+          className={`flex flex-col items-center justify-center min-w-[72px] rounded-lg transition-all border px-1 py-1.5 ${activeHead === TODAY_SPECIAL_HEAD
+              ? "border-rose-600 shadow-sm ring-2 ring-rose-600 bg-rose-50 text-rose-800"
+              : "border-rose-200 bg-rose-50/60 text-rose-800 hover:bg-rose-100 hover:border-rose-300"
+            }`}
+        >
+          <span className="flex items-center justify-center w-[64px] h-[40px] shrink-0">
+            <Sparkles className="w-5 h-5 text-rose-700" />
+          </span>
+          <span className="mt-1 px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight">
+            Today Special
+          </span>
+        </button>
+      ) : null}
     </div>
   );
 
@@ -2962,7 +3063,97 @@ function OrderPageContent() {
     );
   };
 
+  const renderTodaySpecialCard = (special) => {
+    const product = {
+      ...special,
+      isTodaySpecial: true,
+      category: { name: "Today Special" },
+    };
+    const hasOptions = productNeedsOptions(product);
+    const isAvailable = product.inStock !== false;
+    const basePrice =
+      product.variants && product.variants.length > 0
+        ? product.variants[0].price
+        : product.price || 0;
+    const onAdd = () =>
+      hasOptions ? handleOpenOptions(product) : addToCart(product);
+    const code = String(product.productCode || "").trim();
+
+    return (
+      <button
+        key={product._id}
+        type="button"
+        disabled={!isAvailable}
+        onClick={onAdd}
+        className="relative flex min-h-[140px] flex-col justify-between overflow-hidden rounded-md border-2 border-rose-300 bg-rose-50/80 text-left shadow-sm transition-colors hover:bg-rose-100/70 disabled:cursor-not-allowed disabled:opacity-45"
+      >
+        <div className="flex w-full items-center justify-between gap-1.5 px-2.5 pt-2">
+          <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
+            <Sparkles className="h-2.5 w-2.5" />
+            Today Special
+          </span>
+          {!isAvailable ? (
+            <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-black text-white">
+              Out
+            </span>
+          ) : product.productType ? (
+            <span className="rounded border border-rose-200 bg-white/90 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-800">
+              {product.productType}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex w-full flex-1 flex-col items-start justify-center">
+          <span className="inline-flex w-full items-center gap-1.5 px-2.5 py-2.5 text-[13px] font-extrabold leading-snug text-zinc-900 line-clamp-2">
+            {code ? (
+              <span className="shrink-0 rounded-md border border-orange-800 bg-orange-500 px-1 py-0.5 text-[11px] text-white">
+                {code}
+              </span>
+            ) : null}
+            <span className="min-w-0 flex-1">{product.name}</span>
+          </span>
+          <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-rose-200/80">
+            <span className="flex min-w-0 items-center justify-center bg-sky-700 px-2 py-2.5 text-sm font-black tabular-nums text-white">
+              ${Number(basePrice).toFixed(2)}
+            </span>
+            {hasOptions ? (
+              <span className="flex min-w-0 items-center justify-center bg-red-600 px-2 py-2 text-xs font-bold text-white">
+                Options
+              </span>
+            ) : (
+              <span className="flex min-w-0 items-center justify-center bg-orange-500 px-2 py-2 text-xs font-bold text-white">
+                Add
+              </span>
+            )}
+          </div>
+        </div>
+      </button>
+    );
+  };
+
   const renderMenuItems = () => {
+    if (activeHead === TODAY_SPECIAL_HEAD) {
+      if (filteredTodaySpecials.length === 0) {
+        return (
+          <p className="col-span-full text-sm text-zinc-500 text-center py-10">
+            No Today Special products found.
+          </p>
+        );
+      }
+      return filteredTodaySpecials.map((special) =>
+        renderTodaySpecialCard(special),
+      );
+    }
+    if (activeHead === DAY_DISCOUNT_HEAD) {
+      if (dayDiscountedProducts.length === 0) {
+        return (
+          <p className="col-span-full text-sm text-zinc-500 text-center py-10">
+            No discounted products found.
+          </p>
+        );
+      }
+      return dayDiscountedProducts.map((product) => renderProductCard(product));
+    }
     if (activeHead === "Offer") {
       if (filteredOffers.length === 0) {
         return (
@@ -3705,7 +3896,7 @@ function OrderPageContent() {
                           OFFER
                         </span>
                       ) : selectedProduct.productCode ? (
-                        <span className="text-orange-600 mr-2">
+                        <span className="text-white bg-orange-500 border-2 px-2 py-1 rounded mr-2">
                           {selectedProduct.productCode}
                         </span>
                       ) : null}
@@ -3713,18 +3904,18 @@ function OrderPageContent() {
                       {(() => {
                         const hdrRule = !isOffer
                           ? resolveProductDayDiscount(
-                              selectedProduct,
-                              activeDayDiscounts,
-                            )
+                            selectedProduct,
+                            activeDayDiscounts,
+                          )
                           : null;
                         return hdrRule ? (
-                          <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 align-middle">
+                          <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[14px] font-extrabold text-emerald-800 align-middle">
                             {hdrRule.dayOfWeek} · {formatDayDiscountBadge(hdrRule)}
                           </span>
                         ) : null;
                       })()}
                     </h2>
-                    <p className="text-xs font-medium text-zinc-500 mt-0.5">
+                    <p className="text-sm font-medium text-zinc-500 mt-0.5">
                       {isOffer
                         ? "Select inclusions, one choice and one drink"
                         : "Select variations and extras"}
@@ -3941,14 +4132,14 @@ function OrderPageContent() {
                                               <div className="w-20 text-center">
                                                 Qty
                                               </div>
+                                              <div className="w-14 text-center">
+                                                Base
+                                              </div>
                                               {modalDayRule ? (
                                                 <div className="w-24 text-center text-emerald-700">
                                                   {modalDayRule.dayOfWeek} Discount
                                                 </div>
                                               ) : null}
-                                              <div className="w-14 text-center">
-                                                Base
-                                              </div>
                                               <div className="w-20 text-right">
                                                 Total
                                               </div>
@@ -4033,12 +4224,7 @@ function OrderPageContent() {
                                                             <Plus className="w-3.5 h-3.5" />
                                                           </button>
                                                         </div>
-                                                        {modalDayRule ? (
-                                                          <div className="w-24 shrink-0 text-center text-[11px] font-extrabold text-emerald-700">
-                                                            {formatDayDiscountShort(modalDayRule)}
-                                                          </div>
-                                                        ) : null}
-                                                        <div className="w-14 text-center font-bold text-[12px] text-zinc-900">
+                                                        <div className="w-15 text-center font-bold text-[12px] text-zinc-900">
                                                           <div>${discountedPrice.toFixed(2)}</div>
                                                           {discountAmount > 0 ? (
                                                             <div className="text-[10px] font-semibold text-zinc-400 line-through">
@@ -4046,121 +4232,126 @@ function OrderPageContent() {
                                                             </div>
                                                           ) : null}
                                                         </div>
+                                                        {modalDayRule ? (
+                                                          <div className="w-24 shrink-0 text-center text-[11px] font-extrabold text-emerald-700">
+                                                            {formatDayDiscountShort(modalDayRule)}
+                                                          </div>
+                                                        ) : null}
 
-                                                  <div className="w-20 text-right font-bold text-[13px] text-zinc-900">
-                                                    $
-                                                    {(qty > 0
-                                                      ? lineTotal
-                                                      : unitFinal
-                                                    ).toFixed(2)}
-                                                  </div>
-                                                </div>
-                                                {(() => {
-                                                  if (
-                                                    !variantChoiceGroups.length
-                                                  )
-                                                    return null;
-                                                  return (
-                                                    <div className="mt-3 space-y-3 border-t border-zinc-400 pt-3">
-                                                      <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-800">
-                                                        Choice Options
+                                                        <div className="w-20 text-right font-bold text-[13px] text-zinc-900">
+                                                          $
+                                                          {(qty > 0
+                                                            ? lineTotal
+                                                            : unitFinal
+                                                          ).toFixed(2)}
+                                                        </div>
                                                       </div>
-                                                      {variantChoiceGroups.map(
-                                                        (group, groupIndex) => {
-                                                          const selected =
-                                                            selectedVariantChoices[
-                                                            variantKey
-                                                            ]?.[groupIndex] ||
-                                                            [];
-                                                          return (
-                                                            <div
-                                                              key={`variant-${variantKey}-choice-${groupIndex}`}
-                                                              className="space-y-2"
-                                                              role="radiogroup"
-                                                              aria-label={
-                                                                group.name
-                                                              }
-                                                            >
-                                                              <div className="text-[13px] font-semibold text-zinc-800">
-                                                                {group.name}
-                                                              </div>
-                                                              <div className="grid gap-2 grid-cols-1">
-                                                                {(
-                                                                  group.subChoices ||
-                                                                  []
-                                                                ).map((sub) => {
-                                                                  const optName =
-                                                                    getSubChoiceName(
-                                                                      sub,
-                                                                    );
-                                                                  const optPrice =
-                                                                    Math.round(
-                                                                      (Number(
-                                                                        sub?.price,
-                                                                      ) ||
-                                                                        0) *
-                                                                      100,
-                                                                    ) / 100;
-                                                                  const checked =
-                                                                    selected[0] ===
-                                                                    optName;
-                                                                  return (
-                                                                    <label
-                                                                      key={
-                                                                        optName
-                                                                      }
-                                                                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-2.5 text-sm font-semibold ${checked
-                                                                        ? "border-orange-500 bg-orange-50/30"
-                                                                        : "border-zinc-400"
-                                                                        }`}
-                                                                    >
-                                                                      <span className="flex items-center gap-3 min-w-0">
-                                                                        <input
-                                                                          type="radio"
-                                                                          name={`variant-${variantKey}-choice-${groupIndex}`}
-                                                                          checked={
-                                                                            checked
-                                                                          }
-                                                                          onChange={() =>
-                                                                            selectVariantSubChoice(
-                                                                              variantKey,
-                                                                              groupIndex,
-                                                                              optName,
-                                                                            )
-                                                                          }
-                                                                          className="h-4 w-4 accent-orange-500 shrink-0"
-                                                                        />
-                                                                        <span className="truncate">
-                                                                          {
-                                                                            optName
-                                                                          }
-                                                                        </span>
-                                                                      </span>
-                                                                      {optPrice >
-                                                                        0 ? (
-                                                                        <span className="shrink-0 tabular-nums text-zinc-700">
-                                                                          +$
-                                                                          {optPrice.toFixed(
-                                                                            2,
-                                                                          )}
-                                                                        </span>
-                                                                      ) : null}
-                                                                    </label>
-                                                                  );
-                                                                })}
-                                                              </div>
+                                                      {(() => {
+                                                        if (
+                                                          !variantChoiceGroups.length
+                                                        )
+                                                          return null;
+                                                        return (
+                                                          <div className="mt-3 space-y-3 border-t border-zinc-400 pt-3">
+                                                            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-800">
+                                                              Choice Options
                                                             </div>
-                                                          );
-                                                        },
-                                                      )}
+                                                            {variantChoiceGroups.map(
+                                                              (group, groupIndex) => {
+                                                                const selected =
+                                                                  selectedVariantChoices[
+                                                                  variantKey
+                                                                  ]?.[groupIndex] ||
+                                                                  [];
+                                                                return (
+                                                                  <div
+                                                                    key={`variant-${variantKey}-choice-${groupIndex}`}
+                                                                    className="space-y-2"
+                                                                    role="radiogroup"
+                                                                    aria-label={
+                                                                      group.name
+                                                                    }
+                                                                  >
+                                                                    <div className="text-[13px] font-semibold text-zinc-800">
+                                                                      {group.name}
+                                                                    </div>
+                                                                    <div className="grid gap-2 grid-cols-1">
+                                                                      {(
+                                                                        group.subChoices ||
+                                                                        []
+                                                                      ).map((sub) => {
+                                                                        const optName =
+                                                                          getSubChoiceName(
+                                                                            sub,
+                                                                          );
+                                                                        const optPrice =
+                                                                          Math.round(
+                                                                            (Number(
+                                                                              sub?.price,
+                                                                            ) ||
+                                                                              0) *
+                                                                            100,
+                                                                          ) / 100;
+                                                                        const checked =
+                                                                          selected[0] ===
+                                                                          optName;
+                                                                        return (
+                                                                          <label
+                                                                            key={
+                                                                              optName
+                                                                            }
+                                                                            className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-2.5 text-sm font-semibold ${checked
+                                                                              ? "border-orange-500 bg-orange-50/30"
+                                                                              : "border-zinc-400"
+                                                                              }`}
+                                                                          >
+                                                                            <span className="flex items-center gap-3 min-w-0">
+                                                                              <input
+                                                                                type="radio"
+                                                                                name={`variant-${variantKey}-choice-${groupIndex}`}
+                                                                                checked={
+                                                                                  checked
+                                                                                }
+                                                                                onChange={() =>
+                                                                                  selectVariantSubChoice(
+                                                                                    variantKey,
+                                                                                    groupIndex,
+                                                                                    optName,
+                                                                                  )
+                                                                                }
+                                                                                className="h-4 w-4 accent-orange-500 shrink-0"
+                                                                              />
+                                                                              <span className="truncate">
+                                                                                {
+                                                                                  optName
+                                                                                }
+                                                                              </span>
+                                                                            </span>
+                                                                            {optPrice >
+                                                                              0 ? (
+                                                                              <span className="shrink-0 tabular-nums text-zinc-700">
+                                                                                +$
+                                                                                {optPrice.toFixed(
+                                                                                  2,
+                                                                                )}
+                                                                              </span>
+                                                                            ) : null}
+                                                                          </label>
+                                                                        );
+                                                                      })}
+                                                                    </div>
+                                                                  </div>
+                                                                );
+                                                              },
+                                                            )}
+                                                          </div>
+                                                        );
+                                                      })()}
                                                     </div>
                                                   );
-                                                })()}
-                                              </div>
-                                            );
-                                          },
-                                        )}
-                                      </div>
+                                                },
+                                              )}
+                                            </div>
                                           </>
                                         );
                                       })()}
@@ -4177,7 +4368,8 @@ function OrderPageContent() {
                                     <AccordionTrigger
                                       className={accordionTriggerClass}
                                     >
-                                      Preparation Style
+                                      {selectedProduct?.preparationStyleLabel?.trim() ||
+                                        "Preparation Style"}
                                     </AccordionTrigger>
                                     <AccordionContent
                                       className={accordionContentClass}

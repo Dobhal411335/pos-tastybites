@@ -41,6 +41,7 @@ export default function ProductDetailsConfigPage() {
   const [availableTaxes, setAvailableTaxes] = useState([]);
   const [selectedTaxes, setSelectedTaxes] = useState([]);
   const [serviceTax, setServiceTax] = useState(null);
+  const [preparationStyleLabel, setPreparationStyleLabel] = useState("Style of Preparation");
   const [preparationStyles, setPreparationStyles] = useState([""]);
   const [productType, setProductType] = useState("");
   const [customData, setCustomData] = useState([]);
@@ -83,6 +84,7 @@ export default function ProductDetailsConfigPage() {
             choiceOptions: normalizeAddonChoiceOptionsForForm(addon.choiceOptions),
           })),
         );
+        setPreparationStyleLabel(p.preparationStyleLabel || "Style of Preparation");
         setPreparationStyles(p.preparationStyles?.length ? p.preparationStyles : [""]);
         setCustomData(
           p.customData?.length
@@ -361,6 +363,7 @@ export default function ProductDetailsConfigPage() {
             ingredients: Array.isArray(a.ingredients) ? a.ingredients : [],
             choiceOptions: serializeAddonChoiceOptions(a.choiceOptions),
           })),
+          preparationStyleLabel: preparationStyleLabel.trim() || "Style of Preparation",
           preparationStyles: preparationStyles.filter(s => s.trim() !== ""),
           customData: customData
             .map((group) => ({
@@ -563,9 +566,12 @@ export default function ProductDetailsConfigPage() {
                     </div>
                     
                     <div className="space-y-3 pt-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Style of Preparation
-                      </label>
+                      <Input
+                        placeholder="Section title (e.g. Style of Preparation)"
+                        value={preparationStyleLabel}
+                        onChange={(e) => setPreparationStyleLabel(e.target.value)}
+                        className="h-10 text-[14px] font-semibold text-zinc-900 bg-white border-zinc-200"
+                      />
                       {preparationStyles.map((style, index) => (
                         <div key={index} className="flex items-center gap-3">
                           <Input

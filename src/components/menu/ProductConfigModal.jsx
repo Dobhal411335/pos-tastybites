@@ -857,7 +857,7 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                     className={accordionItemClass}
                   >
                     <AccordionTrigger className={accordionTriggerClass}>
-                      Preparation
+                      {product?.preparationStyleLabel?.trim() || "Preparation"}
                     </AccordionTrigger>
                     <AccordionContent className={accordionContentClass}>
                       <div className="flex flex-wrap gap-2">

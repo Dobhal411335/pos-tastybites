@@ -76,6 +76,7 @@ export const PUT = withAuth(async (request, { params }) => {
       addons,
       image,
       salesImage,
+      preparationStyleLabel,
       preparationStyles,
       customData,
       choiceOptions,
@@ -124,6 +125,10 @@ export const PUT = withAuth(async (request, { params }) => {
     if (addons) updateData.addons = stripAddonClientFields(addons);
     if (image !== undefined) updateData.image = image;
     if (salesImage !== undefined) updateData.salesImage = salesImage;
+    if (preparationStyleLabel !== undefined) {
+      updateData.preparationStyleLabel =
+        String(preparationStyleLabel || "").trim() || "Style of Preparation";
+    }
     if (preparationStyles !== undefined) updateData.preparationStyles = preparationStyles;
     if (customData !== undefined) {
       updateData.customData = (Array.isArray(customData) ? customData : [])

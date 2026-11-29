@@ -24,6 +24,7 @@ const OrderItemSchema = new mongoose.Schema({
   preparationStyle: { type: String, default: null },
   productType: { type: String, enum: ['KITCHEN', 'BAR'], default: 'KITCHEN' },
   isOffer: { type: Boolean, default: false },
+  isTodaySpecial: { type: Boolean, default: false },
   inclusions: [{ type: String }],
   choices: [{ type: String }],
   choiceSelections: [

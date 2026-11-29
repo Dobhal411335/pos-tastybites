@@ -130,6 +130,9 @@ export function mapProductForPublic(product, categoryMap = new Map()) {
     })),
     customData,
     choiceOptions,
+    preparationStyleLabel: product.preparationStyleLabel
+      ? String(product.preparationStyleLabel).trim()
+      : "Style of Preparation",
     preparationStyles: product.preparationStyles || [],
     hasModifiers:
       variants.length > 1 ||

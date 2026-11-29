@@ -39,10 +39,11 @@ export const GET = withAuth(async (request) => {
 
     const context = getTodayDayContext();
 
-    const rules = await DayDiscount.find({
-      restaurant: restaurantId,
-      isActive: true,
-    })
+    const rules = await DayDiscount.find(
+      activeToday
+        ? { restaurant: restaurantId, isActive: true }
+        : { restaurant: restaurantId },
+    )
       .populate("category", "name")
       .populate("product", "name productCode category")
       .sort({ dayOfWeek: 1, createdAt: 1 })
@@ -188,6 +189,7 @@ export const POST = withAuth(async (request) => {
         productId,
         discountType,
         value,
+        isActive: typeof r?.isActive === "boolean" ? r.isActive : true,
       });
     }
 
@@ -337,7 +339,7 @@ export const POST = withAuth(async (request) => {
         customStartDate,
         customEndDate,
         customDates,
-        isActive: true,
+        isActive: rule.isActive,
         updatedBy: employeeId,
       };
 
@@ -362,7 +364,6 @@ export const POST = withAuth(async (request) => {
 
     const allRules = await DayDiscount.find({
       restaurant: restaurantId,
-      isActive: true,
     })
       .populate("category", "name")
       .populate("product", "name productCode category")
@@ -467,17 +468,16 @@ export const DELETE = withAuth(async (request) => {
       return sendError(new Error("Validation Error"), "Rule ID is required", 400);
     }
 
-    const updated = await DayDiscount.findOneAndUpdate(
-      { _id: id, restaurant: restaurantId },
-      { $set: { isActive: false, updatedBy: employeeId } },
-      { new: true },
-    );
+    const deleted = await DayDiscount.findOneAndDelete({
+      _id: id,
+      restaurant: restaurantId,
+    });
 
-    if (!updated) {
+    if (!deleted) {
       return sendError(new Error("Not Found"), "Day discount rule not found", 404);
     }
 
-    return sendSuccess({ id }, "Day discount removed");
+    return sendSuccess({ id }, "Day discount deleted");
   } catch (error) {
     logger.error("Failed to delete day discount", error);
     return sendError(error, "Failed to delete day discount", 500);

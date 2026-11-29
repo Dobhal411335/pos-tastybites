@@ -44,7 +44,7 @@ import {
 } from "@/lib/orders/dayDiscount";
 import { cn } from "@/lib/utils";
 
-function createEmptyRule(dayOfWeek, targetType = "category") {
+function createEmptyRule(dayOfWeek, targetType = "category", isActive = true) {
   return {
     localKey: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     _id: null,
@@ -54,6 +54,7 @@ function createEmptyRule(dayOfWeek, targetType = "category") {
     productId: "",
     discountType: "percent",
     value: "",
+    isActive,
     scheduleType: "weekly",
     monthYear: null,
     customDates: [],
@@ -62,14 +63,7 @@ function createEmptyRule(dayOfWeek, targetType = "category") {
 
 function groupRulesIntoSections(rules = []) {
   if (!Array.isArray(rules) || rules.length === 0) {
-    const todayDay = getTodayDayContext().weekday || DAYS_OF_WEEK[0];
-    return [
-      {
-        sectionKey: `sec-${Date.now()}`,
-        dayOfWeek: todayDay,
-        items: [createEmptyRule(todayDay, "category")],
-      },
-    ];
+    return [];
   }
 
   const byDay = new Map();
@@ -93,6 +87,7 @@ function groupRulesIntoSections(rules = []) {
           : "",
       discountType: r.discountType === "amount" ? "amount" : "percent",
       value: r.value != null ? String(r.value) : "",
+      isActive: r.isActive !== false,
       scheduleType: r.scheduleType || "weekly",
       monthYear: r.monthYear || null,
       customDates: Array.isArray(r.customDates) ? r.customDates : [],
@@ -100,11 +95,15 @@ function groupRulesIntoSections(rules = []) {
   }
 
   const orderedDays = DAYS_OF_WEEK.filter((d) => byDay.has(d));
-  return orderedDays.map((day) => ({
-    sectionKey: `sec-${day}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    dayOfWeek: day,
-    items: byDay.get(day),
-  }));
+  return orderedDays.map((day) => {
+    const items = byDay.get(day);
+    return {
+      sectionKey: `sec-${day}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      dayOfWeek: day,
+      isActive: items.some((it) => it.isActive !== false),
+      items,
+    };
+  });
 }
 
 export default function DayDiscountPage() {
@@ -188,16 +187,98 @@ export default function DayDiscountPage() {
   );
 
   const handleAddDaySection = () => {
-    const nextDay =
-      DAYS_OF_WEEK.find((d) => !usedDays.has(d)) || DAYS_OF_WEEK[0];
+    const todayDay = getTodayDayContext().weekday || DAYS_OF_WEEK[0];
+    const nextDay = !usedDays.has(todayDay)
+      ? todayDay
+      : DAYS_OF_WEEK.find((d) => !usedDays.has(d)) || DAYS_OF_WEEK[0];
     setSections((prev) => [
       ...prev,
       {
         sectionKey: `sec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         dayOfWeek: nextDay,
-        items: [createEmptyRule(nextDay, "category")],
+        isActive: true,
+        items: [createEmptyRule(nextDay, "category", true)],
       },
     ]);
+  };
+
+  const handleToggleSectionActive = async (sectionKey) => {
+    const sec = sections.find((s) => s.sectionKey === sectionKey);
+    if (!sec) return;
+    const nextActive = sec.isActive === false;
+    const savedIds = sec.items.filter((i) => i._id).map((i) => i._id);
+
+    if (savedIds.length > 0) {
+      try {
+        await Promise.all(
+          savedIds.map((id) =>
+            employeeFetch("/api/sales/day-discount", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id, isActive: nextActive }),
+            }),
+          ),
+        );
+        toast.success(
+          `${sec.dayOfWeek} discounts set to ${nextActive ? "Active" : "Inactive"}`,
+        );
+      } catch {
+        toast.error("Failed to update section status");
+        return;
+      }
+    }
+
+    setSections((prev) =>
+      prev.map((s) =>
+        s.sectionKey === sectionKey
+          ? {
+              ...s,
+              isActive: nextActive,
+              items: s.items.map((it) => ({ ...it, isActive: nextActive })),
+            }
+          : s,
+      ),
+    );
+  };
+
+  const handleToggleRuleActive = async (sectionKey, localKey) => {
+    const sec = sections.find((s) => s.sectionKey === sectionKey);
+    const item = sec?.items.find((i) => i.localKey === localKey);
+    if (!item) return;
+
+    const nextActive = item.isActive === false;
+    if (item._id) {
+      try {
+        const res = await employeeFetch("/api/sales/day-discount", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: item._id, isActive: nextActive }),
+        });
+        const json = await res.json();
+        if (!json?.success) {
+          toast.error(json?.message || "Failed to update status");
+          return;
+        }
+        toast.success(`Discount set to ${nextActive ? "Active" : "Inactive"}`);
+      } catch {
+        toast.error("Failed to update status");
+        return;
+      }
+    }
+
+    setSections((prev) =>
+      prev.map((s) => {
+        if (s.sectionKey !== sectionKey) return s;
+        const nextItems = s.items.map((it) =>
+          it.localKey === localKey ? { ...it, isActive: nextActive } : it,
+        );
+        return {
+          ...s,
+          isActive: nextItems.some((it) => it.isActive !== false),
+          items: nextItems,
+        };
+      }),
+    );
   };
 
   const handleRemoveSection = async (sectionKey) => {
@@ -214,17 +295,14 @@ export default function DayDiscountPage() {
             }),
           ),
         );
-        toast.success(`Removed ${sec.dayOfWeek} discounts`);
+        toast.success(`Deleted ${sec.dayOfWeek} discounts`);
       } catch {
-        toast.error("Failed to remove some saved discounts");
+        toast.error("Failed to delete some saved discounts");
         return;
       }
     }
 
-    setSections((prev) => {
-      const next = prev.filter((s) => s.sectionKey !== sectionKey);
-      return next.length > 0 ? next : groupRulesIntoSections([]);
-    });
+    setSections((prev) => prev.filter((s) => s.sectionKey !== sectionKey));
   };
 
   const handleSectionDayChange = (sectionKey, newDay) => {
@@ -343,6 +421,7 @@ export default function DayDiscountPage() {
           productId: it.targetType === "product" ? it.productId : null,
           discountType: it.discountType,
           value: val,
+          isActive: it.isActive !== false,
         });
       }
     }
@@ -502,10 +581,37 @@ export default function DayDiscountPage() {
       {/* Main Form */}
       <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
         <form onSubmit={handleOpenSubmitModal} className="space-y-5">
+          {sections.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-white px-6 py-14 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 mb-3">
+                <Percent className="h-6 w-6" />
+              </div>
+              <h2 className="text-base font-black text-zinc-900">
+                No Day Discount Sections Added
+              </h2>
+              <p className="mt-1 max-w-md text-xs font-semibold text-zinc-500">
+                Click &ldquo;Add Day Section&rdquo; to configure category or product discounts for any weekday.
+              </p>
+              <Button
+                type="button"
+                onClick={handleAddDaySection}
+                className="mt-4 gap-1.5 bg-zinc-900 text-white hover:bg-zinc-800 font-bold"
+              >
+                <Plus className="h-4 w-4" />
+                Add Day Section
+              </Button>
+            </div>
+          ) : null}
+
           {sections.map((section, secIdx) => (
             <section
               key={section.sectionKey}
-              className="overflow-hidden rounded-2xl border border-zinc-300 bg-white shadow-xs"
+              className={cn(
+                "overflow-hidden rounded-2xl border bg-white shadow-xs transition-opacity",
+                section.isActive === false
+                  ? "border-zinc-300 opacity-75"
+                  : "border-zinc-300",
+              )}
             >
               {/* Sub-section header */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-zinc-100/80 px-4 py-3">
@@ -535,14 +641,34 @@ export default function DayDiscountPage() {
                       </SelectContent>
                     </Select>
                   </div>
-                  {section.dayOfWeek === todayContext.weekday && (
+                  {section.dayOfWeek === todayContext.weekday &&
+                  section.isActive !== false ? (
                     <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
                       Active Today
                     </span>
-                  )}
+                  ) : null}
+                  {section.isActive === false ? (
+                    <span className="rounded-full bg-zinc-200 px-2.5 py-0.5 text-[11px] font-extrabold text-zinc-700">
+                      Inactive
+                    </span>
+                  ) : null}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleToggleSectionActive(section.sectionKey)}
+                    className={cn(
+                      "font-bold",
+                      section.isActive === false
+                        ? "border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                        : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
+                    )}
+                  >
+                    {section.isActive === false ? "Inactive" : "Active"}
+                  </Button>
                   <Button
                     type="button"
                     variant="outline"
@@ -556,13 +682,14 @@ export default function DayDiscountPage() {
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() => handleRemoveSection(section.sectionKey)}
-                    className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                    title="Remove day section"
+                    className="gap-1.5 border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 font-bold"
+                    title="Delete day section"
                   >
                     <Trash2 className="h-4 w-4" />
+                    Delete
                   </Button>
                 </div>
               </div>
@@ -617,6 +744,25 @@ export default function DayDiscountPage() {
                       </div>
 
                       <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            handleToggleRuleActive(
+                              section.sectionKey,
+                              item.localKey,
+                            )
+                          }
+                          className={cn(
+                            "h-7 px-2.5 text-[11px] font-bold",
+                            item.isActive === false
+                              ? "border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                              : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
+                          )}
+                        >
+                          {item.isActive === false ? "Inactive" : "Active"}
+                        </Button>
                         {item._id ? (
                           <span className="inline-flex items-center gap-1 rounded-md bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-800">
                             <CheckCircle2 className="h-3 w-3" />
@@ -763,23 +909,25 @@ export default function DayDiscountPage() {
           ))}
 
           {/* Sticky Footer Submit */}
-          <div className="sticky bottom-4 flex items-center justify-between rounded-2xl border border-zinc-300 bg-white px-5 py-3.5 shadow-lg">
-            <p className="text-xs font-semibold text-zinc-600">
-              Saved discounts appear directly in this form and update in-place.
-            </p>
-            <Button
-              type="submit"
-              disabled={saving}
-              className="gap-2 bg-emerald-600 px-6 text-white hover:bg-emerald-700 font-extrabold"
-            >
-              {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              Save Day Discounts
-            </Button>
-          </div>
+          {sections.length > 0 ? (
+            <div className="sticky bottom-4 flex items-center justify-between rounded-2xl border border-zinc-300 bg-white px-5 py-3.5 shadow-lg">
+              <p className="text-xs font-semibold text-zinc-600">
+                Saved discounts appear directly in this form and update in-place.
+              </p>
+              <Button
+                type="submit"
+                disabled={saving}
+                className="gap-2 bg-emerald-600 px-6 text-white hover:bg-emerald-700 font-extrabold"
+              >
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                Save Day Discounts
+              </Button>
+            </div>
+          ) : null}
         </form>
       </main>
 

@@ -109,6 +109,7 @@ Update every relevant file in this guide (Web Sales, Admin, Mobile, EOD, reports
 | `tax`, `serviceCharge` | Per-unit tax often stored; line tax × qty in some reports |
 | `productType` | `KITCHEN` \| `BAR` |
 | `isOffer`, `inclusions`, `choices`, `drinks` | Offers |
+| `isTodaySpecial` | `true` for Today Special items (`category: "Today Special"`) |
 | `choiceSelections[]` | `{ name, subChoices: [{ name, price, qty }] }` — product-level **and** per-variant catalog picks (merged; legacy plain strings still normalize) |
 | `customDataSelections[]` | `{ name, subChoices[] }` — **one** selected option string per group (radio; still free / unpriced) |
 | `addonChoiceSelections[]` | Addon breakdown; `{ name, price, qty }` (legacy `"Ranch ×3"` strings still normalize) |

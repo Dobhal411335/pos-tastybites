@@ -149,6 +149,9 @@ function normalizeProduct(raw) {
     addons,
     customData: normalizeCustomData(raw.customData),
     choiceOptions: normalizeChoiceOptions(raw.choiceOptions),
+    preparationStyleLabel: raw.preparationStyleLabel
+      ? String(raw.preparationStyleLabel).trim()
+      : undefined,
     preparationStyles: Array.isArray(raw.preparationStyles)
       ? raw.preparationStyles.map((s) => String(s))
       : undefined,
@@ -293,7 +296,7 @@ export async function buildMenuSyncPayload(restaurantId, sinceIso) {
           .lean(),
         Product.find({ ...restaurantFilter, status: 'Active' })
           .select(
-            'name productCode productType status category price taxes taxData salesImage variants addons customData choiceOptions preparationStyles updatedAt'
+            'name productCode productType status category price taxes taxData salesImage variants addons customData choiceOptions preparationStyleLabel preparationStyles updatedAt'
           )
           .populate('category', 'name status')
           .populate('taxes', 'name type value status')

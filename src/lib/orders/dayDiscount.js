@@ -102,6 +102,7 @@ export function resolveProductDayDiscount(product, activeRules = []) {
     const productRule = activeRules.find(
       (r) =>
         r &&
+        r.isActive !== false &&
         r.targetType === "product" &&
         String(r.product?._id || r.product || "") === productId,
     );
@@ -112,6 +113,7 @@ export function resolveProductDayDiscount(product, activeRules = []) {
     const categoryRule = activeRules.find(
       (r) =>
         r &&
+        r.isActive !== false &&
         r.targetType === "category" &&
         String(r.category?._id || r.category || "") === categoryId,
     );

@@ -59,6 +59,7 @@ const ProductSchema = new mongoose.Schema(
     addons: [AddonSchema],
     customData: [CustomDataSchema],
     choiceOptions: [ChoiceOptionSchema],
+    preparationStyleLabel: { type: String, trim: true, default: 'Style of Preparation' },
     preparationStyles: [{ type: String }],
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee' },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee' },

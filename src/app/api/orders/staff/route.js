@@ -39,6 +39,8 @@ export const POST = withAuth(async (request) => {
       items: items.map(item => ({
         menuItemId: item.id,
         name: item.name,
+        category: item.isTodaySpecial ? "Today Special" : item.category,
+        isTodaySpecial: Boolean(item.isTodaySpecial),
         size: item.size || "Standard",
         qty: item.qty,
         price: item.price,
