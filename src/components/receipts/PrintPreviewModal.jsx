@@ -27,11 +27,15 @@ const PrintPreviewModal = ({
   guestCount,
   specialNote,
   jobMetadata = null,
+  hidePaymentSection = false,
+  isPrePaymentBill = false,
   /** Optional slips: [{ id, label, order?, jobMetadata?, jobId?, kotItems? }] */
   slips = null,
 }) => {
   const [reprinting, setReprinting] = useState(false);
-  const [isReprint, setIsReprint] = useState(Boolean(order?.isReprint));
+  const [isReprint, setIsReprint] = useState(
+    isPrePaymentBill ? false : Boolean(order?.isReprint),
+  );
   const [activeSlip, setActiveSlip] = useState(0);
 
   const slipList = useMemo(() => {
@@ -40,8 +44,8 @@ const PrintPreviewModal = ({
   }, [slips]);
 
   useEffect(() => {
-    setIsReprint(Boolean(order?.isReprint));
-  }, [order?._id, order?.isReprint, printType]);
+    setIsReprint(isPrePaymentBill ? false : Boolean(order?.isReprint));
+  }, [order?._id, order?.isReprint, printType, isPrePaymentBill]);
 
   useEffect(() => {
     if (isOpen) setActiveSlip(0);
@@ -160,14 +164,27 @@ const PrintPreviewModal = ({
           serverName: resolvedServerName,
           specialNote: resolvedSpecialNote,
           restaurantName: resolvedRestaurantName,
+          ...(isPrePaymentBill
+            ? {
+                isPrePaymentBill: true,
+                hidePaymentSection: true,
+                isReprint: false,
+              }
+            : hidePaymentSection
+              ? { hidePaymentSection: true }
+              : {}),
         });
       }
-      setIsReprint(true);
+      if (!isPrePaymentBill) {
+        setIsReprint(true);
+      }
       toast.success(
         printType === "customer"
-          ? slipList && slipList.length > 1 && !currentSlip?.jobId
-            ? "Seat receipts queued to printer!"
-            : "Receipt queued to printer!"
+          ? isPrePaymentBill
+            ? "Bill queued to printer!"
+            : slipList && slipList.length > 1 && !currentSlip?.jobId
+              ? "Seat receipts queued to printer!"
+              : "Receipt queued to printer!"
           : printType === "bar"
             ? "Bar ticket queued to printer!"
             : "KOT queued to printer!",
@@ -182,6 +199,7 @@ const PrintPreviewModal = ({
   const reprintButtonLabel = (() => {
     if (reprinting) return "Sending to Printer...";
     if (printType === "customer") {
+      if (isPrePaymentBill) return "Print Bill";
       if (slipList && slipList.length > 1 && !currentSlip?.jobId) {
         return "Reprint all slips";
       }
@@ -200,6 +218,9 @@ const PrintPreviewModal = ({
       }
       if (printType === "kot") return "KOT history";
       if (printType === "bar") return "Bar ticket history";
+    }
+    if (printType === "customer" && isPrePaymentBill) {
+      return "Customer Bill Preview";
     }
     return PREVIEW_TITLES[printType] || "Print Preview";
   })();
@@ -272,6 +293,7 @@ const PrintPreviewModal = ({
                 guestCount={resolvedGuestCount}
                 isReprint={isReprint}
                 jobMetadata={previewMeta}
+                hidePaymentSection={hidePaymentSection || isPrePaymentBill}
               />
             )}
             {printType === "kot" && (

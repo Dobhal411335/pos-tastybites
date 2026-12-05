@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search, Clock, ChevronRight, X,
   Receipt, ShoppingBag, Loader2, ArrowLeft, RefreshCw,
-  DollarSign, Wallet, CreditCard, Banknote, Gift, User, Users, UtensilsCrossed
+  DollarSign, Wallet, CreditCard, Banknote, Gift, User, Users, UtensilsCrossed, Printer
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,20 +105,18 @@ function getPaymentType(order) {
   const hasCard =
     (cardAmount != null && cardAmount > 0) ||
     /\bcard\b/i.test(methodWithoutGift) ||
-    /\b(visa|mastercard|amex|discover|debit|interac)\b/i.test(lower);
+    /\b(visa|mastercard|debit|interac)\b/i.test(lower);
 
   // 4. Extract Card Brand
   let cardBrand = null;
   if (hasCard) {
     const brandMatch = rawMethod.match(
-      /\b(visa|mastercard|amex|discover|debit|interac)\b/i,
+      /\b(visa|mastercard|debit|interac)\b/i,
     );
     if (brandMatch) {
       const b = brandMatch[1].toLowerCase();
       if (b === "visa") cardBrand = "Visa";
       else if (b === "mastercard") cardBrand = "Mastercard";
-      else if (b === "amex") cardBrand = "Amex";
-      else if (b === "discover") cardBrand = "Discover";
       else if (b === "debit") cardBrand = "Debit";
       else if (b === "interac") cardBrand = "Interac";
     } else {
@@ -237,6 +235,7 @@ function TodayOrdersPageContent() {
   const [refreshing, setRefreshing] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printType, setPrintType] = useState("kot");
+  const [isPrePaymentPrint, setIsPrePaymentPrint] = useState(false);
   const [pendingReleaseAfterPrint, setPendingReleaseAfterPrint] =
     useState(false);
   const [isReleaseModalOpen, setIsReleaseModalOpen] = useState(false);
@@ -662,6 +661,18 @@ function TodayOrdersPageContent() {
     !isOrderPaid(selectedOrder) &&
     ["PENDING", "CONFIRMED"].includes(orderStatusUpper);
   const showPayNow = canWaive || canPayOnline;
+  const canPrintPrePaymentBill =
+    Boolean(selectedOrder?._id) &&
+    !isOrderPaid(selectedOrder) &&
+    !["CANCELLED", "WAIVED"].includes(orderStatusUpper);
+
+  const handlePrintBill = () => {
+    if (!selectedOrder?._id) return;
+    setPrintType("customer");
+    setIsPrePaymentPrint(true);
+    setPendingReleaseAfterPrint(false);
+    setIsPrintModalOpen(true);
+  };
 
   const handleApproveOnline = async () => {
     if (!selectedOrder?._id || isApprovingOnline) return;
@@ -709,6 +720,7 @@ function TodayOrdersPageContent() {
       toast.success("Kitchen ticket created. Mark ready when food is done.");
       await fetchOrders({ silent: true });
       setPrintType("kot");
+      setIsPrePaymentPrint(false);
       setPendingReleaseAfterPrint(false);
       setIsPrintModalOpen(true);
     } catch (err) {
@@ -1468,6 +1480,7 @@ function TodayOrdersPageContent() {
                 <Button
                   onClick={() => {
                     setPrintType("kot");
+                    setIsPrePaymentPrint(false);
                     setPendingReleaseAfterPrint(false);
                     setIsPrintModalOpen(true);
                   }}
@@ -1483,6 +1496,16 @@ function TodayOrdersPageContent() {
                   className="w-full h-12 bg-red-600 hover:bg-red-700 text-white font-bold rounded shadow-none"
                 >
                   {canPayOnline ? "Pay / Print Bill" : "Pay Now"}
+                </Button>
+              )}
+              {canPrintPrePaymentBill && (
+                <Button
+                  type="button"
+                  onClick={handlePrintBill}
+                  className="w-full h-11 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl shadow-none gap-2"
+                >
+                  <Printer className="w-4 h-4" />
+                  Print Bill
                 </Button>
               )}
               {canWaive && (
@@ -1526,6 +1549,7 @@ function TodayOrdersPageContent() {
         isOpen={isPrintModalOpen}
         onClose={() => {
           setIsPrintModalOpen(false);
+          setIsPrePaymentPrint(false);
           if (printType === "customer" && pendingReleaseAfterPrint) {
             setPendingReleaseAfterPrint(false);
             setIsReleaseModalOpen(true);
@@ -1534,6 +1558,8 @@ function TodayOrdersPageContent() {
           setPendingReleaseAfterPrint(false);
         }}
         printType={printType}
+        isPrePaymentBill={isPrePaymentPrint}
+        hidePaymentSection={isPrePaymentPrint}
         order={selectedOrder}
         kotItems={selectedOrder?.items || []}
         restaurantDetails={{

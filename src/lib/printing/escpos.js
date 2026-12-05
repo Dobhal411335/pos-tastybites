@@ -712,29 +712,23 @@ function buildKotTicketInner({
     Boolean(job?.parentPrintJobId || job?.metadata?.isReprint) ||
     (Number(job?.attemptCount) || 0) > 1;
 
-  e.align(1).bold(true).line(toPrinterText(String(brand).toUpperCase()));
-  e.bold(false);
-  e.align(1).bold(true).line("KOT").bold(false);
+  e.align(1).size(1, 2).bold(true).line(toPrinterText(String(brand).toUpperCase()));
+  e.size(2, 2).line("KOT");
   if (reprint) {
-    e.align(1).bold(true).line("*** REPRINT ***").bold(false);
+    e.size(1, 2).line("*** REPRINT ***");
   }
-  e.align(1)
-    .bold(true)
-    .line(
-      toPrinterText(
-        directSale
-          ? partyLabel || orderTypeLabel
-          : tableLabel || orderTypeLabel,
-      ),
-    )
-    .bold(false);
-  e.align(1)
-    .bold(true)
-    .line(toPrinterText(String(orderTypeLabel).toUpperCase()))
-    .bold(false);
+  e.size(2, 2).line(
+    toPrinterText(
+      directSale
+        ? partyLabel || orderTypeLabel
+        : tableLabel || orderTypeLabel,
+    ),
+  );
+  e.size(1, 2).line(toPrinterText(String(orderTypeLabel).toUpperCase()));
   e.resetStyle();
   e.line(divider("="));
 
+  e.size(1, 2);
   e.line(`Order #: ${orderNumber}`);
   e.line(`Order type: ${orderTypeLabel}`);
   e.line(`Sent: ${formatSentAt(order?.createdAt || job?.createdAt)}`);
@@ -749,6 +743,7 @@ function buildKotTicketInner({
   if (resolvedGuests != null) {
     e.line(`Guests: ${resolvedGuests}`);
   }
+  e.size(1, 1);
 
   e.line(divider("="));
 
@@ -805,23 +800,27 @@ function buildKotTicketInner({
         seatPrinted += 1;
       }
       for (const cat of Object.keys(seatGroup.byCategory)) {
-        e.bold(true).line(toPrinterText(String(cat).toUpperCase())).bold(false);
+        e.size(1, 2).bold(true).line(toPrinterText(String(cat).toUpperCase())).bold(false).size(1, 1);
         e.line(divider("-"));
+        e.size(1, 2);
         for (const item of seatGroup.byCategory[cat]) {
           writeTicketItem(e, item, { qtySep: "x", includeSeats: false });
           e.line("");
         }
+        e.size(1, 1);
       }
     }
   }
 
   if (note) {
     e.line(divider("-"));
+    e.size(1, 2).bold(true);
     writeWrapped(e, `NOTES: ${note}`);
+    e.bold(false).size(1, 1);
   }
 
   e.line(divider("="));
-  e.align(1).line(`*** KOT #${orderNumber} ***`);
+  e.align(1).size(1, 2).line(`*** KOT #${orderNumber} ***`);
   e.resetStyle();
   e.line("");
   e.cut();
@@ -1029,6 +1028,8 @@ function buildReceiptTicketInner({
   const floorName = resolveFloorName(job, order);
   const tableLabel = formatTableNumbersWithFloor(tableNo, floorName);
   const meta = job?.metadata || {};
+  const hidePayment =
+    Boolean(meta.hidePaymentSection) || Boolean(meta.isPrePaymentBill);
   const isSplitReceipt = Boolean(meta.isSplitReceipt);
   const seatFilter = resolveSplitReceiptSeatFilter(meta, order);
   const partyLabel = isSplitReceipt
@@ -1338,7 +1339,7 @@ function buildReceiptTicketInner({
     .line(formatTwoColumnLine("TOTAL", money(grandTotal)))
     .bold(false);
 
-  if (isSplitReceipt) {
+  if (!hidePayment && isSplitReceipt) {
     e.line(divider("-"));
     e.bold(true).line("THIS SLIP").bold(false);
     const slipAmount = Number(meta.splitAmount ?? 0);
@@ -1368,7 +1369,7 @@ function buildReceiptTicketInner({
         money(grandTotal),
       ),
     );
-  } else if (hasPaymentSplit) {
+  } else if (!hidePayment && hasPaymentSplit) {
     e.line(divider("-"));
     e.bold(true).line("PAYMENT METHOD").bold(false);
     if (giftUsed > 0) {

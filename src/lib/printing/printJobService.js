@@ -1030,6 +1030,9 @@ export async function reprintOrderTicket({
   requestedBy,
   restaurantId,
   idempotencyKey,
+  isReprint,
+  isPrePaymentBill = false,
+  hidePaymentSection = false,
 }) {
   const normalizedType = (() => {
     const s = String(printType || "").toUpperCase();
@@ -1039,12 +1042,19 @@ export async function reprintOrderTicket({
   })();
 
   // 1. Try to find the latest existing print job for this order and print type
-  const existingJob = await PrintJob.findOne({
-    restaurantId,
-    orderId,
-    printType: normalizedType,
-    isActive: { $ne: false },
-  }).sort({ createdAt: -1 });
+  // Skip cloning when printing a pre-payment table bill so items/totals stay fresh,
+  // and never clone a pre-payment job for a normal post-payment receipt reprint.
+  const existingJob = isPrePaymentBill
+    ? null
+    : await PrintJob.findOne({
+        restaurantId,
+        orderId,
+        printType: normalizedType,
+        isActive: { $ne: false },
+        ...(normalizedType === "RECEIPT"
+          ? { "metadata.isPrePaymentBill": { $ne: true } }
+          : {}),
+      }).sort({ createdAt: -1 });
 
   if (existingJob) {
     return reprintPrintJob(existingJob._id, {
@@ -1074,9 +1084,12 @@ export async function reprintOrderTicket({
   const floorId = order.floor || null;
   const orderNumber = order.orderNumber || null;
 
+  const shouldHidePayment = Boolean(hidePaymentSection || isPrePaymentBill);
   const metadata = {
     orderNumber,
-    isReprint: true,
+    isReprint: isReprint !== undefined ? Boolean(isReprint) : !isPrePaymentBill,
+    ...(isPrePaymentBill ? { isPrePaymentBill: true } : {}),
+    ...(shouldHidePayment ? { hidePaymentSection: true } : {}),
     tableNo: order.tableNo || null,
     guestName: order.guestName || null,
     partyName: order.partyName || order.guestName || null,
@@ -1085,12 +1098,12 @@ export async function reprintOrderTicket({
     restaurantName: restaurantName || null,
     guestCount: guestCount ?? order.guestCount ?? null,
     specialNote: specialNote || order.specialNote || null,
-    paymentMethod: order.paymentMethod || null,
-    cashAmount: order.cashAmount ?? null,
-    cardAmount: order.cardAmount ?? null,
-    giftcardUsedAmount: order.giftcardUsedAmount ?? null,
-    tipAmount: order.tipAmount ?? null,
-    tipMethod: order.tipMethod ?? null,
+    paymentMethod: shouldHidePayment ? null : order.paymentMethod || null,
+    cashAmount: shouldHidePayment ? null : order.cashAmount ?? null,
+    cardAmount: shouldHidePayment ? null : order.cardAmount ?? null,
+    giftcardUsedAmount: shouldHidePayment ? null : order.giftcardUsedAmount ?? null,
+    tipAmount: shouldHidePayment ? null : order.tipAmount ?? null,
+    tipMethod: shouldHidePayment ? null : order.tipMethod ?? null,
     serviceChargeTotal: order.serviceChargeTotal ?? null,
     serviceChargeName: order.serviceChargeName ?? null,
     discountTotal: order.discountTotal ?? null,

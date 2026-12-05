@@ -41,10 +41,15 @@ const CustomerReceipt = ({
   guestCount,
   isReprint = false,
   jobMetadata = null,
+  hidePaymentSection = false,
 }) => {
   if (!order) return null;
 
   const meta = jobMetadata && typeof jobMetadata === "object" ? jobMetadata : {};
+  const hidePayment =
+    Boolean(hidePaymentSection) ||
+    Boolean(meta.hidePaymentSection) ||
+    Boolean(meta.isPrePaymentBill);
   const isSplitReceipt = Boolean(meta.isSplitReceipt);
   const splitName = meta.splitName ? String(meta.splitName) : "";
   const splitAmount = Number(meta.splitAmount) || 0;
@@ -514,7 +519,7 @@ const CustomerReceipt = ({
         <Row label="TOTAL" value={money(grandTotal)} bold />
       </div>
 
-      {isSplitReceipt ? (
+      {!hidePayment && isSplitReceipt ? (
         <>
           <div className="receipt-divider border-t border-black border-dashed my-1.5" />
           <div className="mb-2 space-y-1 text-[11px]">
@@ -559,7 +564,7 @@ const CustomerReceipt = ({
             />
           </div>
         </>
-      ) : hasPaymentSplit ? (
+      ) : !hidePayment && hasPaymentSplit ? (
         <>
           <div className="receipt-divider border-t border-black border-dashed my-1.5" />
           <div className="mb-2 space-y-1 text-[11px]">

@@ -37,6 +37,7 @@ import {
   Menu,
   Percent,
   Sparkles,
+  Printer,
 } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -465,6 +466,7 @@ function OrderPageContent() {
   // Print State
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printType, setPrintType] = useState("customer"); // 'customer' | 'kot' | 'bar'
+  const [isPrePaymentPrint, setIsPrePaymentPrint] = useState(false);
   const [printOrderData, setPrintOrderData] = useState(null);
   const [printKotItems, setPrintKotItems] = useState([]);
   const [printTaxBreakdown, setPrintTaxBreakdown] = useState([]);
@@ -2366,6 +2368,7 @@ function OrderPageContent() {
             }));
           }
           setPrintType(isBarTicket ? "bar" : "kot");
+          setIsPrePaymentPrint(false);
           setRedirectAfterPrint(false);
           setPendingReleaseAfterPrint(false);
           setPendingLeaveAfterPrint(false);
@@ -2497,6 +2500,26 @@ function OrderPageContent() {
       ? `/sales/orders/${sessionId}`
       : `/sales/orders/${sessionId}${queryOrderId ? `?orderId=${queryOrderId}` : ""
       }`;
+
+  const handlePrintBill = () => {
+    if (!hasSentKot || !activeOrder?._id) {
+      toast.error("Send the order to kitchen (KOT) before printing the bill.");
+      return;
+    }
+    if (hasUnsentCartChanges) {
+      toast.error("Send new items to kitchen (KOT) before printing the bill.");
+      return;
+    }
+    setPrintOrderData(activeOrder);
+    setPrintKotItems(activeOrder.items || []);
+    setPrintTaxBreakdown(activeOrder.taxBreakdown || []);
+    setPrintType("customer");
+    setIsPrePaymentPrint(true);
+    setRedirectAfterPrint(false);
+    setPendingReleaseAfterPrint(false);
+    setPendingLeaveAfterPrint(false);
+    setIsPrintModalOpen(true);
+  };
 
   const openPaymentModal = () => {
     if (orderStatus === "PAID" || isPaid) return;
@@ -3622,6 +3645,16 @@ function OrderPageContent() {
                 </Button>
               ) : null}
             </div>
+            {hasSentKot && activeOrder?._id && !isPaid && (
+              <Button
+                type="button"
+                onClick={handlePrintBill}
+                className="w-full h-12 mt-2 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm rounded-xl shadow-none gap-2"
+              >
+                <Printer className="w-4 h-4" />
+                Print Bill
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -5135,6 +5168,7 @@ function OrderPageContent() {
         isOpen={isPrintModalOpen}
         onClose={() => {
           setIsPrintModalOpen(false);
+          setIsPrePaymentPrint(false);
           if (printType === "customer" && pendingReleaseAfterPrint) {
             setPendingReleaseAfterPrint(false);
             setPendingLeaveAfterPrint(false);
@@ -5154,6 +5188,8 @@ function OrderPageContent() {
           }
         }}
         printType={printType}
+        isPrePaymentBill={isPrePaymentPrint}
+        hidePaymentSection={isPrePaymentPrint}
         order={printOrderData || activeOrder}
         kotItems={printKotItems}
         taxBreakdown={printTaxBreakdown}

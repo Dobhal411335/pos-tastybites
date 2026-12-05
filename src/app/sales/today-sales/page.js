@@ -251,20 +251,18 @@ function getPaymentType(order) {
   const hasCard =
     (cardAmount != null && cardAmount > 0) ||
     /\bcard\b/i.test(methodWithoutGift) ||
-    /\b(visa|mastercard|amex|discover|debit|interac)\b/i.test(lower);
+    /\b(visa|mastercard|debit|interac)\b/i.test(lower);
 
   // 4. Extract Card Brand
   let cardBrand = null;
   if (hasCard) {
     const brandMatch = rawMethod.match(
-      /\b(visa|mastercard|amex|discover|debit|interac)\b/i,
+      /\b(visa|mastercard|debit|interac)\b/i,
     );
     if (brandMatch) {
       const b = brandMatch[1].toLowerCase();
       if (b === "visa") cardBrand = "Visa";
       else if (b === "mastercard") cardBrand = "Mastercard";
-      else if (b === "amex") cardBrand = "Amex";
-      else if (b === "discover") cardBrand = "Discover";
       else if (b === "debit") cardBrand = "Debit";
       else if (b === "interac") cardBrand = "Interac";
     } else {

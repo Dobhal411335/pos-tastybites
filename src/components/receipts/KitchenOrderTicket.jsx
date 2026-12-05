@@ -95,37 +95,37 @@ const KitchenOrderTicket = ({
 
   return (
     <div
-      className="thermal-receipt receipt-font p-3 bg-white text-black"
+      className="thermal-receipt receipt-font kot-ticket p-3.5 bg-white text-black"
       style={{ width: "var(--print-width, 80mm)" }}
     >
-      <div className="text-center mb-3">
-        <div className="text-[11px] receipt-bold uppercase mb-1">
+      <div className="text-center mb-3.5">
+        <div className="text-xs receipt-bold uppercase mb-1">
           {brand}
         </div>
-        <h1 className="text-base receipt-bold underline mb-1 uppercase">
+        <h1 className="text-lg receipt-bold underline mb-1.5 uppercase">
           KOT
         </h1>
         {isReprint && (
-          <div className="text-xs receipt-bold tracking-wider text-center mb-1">
+          <div className="text-xs receipt-bold tracking-wider text-center mb-1.5">
             *** REPRINT ***
           </div>
         )}
 
-        <div className="text-sm receipt-bold mb-1">
+        <div className="text-base receipt-bold mb-1">
           {directSale
             ? partyLabel || orderTypeLabel
             : tableLabel
               ? `${tableLabel}`
               : orderTypeLabel}
         </div>
-        <div className="text-[11px] receipt-bold uppercase tracking-wide">
+        <div className="text-xs receipt-bold uppercase tracking-wide">
           {orderTypeLabel}
         </div>
       </div>
 
-      <div className="receipt-divider border-t-2 border-black border-solid my-2" />
+      <div className="receipt-divider border-t-2 border-black border-solid my-2.5" />
 
-      <div className="text-left text-[11px] space-y-0.5 mb-3">
+      <div className="text-left text-[13px] leading-snug space-y-1.5 mb-3.5">
         <div>
           <span className="receipt-bold">Order #:</span> {orderNumber}
         </div>
@@ -153,13 +153,13 @@ const KitchenOrderTicket = ({
         )}
       </div>
 
-      <div className="receipt-divider border-t-2 border-black border-solid mb-3" />
+      <div className="receipt-divider border-t-2 border-black border-solid mb-3.5" />
 
-      <div className="text-sm">
+      <div className="text-base">
         {seatGroups.map((seatGroup, seatIdx) => (
-          <div key={seatGroup.label || seatIdx} className={seatIdx > 0 ? "mt-3" : ""}>
+          <div key={seatGroup.label || seatIdx} className={seatIdx > 0 ? "mt-4" : ""}>
             {showSeatHeaders ? (
-              <div className="mb-2">
+              <div className="mb-2.5">
                 <div className="receipt-seat-rule" />
                 <div className="receipt-seat-label">
                   {seatGroup.label}:
@@ -167,21 +167,21 @@ const KitchenOrderTicket = ({
               </div>
             ) : null}
             {Object.entries(seatGroup.byCategory).map(([group, groupItems], idx) => (
-              <div key={`${seatGroup.label}-${group}-${idx}`} className="mb-3">
+              <div key={`${seatGroup.label}-${group}-${idx}`} className="mb-4">
                 <div className="receipt-category-title">
                   {group}
                 </div>
-                <div className="space-y-3 mt-2">
+                <div className="space-y-4 mt-2.5">
                   {groupItems.map((item, itemIdx) => {
                     const modifierLines = getReceiptModifierLines(item);
 
                     return (
                       <div key={itemIdx}>
-                        <div className="flex items-start">
-                          <span className="receipt-bold mr-2 text-xs whitespace-nowrap">
+                        <div className="flex items-start leading-snug">
+                          <span className="receipt-bold mr-2 text-[15px] whitespace-nowrap">
                             {item.qty} ×
                           </span>
-                          <span className="receipt-bold text-xs leading-tight">
+                          <span className="receipt-bold text-[15px] leading-snug">
                             {item.productCode ? `${item.productCode} ` : ""}
                             {item.name || item.productName || "Item"}
                             {item.size && item.size !== "Standard"
@@ -190,20 +190,20 @@ const KitchenOrderTicket = ({
                           </span>
                         </div>
                         {item.course && (
-                          <div className="pl-7 text-[10px] italic">
+                          <div className="pl-6 mt-1 text-xs italic">
                             Course: {item.course}
                           </div>
                         )}
                         {modifierLines.length > 0 && (
-                          <div className="pl-7 mt-1 space-y-0.5">
+                          <div className="pl-6 mt-1.5 space-y-1.5">
                             {modifierLines.map((line, lineIdx) => (
                               <div
                                 key={`${line.kind}-${lineIdx}`}
-                                className={`text-[11px] font-semibold ${
+                                className={`text-[13px] leading-snug font-semibold ${
                                   line.kind === "addon-choice-item" ||
                                   line.kind === "choice-item" ||
                                   line.kind === "custom-data-item"
-                                    ? "pl-2"
+                                    ? "pl-2.5"
                                     : line.kind === "custom-extra"
                                       ? "not-italic flex justify-between gap-2"
                                       : "italic"
@@ -222,7 +222,7 @@ const KitchenOrderTicket = ({
                           </div>
                         )}
                         {(item.notes || item.specialInstructions) && (
-                          <div className="pl-7 mt-0.5 text-[10px] italic receipt-bold text-zinc-800">
+                          <div className="pl-6 mt-1.5 text-[13px] leading-snug italic receipt-bold text-zinc-900">
                             Note: {item.notes || item.specialInstructions}
                           </div>
                         )}
@@ -238,18 +238,18 @@ const KitchenOrderTicket = ({
 
       {note && (
         <>
-          <div className="receipt-divider border-t border-black border-dashed my-2" />
-          <div className="p-2 border-2 border-black border-dashed rounded text-xs bg-zinc-50">
-            <div className="receipt-bold uppercase text-[10px] tracking-wider mb-0.5">
+          <div className="receipt-divider border-t border-black border-dashed my-3" />
+          <div className="p-2.5 border-2 border-black border-dashed rounded text-sm bg-zinc-50">
+            <div className="receipt-bold uppercase text-xs tracking-wider mb-1">
               SPECIAL INSTRUCTIONS / NOTES:
             </div>
-            <div className="receipt-bold text-xs">{note}</div>
+            <div className="receipt-bold text-sm leading-snug">{note}</div>
           </div>
         </>
       )}
 
-      <div className="receipt-divider border-t-2 border-black border-solid mt-3 mb-1" />
-      <div className="text-center text-[10px] mt-1 italic">
+      <div className="receipt-divider border-t-2 border-black border-solid mt-4 mb-1.5" />
+      <div className="text-center text-xs mt-1.5 italic">
         *** KOT #{orderNumber} ***
       </div>
     </div>

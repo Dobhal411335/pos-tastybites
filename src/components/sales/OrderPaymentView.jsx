@@ -70,9 +70,7 @@ const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const CARD_TYPES = [
   { name: "Visa", image: "/card/visa.png" },
   { name: "Mastercard", image: "/card/mastercard.webp" },
-  { name: "RuPay", image: "/card/rupay.webp" },
-  { name: "Amex", image: "/card/american-express.webp" },
-  { name: "Discover", image: "/card/discover.png" },
+  { name: "Debit", image: "/card/Debit.webp" },
 ];
 
 function formatDiscountOption(coupon) {
@@ -3844,7 +3842,7 @@ function CardTypePicker({ selectedCardType, setSelectedCardType }) {
       <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
         Select Card Type
       </label>
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {CARD_TYPES.map((card) => (
           <button
             key={card.name}

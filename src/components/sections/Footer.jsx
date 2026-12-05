@@ -83,9 +83,7 @@ function GoogleIcon({ className }) {
 const PAYMENT_CARDS = [
   { name: "Visa", src: "/card/visa.png" },
   { name: "Mastercard", src: "/card/mastercard.webp" },
-  { name: "RuPay", src: "/card/rupay.webp" },
-  { name: "American Express", src: "/card/american-express.webp" },
-  { name: "Discover", src: "/card/discover.png" },
+  { name: "Debit", src: "/card/Debit.webp" },
 ];
 
 const DEFAULT_COLUMNS = [

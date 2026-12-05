@@ -39,6 +39,9 @@ export const POST = withAuth(async (request) => {
       serverName,
       specialNote,
       restaurantName,
+      isReprint,
+      isPrePaymentBill = false,
+      hidePaymentSection = false,
     } = body;
 
     const requestedBy = request.employeeId || request.user?.id || null;
@@ -75,6 +78,9 @@ export const POST = withAuth(async (request) => {
       requestedBy,
       restaurantId: request.restaurant,
       idempotencyKey,
+      isReprint,
+      isPrePaymentBill,
+      hidePaymentSection,
     });
 
     return sendSuccess(
