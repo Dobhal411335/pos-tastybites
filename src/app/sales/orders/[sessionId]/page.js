@@ -38,6 +38,7 @@ import {
   Percent,
   Sparkles,
   Printer,
+  Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -427,6 +428,7 @@ function OrderPageContent() {
 
   const [isOptionsModalOpen, setIsOptionsModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [editingCartItem, setEditingCartItem] = useState(null);
   const [variantQtyBySize, setVariantQtyBySize] = useState({});
   const [addonQtyById, setAddonQtyById] = useState({});
   const [selectedPreparationStyle, setSelectedPreparationStyle] = useState("");
@@ -1164,6 +1166,7 @@ function OrderPageContent() {
   const closeOptionsModal = () => {
     setIsOptionsModalOpen(false);
     setSelectedProduct(null);
+    setEditingCartItem(null);
     setSelectedPreparationStyle("");
     setVariantQtyBySize({});
     setAddonQtyById({});
@@ -1176,6 +1179,7 @@ function OrderPageContent() {
   };
 
   const handleOpenOptions = (item) => {
+    setEditingCartItem(null);
     setSelectedProduct(item);
     setVariantQtyBySize({});
     setAddonQtyById({});
@@ -1191,6 +1195,7 @@ function OrderPageContent() {
   };
 
   const handleOpenOfferOptions = (offer) => {
+    setEditingCartItem(null);
     setSelectedProduct({ ...offer, isOffer: true });
     setVariantQtyBySize({});
     setAddonQtyById({});
@@ -1204,6 +1209,210 @@ function OrderPageContent() {
     setSelectedProductChoices({});
     setSelectedVariantChoices({});
     setSelectedCustomData({});
+    setIsOptionsModalOpen(true);
+  };
+
+  const findCatalogEntryForCartItem = (item) => {
+    if (!item) return null;
+    if (isOfferItem(item)) {
+      const offer = offers.find((o) => String(o._id) === String(item.id));
+      return offer ? { ...offer, isOffer: true } : null;
+    }
+    if (item.isTodaySpecial) {
+      const special = todaySpecials.find(
+        (s) => String(s._id) === String(item.id),
+      );
+      if (special) {
+        return {
+          ...special,
+          isTodaySpecial: true,
+          category: { name: "Today Special" },
+        };
+      }
+    }
+    const menuMatch = menuItems.find(
+      (p) => String(p._id) === String(item.id),
+    );
+    if (menuMatch) return menuMatch;
+    const specialFallback = todaySpecials.find(
+      (s) => String(s._id) === String(item.id),
+    );
+    if (specialFallback) {
+      return {
+        ...specialFallback,
+        isTodaySpecial: true,
+        category: { name: "Today Special" },
+      };
+    }
+    return null;
+  };
+
+  const canEditCartItem = (item) => {
+    const entry = findCatalogEntryForCartItem(item);
+    if (!entry) return false;
+    return isOfferItem(item)
+      ? offerNeedsOptions(entry)
+      : productNeedsOptions(entry);
+  };
+
+  const handleEditCartItem = (item) => {
+    const catalogEntry = findCatalogEntryForCartItem(item);
+    if (!catalogEntry) {
+      toast.error("Item options are no longer available");
+      return;
+    }
+
+    setEditingCartItem(item);
+    setSelectedProduct(catalogEntry);
+
+    if (isOfferItem(item)) {
+      setVariantQtyBySize({});
+      setAddonQtyById({});
+      setSelectedPreparationStyle("");
+      setSelectedOfferInclusions(cleanOfferList(item.inclusions));
+      setSelectedOfferChoices(cleanOfferList(item.choices).slice(0, 1));
+      setSelectedOfferDrinks(cleanOfferList(item.drinks).slice(0, 1));
+      setSelectedProductChoices({});
+      setSelectedVariantChoices({});
+      setSelectedCustomData({});
+      setIsOptionsModalOpen(true);
+      return;
+    }
+
+    setSelectedOfferInclusions([]);
+    setSelectedOfferChoices([]);
+    setSelectedOfferDrinks([]);
+
+    if (isStandaloneExtraLine(item)) {
+      const matchedAddon = (catalogEntry.addons || []).find(
+        (a) =>
+          a.name === item.name ||
+          (Array.isArray(item.options) && item.options.includes(a.name)),
+      );
+      if (matchedAddon) {
+        const addonKey = getAddonKey(matchedAddon);
+        const nestedGroups = normalizeChoiceOptions(matchedAddon.choiceOptions);
+        const savedAddonGroups = normalizeChoiceSelections(
+          item.addonChoiceSelections,
+        );
+        const choicesByGroup = {};
+        nestedGroups.forEach((group, groupIndex) => {
+          const savedGroup = savedAddonGroups.find(
+            (g) => g.name.toLowerCase() === group.name.toLowerCase(),
+          );
+          if (savedGroup) {
+            const qtyMap = {};
+            savedGroup.subChoices.forEach((sub) => {
+              const opt = group.subChoices.find(
+                (o) => getSubChoiceName(o).toLowerCase() === sub.name.toLowerCase(),
+              );
+              if (opt) {
+                qtyMap[getSubChoiceName(opt)] = Math.max(1, Number(sub.qty) || 1);
+              }
+            });
+            choicesByGroup[groupIndex] = qtyMap;
+          }
+        });
+        setAddonQtyById({
+          [addonKey]: {
+            qty: Math.max(1, Number(item.qty) || 1),
+            addon: matchedAddon,
+            choicesByGroup,
+          },
+        });
+      } else {
+        setAddonQtyById({});
+      }
+      setVariantQtyBySize({});
+      setSelectedPreparationStyle("");
+      setSelectedProductChoices({});
+      setSelectedVariantChoices({});
+      setSelectedCustomData({});
+      setIsOptionsModalOpen(true);
+      return;
+    }
+
+    setAddonQtyById({});
+    setSelectedPreparationStyle(item.preparationStyle || "");
+
+    const nextCustomData = {};
+    const savedCustomGroups = normalizeCustomDataSelections(
+      item.customDataSelections,
+    );
+    normalizeCustomData(catalogEntry.customData).forEach((group, groupIndex) => {
+      const savedGroup = savedCustomGroups.find(
+        (g) => g.name.toLowerCase() === group.name.toLowerCase(),
+      );
+      const picked = savedGroup?.subChoices?.[0];
+      if (picked) {
+        const matchedChoice = group.subChoices.find(
+          (c) => c.toLowerCase() === picked.toLowerCase(),
+        );
+        if (matchedChoice) nextCustomData[groupIndex] = matchedChoice;
+      }
+    });
+    setSelectedCustomData(nextCustomData);
+
+    const savedChoiceGroups = normalizeChoiceSelections(item.choiceSelections);
+    const nextProductChoices = {};
+    normalizeChoiceOptions(catalogEntry.choiceOptions).forEach(
+      (group, groupIndex) => {
+        const savedGroup = savedChoiceGroups.find(
+          (g) => g.name.toLowerCase() === group.name.toLowerCase(),
+        );
+        if (savedGroup) {
+          const picked = savedGroup.subChoices
+            .map((sub) => {
+              const opt = group.subChoices.find(
+                (o) => o.name.toLowerCase() === sub.name.toLowerCase(),
+              );
+              return opt ? opt.name : null;
+            })
+            .filter(Boolean);
+          if (picked.length > 0) nextProductChoices[groupIndex] = picked;
+        }
+      },
+    );
+    setSelectedProductChoices(nextProductChoices);
+
+    const nextVariantQty = {};
+    const nextVariantChoices = {};
+    if (
+      Array.isArray(catalogEntry.variants) &&
+      catalogEntry.variants.length > 0
+    ) {
+      const variantIdx = catalogEntry.variants.findIndex(
+        (v) =>
+          String(v.size || "").toLowerCase() ===
+          String(item.size || "").toLowerCase(),
+      );
+      if (variantIdx >= 0) {
+        const variant = catalogEntry.variants[variantIdx];
+        const variantKey = getVariantKey(variant, variantIdx);
+        nextVariantQty[variantKey] = Math.max(1, Number(item.qty) || 1);
+
+        const variantChoiceMap = {};
+        normalizeChoiceOptions(variant.choiceOptions).forEach(
+          (group, groupIndex) => {
+            const savedGroup = savedChoiceGroups.find(
+              (g) => g.name.toLowerCase() === group.name.toLowerCase(),
+            );
+            const firstSub = savedGroup?.subChoices?.[0];
+            if (firstSub) {
+              const opt = group.subChoices.find(
+                (o) => o.name.toLowerCase() === firstSub.name.toLowerCase(),
+              );
+              if (opt) variantChoiceMap[groupIndex] = [opt.name];
+            }
+          },
+        );
+        if (Object.keys(variantChoiceMap).length > 0) {
+          nextVariantChoices[variantKey] = variantChoiceMap;
+        }
+      }
+    }
+    setVariantQtyBySize(nextVariantQty);
+    setSelectedVariantChoices(nextVariantChoices);
     setIsOptionsModalOpen(true);
   };
 
@@ -1618,7 +1827,7 @@ function OrderPageContent() {
             <button
               type="button"
               onClick={() => toggleModifiedRequest(itemKey)}
-              className="inline-flex items-center border border-zinc-300 bg-zinc-50 px-2 py-1 rounded-md gap-1 text-[10px] font-bold uppercase tracking-wider text-zinc-800 hover:text-zinc-800"
+              className="inline-flex items-center border border-zinc-800 bg-zinc-50 px-2 py-1 rounded-md gap-1 text-[12px] font-bold uppercase tracking-wider text-zinc-800 hover:text-zinc-800"
               aria-expanded={isModifiedRequestOpen}
               aria-controls={`pos-cart-modified-${itemKey}`}
             >
@@ -1639,7 +1848,7 @@ function OrderPageContent() {
             <button
               type="button"
               onClick={() => openCustomExtraModal(item)}
-              className="inline-flex items-center gap-1 rounded-md border border-orange-200 bg-orange-50 px-2 py-1 text-[10px] font-bold text-orange-700 hover:bg-orange-100"
+              className="inline-flex items-center gap-1 rounded-md border border-orange-500 bg-orange-500 px-3 py-1 text-[12px] font-bold text-white"
             >
               <Plus className="w-3 h-3" />
               Custom item
@@ -1713,10 +1922,25 @@ function OrderPageContent() {
             <button
               type="button"
               onClick={() => removeFromCart(item.cartId || item.id)}
-              className="p-1.5 text-zinc-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors"
+              className="inline-flex items-center gap-1 px-4 py-1 font-bold text-white text-[12px] bg-red-500 rounded-md transition-colors border border-zinc-200"
+              title="Delete item"
+              aria-label={`Remove ${item.name}`}
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete</span>
             </button>
+            {canEditCartItem(item) && (
+              <button
+                type="button"
+                onClick={() => handleEditCartItem(item)}
+                className="inline-flex bg-yellow-400 text-black items-center gap-1 px-4 py-1 text-[12px] font-bold rounded-md transition-colors border border-zinc-200"
+                title="Edit item options"
+                aria-label={`Edit ${item.name}`}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Edit</span>
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-2 bg-zinc-100 rounded-md p-0.5">
             <button
@@ -1863,6 +2087,50 @@ function OrderPageContent() {
     if (!selectedProduct) return;
 
     if (isOfferItem(selectedProduct)) {
+      if (editingCartItem) {
+        if (!isOfferInDateRange(selectedProduct)) {
+          toast.error("This offer is not valid today");
+          return;
+        }
+        const price = Number(selectedProduct.price) || 0;
+        const itemTax = calculateOfferTax(selectedProduct, price);
+        const inclusions = cleanOfferList(selectedOfferInclusions);
+        const choices = cleanOfferList(selectedOfferChoices).slice(0, 1);
+        const drinks = cleanOfferList(selectedOfferDrinks).slice(0, 1);
+        const extras = buildOfferOptions({ inclusions, choices, drinks });
+        const modifier = buildOfferCartModifier({ inclusions, choices, drinks });
+        const updatedOfferLine = {
+          ...editingCartItem,
+          price,
+          tax: itemTax,
+          options: extras,
+          modifier,
+          inclusions,
+          choices,
+          drinks,
+        };
+        setCart((prev) => {
+          const targetKey = editingCartItem.cartId || editingCartItem.id;
+          const withoutEdited = prev.filter(
+            (c) => (c.cartId || c.id) !== targetKey,
+          );
+          const matchIdx = withoutEdited.findIndex((c) =>
+            isSameCartLine(c, updatedOfferLine),
+          );
+          if (matchIdx >= 0) {
+            return mergeCartLines(withoutEdited, [updatedOfferLine], cartIdSeq);
+          }
+          const origIdx = prev.findIndex((c) => (c.cartId || c.id) === targetKey);
+          const next = [...withoutEdited];
+          if (origIdx >= 0) next.splice(origIdx, 0, updatedOfferLine);
+          else next.push(updatedOfferLine);
+          return next;
+        });
+        toast.success(`${selectedProduct.name} updated`);
+        closeOptionsModal();
+        return;
+      }
+
       const offerChoices = cleanOfferList(selectedProduct.choices);
       const offerDrinks = cleanOfferList(selectedProduct.drinks);
       const added = addOfferToCart(selectedProduct, {
@@ -2024,7 +2292,7 @@ function OrderPageContent() {
           notes: "",
         });
       });
-    } else {
+    } else if (!editingCartItem || !isStandaloneExtraLine(editingCartItem)) {
       const rawUnitPrice = selectedProduct.price || 0;
       const dayRule = resolveProductDayDiscount(
         selectedProduct,
@@ -2066,7 +2334,7 @@ function OrderPageContent() {
             : null,
         tax: unitTax,
         serviceCharge: 0,
-        qty: 1,
+        qty: editingCartItem ? Math.max(1, Number(editingCartItem.qty) || 1) : 1,
         size: "Standard",
         sizes: [],
         preparationStyle: selectedPreparationStyle || null,
@@ -2129,6 +2397,66 @@ function OrderPageContent() {
 
     if (newLines.length === 0) {
       toast.error("Select a variant or extra");
+      return;
+    }
+
+    if (editingCartItem) {
+      const seatNumber =
+        editingCartItem.seatNumber !== undefined
+          ? editingCartItem.seatNumber
+          : resolveLineSeatNumber();
+      const [primaryLine, ...restLines] = newLines;
+      const extraLines = restLines.map((line) => ({ ...line, seatNumber }));
+      const preservedCustomExtras = Array.isArray(editingCartItem.customExtras)
+        ? editingCartItem.customExtras
+        : [];
+      const customSum = customExtrasUnitTotal(preservedCustomExtras);
+      const primaryChoiceUnit = choiceSelectionsUnitTotal(primaryLine);
+      const primaryAddonAbs = addonChoiceSelectionsLineTotal(primaryLine);
+      const primaryQty = Math.max(1, Number(primaryLine.qty) || 1);
+      const updatedPrimary = {
+        ...primaryLine,
+        cartId: editingCartItem.cartId,
+        seatNumber,
+        noteWithout: editingCartItem.noteWithout || "",
+        noteAdd: editingCartItem.noteAdd || "",
+        notes: editingCartItem.notes || "",
+        ...(preservedCustomExtras.length > 0
+          ? {
+            customExtras: preservedCustomExtras,
+            tax: calculateItemTax(
+              selectedProduct,
+              Number(primaryLine.price || 0) +
+              customSum +
+              primaryChoiceUnit +
+              primaryAddonAbs / primaryQty,
+            ),
+          }
+          : {}),
+      };
+      setCart((prev) => {
+        const targetKey = editingCartItem.cartId || editingCartItem.id;
+        const withoutEdited = prev.filter(
+          (c) => (c.cartId || c.id) !== targetKey,
+        );
+        const matchIdx = withoutEdited.findIndex((c) =>
+          isSameCartLine(c, updatedPrimary),
+        );
+        let next;
+        if (matchIdx >= 0) {
+          next = mergeCartLines(withoutEdited, [updatedPrimary], cartIdSeq);
+        } else {
+          const origIdx = prev.findIndex((c) => (c.cartId || c.id) === targetKey);
+          next = [...withoutEdited];
+          if (origIdx >= 0) next.splice(origIdx, 0, updatedPrimary);
+          else next.push(updatedPrimary);
+        }
+        return extraLines.length > 0
+          ? mergeCartLines(next, extraLines, cartIdSeq)
+          : next;
+      });
+      toast.success(`${selectedProduct.name} updated`);
+      closeOptionsModal();
       return;
     }
 
@@ -4911,7 +5239,7 @@ function OrderPageContent() {
                     onClick={addModifiedItemToCart}
                     className="flex-1 h-12 bg-orange-500 hover:bg-orange-600 text-white font-bold cursor-pointer shadow-none"
                   >
-                    Add to Cart
+                    {editingCartItem ? "Update Item" : "Add to Cart"}
                   </Button>
                 </div>
               </div>

@@ -29,7 +29,7 @@ export default function CreateOrderSkeleton({
           : "grid grid-cols-2 p-3 gap-2.5";
 
   return (
-    <div className="flex flex-col h-[calc(100vh-60px)] w-full bg-zinc-50 font-sans overflow-hidden border border-zinc-200 rounded-xl shadow-sm">
+    <div className="flex flex-col h-[calc(100vh-5px)] w-full bg-zinc-50 font-sans overflow-hidden border border-zinc-200 rounded-xl shadow-sm">
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {panelLayout === "3" ? (
           <aside className="w-[250px] shrink-0 flex flex-col border-r border-zinc-200 bg-white">
