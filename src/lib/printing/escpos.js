@@ -324,7 +324,12 @@ function formatSelectionSubForPrint(entry) {
     const unitPrice = Math.round((Number(entry.price) || 0) * 100) / 100;
     const linePrice = Math.round(unitPrice * qty * 100) / 100;
     const label = qty > 1 ? `${name} ×${qty}` : name;
-    return { label, price: linePrice > 0 ? linePrice : 0 };
+    const subOption = String(entry.subOption || "").trim();
+    return {
+      label,
+      price: linePrice > 0 ? linePrice : 0,
+      ...(subOption ? { subOption } : {}),
+    };
   }
   return null;
 }
@@ -366,7 +371,7 @@ function isRedundantStandaloneExtraOption(item, opt) {
  * Mirrors getReceiptModifierLines from productChoices.js (custom extras separate).
  * Returns `{ text, price? }` so bills can right-align amounts; KOT uses text only.
  */
-function getReceiptModifierLines(item) {
+function getReceiptModifierLines(item, { includeSubOptions = false } = {}) {
   const lines = [];
   const push = (text, price) => {
     const row = { text: String(text || "") };
@@ -409,7 +414,12 @@ function getReceiptModifierLines(item) {
       const subs = selectionSubsForPrint(group?.subChoices);
       if (!name || !subs.length) continue;
       push(`${name}:`);
-      for (const sub of subs) push(`  • ${sub.label}`, sub.price);
+      for (const sub of subs) {
+        push(`  • ${sub.label}`, sub.price);
+        if (includeSubOptions && sub.subOption) {
+          push(`    - ${sub.subOption}`);
+        }
+      }
     }
   }
   if (Array.isArray(item?.addonChoiceSelections)) {
@@ -418,7 +428,12 @@ function getReceiptModifierLines(item) {
       const subs = selectionSubsForPrint(group?.subChoices);
       if (!name || !subs.length) continue;
       push(`${name}:`);
-      for (const sub of subs) push(`  • ${sub.label}`, sub.price);
+      for (const sub of subs) {
+        push(`  • ${sub.label}`, sub.price);
+        if (includeSubOptions && sub.subOption) {
+          push(`    - ${sub.subOption}`);
+        }
+      }
     }
   }
   for (const opt of item?.options || []) {
@@ -524,16 +539,66 @@ function buildTicketItemName(item, { includeSeats = false } = {}) {
   return toPrinterText(name);
 }
 
-function writeTicketItem(e, item, { qtySep = "x", includeSeats = false } = {}) {
+function formatKotTableOnly(rawTableNo, rawFloorName) {
+  let cleaned = String(rawTableNo ?? "").trim();
+  if (!cleaned) return "";
+  if (rawFloorName) {
+    const escaped = String(rawFloorName)
+      .trim()
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (escaped) {
+      cleaned = cleaned.replace(
+        new RegExp(`\\s*[.·]\\s*${escaped}`, "gi"),
+        "",
+      );
+    }
+  }
+  const nums = joinTableNumbers([cleaned.split(".")[0]]);
+  return nums ? `Table ${nums}` : "";
+}
+
+function formatKotPartyOnly(rawParty, rawFloorName) {
+  let text = String(rawParty ?? "").trim();
+  if (!text) return "";
+  if (rawFloorName) {
+    const escaped = String(rawFloorName)
+      .trim()
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (escaped) {
+      text = text.replace(new RegExp(`\\s*[.·]\\s*${escaped}`, "gi"), "");
+    }
+  }
+  text = text.replace(
+    /(^|\b)(Table\s+[0-9A-Za-z,\s-]+?)\s*\.\s*(?!\d+\s*guests?\b)[^.·]+/gi,
+    "$1$2",
+  );
+  return text.replace(/\s{2,}/g, " ").trim();
+}
+
+function writeTicketItem(
+  e,
+  item,
+  {
+    qtySep = "x",
+    includeSeats = false,
+    itemWidthScale = 1,
+    itemHeightScale = 1,
+    includeSubOptions = false,
+  } = {},
+) {
   const qty = item.qty ?? item.quantity ?? 1;
   const name = buildTicketItemName(item, { includeSeats });
-  e.bold(true);
-  writeWrapped(e, `${qty} ${qtySep} ${name}`);
+  const wrapCols = Math.max(12, Math.floor(activeWidth / itemWidthScale));
+  e.size(itemWidthScale, itemHeightScale).bold(true);
+  writeWrapped(e, `${qty} ${qtySep} ${name}`, wrapCols);
   e.bold(false);
+  if (itemWidthScale !== 1 || itemHeightScale !== 1) {
+    e.size(1, itemHeightScale);
+  }
   if (item.course) {
     writeWrapped(e, `       Course: ${item.course}`);
   }
-  for (const line of getReceiptModifierLines(item)) {
+  for (const line of getReceiptModifierLines(item, { includeSubOptions })) {
     writeWrapped(e, `       ${line.text}`);
   }
   // KOT/bar: custom extras show name + price (choice options stay name-only)
@@ -694,15 +759,16 @@ function buildKotTicketInner({
     job?.metadata?.orderNumber || order?.orderNumber || "-";
   const tableNo = resolveTableNo(job, order);
   const floorName = resolveFloorName(job, order);
-  const tableLabel = formatTableLocation(tableNo, floorName);
+  const tableLabel = formatKotTableOnly(tableNo, floorName);
   const orderTypeLabel = getOrderTypeLabel(order);
   const directSale = isDirectSaleOrder(order);
-  const partyLabel =
+  const rawPartyLabel =
     job?.metadata?.partyName ||
     order?.partyName ||
     order?.guestName ||
     job?.metadata?.guestName ||
     (directSale ? orderTypeLabel : "");
+  const partyLabel = formatKotPartyOnly(rawPartyLabel, floorName);
   const note = job?.metadata?.specialNote || order?.specialNote;
   const items = kotItems.length
     ? kotItems
@@ -730,7 +796,6 @@ function buildKotTicketInner({
 
   e.size(1, 2);
   e.line(`Order #: ${orderNumber}`);
-  e.line(`Order type: ${orderTypeLabel}`);
   e.line(`Sent: ${formatSentAt(order?.createdAt || job?.createdAt)}`);
   if (serverName) e.line(`Server: ${toPrinterText(serverName)}`);
   if (partyLabel) e.line(`Party: ${toPrinterText(partyLabel)}`);
@@ -800,16 +865,21 @@ function buildKotTicketInner({
         seatPrinted += 1;
       }
       for (const cat of Object.keys(seatGroup.byCategory)) {
-        e.size(1, 2).bold(true).line(toPrinterText(String(cat).toUpperCase())).bold(false).size(1, 1);
-        e.line(divider("-"));
-        e.size(1, 2);
         for (const item of seatGroup.byCategory[cat]) {
-          writeTicketItem(e, item, { qtySep: "x", includeSeats: false });
+          writeTicketItem(e, item, {
+            qtySep: "x",
+            includeSeats: false,
+            itemWidthScale: 2,
+            itemHeightScale: 2,
+            includeSubOptions: true,
+          });
           e.line("");
         }
-        e.size(1, 1);
       }
+      e.size(1, 1);
     }
+    e.line("");
+    e.line("");
   }
 
   if (note) {
@@ -822,6 +892,8 @@ function buildKotTicketInner({
   e.line(divider("="));
   e.align(1).size(1, 2).line(`*** KOT #${orderNumber} ***`);
   e.resetStyle();
+  e.line("");
+  e.line("");
   e.line("");
   e.cut();
   return e.toBase64();

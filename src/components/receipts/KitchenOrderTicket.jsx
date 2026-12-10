@@ -4,7 +4,7 @@ import { isOfferItem } from "@/utils/offerDetails";
 import { getReceiptModifierLines } from "@/utils/productChoices";
 import {
   isDirectSaleOrder,
-  formatTableLocation,
+  joinTableNumbers,
   getOrderTypeLabel,
 } from "@/utils/orderDisplay";
 import { formatReceiptDateTimeInRestaurantTz } from "@/lib/restaurantTime";
@@ -39,14 +39,47 @@ const KitchenOrderTicket = ({
   }
 
   const { orderNumber, tableNo, guestName, partyName, createdAt } = order;
-  const tableLabel = formatTableLocation(
-    tableNo,
-    order.floorName || order.floor?.name,
-  );
+  const floorName = order.floorName || order.floor?.name || "";
+  const formatKotTableOnly = (rawTableNo, rawFloorName) => {
+    let cleaned = String(rawTableNo ?? "").trim();
+    if (!cleaned) return "";
+    if (rawFloorName) {
+      const escaped = String(rawFloorName)
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (escaped) {
+        cleaned = cleaned.replace(
+          new RegExp(`\\s*[.·]\\s*${escaped}`, "gi"),
+          "",
+        );
+      }
+    }
+    const nums = joinTableNumbers([cleaned.split(".")[0]]);
+    return nums ? `Table ${nums}` : "";
+  };
+  const formatKotPartyOnly = (rawParty, rawFloorName) => {
+    let text = String(rawParty ?? "").trim();
+    if (!text) return "";
+    if (rawFloorName) {
+      const escaped = String(rawFloorName)
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (escaped) {
+        text = text.replace(new RegExp(`\\s*[.·]\\s*${escaped}`, "gi"), "");
+      }
+    }
+    text = text.replace(
+      /(^|\b)(Table\s+[0-9A-Za-z,\s-]+?)\s*\.\s*(?!\d+\s*guests?\b)[^.·]+/gi,
+      "$1$2",
+    );
+    return text.replace(/\s{2,}/g, " ").trim();
+  };
+  const tableLabel = formatKotTableOnly(tableNo, floorName);
   const note = specialNote || order.specialNote;
   const orderTypeLabel = getOrderTypeLabel(order);
-  const partyLabel =
+  const rawPartyLabel =
     partyName || guestName || (isDirectSaleOrder(order) ? orderTypeLabel : "");
+  const partyLabel = formatKotPartyOnly(rawPartyLabel, floorName);
   const directSale = isDirectSaleOrder(order);
   const brand = restaurantName || "TASTY BITES";
   const resolvedGuestCount =
@@ -130,9 +163,6 @@ const KitchenOrderTicket = ({
           <span className="receipt-bold">Order #:</span> {orderNumber}
         </div>
         <div>
-          <span className="receipt-bold">Order type:</span> {orderTypeLabel}
-        </div>
-        <div>
           <span className="receipt-bold">Sent:</span>{" "}
           {formatReceiptDateTimeInRestaurantTz(createdAt || new Date())}
         </div>
@@ -168,20 +198,19 @@ const KitchenOrderTicket = ({
             ) : null}
             {Object.entries(seatGroup.byCategory).map(([group, groupItems], idx) => (
               <div key={`${seatGroup.label}-${group}-${idx}`} className="mb-4">
-                <div className="receipt-category-title">
-                  {group}
-                </div>
-                <div className="space-y-4 mt-2.5">
+                <div className="space-y-4 mt-2">
                   {groupItems.map((item, itemIdx) => {
-                    const modifierLines = getReceiptModifierLines(item);
+                    const modifierLines = getReceiptModifierLines(item, {
+                      includeSubOptions: true,
+                    });
 
                     return (
                       <div key={itemIdx}>
                         <div className="flex items-start leading-snug">
-                          <span className="receipt-bold mr-2 text-[15px] whitespace-nowrap">
+                          <span className="receipt-bold mr-2 text-[17px] whitespace-nowrap">
                             {item.qty} ×
                           </span>
-                          <span className="receipt-bold text-[15px] leading-snug">
+                          <span className="receipt-bold text-[17px] leading-snug">
                             {item.productCode ? `${item.productCode} ` : ""}
                             {item.name || item.productName || "Item"}
                             {item.size && item.size !== "Standard"
@@ -200,9 +229,11 @@ const KitchenOrderTicket = ({
                               <div
                                 key={`${line.kind}-${lineIdx}`}
                                 className={`text-[13px] leading-snug font-semibold ${
-                                  line.kind === "addon-choice-item" ||
-                                  line.kind === "choice-item" ||
-                                  line.kind === "custom-data-item"
+                                  line.kind === "choice-sub-option"
+                                    ? "pl-5 text-[12px] font-medium"
+                                    : line.kind === "addon-choice-item" ||
+                                      line.kind === "choice-item" ||
+                                      line.kind === "custom-data-item"
                                     ? "pl-2.5"
                                     : line.kind === "custom-extra"
                                       ? "not-italic flex justify-between gap-2"
@@ -235,6 +266,8 @@ const KitchenOrderTicket = ({
           </div>
         ))}
       </div>
+
+      <div className="h-8" aria-hidden="true" />
 
       {note && (
         <>

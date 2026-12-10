@@ -21,7 +21,22 @@ export function getSubChoiceName(entry) {
   return "";
 }
 
-/** Catalog subChoice: `{ name, price }` (legacy string → price 0). */
+export function normalizeSubOptions(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const entry of list) {
+    const label = getSubChoiceName(entry).trim();
+    if (!label) continue;
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(label);
+  }
+  return out;
+}
+
+/** Catalog subChoice: `{ name, price, subOptions? }` (legacy string → price 0). */
 export function normalizeCatalogSubChoice(entry) {
   if (entry == null) return null;
   if (typeof entry === "string" || typeof entry === "number") {
@@ -33,12 +48,17 @@ export function normalizeCatalogSubChoice(entry) {
     const name = String(entry.name || entry.label || "").trim();
     if (!name) return null;
     const price = roundMoney(entry.price);
-    return { name, price: price >= 0 ? price : 0 };
+    const subOptions = normalizeSubOptions(entry.subOptions);
+    return {
+      name,
+      price: price >= 0 ? price : 0,
+      ...(subOptions.length > 0 ? { subOptions } : {}),
+    };
   }
   return null;
 }
 
-/** Selection subChoice: `{ name, price, qty }` (legacy string / qty label supported). */
+/** Selection subChoice: `{ name, price, qty, subOption? }` (legacy string / qty label supported). */
 export function normalizeSelectionSubChoice(entry) {
   if (entry == null) return null;
   if (typeof entry === "string" || typeof entry === "number") {
@@ -56,7 +76,13 @@ export function normalizeSelectionSubChoice(entry) {
       ? Math.max(1, Math.floor(rawQty))
       : parsed.qty || 1;
     const price = roundMoney(entry.price);
-    return { name, price: price >= 0 ? price : 0, qty };
+    const subOption = String(entry.subOption || "").trim();
+    return {
+      name,
+      price: price >= 0 ? price : 0,
+      qty,
+      ...(subOption ? { subOption } : {}),
+    };
   }
   return null;
 }
@@ -82,13 +108,14 @@ export function normalizeSelectionSubChoices(list) {
   for (const entry of list) {
     const opt = normalizeSelectionSubChoice(entry);
     if (!opt) continue;
-    const key = opt.name.toLowerCase();
+    const key = `${opt.name.toLowerCase()}::${(opt.subOption || "").toLowerCase()}`;
     const prev = byName.get(key);
     if (prev) {
       byName.set(key, {
         name: prev.name,
         price: prev.price || opt.price,
         qty: prev.qty + opt.qty,
+        ...(prev.subOption ? { subOption: prev.subOption } : {}),
       });
     } else {
       byName.set(key, opt);
@@ -263,12 +290,21 @@ export function filterProductChoiceSelections(selected, allowed) {
         if (!parsed?.name) continue;
         const allowedOpt = allowByLower.get(parsed.name.toLowerCase());
         if (!allowedOpt) continue;
-        const prev = byName.get(allowedOpt.name);
+        let validSubOption = "";
+        if (parsed.subOption && Array.isArray(allowedOpt.subOptions)) {
+          const matchedSub = allowedOpt.subOptions.find(
+            (s) => String(s).toLowerCase() === parsed.subOption.toLowerCase(),
+          );
+          if (matchedSub) validSubOption = matchedSub;
+        }
+        const key = `${allowedOpt.name}::${validSubOption.toLowerCase()}`;
+        const prev = byName.get(key);
         const nextQty = (prev?.qty || 0) + parsed.qty;
-        byName.set(allowedOpt.name, {
+        byName.set(key, {
           name: allowedOpt.name,
           price: allowedOpt.price,
           qty: nextQty,
+          ...(validSubOption ? { subOption: validSubOption } : {}),
         });
       }
 
@@ -282,7 +318,8 @@ export function filterProductChoiceSelections(selected, allowed) {
 function formatDetailSubChoices(subChoices) {
   return normalizeSelectionSubChoices(subChoices)
     .map((opt) => {
-      const label = formatChoiceLabelWithQty(opt.name, opt.qty);
+      const base = formatChoiceLabelWithQty(opt.name, opt.qty);
+      const label = opt.subOption ? `${base} (${opt.subOption})` : base;
       const linePrice = roundMoney(opt.price * opt.qty);
       if (linePrice > 0) {
         return `${label} (+$${linePrice.toFixed(2)})`;
@@ -521,7 +558,7 @@ export function getVisibleCartModifier(item) {
  * print the same way on both.
  * Nested addon qtys (e.g. "Hot Sauce ×3") are listed per sub-choice for chefs.
  */
-export function getReceiptModifierLines(item) {
+export function getReceiptModifierLines(item, { includeSubOptions = false } = {}) {
   const lines = [];
   // Standalone Extra (addon) lines: print the addon name in the title only —
   // never repeat prep style / duplicate addon labels underneath.
@@ -558,6 +595,12 @@ export function getReceiptModifierLines(item) {
         text: `• ${label}`,
         ...(linePrice > 0 ? { price: linePrice, qty: sub.qty } : {}),
       });
+      if (includeSubOptions && sub.subOption) {
+        lines.push({
+          kind: "choice-sub-option",
+          text: `◦ ${sub.subOption}`,
+        });
+      }
     }
   }
 
@@ -602,8 +645,11 @@ export function cartChoiceSelectionsKey(selections) {
           name: opt.name,
           qty: opt.qty,
           price: opt.price,
+          subOption: opt.subOption || "",
         }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
+        .sort((a, b) =>
+          `${a.name}::${a.subOption}`.localeCompare(`${b.name}::${b.subOption}`),
+        ),
     })),
   );
 }

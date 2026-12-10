@@ -131,6 +131,7 @@ async function allocateDefaultShifts({
   weeklyOff = [],
   availableDays = [],
   days = 30,
+  overwrite = false,
 }) {
   if (!templateId) return { created: 0, reason: "no_template" };
 
@@ -149,9 +150,34 @@ async function allocateDefaultShifts({
     return { created: 0, reason: "invalid_times" };
   }
 
+  // Start from yesterday so overnight / 24h shifts still active right now are included.
   const startD = restaurantCalendarDate(new Date());
-  const endD = new Date(startD);
+  startD.setUTCDate(startD.getUTCDate() - 1);
+  let endD = restaurantCalendarDate(new Date());
   endD.setUTCDate(endD.getUTCDate() + days);
+
+  if (overwrite) {
+    const latestPlanned = await EmployeeShift.findOne({
+      employee: employee._id,
+      restaurant: restaurantId,
+      date: { $gte: startD },
+      isPlanned: true,
+    })
+      .sort({ date: -1 })
+      .select("date")
+      .lean();
+    if (latestPlanned?.date) {
+      const latestCal = restaurantCalendarDate(new Date(latestPlanned.date));
+      if (latestCal > endD) endD = latestCal;
+    }
+
+    await EmployeeShift.deleteMany({
+      employee: employee._id,
+      restaurant: restaurantId,
+      date: { $gte: startD },
+      isPlanned: true,
+    });
+  }
 
   const existingShifts = await EmployeeShift.find({
     employee: employee._id,
@@ -442,8 +468,8 @@ export const PUT = withAuth(async (request) => {
       const nextTemplateId = existing.defaultShiftTemplate
         ? String(existing.defaultShiftTemplate)
         : null;
+      const templateChanged = nextTemplateId !== previousTemplateId;
       if (nextTemplateId) {
-        const templateChanged = nextTemplateId !== previousTemplateId;
         let needsBackfill = false;
         if (!templateChanged) {
           const upcomingCount = await EmployeeShift.countDocuments({
@@ -462,8 +488,19 @@ export const PUT = withAuth(async (request) => {
             templateId: nextTemplateId,
             weeklyOff: existing.weeklyOff || [],
             availableDays: existing.availableDays || [],
+            overwrite: templateChanged,
           });
         }
+      } else if (templateChanged) {
+        const { restaurantCalendarDate } = await import("@/lib/restaurantTime");
+        const fromDate = restaurantCalendarDate(new Date());
+        fromDate.setUTCDate(fromDate.getUTCDate() - 1);
+        await EmployeeShift.deleteMany({
+          employee: existing._id,
+          restaurant: request.restaurant,
+          date: { $gte: fromDate },
+          isPlanned: true,
+        });
       }
 
       const employeeData = existing.toObject();

@@ -24,7 +24,20 @@ function mapCatalogSubChoice(entry) {
     const name = String(entry.name || entry.label || "").trim();
     if (!name) return null;
     const price = Math.round((Number(entry.price) || 0) * 100) / 100;
-    return { name, price: price >= 0 ? price : 0 };
+    const subOptions = Array.isArray(entry.subOptions)
+      ? [
+          ...new Set(
+            entry.subOptions
+              .map((s) => String(s || "").trim())
+              .filter(Boolean),
+          ),
+        ]
+      : [];
+    return {
+      name,
+      price: price >= 0 ? price : 0,
+      ...(subOptions.length > 0 ? { subOptions } : {}),
+    };
   }
   return null;
 }

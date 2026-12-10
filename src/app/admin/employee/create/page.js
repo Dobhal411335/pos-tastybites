@@ -10,7 +10,6 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { PALETTE } from "@/utils/paletteeColor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { countryCodes } from "@/utils/countryCodes";
 
@@ -574,7 +573,9 @@ export default function CreateServerAccountPage() {
                       <SelectContent className="bg-white max-h-60 overflow-y-auto">
                         <SelectItem value="none">None</SelectItem>
                         {templates.map(t => (
-                          <SelectItem key={String(t._id)} value={String(t._id)}>{t.name}</SelectItem>
+                          <SelectItem key={String(t._id)} value={String(t._id)}>
+                            {t.name}{t.startTime && t.endTime ? ` (${t.startTime}–${t.endTime})` : ""}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>

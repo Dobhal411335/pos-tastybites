@@ -4,9 +4,9 @@ import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getSubChoiceName } from "@/utils/productChoices";
+import { getSubChoiceName, normalizeSubOptions } from "@/utils/productChoices";
 
-export const DEFAULT_ADDON_CHOICE_OPTION = { name: "", price: "" };
+export const DEFAULT_ADDON_CHOICE_OPTION = { name: "", price: "", subOptions: [] };
 
 export const DEFAULT_ADDON_CHOICE_GROUP = {
   name: "",
@@ -21,7 +21,7 @@ export const DEFAULT_ADDON_CHOICE_GROUP = {
 function toFormSubChoice(entry) {
   if (entry == null) return { ...DEFAULT_ADDON_CHOICE_OPTION };
   if (typeof entry === "string" || typeof entry === "number") {
-    return { name: String(entry), price: "" };
+    return { name: String(entry), price: "", subOptions: [] };
   }
   const name = getSubChoiceName(entry);
   const rawPrice = entry?.price;
@@ -30,7 +30,10 @@ function toFormSubChoice(entry) {
     rawPrice === "" || rawPrice == null || !Number.isFinite(priceNum) || priceNum <= 0
       ? ""
       : String(priceNum);
-  return { name, price };
+  const subOptions = Array.isArray(entry?.subOptions)
+    ? entry.subOptions.map((s) => String(s ?? ""))
+    : [];
+  return { name, price, subOptions };
 }
 
 export function normalizeAddonChoiceOptionsForForm(choiceOptions) {
@@ -42,11 +45,11 @@ export function normalizeAddonChoiceOptionsForForm(choiceOptions) {
     subChoices: group.subChoices?.length
       ? group.subChoices.map(toFormSubChoice)
       : [
-          { ...DEFAULT_ADDON_CHOICE_OPTION },
-          { ...DEFAULT_ADDON_CHOICE_OPTION },
-          { ...DEFAULT_ADDON_CHOICE_OPTION },
-          { ...DEFAULT_ADDON_CHOICE_OPTION },
-        ],
+        { ...DEFAULT_ADDON_CHOICE_OPTION },
+        { ...DEFAULT_ADDON_CHOICE_OPTION },
+        { ...DEFAULT_ADDON_CHOICE_OPTION },
+        { ...DEFAULT_ADDON_CHOICE_OPTION },
+      ],
   }));
 }
 
@@ -59,9 +62,11 @@ export function serializeAddonChoiceOptions(choiceOptions) {
           const name = getSubChoiceName(entry).trim();
           if (!name) return null;
           const priceNum = Math.round((Number(entry?.price) || 0) * 100) / 100;
+          const subOptions = normalizeSubOptions(entry?.subOptions);
           return {
             name,
             price: priceNum > 0 ? priceNum : 0,
+            ...(subOptions.length > 0 ? { subOptions } : {}),
           };
         })
         .filter(Boolean),
@@ -83,7 +88,7 @@ export default function AddonChoiceOptionsEditor({
   return (
     <div className={`space-y-4 pt-4 border-t border-zinc-100 ${className}`}>
       <label className="text-[13px] font-semibold text-zinc-900 block">
-        Choice Options
+        Choice Optionss
       </label>
       {groups.length === 0 && (
         <p className="text-[12px] text-zinc-500">
@@ -133,48 +138,48 @@ export default function AddonChoiceOptionsEditor({
                 return (
                   <div
                     key={`addon-choice-${groupIndex}-${optionIndex}`}
-                    className="flex items-center gap-1.5"
+                    className="space-y-2 rounded-md border border-zinc-200/80 bg-zinc-50/50 p-2"
                   >
-                    <Input
-                      type="text"
-                      placeholder="Type Choice"
-                      value={formOpt.name}
-                      onChange={(e) => {
-                        const next = [...groups];
-                        const subChoices = [
-                          ...(next[groupIndex].subChoices || []),
-                        ].map(toFormSubChoice);
-                        subChoices[optionIndex] = {
-                          ...subChoices[optionIndex],
-                          name: e.target.value,
-                        };
-                        next[groupIndex] = { ...next[groupIndex], subChoices };
-                        updateGroups(next);
-                      }}
-                      className="h-9 text-[13px] bg-white rounded-md px-3 flex-1 min-w-0"
-                    />
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="Price"
-                      value={formOpt.price}
-                      onChange={(e) => {
-                        const next = [...groups];
-                        const subChoices = [
-                          ...(next[groupIndex].subChoices || []),
-                        ].map(toFormSubChoice);
-                        subChoices[optionIndex] = {
-                          ...subChoices[optionIndex],
-                          price: e.target.value,
-                        };
-                        next[groupIndex] = { ...next[groupIndex], subChoices };
-                        updateGroups(next);
-                      }}
-                      className="h-9 w-24 text-[13px] bg-white rounded-md px-2 shrink-0"
-                      aria-label="Optional choice price"
-                    />
-                    {(group.subChoices || []).length > 1 && (
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        type="text"
+                        placeholder="Type Choice"
+                        value={formOpt.name}
+                        onChange={(e) => {
+                          const next = [...groups];
+                          const subChoices = [
+                            ...(next[groupIndex].subChoices || []),
+                          ].map(toFormSubChoice);
+                          subChoices[optionIndex] = {
+                            ...subChoices[optionIndex],
+                            name: e.target.value,
+                          };
+                          next[groupIndex] = { ...next[groupIndex], subChoices };
+                          updateGroups(next);
+                        }}
+                        className="h-9 text-[13px] bg-white rounded-md px-3 flex-1 min-w-0"
+                      />
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Price"
+                        value={formOpt.price}
+                        onChange={(e) => {
+                          const next = [...groups];
+                          const subChoices = [
+                            ...(next[groupIndex].subChoices || []),
+                          ].map(toFormSubChoice);
+                          subChoices[optionIndex] = {
+                            ...subChoices[optionIndex],
+                            price: e.target.value,
+                          };
+                          next[groupIndex] = { ...next[groupIndex], subChoices };
+                          updateGroups(next);
+                        }}
+                        className="h-9 w-24 text-[13px] bg-white rounded-md px-2 shrink-0"
+                        aria-label="Optional choice price"
+                      />
                       <Button
                         type="button"
                         variant="outline"
@@ -182,16 +187,96 @@ export default function AddonChoiceOptionsEditor({
                           const next = [...groups];
                           const subChoices = [
                             ...(next[groupIndex].subChoices || []),
-                          ];
-                          subChoices.splice(optionIndex, 1);
+                          ].map(toFormSubChoice);
+                          subChoices[optionIndex] = {
+                            ...subChoices[optionIndex],
+                            subOptions: [...(subChoices[optionIndex].subOptions || []), ""],
+                          };
                           next[groupIndex] = { ...next[groupIndex], subChoices };
                           updateGroups(next);
                         }}
-                        className="h-9 w-9 p-0 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
-                        aria-label="Delete sub choice"
+                        className="h-9 px-2 shrink-0 text-zinc-700 hover:text-orange-600 hover:border-orange-300"
+                        title="Add sub option"
+                        aria-label="Add sub option"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Plus className="w-3.5 h-3.5" />
                       </Button>
+                      {(group.subChoices || []).length > 1 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            const next = [...groups];
+                            const subChoices = [
+                              ...(next[groupIndex].subChoices || []),
+                            ];
+                            subChoices.splice(optionIndex, 1);
+                            next[groupIndex] = { ...next[groupIndex], subChoices };
+                            updateGroups(next);
+                          }}
+                          className="h-9 w-9 p-0 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                          aria-label="Delete sub choice"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                    {formOpt.subOptions.length > 0 && (
+                      <div className="pl-4 space-y-1.5 border-l-2 border-zinc-200 ml-2">
+                        {formOpt.subOptions.map((subOpt, subOptIndex) => (
+                          <div
+                            key={`addon-subopt-${groupIndex}-${optionIndex}-${subOptIndex}`}
+                            className="flex items-center gap-1.5"
+                          >
+                            <Input
+                              type="text"
+                              placeholder={`Sub option ${subOptIndex + 1} (e.g. Ex 01)`}
+                              value={subOpt}
+                              onChange={(e) => {
+                                const next = [...groups];
+                                const subChoices = [
+                                  ...(next[groupIndex].subChoices || []),
+                                ].map(toFormSubChoice);
+                                const nextSubOptions = [
+                                  ...(subChoices[optionIndex].subOptions || []),
+                                ];
+                                nextSubOptions[subOptIndex] = e.target.value;
+                                subChoices[optionIndex] = {
+                                  ...subChoices[optionIndex],
+                                  subOptions: nextSubOptions,
+                                };
+                                next[groupIndex] = { ...next[groupIndex], subChoices };
+                                updateGroups(next);
+                              }}
+                              className="h-8 text-[12px] bg-white rounded-md px-2.5 flex-1 min-w-0"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                const next = [...groups];
+                                const subChoices = [
+                                  ...(next[groupIndex].subChoices || []),
+                                ].map(toFormSubChoice);
+                                const nextSubOptions = [
+                                  ...(subChoices[optionIndex].subOptions || []),
+                                ];
+                                nextSubOptions.splice(subOptIndex, 1);
+                                subChoices[optionIndex] = {
+                                  ...subChoices[optionIndex],
+                                  subOptions: nextSubOptions,
+                                };
+                                next[groupIndex] = { ...next[groupIndex], subChoices };
+                                updateGroups(next);
+                              }}
+                              className="h-8 w-8 p-0 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                              aria-label="Delete sub option"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
                 );

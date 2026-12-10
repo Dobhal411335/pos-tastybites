@@ -120,8 +120,12 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
   /** { [groupName]: string } single-select radio per custom-data group */
   const [customDataSelections, setCustomDataSelections] = useState({});
   const [choiceSelections, setChoiceSelections] = useState({});
+  /** { [groupName]: { [optName]: string } } */
+  const [productSubOptions, setProductSubOptions] = useState({});
   /** { [variantKey]: { [groupName]: string[] } } */
   const [variantChoiceSelections, setVariantChoiceSelections] = useState({});
+  /** { [variantKey]: { [groupName]: { [optName]: string } } } */
+  const [variantSubOptions, setVariantSubOptions] = useState({});
   const [preparationStyle, setPreparationStyle] = useState("");
   const [configuredProductId, setConfiguredProductId] = useState(null);
 
@@ -136,7 +140,9 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
     setAddonQtyById({});
     setCustomDataSelections({});
     setChoiceSelections({});
+    setProductSubOptions({});
     setVariantChoiceSelections({});
+    setVariantSubOptions({});
     setPreparationStyle(prepStyles[0] || "");
   }
 
@@ -193,17 +199,21 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                 (sub) => sub.name.toLowerCase() === label.toLowerCase(),
               );
               if (!opt) return null;
+              const subOption = String(
+                productSubOptions[group.name]?.[opt.name] || "",
+              ).trim();
               return {
                 name: opt.name,
                 price: Number(opt.price) || 0,
                 qty: 1,
+                ...(subOption ? { subOption } : {}),
               };
             })
             .filter(Boolean);
           return { name: group.name, subChoices };
         })
         .filter((group) => group.subChoices.length > 0),
-    [choiceOptions, choiceSelections],
+    [choiceOptions, choiceSelections, productSubOptions],
   );
 
   const previewTotal = useMemo(() => {
@@ -309,9 +319,31 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
       const current = prev[groupName] || [];
       if (!multi) return { ...prev, [groupName]: [subChoice] };
       if (current.includes(subChoice)) {
+        setProductSubOptions((subPrev) => {
+          const groupMap = { ...(subPrev[groupName] || {}) };
+          delete groupMap[subChoice];
+          return { ...subPrev, [groupName]: groupMap };
+        });
         return { ...prev, [groupName]: current.filter((c) => c !== subChoice) };
       }
       return { ...prev, [groupName]: [...current, subChoice] };
+    });
+  };
+
+  const selectProductSubOption = (groupName, optName, subOption, multi) => {
+    setProductSubOptions((prev) => {
+      const groupMap = prev[groupName] || {};
+      const nextVal = groupMap[optName] === subOption ? "" : subOption;
+      const nextGroupMap = { ...groupMap };
+      if (!nextVal) delete nextGroupMap[optName];
+      else nextGroupMap[optName] = nextVal;
+      return { ...prev, [groupName]: nextGroupMap };
+    });
+    setChoiceSelections((prev) => {
+      const current = prev[groupName] || [];
+      if (!multi) return { ...prev, [groupName]: [optName] };
+      if (current.includes(optName)) return prev;
+      return { ...prev, [groupName]: [...current, optName] };
     });
   };
 
@@ -332,7 +364,27 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
     });
   };
 
-  const buildPricedSelections = (catalogGroups, pickedByName, { single = false } = {}) =>
+  const selectVariantSubOption = (variantKey, groupName, optName, subOption) => {
+    setVariantSubOptions((prev) => {
+      const varMap = prev[variantKey] || {};
+      const groupMap = varMap[groupName] || {};
+      const nextVal = groupMap[optName] === subOption ? "" : subOption;
+      const nextGroupMap = { ...groupMap };
+      if (!nextVal) delete nextGroupMap[optName];
+      else nextGroupMap[optName] = nextVal;
+      return {
+        ...prev,
+        [variantKey]: { ...varMap, [groupName]: nextGroupMap },
+      };
+    });
+    selectVariantChoice(variantKey, groupName, optName);
+  };
+
+  const buildPricedSelections = (
+    catalogGroups,
+    pickedByName,
+    { single = false, getSubOption } = {},
+  ) =>
     normalizeChoiceOptions(catalogGroups)
       .map((group) => {
         const raw = pickedByName(group.name) || [];
@@ -345,10 +397,14 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
               (sub) => sub.name.toLowerCase() === label.toLowerCase(),
             );
             if (!opt) return null;
+            const subOption = String(
+              getSubOption?.(group.name, opt.name) || "",
+            ).trim();
             return {
               name: opt.name,
               price: Number(opt.price) || 0,
               qty: 1,
+              ...(subOption ? { subOption } : {}),
             };
           })
           .filter(Boolean);
@@ -361,7 +417,11 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
     return buildPricedSelections(
       variant?.choiceOptions,
       (groupName) => selected[groupName] || [],
-      { single: true },
+      {
+        single: true,
+        getSubOption: (groupName, optName) =>
+          variantSubOptions[variantKey]?.[groupName]?.[optName] || "",
+      },
     );
   };
 
@@ -693,41 +753,89 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                                                     ) / 100;
                                                   const checked =
                                                     selected[0] === optName;
+                                                  const subOptionsList =
+                                                    Array.isArray(sub?.subOptions)
+                                                      ? sub.subOptions
+                                                      : [];
+                                                  const activeSubOpt =
+                                                    variantSubOptions[key]?.[group.name]?.[optName] || "";
                                                   return (
-                                                    <label
-                                                      key={optName}
-                                                      className={cn(
-                                                        "flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-2.5 text-sm font-semibold",
-                                                        checked
-                                                          ? "border-primary bg-primary/5"
-                                                          : "border-zinc-200",
+                                                    <div key={optName} className="space-y-1.5">
+                                                      <label
+                                                        className={cn(
+                                                          "flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-2.5 text-sm font-semibold",
+                                                          checked
+                                                            ? "border-primary bg-primary/5"
+                                                            : "border-zinc-200",
+                                                        )}
+                                                      >
+                                                        <span className="flex items-center gap-3 min-w-0">
+                                                          <input
+                                                            type="radio"
+                                                            name={`variant-${key}-choice-${group.name}`}
+                                                            checked={checked}
+                                                            onChange={() =>
+                                                              selectVariantChoice(
+                                                                key,
+                                                                group.name,
+                                                                optName,
+                                                              )
+                                                            }
+                                                            className="h-4 w-4 accent-orange-600 shrink-0"
+                                                          />
+                                                          <span className="truncate">
+                                                            {optName}
+                                                          </span>
+                                                        </span>
+                                                        {optPrice > 0 ? (
+                                                          <span className="shrink-0 tabular-nums">
+                                                            +$
+                                                            {optPrice.toFixed(2)}
+                                                          </span>
+                                                        ) : null}
+                                                      </label>
+                                                      {subOptionsList.length > 0 && (
+                                                        <div className="flex flex-wrap gap-2 pl-3">
+                                                          {subOptionsList.map((subOpt) => {
+                                                            const isSubSelected = checked && activeSubOpt === subOpt;
+                                                            return (
+                                                              <button
+                                                                key={`${optName}-${subOpt}`}
+                                                                type="button"
+                                                                onClick={() =>
+                                                                  selectVariantSubOption(
+                                                                    key,
+                                                                    group.name,
+                                                                    optName,
+                                                                    subOpt,
+                                                                  )
+                                                                }
+                                                                className={cn(
+                                                                  "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
+                                                                  isSubSelected
+                                                                    ? "border-primary bg-primary/10 text-zinc-900"
+                                                                    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300",
+                                                                )}
+                                                              >
+                                                                <span
+                                                                  className={cn(
+                                                                    "h-3.5 w-3.5 rounded-full border flex items-center justify-center shrink-0",
+                                                                    isSubSelected
+                                                                      ? "border-orange-600"
+                                                                      : "border-zinc-400",
+                                                                  )}
+                                                                >
+                                                                  {isSubSelected ? (
+                                                                    <span className="h-2 w-2 rounded-full bg-orange-600" />
+                                                                  ) : null}
+                                                                </span>
+                                                                <span>{subOpt}</span>
+                                                              </button>
+                                                            );
+                                                          })}
+                                                        </div>
                                                       )}
-                                                    >
-                                                      <span className="flex items-center gap-3 min-w-0">
-                                                        <input
-                                                          type="radio"
-                                                          name={`variant-${key}-choice-${group.name}`}
-                                                          checked={checked}
-                                                          onChange={() =>
-                                                            selectVariantChoice(
-                                                              key,
-                                                              group.name,
-                                                              optName,
-                                                            )
-                                                          }
-                                                          className="h-4 w-4 accent-orange-600 shrink-0"
-                                                        />
-                                                        <span className="truncate">
-                                                          {optName}
-                                                        </span>
-                                                      </span>
-                                                      {optPrice > 0 ? (
-                                                        <span className="shrink-0 tabular-nums">
-                                                          +$
-                                                          {optPrice.toFixed(2)}
-                                                        </span>
-                                                      ) : null}
-                                                    </label>
+                                                    </div>
                                                   );
                                                 },
                                               )}
@@ -815,34 +923,81 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                               Math.round((Number(sub?.price) || 0) * 100) /
                               100;
                             const checked = selected.includes(optName);
+                            const subOptionsList = Array.isArray(sub?.subOptions)
+                              ? sub.subOptions
+                              : [];
+                            const activeSubOpt =
+                              productSubOptions[group.name]?.[optName] || "";
                             return (
-                              <label
-                                key={optName}
-                                className={cn(
-                                  "flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3 text-sm font-semibold",
-                                  checked
-                                    ? "border-primary bg-primary/5"
-                                    : "border-zinc-200",
-                                )}
-                              >
-                                <span className="flex items-center gap-3 min-w-0">
-                                  <input
-                                    type={multi ? "checkbox" : "radio"}
-                                    name={`choice-${group.name}`}
-                                    checked={checked}
-                                    onChange={() =>
-                                      toggleChoice(group.name, optName, multi)
-                                    }
-                                    className="h-4 w-4 accent-orange-600 shrink-0"
-                                  />
-                                  <span className="truncate">{optName}</span>
-                                </span>
-                                {optPrice > 0 ? (
-                                  <span className="shrink-0 tabular-nums">
-                                    +${optPrice.toFixed(2)}
+                              <div key={optName} className="space-y-1.5">
+                                <label
+                                  className={cn(
+                                    "flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3 text-sm font-semibold",
+                                    checked
+                                      ? "border-primary bg-primary/5"
+                                      : "border-zinc-200",
+                                  )}
+                                >
+                                  <span className="flex items-center gap-3 min-w-0">
+                                    <input
+                                      type={multi ? "checkbox" : "radio"}
+                                      name={`choice-${group.name}`}
+                                      checked={checked}
+                                      onChange={() =>
+                                        toggleChoice(group.name, optName, multi)
+                                      }
+                                      className="h-4 w-4 accent-orange-600 shrink-0"
+                                    />
+                                    <span className="truncate">{optName}</span>
                                   </span>
-                                ) : null}
-                              </label>
+                                  {optPrice > 0 ? (
+                                    <span className="shrink-0 tabular-nums">
+                                      +${optPrice.toFixed(2)}
+                                    </span>
+                                  ) : null}
+                                </label>
+                                {subOptionsList.length > 0 && (
+                                  <div className="flex flex-wrap gap-2 pl-3">
+                                    {subOptionsList.map((subOpt) => {
+                                      const isSubSelected = checked && activeSubOpt === subOpt;
+                                      return (
+                                        <button
+                                          key={`${optName}-${subOpt}`}
+                                          type="button"
+                                          onClick={() =>
+                                            selectProductSubOption(
+                                              group.name,
+                                              optName,
+                                              subOpt,
+                                              multi,
+                                            )
+                                          }
+                                          className={cn(
+                                            "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
+                                            isSubSelected
+                                              ? "border-primary bg-primary/10 text-zinc-900"
+                                              : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300",
+                                          )}
+                                        >
+                                          <span
+                                            className={cn(
+                                              "h-3.5 w-3.5 rounded-full border flex items-center justify-center shrink-0",
+                                              isSubSelected
+                                                ? "border-orange-600"
+                                                : "border-zinc-400",
+                                            )}
+                                          >
+                                            {isSubSelected ? (
+                                              <span className="h-2 w-2 rounded-full bg-orange-600" />
+                                            ) : null}
+                                          </span>
+                                          <span>{subOpt}</span>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
                             );
                           })}
                         </div>
