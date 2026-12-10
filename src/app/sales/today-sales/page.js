@@ -1398,7 +1398,9 @@ export default function EmployeeSalesPage() {
                 </h3>
                 <div className="space-y-3.5">
                   {selectedOrder.items?.map((item, idx) => {
-                    const modifierLines = getReceiptModifierLines(item);
+                    const modifierLines = getReceiptModifierLines(item, {
+                      includeSubOptions: true,
+                    });
                     const baseTotal = getItemBaseTotal(item);
                     const choiceTotal = getItemChoiceTotal(item);
                     const taxTotal = getItemTaxTotal(item);
@@ -1419,9 +1421,11 @@ export default function EmployeeSalesPage() {
                             <span
                               key={`${line.kind}-${lineIdx}`}
                               className={`text-xs mt-0.5 font-semibold block ${
-                                line.kind === "addon-choice-item" ||
-                                line.kind === "choice-item" ||
-                                line.kind === "custom-data-item"
+                                line.kind === "choice-sub-option"
+                                  ? "pl-6 text-sky-700"
+                                  : line.kind === "addon-choice-item" ||
+                                  line.kind === "choice-item" ||
+                                  line.kind === "custom-data-item"
                                   ? "pl-3 text-sky-800"
                                   : line.kind === "custom-data"
                                     ? "text-violet-900"

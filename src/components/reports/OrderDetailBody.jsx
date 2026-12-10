@@ -190,7 +190,9 @@ function seatLabel(split) {
 function ItemRows({ items, startIndex = 0 }) {
   return items.map((item, index) => {
     const extra = isExtraLine(item);
-    const modifierLines = getReceiptModifierLines(item);
+    const modifierLines = getReceiptModifierLines(item, {
+      includeSubOptions: true,
+    });
     const even = (startIndex + index) % 2 === 1;
     return (
       <TableRow
@@ -229,7 +231,10 @@ function ItemRows({ items, startIndex = 0 }) {
           {modifierLines.length > 0 ? (
             <div className="mt-1 space-y-0.5 text-[12px] text-zinc-600 italic">
               {modifierLines.map((line, lineIdx) => (
-                <div key={`${line.kind}-${lineIdx}`}>
+                <div
+                  key={`${line.kind}-${lineIdx}`}
+                  className={line.kind === "choice-sub-option" ? "pl-3 text-[11px]" : undefined}
+                >
                   {line.text}
                   {(line.kind === "custom-extra" ||
                     line.kind === "choice-item" ||

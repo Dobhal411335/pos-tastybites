@@ -1172,7 +1172,9 @@ function TodayOrdersPageContent() {
                 <div className="space-y-4">
                   {selectedOrder.items?.map((item, idx) => {
                     // Includes prep style, product choices, nested addon qtys (e.g. Hot Sauce ×3), extras, offers
-                    const modifierLines = getReceiptModifierLines(item);
+                    const modifierLines = getReceiptModifierLines(item, {
+                      includeSubOptions: true,
+                    });
                     const baseTotal = getItemBaseTotal(item);
                     const choiceTotal = getItemChoiceTotal(item);
                     const taxTotal = getItemTaxTotal(item);
@@ -1199,7 +1201,9 @@ function TodayOrdersPageContent() {
                               return (
                                 <span
                                   key={`${line.kind}-${lineIdx}`}
-                                  className={`text-sm mt-1 font-semibold block ${line.kind === "addon-choice-item" ||
+                                  className={`text-sm mt-1 font-semibold block ${line.kind === "choice-sub-option"
+                                      ? "pl-6 text-sky-700"
+                                      : line.kind === "addon-choice-item" ||
                                       line.kind === "choice-item" ||
                                       line.kind === "custom-data-item"
                                       ? "pl-3 text-sky-800"
