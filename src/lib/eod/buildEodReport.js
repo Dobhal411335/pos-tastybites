@@ -18,6 +18,7 @@ import {
   businessDateBounds,
   formatEmployeeName,
   paymentTypeContributions,
+  cardBreakdownContributions,
   priorBusinessDate,
   r2,
   resolveCashTipAmount,
@@ -203,6 +204,11 @@ export async function buildEodReport({
   const categoryMap = new Map();
   const tipsByEmp = new Map();
   const paymentTypeMap = new Map();
+  const cardBreakdownMap = new Map([
+    ["Debit", { cardType: "Debit", count: 0, tips: 0, amount: 0 }],
+    ["Visa", { cardType: "Visa", count: 0, tips: 0, amount: 0 }],
+    ["Mastercard", { cardType: "Mastercard", count: 0, tips: 0, amount: 0 }],
+  ]);
   const taxMap = new Map();
   const sourceMap = new Map(
     ORDER_SOURCES.map((source) => [
@@ -373,6 +379,21 @@ export async function buildEodReport({
       pt.paymentTotal = r2(pt.paymentTotal + contrib.paymentTotal);
     }
 
+    for (const cardContrib of cardBreakdownContributions(order)) {
+      if (!cardBreakdownMap.has(cardContrib.cardType)) {
+        cardBreakdownMap.set(cardContrib.cardType, {
+          cardType: cardContrib.cardType,
+          count: 0,
+          tips: 0,
+          amount: 0,
+        });
+      }
+      const cb = cardBreakdownMap.get(cardContrib.cardType);
+      cb.count += cardContrib.count;
+      cb.tips = r2(cb.tips + cardContrib.tips);
+      cb.amount = r2(cb.amount + cardContrib.amount);
+    }
+
     // Tax breakdown
     const breakdown = Array.isArray(order.taxBreakdown)
       ? order.taxBreakdown
@@ -541,6 +562,36 @@ export async function buildEodReport({
   const tipsByEmployees = [...tipsByEmp.values()].sort((a, b) =>
     a.employeeName.localeCompare(b.employeeName)
   );
+
+  const cardTotalAmount = r2(totalNonCash - totalGiftCardPayments);
+  const cardBreakdownRowsRaw = [...cardBreakdownMap.values()].filter(
+    (row) =>
+      row.cardType !== "Other Card" || row.count > 0 || row.amount > 0,
+  );
+  const cardSumAmount = r2(
+    cardBreakdownRowsRaw.reduce((s, r) => s + r.amount, 0),
+  );
+  const cardShareBase = cardSumAmount > 0 ? cardSumAmount : cardTotalAmount;
+  const cardBreakdownRows = cardBreakdownRowsRaw.map((row) => ({
+    ...row,
+    sharePct:
+      cardShareBase > 0 ? r2((row.amount / cardShareBase) * 100) : 0,
+  }));
+  const cardTotalCount = cardBreakdownRows.reduce((s, r) => s + r.count, 0);
+  const cardTotalTips = r2(
+    cardBreakdownRows.reduce((s, r) => s + r.tips, 0),
+  );
+  const mostUsedCardRow = [...cardBreakdownRows]
+    .filter((r) => r.count > 0)
+    .sort((a, b) => b.count - a.count || b.amount - a.amount)[0];
+  const mostUsedCard = mostUsedCardRow
+    ? {
+        cardType: mostUsedCardRow.cardType,
+        count: mostUsedCardRow.count,
+        amount: mostUsedCardRow.amount,
+        sharePct: mostUsedCardRow.sharePct,
+      }
+    : null;
 
   const report = {
     meta: {
@@ -723,6 +774,17 @@ export async function buildEodReport({
         paymentTotal: totalPayment,
       },
     },
+    cardBreakdown: {
+      rows: cardBreakdownRows,
+      total: {
+        cardType: "TOTAL",
+        count: cardTotalCount,
+        tips: cardTotalTips,
+        amount: cardSumAmount,
+        sharePct: cardSumAmount > 0 ? 100 : 0,
+      },
+      mostUsedCard,
+    },
     accounts: {
       rows: [],
     },
@@ -785,6 +847,11 @@ export async function buildEodReport({
       serviceCharges,
       cash: totalCash,
       card: r2(totalNonCash - totalGiftCardPayments),
+      debit: cardBreakdownMap.get("Debit")?.amount || 0,
+      visa: cardBreakdownMap.get("Visa")?.amount || 0,
+      mastercard: cardBreakdownMap.get("Mastercard")?.amount || 0,
+      otherCard: cardBreakdownMap.get("Other Card")?.amount || 0,
+      mostUsedCard: mostUsedCard?.cardType || null,
       giftCard: totalGiftCardPayments,
       refunds: totalRefundAmount,
       totalPayment,

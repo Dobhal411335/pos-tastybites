@@ -480,6 +480,35 @@ export async function exportEodPdf(report) {
         ].filter(Boolean)
       );
 
+      if ((report.cardBreakdown?.rows || []).length > 0) {
+        sectionTitle(doc, "CARD PAYMENT BREAKDOWN");
+        dataTable(
+          doc,
+          ["Card Type", "Count", "Tips", "Card Total", "Share %"],
+          [
+            ...report.cardBreakdown.rows.map((r) => [
+              report.cardBreakdown.mostUsedCard?.cardType === r.cardType &&
+              r.count > 0
+                ? `${r.cardType} (Most Used)`
+                : r.cardType,
+              r.count,
+              money(r.tips),
+              money(r.amount),
+              `${Number(r.sharePct || 0).toFixed(1)}%`,
+            ]),
+            report.cardBreakdown.total
+              ? [
+                  "TOTAL",
+                  report.cardBreakdown.total.count,
+                  money(report.cardBreakdown.total.tips),
+                  money(report.cardBreakdown.total.amount),
+                  `${Number(report.cardBreakdown.total.sharePct || 0).toFixed(1)}%`,
+                ]
+              : null,
+          ].filter(Boolean)
+        );
+      }
+
       sectionTitle(doc, "ACCOUNTS");
       dataTable(
         doc,

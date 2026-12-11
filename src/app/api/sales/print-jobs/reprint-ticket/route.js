@@ -42,6 +42,7 @@ export const POST = withAuth(async (request) => {
       isReprint,
       isPrePaymentBill = false,
       hidePaymentSection = false,
+      jobMetadata = null,
     } = body;
 
     const requestedBy = request.employeeId || request.user?.id || null;
@@ -81,6 +82,7 @@ export const POST = withAuth(async (request) => {
       isReprint,
       isPrePaymentBill,
       hidePaymentSection,
+      jobMetadata,
     });
 
     return sendSuccess(

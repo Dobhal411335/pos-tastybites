@@ -360,6 +360,47 @@ export default function EodReportPreview({ report }) {
         />
       </Section>
 
+      {Array.isArray(report.cardBreakdown?.rows) &&
+        report.cardBreakdown.rows.length > 0 && (
+          <Section title="Card Payment Breakdown (Debit / Visa / Mastercard)">
+            {report.cardBreakdown.mostUsedCard ? (
+              <p className="text-xs font-semibold text-orange-700">
+                Most Used Card: {report.cardBreakdown.mostUsedCard.cardType} (
+                {report.cardBreakdown.mostUsedCard.count}{" "}
+                {report.cardBreakdown.mostUsedCard.count === 1
+                  ? "transaction"
+                  : "transactions"}{" "}
+                · {money(report.cardBreakdown.mostUsedCard.amount)} ·{" "}
+                {Number(report.cardBreakdown.mostUsedCard.sharePct || 0).toFixed(
+                  1,
+                )}
+                %)
+              </p>
+            ) : null}
+            <SimpleTable
+              headers={["Card Type", "Count", "Tips", "Card Total", "Share %"]}
+              rows={[
+                ...report.cardBreakdown.rows.map((r) => [
+                  r.cardType,
+                  r.count,
+                  money(r.tips),
+                  money(r.amount),
+                  `${Number(r.sharePct || 0).toFixed(1)}%`,
+                ]),
+                report.cardBreakdown.total
+                  ? [
+                      "TOTAL",
+                      report.cardBreakdown.total.count,
+                      money(report.cardBreakdown.total.tips),
+                      money(report.cardBreakdown.total.amount),
+                      `${Number(report.cardBreakdown.total.sharePct || 0).toFixed(1)}%`,
+                    ]
+                  : null,
+              ].filter(Boolean)}
+            />
+          </Section>
+        )}
+
       <Section title="Accounts">
         <SimpleTable
           headers={["Account Name", "Payments", "Deposits"]}

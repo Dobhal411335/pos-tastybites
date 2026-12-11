@@ -333,6 +333,40 @@ export async function exportEodExcel(report) {
   }
   addBlank(sheet);
 
+  if ((report.cardBreakdown?.rows || []).length > 0) {
+    styleSectionHeader(sheet.addRow(["CARD PAYMENT BREAKDOWN"]));
+    styleColumnHeader(
+      sheet.addRow(["Card Type", "Count", "Tips", "Card Total", "Share %"])
+    );
+    for (const row of report.cardBreakdown.rows) {
+      const label =
+        report.cardBreakdown.mostUsedCard?.cardType === row.cardType &&
+        row.count > 0
+          ? `${row.cardType} (Most Used)`
+          : row.cardType;
+      sheet.addRow([
+        label,
+        row.count,
+        money(row.tips),
+        money(row.amount),
+        `${Number(row.sharePct || 0).toFixed(1)}%`,
+      ]);
+    }
+    const cbTot = report.cardBreakdown.total;
+    if (cbTot) {
+      styleTotalRow(
+        sheet.addRow([
+          "TOTAL",
+          cbTot.count,
+          money(cbTot.tips),
+          money(cbTot.amount),
+          `${Number(cbTot.sharePct || 0).toFixed(1)}%`,
+        ])
+      );
+    }
+    addBlank(sheet);
+  }
+
   // 10. ACCOUNTS
   styleSectionHeader(sheet.addRow(["ACCOUNTS"]));
   styleColumnHeader(sheet.addRow(["Account Name", "Payments", "Deposits"]));

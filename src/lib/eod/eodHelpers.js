@@ -110,6 +110,15 @@ export function normalizePaymentTypeLabel(method, giftcardUsedAmount = 0) {
   return s || "Other";
 }
 
+export function normalizeCardTypeBucket(value) {
+  const s = String(value || "").trim();
+  if (!s) return "Other Card";
+  if (/debit/i.test(s)) return "Debit";
+  if (/visa/i.test(s)) return "Visa";
+  if (/master/i.test(s)) return "Mastercard";
+  return "Other Card";
+}
+
 /**
  * Classify tip tender as Cash | Card | Gift Card | Other.
  * Prefers order.tipMethod, then split tipMethods, then paymentMethod / tenders.
@@ -348,6 +357,34 @@ export function paymentTypeContributions(order) {
 
   const tenders = resolveTenders(order);
   const tip = tenders.tip;
+  if (tenders.cash > 0 && tenders.card > 0) {
+    const out = [];
+    const cashTip = resolveCashTipAmount(order);
+    const cardTip = r2(Math.max(0, tip - cashTip));
+    const cardLabel = normalizePaymentTypeLabel(order.paymentMethod, 0);
+    out.push({
+      paymentType: "Cash",
+      paymentCount: 1,
+      tips: cashTip,
+      paymentTotal: tenders.cash,
+    });
+    out.push({
+      paymentType: cardLabel,
+      paymentCount: 1,
+      tips: cardTip,
+      paymentTotal: tenders.card,
+    });
+    if (tenders.giftCard > 0) {
+      out.push({
+        paymentType: "Gift Card",
+        paymentCount: 1,
+        tips: 0,
+        paymentTotal: tenders.giftCard,
+      });
+    }
+    return out;
+  }
+
   const typeLabel = normalizePaymentTypeLabel(
     order.paymentMethod,
     tenders.giftCard
@@ -364,6 +401,59 @@ export function paymentTypeContributions(order) {
         paymentTotalForOrder > 0
           ? paymentTotalForOrder
           : r2((Number(order.totalAmount) || 0) + tip),
+    },
+  ];
+}
+
+/**
+ * Per-card-network contributions (Debit | Visa | Mastercard | Other Card) for one order.
+ * Returns [{ cardType, count, tips, amount }].
+ */
+export function cardBreakdownContributions(order) {
+  const splits = Array.isArray(order?.paymentSplits) ? order.paymentSplits : [];
+  if (splits.length > 0) {
+    const out = [];
+    for (const split of splits) {
+      const tenders = resolveSplitTenders(split);
+      if (tenders.card <= 0) continue;
+      const cardType = normalizeCardTypeBucket(
+        split.cardType || split.method || order?.paymentMethod
+      );
+      let cardTip = 0;
+      if (tenders.tip > 0) {
+        const tm = String(split.tipMethod || "").toLowerCase();
+        if (tm.includes("gift")) {
+          cardTip = 0;
+        } else if (tenders.cash > 0 && tm.includes("cash") && !tm.includes("card")) {
+          cardTip = 0;
+        } else {
+          cardTip = tenders.tip;
+        }
+      }
+      out.push({
+        cardType,
+        count: 1,
+        tips: r2(cardTip),
+        amount: tenders.card,
+      });
+    }
+    return out;
+  }
+
+  const tenders = resolveTenders(order);
+  if (tenders.card <= 0) return [];
+  const cardType = normalizeCardTypeBucket(order?.paymentMethod);
+  const tipBucket = tipPaymentBucket(order);
+  const cardTip =
+    tenders.tip > 0 && tipBucket !== "Cash" && tipBucket !== "Gift Card"
+      ? tenders.tip
+      : 0;
+  return [
+    {
+      cardType,
+      count: 1,
+      tips: r2(cardTip),
+      amount: tenders.card,
     },
   ];
 }

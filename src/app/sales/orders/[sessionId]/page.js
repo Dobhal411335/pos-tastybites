@@ -67,6 +67,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import PrintPreviewModal from "@/components/receipts/PrintPreviewModal";
+import SplitPrintBillModal from "@/components/sales/SplitPrintBillModal";
 import StaffOrderPartyModal from "@/components/sales/StaffOrderPartyModal";
 import IngredientChips from "@/components/menu/IngredientChips";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -473,6 +474,8 @@ function OrderPageContent() {
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printType, setPrintType] = useState("customer"); // 'customer' | 'kot' | 'bar'
   const [isPrePaymentPrint, setIsPrePaymentPrint] = useState(false);
+  const [isSplitPrintModalOpen, setIsSplitPrintModalOpen] = useState(false);
+  const [printBillSlips, setPrintBillSlips] = useState(null);
   const [printOrderData, setPrintOrderData] = useState(null);
   const [printKotItems, setPrintKotItems] = useState([]);
   const [printTaxBreakdown, setPrintTaxBreakdown] = useState([]);
@@ -2926,6 +2929,12 @@ function OrderPageContent() {
       toast.error("Send new items to kitchen (KOT) before printing the bill.");
       return;
     }
+    setIsSplitPrintModalOpen(true);
+  };
+
+  const handleConfirmSplitPrintSlips = (slips) => {
+    setIsSplitPrintModalOpen(false);
+    setPrintBillSlips(Array.isArray(slips) && slips.length > 0 ? slips : null);
     setPrintOrderData(activeOrder);
     setPrintKotItems(activeOrder.items || []);
     setPrintTaxBreakdown(activeOrder.taxBreakdown || []);
@@ -5663,12 +5672,20 @@ function OrderPageContent() {
         </div>
       )}
 
+      <SplitPrintBillModal
+        isOpen={isSplitPrintModalOpen}
+        onClose={() => setIsSplitPrintModalOpen(false)}
+        order={activeOrder}
+        onConfirmSlips={handleConfirmSplitPrintSlips}
+      />
+
       {/* Print Preview Modal — bill / KOT / bar (same as Today Orders) */}
       <PrintPreviewModal
         isOpen={isPrintModalOpen}
         onClose={() => {
           setIsPrintModalOpen(false);
           setIsPrePaymentPrint(false);
+          setPrintBillSlips(null);
           if (printType === "customer" && pendingReleaseAfterPrint) {
             setPendingReleaseAfterPrint(false);
             setPendingLeaveAfterPrint(false);
@@ -5690,6 +5707,7 @@ function OrderPageContent() {
         printType={printType}
         isPrePaymentBill={isPrePaymentPrint}
         hidePaymentSection={isPrePaymentPrint}
+        slips={printType === "customer" ? printBillSlips : null}
         order={printOrderData || activeOrder}
         kotItems={printKotItems}
         taxBreakdown={printTaxBreakdown}

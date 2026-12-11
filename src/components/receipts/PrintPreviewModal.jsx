@@ -145,15 +145,32 @@ const PrintPreviewModal = ({
           }
         }
         if (ok === 0) {
-          await postReprint({
-            orderId: String(orderId),
-            printType,
-            kotItems: resolvedKotItems,
-            guestCount: resolvedGuestCount,
-            serverName: resolvedServerName,
-            specialNote: resolvedSpecialNote,
-            restaurantName: resolvedRestaurantName,
-          });
+          for (const slip of slipList) {
+            await postReprint({
+              orderId: String(orderId),
+              printType,
+              kotItems:
+                Array.isArray(slip.kotItems) && slip.kotItems.length > 0
+                  ? slip.kotItems
+                  : resolvedKotItems,
+              guestCount: resolvedGuestCount,
+              serverName: resolvedServerName,
+              specialNote: resolvedSpecialNote,
+              restaurantName: resolvedRestaurantName,
+              ...(slip.jobMetadata || jobMetadata
+                ? { jobMetadata: slip.jobMetadata || jobMetadata }
+                : {}),
+              ...(isPrePaymentBill
+                ? {
+                    isPrePaymentBill: true,
+                    hidePaymentSection: true,
+                    isReprint: false,
+                  }
+                : hidePaymentSection
+                  ? { hidePaymentSection: true }
+                  : {}),
+            });
+          }
         }
       } else {
         await postReprint({
@@ -164,6 +181,9 @@ const PrintPreviewModal = ({
           serverName: resolvedServerName,
           specialNote: resolvedSpecialNote,
           restaurantName: resolvedRestaurantName,
+          ...(currentSlip?.jobMetadata || jobMetadata
+            ? { jobMetadata: currentSlip?.jobMetadata || jobMetadata }
+            : {}),
           ...(isPrePaymentBill
             ? {
                 isPrePaymentBill: true,
@@ -199,7 +219,11 @@ const PrintPreviewModal = ({
   const reprintButtonLabel = (() => {
     if (reprinting) return "Sending to Printer...";
     if (printType === "customer") {
-      if (isPrePaymentBill) return "Print Bill";
+      if (isPrePaymentBill) {
+        return slipList && slipList.length > 1
+          ? `Print All Bills (${slipList.length})`
+          : "Print Bill";
+      }
       if (slipList && slipList.length > 1 && !currentSlip?.jobId) {
         return "Reprint all slips";
       }
@@ -233,9 +257,6 @@ const PrintPreviewModal = ({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) handleClose();
-      }}
     >
       <div className="bg-zinc-100 rounded-lg w-full max-w-md max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
         <div className="p-4 border-b bg-white shrink-0 flex items-center justify-between gap-3">

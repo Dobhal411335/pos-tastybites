@@ -315,13 +315,10 @@ export default function OrderPaymentView({
   guestName: guestNameProp,
   onGuestNameChange,
   serviceTax,
-  // eslint-disable-next-line no-unused-vars
-  redeemNote = "POS Payment",
   applyServiceCharge = false,
   onPaid,
   onCancel,
   backLabel = "Back",
-  /** null = full order; number = seat N; "table" = Table bucket */
   seatMode = null,
   restaurantDetails = null,
 }) {

@@ -368,6 +368,47 @@ export default function EodReportPage({
             ))}
           </div>
 
+          {Array.isArray(report?.cardBreakdown?.rows) &&
+            report.cardBreakdown.rows.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {report.cardBreakdown.rows.map((row) => {
+                  const isMostUsed =
+                    report.cardBreakdown.mostUsedCard?.cardType ===
+                      row.cardType && row.count > 0;
+                  return (
+                    <Card
+                      key={row.cardType}
+                      className={
+                        isMostUsed
+                          ? "border-orange-300 bg-orange-50/40"
+                          : undefined
+                      }
+                    >
+                      <CardHeader className="py-2.5 px-4 pb-1 flex flex-row items-center justify-between space-y-0">
+                        <CardTitle className="text-xs font-semibold text-stone-600">
+                          {row.cardType}
+                        </CardTitle>
+                        {isMostUsed ? (
+                          <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700">
+                            Most Used
+                          </span>
+                        ) : null}
+                      </CardHeader>
+                      <CardContent className="px-4 pb-3 pt-0">
+                        <div className="text-base font-bold tabular-nums text-stone-900">
+                          {money(row.amount)}
+                        </div>
+                        <div className="text-[11px] text-stone-500 mt-0.5 tabular-nums">
+                          {row.count} {row.count === 1 ? "txn" : "txns"} ·{" "}
+                          {Number(row.sharePct || 0).toFixed(1)}% of card
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">

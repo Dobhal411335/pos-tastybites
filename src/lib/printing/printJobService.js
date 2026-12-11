@@ -1033,6 +1033,7 @@ export async function reprintOrderTicket({
   isReprint,
   isPrePaymentBill = false,
   hidePaymentSection = false,
+  jobMetadata = null,
 }) {
   const normalizedType = (() => {
     const s = String(printType || "").toUpperCase();
@@ -1085,6 +1086,31 @@ export async function reprintOrderTicket({
   const orderNumber = order.orderNumber || null;
 
   const shouldHidePayment = Boolean(hidePaymentSection || isPrePaymentBill);
+  const splitMeta =
+    jobMetadata && typeof jobMetadata === "object"
+      ? {
+          ...(jobMetadata.isSplitReceipt ? { isSplitReceipt: true } : {}),
+          ...(jobMetadata.filterReceiptBySeat ? { filterReceiptBySeat: true } : {}),
+          ...(jobMetadata.splitSeatNumber !== undefined
+            ? { splitSeatNumber: jobMetadata.splitSeatNumber }
+            : {}),
+          ...(Array.isArray(jobMetadata.splitSeatNumbers)
+            ? { splitSeatNumbers: jobMetadata.splitSeatNumbers }
+            : {}),
+          ...(jobMetadata.splitName ? { splitName: String(jobMetadata.splitName) } : {}),
+          ...(jobMetadata.splitAmount != null && Number.isFinite(Number(jobMetadata.splitAmount))
+            ? { splitAmount: Number(jobMetadata.splitAmount) }
+            : {}),
+          ...(jobMetadata.seatNumber !== undefined
+            ? { seatNumber: jobMetadata.seatNumber }
+            : {}),
+          ...(Array.isArray(jobMetadata.seatNumbers)
+            ? { seatNumbers: jobMetadata.seatNumbers }
+            : {}),
+          ...(jobMetadata.partyName ? { partyName: String(jobMetadata.partyName) } : {}),
+          ...(jobMetadata.guestName ? { guestName: String(jobMetadata.guestName) } : {}),
+        }
+      : {};
   const metadata = {
     orderNumber,
     isReprint: isReprint !== undefined ? Boolean(isReprint) : !isPrePaymentBill,
@@ -1093,6 +1119,7 @@ export async function reprintOrderTicket({
     tableNo: order.tableNo || null,
     guestName: order.guestName || null,
     partyName: order.partyName || order.guestName || null,
+    ...splitMeta,
     floorName: order.floorName || null,
     serverName: serverName || null,
     restaurantName: restaurantName || null,
