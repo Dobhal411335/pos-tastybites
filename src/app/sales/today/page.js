@@ -5,13 +5,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search, Clock, ChevronRight, X,
   Receipt, ShoppingBag, Loader2, ArrowLeft, RefreshCw,
-  DollarSign, Wallet, CreditCard, Banknote, Gift, User, Users, UtensilsCrossed, Printer
+  DollarSign, Wallet, CreditCard, Banknote, Gift, User, Users, UtensilsCrossed, Printer, Pencil
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useSocket } from "@/components/providers/SocketProvider";
+import { useAuth } from "@/components/providers/AuthProvider";
 import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 import PrintPreviewModal from "@/components/receipts/PrintPreviewModal";
 import {
@@ -225,6 +226,14 @@ function TodayOrdersPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { socket } = useSocket();
+  const { user } = useAuth();
+  const canEditOrders = [
+    "ADMIN",
+    "SUPER ADMIN",
+    "MASTER TERMINAL",
+    "MANAGER",
+    "MANAGER TERMINAL",
+  ].includes(String(user?.role || "").trim().toUpperCase());
   const [activeTab, setActiveTab] = useState(() =>
     normalizeTodayTab(searchParams.get("tab")),
   );
@@ -1492,6 +1501,20 @@ function TodayOrdersPageContent() {
                   className="w-full h-11 rounded-xl border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 font-bold shadow-none"
                 >
                   Reprint KOT
+                </Button>
+              )}
+              {canEditOrders && selectedOrder?._id && (
+                <Button
+                  type="button"
+                  onClick={() =>
+                    router.push(
+                      `/sales/edit-order/${selectedOrder._id}?returnTo=${encodeURIComponent("/sales/today")}`,
+                    )
+                  }
+                  className="w-full h-11 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold shadow-none gap-2"
+                >
+                  <Pencil className="w-4 h-4" />
+                  Edit Order
                 </Button>
               )}
               {showPayNow && (
