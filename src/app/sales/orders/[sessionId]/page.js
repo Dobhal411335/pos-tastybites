@@ -3189,20 +3189,34 @@ function OrderPageContent() {
         </DropdownMenuLabel>
         <DropdownMenuItem
           onClick={() => setPanelLayoutMode("2")}
-          className="font-semibold hover:text-white"
+          className={`font-semibold ${
+            panelLayout === "2"
+              ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
+              : ""
+          }`}
         >
-          <Columns2 className="h-4 w-4" />2 panels
+          <Columns2
+            className={`h-4 w-4 ${panelLayout === "2" ? "text-white" : ""}`}
+          />
+          2 panels
           {panelLayout === "2" ? (
-            <Check className="ml-auto h-4 w-4 text-orange-600" />
+            <Check className="ml-auto h-4 w-4 text-white" />
           ) : null}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => setPanelLayoutMode("3")}
-          className="font-semibold hover:text-white"
+          className={`font-semibold ${
+            panelLayout === "3"
+              ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
+              : ""
+          }`}
         >
-          <Columns3 className="h-4 w-4" />3 panels
+          <Columns3
+            className={`h-4 w-4 ${panelLayout === "3" ? "text-white" : ""}`}
+          />
+          3 panels
           {panelLayout === "3" ? (
-            <Check className="ml-auto h-4 w-4 hover:bg-white" />
+            <Check className="ml-auto h-4 w-4 text-white" />
           ) : null}
         </DropdownMenuItem>
 
@@ -3214,11 +3228,15 @@ function OrderPageContent() {
           <DropdownMenuItem
             key={n}
             onClick={() => setGridCols(n)}
-            className="font-semibold hover:text-white"
+            className={`font-semibold ${
+              gridCols === n
+                ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
+                : ""
+            }`}
           >
             {n} columns
             {gridCols === n ? (
-              <Check className="ml-auto h-4 w-4 hover:text-white" />
+              <Check className="ml-auto h-4 w-4 text-white" />
             ) : null}
           </DropdownMenuItem>
         ))}
@@ -3229,16 +3247,20 @@ function OrderPageContent() {
         </DropdownMenuLabel>
         <DropdownMenuItem
           onClick={() => setHideProductImages((prev) => !prev)}
-          className="font-semibold hover:text-white"
+          className={`font-semibold ${
+            !hideProductImages
+              ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
+              : ""
+          }`}
         >
           {hideProductImages ? (
             <ImageIcon className="h-4 w-4" />
           ) : (
-            <ImageOff className="h-4 w-4" />
+            <ImageOff className="h-4 w-4 text-white" />
           )}
           {hideProductImages ? "Show images" : "Hide images"}
           {!hideProductImages ? (
-            <Check className="ml-auto h-4 w-4 hover:text-white" />
+            <Check className="ml-auto h-4 w-4 text-white" />
           ) : null}
         </DropdownMenuItem>
       </DropdownMenuContent>
