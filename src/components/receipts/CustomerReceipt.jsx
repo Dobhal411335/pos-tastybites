@@ -63,7 +63,7 @@ const CustomerReceipt = ({
       : filterItemsBySeat(allOrderItems, seatFilter.seatNumber)
     : allOrderItems;
   const seatScopedTotals =
-    seatFilter.filter && isSplitReceipt
+    seatFilter.filter && isSplitReceipt && !meta.totalsAlreadyScoped
       ? proportionalOrderTotalsForItems(order, items)
       : null;
 

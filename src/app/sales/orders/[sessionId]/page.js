@@ -39,6 +39,8 @@ import {
   Sparkles,
   Printer,
   Pencil,
+  ImageOff,
+  Image as ImageIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -497,6 +499,7 @@ function OrderPageContent() {
   // View / layout states (persisted for staff preference)
   const [panelLayout, setPanelLayout] = useState("3"); // '2' | '3'
   const [gridCols, setGridCols] = useState(4); // 2 | 3 | 4
+  const [hideProductImages, setHideProductImages] = useState(false);
   const [heads, setHeads] = useState([{ _id: "all", name: "All" }]);
   const [productHeads, setProductHeads] = useState([]);
   const [activeHead, setActiveHead] = useState("All");
@@ -615,6 +618,9 @@ function OrderPageContent() {
         if ([2, 3, 4].includes(Number(prefs.gridCols))) {
           setGridCols(Number(prefs.gridCols));
         }
+        if (typeof prefs.hideProductImages === "boolean") {
+          setHideProductImages(prefs.hideProductImages);
+        }
       }
     } catch {
       /* ignore */
@@ -630,12 +636,13 @@ function OrderPageContent() {
         JSON.stringify({
           panelLayout,
           gridCols,
+          hideProductImages,
         }),
       );
     } catch {
       /* ignore */
     }
-  }, [panelLayout, gridCols]);
+  }, [panelLayout, gridCols, hideProductImages]);
 
   const setPanelLayoutMode = (mode) => {
     setPanelLayout(mode);
@@ -3182,7 +3189,7 @@ function OrderPageContent() {
         </DropdownMenuLabel>
         <DropdownMenuItem
           onClick={() => setPanelLayoutMode("2")}
-          className="font-semibold"
+          className="font-semibold hover:text-white"
         >
           <Columns2 className="h-4 w-4" />2 panels
           {panelLayout === "2" ? (
@@ -3191,11 +3198,11 @@ function OrderPageContent() {
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => setPanelLayoutMode("3")}
-          className="font-semibold"
+          className="font-semibold hover:text-white"
         >
           <Columns3 className="h-4 w-4" />3 panels
           {panelLayout === "3" ? (
-            <Check className="ml-auto h-4 w-4 text-orange-600" />
+            <Check className="ml-auto h-4 w-4 hover:bg-white" />
           ) : null}
         </DropdownMenuItem>
 
@@ -3207,14 +3214,33 @@ function OrderPageContent() {
           <DropdownMenuItem
             key={n}
             onClick={() => setGridCols(n)}
-            className="font-semibold"
+            className="font-semibold hover:text-white"
           >
             {n} columns
             {gridCols === n ? (
-              <Check className="ml-auto h-4 w-4 text-black" />
+              <Check className="ml-auto h-4 w-4 hover:text-white" />
             ) : null}
           </DropdownMenuItem>
         ))}
+
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-zinc-500">
+          Product cards
+        </DropdownMenuLabel>
+        <DropdownMenuItem
+          onClick={() => setHideProductImages((prev) => !prev)}
+          className="font-semibold hover:text-white"
+        >
+          {hideProductImages ? (
+            <ImageIcon className="h-4 w-4" />
+          ) : (
+            <ImageOff className="h-4 w-4" />
+          )}
+          {hideProductImages ? "Show images" : "Hide images"}
+          {!hideProductImages ? (
+            <Check className="ml-auto h-4 w-4 hover:text-white" />
+          ) : null}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -3373,7 +3399,7 @@ function OrderPageContent() {
         ? Number(offer.totalPrice)
         : basePrice + taxAmount;
     const hasOptions = offerNeedsOptions(offer);
-    const imageUrl = offer.image?.url || null;
+    const imageUrl = hideProductImages ? null : offer.image?.url || null;
     const theme = getTileTheme(offer._id || offer.name);
 
     return (
@@ -3436,7 +3462,7 @@ function OrderPageContent() {
     const dayDiscAmt = dayRule ? calcDayDiscountAmount(basePrice, dayRule) : 0;
     const discountedBasePrice = Math.max(0, Number(basePrice) - dayDiscAmt);
     const hasDayDiscount = Boolean(dayRule && dayDiscAmt > 0);
-    const imageUrl = product.salesImage?.url || null;
+    const imageUrl = hideProductImages ? null : product.salesImage?.url || null;
     const onAdd = () =>
       hasOptions ? handleOpenOptions(product) : addToCart(product);
     const theme = getTileTheme(product._id || product.name);

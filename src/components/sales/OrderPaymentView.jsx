@@ -44,10 +44,6 @@ import {
   SERVICE_CHARGE_NO_TIP_MESSAGE,
 } from "@/lib/orders/serviceCharge";
 import {
-  getReceiptModifierLines,
-  getItemLineTotal,
-} from "@/utils/productChoices";
-import {
   buildSeatSplitRows,
   groupItemsBySeat,
   filterItemsBySeats,
@@ -323,7 +319,6 @@ export default function OrderPaymentView({
   restaurantDetails = null,
 }) {
   useKeyboardAwareInputs();
-
   const isSeatPayMode =
     seatMode !== null && seatMode !== undefined && seatMode !== "";
   const seatPayNumber =
@@ -1671,6 +1666,7 @@ export default function OrderPaymentView({
     const jobMetadata = {
       isSplitReceipt: true,
       filterReceiptBySeat: true,
+      totalsAlreadyScoped: true,
       splitSeatNumber: seatNum,
       splitSeatNumbers: [seatNum],
       splitName: seatParty,
@@ -1808,6 +1804,7 @@ export default function OrderPaymentView({
     ? {
         isSplitReceipt: true,
         filterReceiptBySeat: true,
+        totalsAlreadyScoped: true,
         splitSeatNumber:
           selectedSeatNumbers.length === 1 ? selectedSeatNumbers[0] : null,
         splitSeatNumbers: selectedSeatNumbers,
