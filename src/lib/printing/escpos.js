@@ -33,7 +33,7 @@ let activeWidth = WIDTH;
 export function colsForPaperWidthMm(mm) {
   const n = Number(mm);
   if (n === 58) return 32;
-  if (n === 72) return 42;
+  if (n === 72) return 40;
   if (n === 78) return 46;
   return 48;
 }
@@ -50,14 +50,31 @@ function withPaperWidthMm(mm, fn) {
 
 function encoder() {
   const chunks = [];
+  let isBold = false;
+  let widthScale = 1;
+  let heightScale = 1;
+
+  const applyEscStyle = (target) => {
+    const mode =
+      (isBold ? 0x08 : 0) |
+      (heightScale > 1 ? 0x10 : 0) |
+      (widthScale > 1 ? 0x20 : 0);
+    target.raw([ESC, 0x21, mode]);
+  };
+
   return {
     init() {
+      isBold = false;
+      widthScale = 1;
+      heightScale = 1;
       this.raw([ESC, 0x40]);
-      // Explicitly select Font A, left margin 0, and full print area width for activeWidth
+      // Explicitly select Font A; skip thermal-only GS L/W on 72mm/impact printers
       this.raw([ESC, 0x4d, 0x00]);
-      this.raw([GS, 0x4c, 0x00, 0x00]);
-      const dots = activeWidth * 12; // 48 cols * 12 = 576 dots (80mm), 32 * 12 = 384 (58mm)
-      this.raw([GS, 0x57, dots & 0xff, (dots >> 8) & 0xff]);
+      if (activeWidth > 40) {
+        this.raw([GS, 0x4c, 0x00, 0x00]);
+        const dots = activeWidth * 12; // 48 cols * 12 = 576 dots (80mm), 32 * 12 = 384 (58mm)
+        this.raw([GS, 0x57, dots & 0xff, (dots >> 8) & 0xff]);
+      }
       return this;
     },
     text(str) {
@@ -78,14 +95,20 @@ function encoder() {
       return this;
     },
     bold(on = true) {
-      this.raw([ESC, 0x45, on ? 1 : 0]);
+      isBold = Boolean(on);
+      this.raw([ESC, 0x45, isBold ? 1 : 0]);
+      applyEscStyle(this);
       return this;
     },
     size(width = 1, height = 1) {
-      const w = Math.max(1, Math.min(8, width));
-      const h = Math.max(1, Math.min(8, height));
-      const n = ((w - 1) << 4) | (h - 1);
-      this.raw([GS, 0x21, n]);
+      widthScale = Math.max(1, Math.min(8, width));
+      heightScale = Math.max(1, Math.min(8, height));
+      // ESC ! works on both 9-wire impact (e.g. Star SP700) and thermal printers for 1x/2x
+      applyEscStyle(this);
+      if (widthScale > 2 || heightScale > 2) {
+        const n = ((widthScale - 1) << 4) | (heightScale - 1);
+        this.raw([GS, 0x21, n]);
+      }
       return this;
     },
     resetStyle() {
@@ -280,10 +303,14 @@ function resolveTableNo(job, order) {
   return job?.metadata?.tableNo || order?.tableNo || null;
 }
 
-/** Seat section marker: dashed rule + "SEAT 1:" then items */
-function writeSeatBanner(e, label, { blankBefore = false } = {}) {
+/** Seat section marker: optional dashed rule + "SEAT 1:" then items */
+function writeSeatBanner(
+  e,
+  label,
+  { blankBefore = false, dividerBefore = true } = {},
+) {
   if (blankBefore) e.line("");
-  e.line(divider("-"));
+  if (dividerBefore) e.line(divider("-"));
   e.bold(true)
     .line(`${toPrinterText(String(label || "TABLE").toUpperCase())}:`)
     .bold(false);
@@ -371,7 +398,10 @@ function isRedundantStandaloneExtraOption(item, opt) {
  * Mirrors getReceiptModifierLines from productChoices.js (custom extras separate).
  * Returns `{ text, price? }` so bills can right-align amounts; KOT uses text only.
  */
-function getReceiptModifierLines(item, { includeSubOptions = false } = {}) {
+function getReceiptModifierLines(
+  item,
+  { includeSubOptions = false, includeGroupNames = true } = {},
+) {
   const lines = [];
   const push = (text, price) => {
     const row = { text: String(text || "") };
@@ -403,8 +433,8 @@ function getReceiptModifierLines(item, { includeSubOptions = false } = {}) {
     for (const group of item.customDataSelections) {
       const name = String(group?.name || "").trim();
       const subs = cleanList(group?.subChoices);
-      if (!name || !subs.length) continue;
-      push(`${name}:`);
+      if (!subs.length) continue;
+      if (includeGroupNames && name) push(`${name}:`);
       for (const sub of subs) push(`  • ${sub}`);
     }
   }
@@ -412,8 +442,8 @@ function getReceiptModifierLines(item, { includeSubOptions = false } = {}) {
     for (const group of item.choiceSelections) {
       const name = String(group?.name || "").trim();
       const subs = selectionSubsForPrint(group?.subChoices);
-      if (!name || !subs.length) continue;
-      push(`${name}:`);
+      if (!subs.length) continue;
+      if (includeGroupNames && name) push(`${name}:`);
       for (const sub of subs) {
         push(`  • ${sub.label}`, sub.price);
         if (includeSubOptions && sub.subOption) {
@@ -426,8 +456,8 @@ function getReceiptModifierLines(item, { includeSubOptions = false } = {}) {
     for (const group of item.addonChoiceSelections) {
       const name = String(group?.name || "").trim();
       const subs = selectionSubsForPrint(group?.subChoices);
-      if (!name || !subs.length) continue;
-      push(`${name}:`);
+      if (!subs.length) continue;
+      if (includeGroupNames && name) push(`${name}:`);
       for (const sub of subs) {
         push(`  • ${sub.label}`, sub.price);
         if (includeSubOptions && sub.subOption) {
@@ -647,7 +677,7 @@ function writeReceiptItem(e, item) {
   } else {
     e.line(first);
   }
-  for (const line of getReceiptModifierLines(item)) {
+  for (const line of getReceiptModifierLines(item, { includeGroupNames: false })) {
     if (Number(line.price) > 0) {
       e.line(
         formatTwoColumnLine(
@@ -895,6 +925,8 @@ function buildKotTicketInner({
   e.line("");
   e.line("");
   e.line("");
+  e.line("");
+  e.line("");
   e.cut();
   return e.toBase64();
 }
@@ -944,15 +976,19 @@ function buildBarTicketInner({
     job?.metadata?.orderNumber || order?.orderNumber || "-";
   const tableNo = resolveTableNo(job, order);
   const floorName = resolveFloorName(job, order);
-  const tableLabel = formatTableNumbersWithFloor(tableNo, floorName);
+  const tableLabel = formatKotTableOnly(tableNo, floorName).replace(
+    /^Table\s+/i,
+    "",
+  );
   const orderTypeLabel = getOrderTypeLabel(order);
   const directSale = isDirectSaleOrder(order);
-  const partyLabel =
+  const partyLabel = String(
     job?.metadata?.partyName ||
-    order?.partyName ||
-    order?.guestName ||
-    job?.metadata?.guestName ||
-    (directSale ? orderTypeLabel : "");
+      order?.partyName ||
+      order?.guestName ||
+      job?.metadata?.guestName ||
+      "",
+  ).trim();
   const covers =
     guestCount != null && guestCount !== ""
       ? Number(guestCount)
@@ -980,11 +1016,11 @@ function buildBarTicketInner({
     .bold(false);
   e.resetStyle();
 
-  if (partyLabel || covers != null) {
+  if (partyLabel) {
     const partyLine =
-      partyLabel && covers != null
+      covers != null
         ? `Party: ${partyLabel} (${covers})`
-        : `Party: ${partyLabel || covers}`;
+        : `Party: ${partyLabel}`;
     e.bold(true).line(toPrinterText(partyLine.toUpperCase())).bold(false);
   }
   if (!directSale) {
@@ -1032,6 +1068,8 @@ function buildBarTicketInner({
   e.line(divider("="));
   e.align(1).line(`*** BAR #${orderNumber} ***`);
   e.resetStyle();
+  e.line("");
+  e.line("");
   e.line("");
   e.cut();
   return e.toBase64();
@@ -1093,12 +1131,13 @@ function buildReceiptTicketInner({
     Boolean(job?.parentPrintJobId || job?.metadata?.isReprint) ||
     (Number(job?.attemptCount) || 0) > 1;
 
-  const orderNumber =
-    job?.metadata?.orderNumber || order?.orderNumber || "-";
   const invoiceNumber = order?.invoiceNumber || "-";
   const tableNo = resolveTableNo(job, order);
   const floorName = resolveFloorName(job, order);
-  const tableLabel = formatTableNumbersWithFloor(tableNo, floorName);
+  const tableLabel = formatKotTableOnly(tableNo, floorName).replace(
+    /^Table\s+/i,
+    "",
+  );
   const meta = job?.metadata || {};
   const hidePayment =
     Boolean(meta.hidePaymentSection) || Boolean(meta.isPrePaymentBill);
@@ -1277,28 +1316,20 @@ function buildReceiptTicketInner({
   if (reprint) {
     e.align(1).bold(true).line("*** REPRINT ***").bold(false);
   }
-  for (const addrLine of String(restAddress).split(/\r?\n/)) {
-    e.line(toPrinterText(addrLine));
-  }
   e.line(toPrinterText(restPhone));
   e.line(formatSentAt(order?.createdAt || order?.updatedAt || job?.createdAt));
   e.resetStyle();
   e.line(divider("-"));
 
-  e.line(
-    formatTwoColumnLine(
-      `Order #: ${orderNumber}`,
-      `Invoice No: ${invoiceNumber}`,
-    ),
-  );
+  e.line(`Invoice No: ${invoiceNumber}`);
   const orderTypeLabel = getOrderTypeLabel(order);
   e.line(`Order type: ${orderTypeLabel}`);
   e.line(`Server: ${toPrinterText(serverName || "Server")}`);
-  if (shouldShowTable({ ...order, tableNo })) {
+  if (shouldShowTable({ ...order, tableNo }) && tableLabel) {
     e.line(`Table: ${toPrinterText(tableLabel)}`);
   }
-  if (partyLabel || !shouldShowTable({ ...order, tableNo })) {
-    e.line(`Party: ${toPrinterText(partyLabel || orderTypeLabel)}`);
+  if (partyLabel) {
+    e.line(`Party: ${toPrinterText(partyLabel)}`);
   }
   const resolvedGuests =
     guestCount != null && guestCount !== ""
@@ -1313,7 +1344,6 @@ function buildReceiptTicketInner({
 
   e.line(divider("-"));
   e.bold(true).line(formatTwoColumnLine("ITEM", "AMOUNT")).bold(false);
-  e.line(divider("-"));
 
   const normalizeReceiptSeat = (item) => {
     if (item?.seatNumber != null && item.seatNumber !== "") {
@@ -1353,8 +1383,8 @@ function buildReceiptTicketInner({
         .sort((a, b) => a.seat - b.seat),
       ...(seatMap.has("table") ? [seatMap.get("table")] : []),
     ];
-    for (const group of ordered) {
-      writeSeatBanner(e, group.label);
+    ordered.forEach((group, idx) => {
+      writeSeatBanner(e, group.label, { dividerBefore: idx > 0 });
       const regs = group.items.filter((it) => !isOfferItem(it));
       const offers = group.items.filter((it) => isOfferItem(it));
       for (const item of regs) writeReceiptItem(e, item);
@@ -1365,7 +1395,7 @@ function buildReceiptTicketInner({
         for (const item of offers) writeReceiptItem(e, item);
       }
       e.line("");
-    }
+    });
   } else {
     for (const item of regularItems) writeReceiptItem(e, item);
     if (offerItems.length) {
@@ -1468,6 +1498,8 @@ function buildReceiptTicketInner({
   e.line(divider("-"));
   e.align(1).bold(true).line(toPrinterText(thankYou)).bold(false);
   e.resetStyle();
+  e.line("");
+  e.line("");
   e.line("");
   e.cut();
   return e.toBase64();

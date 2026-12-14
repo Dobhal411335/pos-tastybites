@@ -2669,20 +2669,8 @@ function OrderPageContent() {
   const resolvePartyName = (nameOverride) => {
     const trimmed = (nameOverride ?? guestName ?? "").trim();
     if (trimmed) return trimmed;
-
     if (isStaffOrder) return "Staff";
-    if (isTakeAway || isLegacyNew) return "Takeaway";
-
-    const tableNo = getDisplayTableNo();
-    const guestCount = sessionData?.guestCount;
-    if (tableNo && guestCount != null) {
-      return `${tableNo} .${guestCount} guest${guestCount === 1 ? "" : "s"}`;
-    }
-    if (tableNo) return `${tableNo}`;
-    if (guestCount != null) {
-      return `${guestCount} guest${guestCount === 1 ? "" : "s"}`;
-    }
-    return "Takeaway";
+    return "";
   };
 
   const submitOrder = async ({
@@ -4143,8 +4131,8 @@ function OrderPageContent() {
                 </h2>
                 <p className="text-sm font-semibold text-zinc-500 mt-0.5">
                   {isTakeAway
-                    ? "Optional — leave blank to use Takeaway."
-                    : "Whose bill is this for? Optional — leave blank to use table + guests."}
+                    ? "Optional — leave blank if no customer name."
+                    : "Whose bill is this for? Optional — leave blank if no party name."}
                 </p>
               </div>
               <button
@@ -4169,12 +4157,6 @@ function OrderPageContent() {
                   onChange={(e) => setGuestName(e.target.value)}
                   className="h-12 border-zinc-200 rounded-lg text-sm font-semibold focus-visible:ring-blue-500"
                 />
-                <p className="text-[12px] text-zinc-500 font-medium">
-                  If empty, will use:{" "}
-                  <span className="font-bold text-zinc-700">
-                    {resolvePartyName("")}
-                  </span>
-                </p>
               </div>
 
               <div className="space-y-1.5">

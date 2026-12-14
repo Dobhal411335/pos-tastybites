@@ -8,7 +8,7 @@ import {
 } from "@/utils/productChoices";
 import {
   shouldShowTable,
-  formatTableNumbersWithFloor,
+  joinTableNumbers,
   getOrderTypeLabel,
 } from "@/utils/orderDisplay";
 import {
@@ -108,13 +108,9 @@ const CustomerReceipt = ({
       guestName ||
       String(meta.partyName || meta.guestName || "").trim() ||
       "";
-  const floorName = order.floorName || order.floor?.name;
-  const tableLabel = formatTableNumbersWithFloor(tableNo, floorName);
+  const tableLabel = joinTableNumbers([String(tableNo ?? "").split(".")[0]]);
 
   const restName = restaurantDetails?.name || "TASTY BITES";
-  const restAddress =
-    restaurantDetails?.address ||
-    "345 Main Street South\nExeter, ON, Canada, N0M 1S6";
   const restPhone = restaurantDetails?.phone || "519 235 0050";
   const hstNumber = restaurantDetails?.hstNumber || "740811146";
   const thankYou =
@@ -299,7 +295,9 @@ const CustomerReceipt = ({
   })();
 
   const renderReceiptItem = (item, idx) => {
-    const modifierLines = getReceiptModifierLines(item);
+    const modifierLines = getReceiptModifierLines(item, {
+      includeGroupNames: false,
+    });
     return (
       <div key={idx} className="mb-2 text-[11px]">
         <div className="flex justify-between items-start gap-2">
@@ -368,7 +366,6 @@ const CustomerReceipt = ({
             *** REPRINT ***
           </div>
         )}
-        <div className="text-[9px] text-nowrap">{restAddress}</div>
         <div className="text-[9px] mt-0.5">{restPhone}</div>
         <div className="mt-2 text-[10px]">
           {formatReceiptDateTimeInRestaurantTz(createdAt || new Date())}
@@ -378,15 +375,9 @@ const CustomerReceipt = ({
       <div className="receipt-divider" />
 
       <div className="mb-3 space-y-1 text-[10px]">
-        <div className="flex justify-between gap-2">
-          <span>
-            <span className="text-zinc-500">Order #:</span>{" "}
-            <span className="receipt-bold">{orderNumber}</span>
-          </span>
-          <span>
-            <span className="text-zinc-500">Invoice No:</span>{" "}
-            <span className="receipt-bold">{invoiceNumber || "—"}</span>
-          </span>
+        <div>
+          <span className="text-zinc-500">Invoice No:</span>{" "}
+          <span className="receipt-bold">{invoiceNumber || "—"}</span>
         </div>
         <div>
           <span className="text-zinc-500">Order type:</span>{" "}
@@ -405,19 +396,17 @@ const CustomerReceipt = ({
           )}
         </div>
         <div className="flex justify-between gap-2">
-          {shouldShowTable(order) && (
+          {shouldShowTable(order) && tableLabel && (
             <span>
               <span className="text-zinc-500">Table:</span>{" "}
               <span className="receipt-bold">{tableLabel}</span>
             </span>
           )}
         </div>
-        {(partyLabel || !shouldShowTable(order)) && (
+        {partyLabel && (
           <div>
             <span className="text-zinc-500">Party:</span>{" "}
-            <span className="receipt-bold">
-              {partyLabel || getOrderTypeLabel(order)}
-            </span>
+            <span className="receipt-bold">{partyLabel}</span>
           </div>
         )}
         <div>
@@ -433,7 +422,6 @@ const CustomerReceipt = ({
           <span>ITEM</span>
           <span>AMOUNT</span>
         </div>
-        <div className="receipt-divider" />
         {seatGroups.map((group, gIdx) => {
           const regularItems = group.items.filter((item) => !isOfferItem(item));
           const offerItems = group.items.filter((item) => isOfferItem(item));
@@ -441,7 +429,7 @@ const CustomerReceipt = ({
             <div key={group.label || gIdx} className={gIdx > 0 ? "mt-3" : ""}>
               {showSeatHeaders ? (
                 <div className="mb-2">
-                  <div className="receipt-seat-rule" />
+                  {gIdx > 0 && <div className="receipt-seat-rule" />}
                   <div className="receipt-seat-label" style={{ fontSize: 11 }}>
                     {group.label}:
                   </div>
@@ -597,7 +585,7 @@ const CustomerReceipt = ({
       ) : null}
 
       <div className="receipt-divider" />
-      <div className="text-center text-[10px] space-y-1">
+      <div className="text-center text-[10px] space-y-1 pb-6">
         <div className="receipt-bold">{thankYou}</div>
       </div>
     </div>

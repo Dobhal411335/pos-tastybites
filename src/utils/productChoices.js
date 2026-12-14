@@ -558,7 +558,10 @@ export function getVisibleCartModifier(item) {
  * print the same way on both.
  * Nested addon qtys (e.g. "Hot Sauce ×3") are listed per sub-choice for chefs.
  */
-export function getReceiptModifierLines(item, { includeSubOptions = false } = {}) {
+export function getReceiptModifierLines(
+  item,
+  { includeSubOptions = false, includeGroupNames = true } = {},
+) {
   const lines = [];
   // Standalone Extra (addon) lines: print the addon name in the title only —
   // never repeat prep style / duplicate addon labels underneath.
@@ -579,14 +582,18 @@ export function getReceiptModifierLines(item, { includeSubOptions = false } = {}
   }
 
   for (const group of normalizeCustomDataSelections(item?.customDataSelections)) {
-    lines.push({ kind: "custom-data", text: `${group.name}:` });
+    if (includeGroupNames && group.name) {
+      lines.push({ kind: "custom-data", text: `${group.name}:` });
+    }
     for (const choice of group.subChoices) {
       lines.push({ kind: "custom-data-item", text: `• ${choice}` });
     }
   }
 
   for (const group of normalizeChoiceSelections(item?.choiceSelections)) {
-    lines.push({ kind: "choice", text: `${group.name}:` });
+    if (includeGroupNames && group.name) {
+      lines.push({ kind: "choice", text: `${group.name}:` });
+    }
     for (const sub of group.subChoices) {
       const label = formatChoiceLabelWithQty(sub.name, sub.qty);
       const linePrice = roundMoney(sub.price * sub.qty);
@@ -605,7 +612,9 @@ export function getReceiptModifierLines(item, { includeSubOptions = false } = {}
   }
 
   for (const group of normalizeChoiceSelections(item?.addonChoiceSelections)) {
-    lines.push({ kind: "addon-choice", text: `${group.name}:` });
+    if (includeGroupNames && group.name) {
+      lines.push({ kind: "addon-choice", text: `${group.name}:` });
+    }
     for (const sub of group.subChoices) {
       const label = formatChoiceLabelWithQty(sub.name, sub.qty);
       const linePrice = roundMoney(sub.price * sub.qty);

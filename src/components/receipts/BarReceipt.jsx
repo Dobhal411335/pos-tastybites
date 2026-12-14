@@ -2,7 +2,7 @@ import React from "react";
 import "./print.css";
 import {
   isDirectSaleOrder,
-  formatTableNumbersWithFloor,
+  joinTableNumbers,
   getOrderTypeLabel,
 } from "@/utils/orderDisplay";
 import { getReceiptModifierLines } from "@/utils/productChoices";
@@ -38,14 +38,10 @@ const BarReceipt = ({
   }
 
   const { orderNumber, tableNo, guestName, partyName, createdAt } = order;
-  const tableLabel = formatTableNumbersWithFloor(
-    tableNo,
-    order.floorName || order.floor?.name,
-  );
+  const tableLabel = joinTableNumbers([String(tableNo ?? "").split(".")[0]]);
   const note = specialNote || order.specialNote;
   const orderTypeLabel = getOrderTypeLabel(order);
-  const partyLabel =
-    partyName || guestName || (isDirectSaleOrder(order) ? orderTypeLabel : "");
+  const partyLabel = String(partyName || guestName || "").trim();
   const directSale = isDirectSaleOrder(order);
   const covers =
     guestCount != null && guestCount !== ""
@@ -78,10 +74,10 @@ const BarReceipt = ({
       </div>
 
       <div className="text-left text-[12px] space-y-0.5 mb-2">
-        {(partyLabel || covers != null) && (
+        {partyLabel && (
           <div className="receipt-bold uppercase">
-            Party: {partyLabel || covers}
-            {covers != null && partyLabel ? ` (${covers})` : ""}
+            Party: {partyLabel}
+            {covers != null ? ` (${covers})` : ""}
           </div>
         )}
         {!directSale && (
