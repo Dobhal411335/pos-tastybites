@@ -183,14 +183,12 @@ const KitchenOrderTicket = ({
         )}
       </div>
 
-      <div className="receipt-divider border-t-2 border-black border-solid mb-3.5" />
-
       <div className="text-base">
         {seatGroups.map((seatGroup, seatIdx) => (
           <div key={seatGroup.label || seatIdx} className={seatIdx > 0 ? "mt-4" : ""}>
             {showSeatHeaders ? (
               <div className="mb-2.5">
-                <div className="receipt-seat-rule" />
+                {seatIdx > 0 && <div className="receipt-seat-rule" />}
                 <div className="receipt-seat-label">
                   {seatGroup.label}:
                 </div>

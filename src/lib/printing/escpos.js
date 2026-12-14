@@ -840,8 +840,6 @@ function buildKotTicketInner({
   }
   e.size(1, 1);
 
-  e.line(divider("="));
-
   const normalizeSeat = (item) => {
     if (
       item?.seatNumber === undefined ||
@@ -891,7 +889,10 @@ function buildKotTicketInner({
     let seatPrinted = 0;
     for (const seatGroup of seatGroups) {
       if (showSeatHeaders) {
-        writeSeatBanner(e, seatGroup.label, { blankBefore: seatPrinted > 0 });
+        writeSeatBanner(e, seatGroup.label, {
+          blankBefore: seatPrinted > 0,
+          dividerBefore: seatPrinted > 0,
+        });
         seatPrinted += 1;
       }
       for (const cat of Object.keys(seatGroup.byCategory)) {
