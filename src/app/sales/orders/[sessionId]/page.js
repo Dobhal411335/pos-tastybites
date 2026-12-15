@@ -3794,7 +3794,8 @@ function OrderPageContent() {
                 size="sm"
                 variant="outline"
                 className="h-8 px-3 text-xs font-bold text-orange-600 border-orange-200 bg-orange-50 hover:bg-orange-100 shadow-none"
-                onClick={() => setIsReleaseModalOpen(true)}
+                onClick={() => handleReleaseTable(true)}
+                disabled={isReleasingTable}
               >
                 Release Table
               </Button>
@@ -4075,7 +4076,7 @@ function OrderPageContent() {
               </Button>
               {isPaid && hasTableSession ? (
                 <Button
-                  onClick={() => setIsReleaseModalOpen(true)}
+                  onClick={() => handleReleaseTable(true)}
                   disabled={isReleasingTable}
                   className="flex-1 h-14 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm rounded-xl shadow-none"
                 >

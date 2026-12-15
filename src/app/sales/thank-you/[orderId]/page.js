@@ -62,7 +62,6 @@ export default function SalesPaymentThankYouPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isPrintOpen, setIsPrintOpen] = useState(false);
-  const [isReleaseOpen, setIsReleaseOpen] = useState(false);
   const [isSeatReleaseOpen, setIsSeatReleaseOpen] = useState(false);
   const [isNewOrderReleaseOpen, setIsNewOrderReleaseOpen] = useState(false);
   const [isReleasing, setIsReleasing] = useState(false);
@@ -699,12 +698,14 @@ export default function SalesPaymentThankYouPage() {
               {isTableSession && !tableReleased ? (
                 <Button
                   type="button"
-                  onClick={() => setIsReleaseOpen(true)}
+                  onClick={() => handleReleaseTable({ thenGoFloor: true })}
                   disabled={isReleasing}
                   className="h-14 rounded-xl bg-emerald-700 px-2 text-sm font-bold text-white shadow-none hover:bg-emerald-800 sm:text-base"
                 >
                   <DoorOpen className="mr-1.5 h-5 w-5 shrink-0 sm:mr-2" />
-                  <span className="truncate">Release table</span>
+                  <span className="truncate">
+                    {isReleasing ? "Releasing..." : "Release table"}
+                  </span>
                 </Button>
               ) : null}
               <Button
@@ -795,44 +796,6 @@ export default function SalesPaymentThankYouPage() {
                   <Loader2 className="mx-auto h-5 w-5 animate-spin" />
                 ) : (
                   `Yes, release ${seatPayLabel || "seat"}`
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {isReleaseOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
-            <div className="border-b border-zinc-100 p-5">
-              <h2 className="text-lg font-bold text-zinc-900">Release Table?</h2>
-              <p className="mt-1 text-sm font-semibold text-zinc-500">
-                Clear this table so it is free for the next guests.
-              </p>
-            </div>
-            <div className="flex gap-2 p-5">
-              <button
-                type="button"
-                disabled={isReleasing}
-                onClick={() => setIsReleaseOpen(false)}
-                className="h-12 flex-1 rounded-xl border border-zinc-200 text-sm font-bold text-zinc-700"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isReleasing}
-                onClick={async () => {
-                  setIsReleaseOpen(false);
-                  await handleReleaseTable({ thenGoFloor: true });
-                }}
-                className="h-12 flex-1 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700"
-              >
-                {isReleasing ? (
-                  <Loader2 className="mx-auto h-5 w-5 animate-spin" />
-                ) : (
-                  "Yes, Release"
                 )}
               </button>
             </div>
