@@ -13,15 +13,20 @@ import {
   Minus,
   Layers,
   RotateCcw,
+  ListChecks,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   buildSeatSplitRows,
+  computeItemSplitGroupTotals,
   formatMergedSeatLabel,
   formatSeatLabel,
   isSeatSettled,
   normalizeSeatNumber,
 } from "@/lib/orders/seatHelpers";
+import ItemSplitPicker, {
+  getUnassignedItemUnitsCount,
+} from "@/components/sales/ItemSplitPicker";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -59,17 +64,25 @@ function makeInitialSeatGroups(order) {
   });
 }
 
+function makeInitialItemGroups() {
+  return [
+    { id: "item-bill-1", name: "Guest 1", itemRefs: [] },
+    { id: "item-bill-2", name: "Guest 2", itemRefs: [] },
+  ];
+}
+
 export default function SplitPrintBillModal({
   isOpen,
   onClose,
   order,
   onConfirmSlips,
 }) {
-  const [mode, setMode] = useState("full"); // full | by_seat | equal
+  const [mode, setMode] = useState("full"); // full | by_seat | by_items | equal
   const [seatGroups, setSeatGroups] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [splitCount, setSplitCount] = useState(2);
   const [equalRows, setEqualRows] = useState([]);
+  const [itemGroups, setItemGroups] = useState(makeInitialItemGroups);
   const [lastOpenKey, setLastOpenKey] = useState(null);
 
   const orderTotal = useMemo(() => {
@@ -107,6 +120,7 @@ export default function SplitPrintBillModal({
     setMode(initialSeats.length > 1 ? "by_seat" : "full");
     setSplitCount(2);
     setEqualRows(makeEqualRows(remainingDue, 2));
+    setItemGroups(makeInitialItemGroups());
   }
 
   if (!isOpen || !order) return null;
@@ -199,6 +213,54 @@ export default function SplitPrintBillModal({
       return;
     }
 
+    if (mode === "by_items") {
+      const unassigned = getUnassignedItemUnitsCount(
+        order.items || [],
+        itemGroups,
+      );
+      if (unassigned > 0) {
+        toast.error(
+          `Assign all remaining items (${unassigned}) to a bill before printing.`,
+        );
+        return;
+      }
+      const nonEmptyGroups = itemGroups.filter(
+        (g) => Array.isArray(g.itemRefs) && g.itemRefs.length > 0,
+      );
+      if (nonEmptyGroups.length === 0) {
+        toast.error("Assign items to at least one bill.");
+        return;
+      }
+      const groupTotals = computeItemSplitGroupTotals(
+        order,
+        nonEmptyGroups,
+        remainingDue,
+      );
+      const slips = nonEmptyGroups.map((g, idx) => {
+        const gt = groupTotals[idx] || {};
+        const labelName =
+          String(g.name || `Guest ${idx + 1}`).trim() || `Guest ${idx + 1}`;
+        const amt = round2(gt.totalAmount || 0);
+        return {
+          id: g.id || `item-slip-${idx}`,
+          label: `${labelName} ($${amt.toFixed(2)})`,
+          order,
+          jobMetadata: {
+            isPrePaymentBill: true,
+            hidePaymentSection: true,
+            isSplitReceipt: true,
+            filterReceiptByItems: true,
+            splitItemRefs: g.itemRefs,
+            splitName: labelName,
+            splitAmount: amt,
+            partyName: labelName,
+          },
+        };
+      });
+      onConfirmSlips(slips);
+      return;
+    }
+
     if (equalRows.length < 2) {
       toast.error("Add at least 2 split bills.");
       return;
@@ -236,7 +298,7 @@ export default function SplitPrintBillModal({
       aria-modal="true"
       aria-label="Print Bill Options"
     >
-      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
+      <div className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-zinc-100 flex items-center justify-between shrink-0">
           <div>
@@ -259,11 +321,11 @@ export default function SplitPrintBillModal({
 
         {/* Mode Tabs */}
         <div className="px-5 pt-4 shrink-0">
-          <div className="grid grid-cols-3 gap-2 rounded-xl bg-zinc-100 p-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl bg-zinc-100 p-1">
             <button
               type="button"
               onClick={() => setMode("full")}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-2 text-xs font-bold transition-colors ${
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 px-2.5 text-xs sm:text-sm font-bold transition-colors ${
                 mode === "full"
                   ? "bg-white text-zinc-900 shadow-sm"
                   : "text-zinc-600 hover:text-zinc-900"
@@ -275,7 +337,7 @@ export default function SplitPrintBillModal({
             <button
               type="button"
               onClick={() => setMode("by_seat")}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-2 text-xs font-bold transition-colors ${
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 px-2.5 text-xs sm:text-sm font-bold transition-colors ${
                 mode === "by_seat"
                   ? "bg-white text-zinc-900 shadow-sm"
                   : "text-zinc-600 hover:text-zinc-900"
@@ -286,8 +348,20 @@ export default function SplitPrintBillModal({
             </button>
             <button
               type="button"
+              onClick={() => setMode("by_items")}
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 px-2.5 text-xs sm:text-sm font-bold transition-colors ${
+                mode === "by_items"
+                  ? "bg-white text-zinc-900 shadow-sm"
+                  : "text-zinc-600 hover:text-zinc-900"
+              }`}
+            >
+              <ListChecks className="w-3.5 h-3.5" />
+              By Items
+            </button>
+            <button
+              type="button"
               onClick={() => setMode("equal")}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-2 text-xs font-bold transition-colors ${
+              className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 px-2.5 text-xs sm:text-sm font-bold transition-colors ${
                 mode === "equal"
                   ? "bg-white text-zinc-900 shadow-sm"
                   : "text-zinc-600 hover:text-zinc-900"
@@ -391,6 +465,16 @@ export default function SplitPrintBillModal({
                 })}
               </div>
             </div>
+          )}
+
+          {mode === "by_items" && (
+            <ItemSplitPicker
+              order={order}
+              groups={itemGroups}
+              onChangeGroups={setItemGroups}
+              totalDue={remainingDue}
+              addLabel="Add Bill"
+            />
           )}
 
           {mode === "equal" && (
@@ -513,7 +597,13 @@ export default function SplitPrintBillModal({
               ? "Preview & Print Bill"
               : mode === "by_seat"
                 ? `Preview & Print (${seatGroups.length})`
-                : `Preview & Print (${equalRows.length})`}
+                : mode === "by_items"
+                  ? `Preview & Print (${
+                      itemGroups.filter(
+                        (g) => Array.isArray(g.itemRefs) && g.itemRefs.length > 0,
+                      ).length
+                    })`
+                  : `Preview & Print (${equalRows.length})`}
           </Button>
         </div>
       </div>

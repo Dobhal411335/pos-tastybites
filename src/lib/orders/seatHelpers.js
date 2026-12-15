@@ -460,3 +460,171 @@ export function proportionalOrderTotalsForItems(order, filteredItems) {
     taxBreakdown,
   };
 }
+
+/**
+ * Filter order items by itemRefs ([{ itemId, itemIndex, qty }]).
+ * Clones each matched item with its assigned qty.
+ */
+export function filterItemsBySplitRefs(allItems = [], itemRefs = []) {
+  const items = Array.isArray(allItems) ? allItems : [];
+  const refs = Array.isArray(itemRefs) ? itemRefs : [];
+  if (!items.length || !refs.length) return [];
+
+  const result = [];
+  for (const ref of refs) {
+    if (!ref || typeof ref !== "object") continue;
+    const qty = Math.max(0, Math.floor(Number(ref.qty) || 0));
+    if (qty <= 0) continue;
+
+    let matched = null;
+    if (ref.itemId != null && ref.itemId !== "") {
+      const targetId = String(ref.itemId);
+      matched = items.find(
+        (it) =>
+          (it?._id != null && String(it._id) === targetId) ||
+          (it?.cartId != null && String(it.cartId) === targetId),
+      );
+    }
+    if (!matched && ref.itemIndex != null && ref.itemIndex !== "") {
+      const idx = Math.floor(Number(ref.itemIndex));
+      if (Number.isFinite(idx) && idx >= 0 && idx < items.length) {
+        matched = items[idx];
+      }
+    }
+    if (!matched) continue;
+
+    const maxQty = Math.max(1, Number(matched.qty ?? matched.quantity) || 1);
+    const clampedQty = Math.min(qty, maxQty);
+    result.push({
+      ...matched,
+      qty: clampedQty,
+      ...(matched.quantity !== undefined ? { quantity: clampedQty } : {}),
+    });
+  }
+  return result;
+}
+
+/**
+ * Whether a split receipt should list only specific food items (preview + print).
+ * Uses job metadata when present; otherwise matches order.paymentSplits by splitIndex.
+ */
+export function resolveSplitReceiptItemFilter(jobMetadata, order) {
+  const meta =
+    jobMetadata && typeof jobMetadata === "object" ? jobMetadata : {};
+  if (
+    meta.filterReceiptByItems &&
+    Array.isArray(meta.splitItemRefs) &&
+    meta.splitItemRefs.length > 0
+  ) {
+    return {
+      filter: true,
+      itemRefs: meta.splitItemRefs,
+    };
+  }
+  if (!meta.isSplitReceipt || !order) return { filter: false };
+  const splits = Array.isArray(order.paymentSplits) ? order.paymentSplits : [];
+  if (!splits.length) return { filter: false };
+  const idx = Math.max(0, (Number(meta.splitIndex) || 1) - 1);
+  const split = splits[idx];
+  if (split && Array.isArray(split.itemRefs) && split.itemRefs.length > 0) {
+    return {
+      filter: true,
+      itemRefs: split.itemRefs,
+    };
+  }
+  return { filter: false };
+}
+
+/**
+ * Compute proportional order totals for a subset of assigned items,
+ * optionally scaling totalAmount against totalDueOverride (e.g. remaining due).
+ */
+export function buildItemSplitTotals(
+  order,
+  assignedItems,
+  totalDueOverride = null,
+) {
+  const base = proportionalOrderTotalsForItems(order, assignedItems);
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  if (
+    totalDueOverride != null &&
+    Number.isFinite(Number(totalDueOverride)) &&
+    Number(totalDueOverride) >= 0
+  ) {
+    const allItems = Array.isArray(order?.items) ? order.items : [];
+    const orderSub = allItems.reduce((s, it) => s + itemLineSubtotal(it), 0);
+    const assignedSub = (
+      Array.isArray(assignedItems) ? assignedItems : []
+    ).reduce((s, it) => s + itemLineSubtotal(it), 0);
+    const ratio = orderSub > 0 ? assignedSub / orderSub : 0;
+    return {
+      ...base,
+      totalAmount: r2(Number(totalDueOverride) * ratio),
+    };
+  }
+  return base;
+}
+
+/**
+ * Compute proportional totals for each item-split group, applying any 1-cent
+ * rounding remainder to the last non-empty group when all items are assigned.
+ * @returns {Array<{ id: string, subTotal: number, taxTotal: number, discountTotal: number, serviceChargeTotal: number, totalAmount: number, items: any[] }>}
+ */
+export function computeItemSplitGroupTotals(
+  order,
+  groups = [],
+  totalDueOverride = null,
+) {
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const allItems = Array.isArray(order?.items) ? order.items : [];
+  const targetDue =
+    totalDueOverride != null &&
+    Number.isFinite(Number(totalDueOverride)) &&
+    Number(totalDueOverride) >= 0
+      ? r2(Number(totalDueOverride))
+      : r2(Number(order?.totalAmount) || 0);
+
+  const results = (Array.isArray(groups) ? groups : []).map((g) => {
+    const items = filterItemsBySplitRefs(allItems, g?.itemRefs || []);
+    const totals = buildItemSplitTotals(order, items, targetDue);
+    return {
+      id: g?.id,
+      items,
+      ...totals,
+    };
+  });
+
+  // Check if all order item units are covered across groups
+  const orderUnits = allItems.reduce(
+    (s, it) => s + Math.max(1, Number(it?.qty ?? it?.quantity) || 1),
+    0,
+  );
+  const assignedUnits = (Array.isArray(groups) ? groups : []).reduce(
+    (s, g) =>
+      s +
+      (Array.isArray(g?.itemRefs) ? g.itemRefs : []).reduce(
+        (rs, r) => rs + Math.max(0, Math.floor(Number(r?.qty) || 0)),
+        0,
+      ),
+    0,
+  );
+
+  if (orderUnits > 0 && assignedUnits >= orderUnits) {
+    const nonEmptyIndices = results
+      .map((r, idx) => (r.items.length > 0 ? idx : -1))
+      .filter((idx) => idx >= 0);
+    if (nonEmptyIndices.length > 0) {
+      const lastIdx = nonEmptyIndices[nonEmptyIndices.length - 1];
+      const sumExceptLast = results.reduce(
+        (s, r, idx) => (idx === lastIdx ? s : s + (Number(r.totalAmount) || 0)),
+        0,
+      );
+      results[lastIdx] = {
+        ...results[lastIdx],
+        totalAmount: r2(Math.max(0, targetDue - sumExceptLast)),
+      };
+    }
+  }
+
+  return results;
+}

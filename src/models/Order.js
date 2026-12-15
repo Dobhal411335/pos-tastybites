@@ -124,6 +124,14 @@ const OrderSchema = new mongoose.Schema(
         seatNumber: { type: Number, default: null },
         /** Merged seats under one payer (number = seat; null = Table bucket) */
         seatNumbers: { type: [mongoose.Schema.Types.Mixed], default: undefined },
+        /** Assigned food items for item-based split receipts */
+        itemRefs: [
+          {
+            itemId: { type: String, default: null },
+            itemIndex: { type: Number, default: null },
+            qty: { type: Number, required: true, min: 1 },
+          },
+        ],
       },
     ],
     /** Seats cleared after pay (numbers; null entry = Table bucket). Table session stays open. */

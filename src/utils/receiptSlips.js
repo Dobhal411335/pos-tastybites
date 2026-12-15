@@ -6,6 +6,7 @@
 import {
   filterItemsBySeat,
   filterItemsBySeats,
+  filterItemsBySplitRefs,
   formatMergedSeatLabel,
   formatSeatLabel,
   proportionalOrderTotalsForItems,
@@ -67,23 +68,30 @@ export function buildPaymentSplitReceiptSlips(order) {
       String(split.method || split.paymentMethod || "").trim() || "Card";
     const partyName = splitDisplayName(split, index);
 
-    const items =
-      seats.length > 1
+    const itemRefs =
+      Array.isArray(split?.itemRefs) && split.itemRefs.length > 0
+        ? split.itemRefs
+        : null;
+
+    const items = itemRefs
+      ? filterItemsBySplitRefs(order.items || [], itemRefs)
+      : seats.length > 1
         ? filterItemsBySeats(order.items || [], seats)
         : seats.length === 1
           ? filterItemsBySeat(order.items || [], seats[0])
           : order.items || [];
 
-    const totals = seats.length
-      ? proportionalOrderTotalsForItems(order, items)
-      : {
-          subTotal: order.subTotal,
-          taxTotal: order.taxTotal,
-          discountTotal: order.discountTotal,
-          serviceChargeTotal: order.serviceChargeTotal,
-          totalAmount: amount || order.totalAmount,
-          taxBreakdown: order.taxBreakdown,
-        };
+    const totals =
+      itemRefs || seats.length
+        ? proportionalOrderTotalsForItems(order, items)
+        : {
+            subTotal: order.subTotal,
+            taxTotal: order.taxTotal,
+            discountTotal: order.discountTotal,
+            serviceChargeTotal: order.serviceChargeTotal,
+            totalAmount: amount || order.totalAmount,
+            taxBreakdown: order.taxBreakdown,
+          };
 
     const previewOrder = {
       ...order,
@@ -106,7 +114,13 @@ export function buildPaymentSplitReceiptSlips(order) {
 
     const jobMetadata = {
       isSplitReceipt: true,
-      filterReceiptBySeat: seats.length > 0,
+      filterReceiptBySeat: !itemRefs && seats.length > 0,
+      ...(itemRefs
+        ? {
+            filterReceiptByItems: true,
+            splitItemRefs: itemRefs,
+          }
+        : {}),
       splitIndex: index + 1,
       splitTotal: paymentSplits.length,
       splitSeatNumber: seats.length === 1 ? seats[0] : null,

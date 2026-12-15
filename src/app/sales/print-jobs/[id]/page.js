@@ -42,9 +42,11 @@ import { getItemLineTotal } from "@/utils/productChoices";
 import {
   filterItemsBySeat,
   filterItemsBySeats,
+  filterItemsBySplitRefs,
   formatMergedSeatLabel,
   formatSeatLabel,
   proportionalOrderTotalsForItems,
+  resolveSplitReceiptItemFilter,
   resolveSplitReceiptSeatFilter,
 } from "@/lib/orders/seatHelpers";
 
@@ -257,6 +259,7 @@ export default function PrintJobDetailPage() {
   const orderNumber = order?.orderNumber || job.metadata?.orderNumber || "—";
   const printer = job.printerId;
   const seatFilter = resolveSplitReceiptSeatFilter(job.metadata, order);
+  const itemFilter = resolveSplitReceiptItemFilter(job.metadata, order);
   const seatLabel = printJobSeatLabel(job.metadata, seatFilter);
   const tableNoDisplay = job.metadata?.tableNo
     ? joinTableNumbers([job.metadata.tableNo])
@@ -264,13 +267,15 @@ export default function PrintJobDetailPage() {
       ? joinTableNumbers([order.tableNo])
       : null;
   const summaryItems =
-    order && seatFilter.filter
-      ? Array.isArray(seatFilter.seatNumbers) && seatFilter.seatNumbers.length > 1
-        ? filterItemsBySeats(order.items || [], seatFilter.seatNumbers)
-        : filterItemsBySeat(order.items || [], seatFilter.seatNumber)
-      : order?.items;
+    order && itemFilter.filter
+      ? filterItemsBySplitRefs(order.items || [], itemFilter.itemRefs)
+      : order && seatFilter.filter
+        ? Array.isArray(seatFilter.seatNumbers) && seatFilter.seatNumbers.length > 1
+          ? filterItemsBySeats(order.items || [], seatFilter.seatNumbers)
+          : filterItemsBySeat(order.items || [], seatFilter.seatNumber)
+        : order?.items;
   const seatScopedTotals =
-    order && seatFilter.filter && job.metadata?.isSplitReceipt
+    order && (itemFilter.filter || seatFilter.filter) && job.metadata?.isSplitReceipt
       ? proportionalOrderTotalsForItems(order, summaryItems || [])
       : null;
   const summaryOrder =
@@ -288,7 +293,7 @@ export default function PrintJobDetailPage() {
             order.totalAmount,
           taxBreakdown: seatScopedTotals.taxBreakdown,
         }
-      : order && seatFilter.filter
+      : order && (itemFilter.filter || seatFilter.filter)
         ? { ...order, items: summaryItems }
         : order;
 

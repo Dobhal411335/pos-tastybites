@@ -36,6 +36,29 @@ import {
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
+function normalizeSplitItemRefs(rawRefs) {
+  if (!Array.isArray(rawRefs) || rawRefs.length === 0) return undefined;
+  const out = [];
+  for (const ref of rawRefs) {
+    if (!ref || typeof ref !== "object") continue;
+    const qty = Math.floor(Number(ref.qty) || 0);
+    if (qty < 1) continue;
+    const itemId =
+      ref.itemId != null && String(ref.itemId).trim() !== ""
+        ? String(ref.itemId).trim()
+        : null;
+    const itemIndex =
+      ref.itemIndex != null &&
+      ref.itemIndex !== "" &&
+      Number.isFinite(Number(ref.itemIndex))
+        ? Math.floor(Number(ref.itemIndex))
+        : null;
+    if (itemId === null && itemIndex === null) continue;
+    out.push({ itemId, itemIndex, qty });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 // POST - Process a payment for an order
 export const POST = withAuth(async (request) => {
   try {
@@ -782,6 +805,7 @@ export const POST = withAuth(async (request) => {
             else tipMethodResolved = "Cash";
           }
 
+          const itemRefs = normalizeSplitItemRefs(row.itemRefs);
           appendedSplits.push({
             name,
             amount: amt,
@@ -795,6 +819,7 @@ export const POST = withAuth(async (request) => {
             paidAt: new Date(),
             seatNumber: seatNumbers.find((n) => n != null) ?? seatNumbers[0],
             seatNumbers,
+            ...(itemRefs ? { itemRefs } : {}),
           });
           tip = r2(tip + rowTip);
           cash = r2(cash + rowCash);
@@ -1268,7 +1293,7 @@ export const POST = withAuth(async (request) => {
         };
         if (Array.isArray(row.seatNumbers)) {
           for (const s of row.seatNumbers) pushSeat(s);
-        } else {
+        } else if (row.seatNumber !== undefined && row.seatNumber !== null) {
           pushSeat(row.seatNumber);
         }
         const numberedSeats = seatNumbers.filter((n) => n != null);
@@ -1282,6 +1307,7 @@ export const POST = withAuth(async (request) => {
           else tipMethodResolved = "Cash";
         }
 
+        const itemRefs = normalizeSplitItemRefs(row.itemRefs);
         normalizedSplits.push({
           name,
           amount: amt,
@@ -1295,6 +1321,7 @@ export const POST = withAuth(async (request) => {
           paidAt: new Date(),
           seatNumber,
           seatNumbers: seatNumbers.length ? seatNumbers : undefined,
+          ...(itemRefs ? { itemRefs } : {}),
         });
       }
     }

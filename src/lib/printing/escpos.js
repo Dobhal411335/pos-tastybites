@@ -14,7 +14,9 @@
 import {
   filterItemsBySeat,
   filterItemsBySeats,
+  filterItemsBySplitRefs,
   proportionalOrderTotalsForItems,
+  resolveSplitReceiptItemFilter,
   resolveSplitReceiptSeatFilter,
 } from "@/lib/orders/seatHelpers";
 import { formatReceiptDateTimeInRestaurantTz } from "@/lib/restaurantTime";
@@ -1144,6 +1146,7 @@ function buildReceiptTicketInner({
     Boolean(meta.hidePaymentSection) || Boolean(meta.isPrePaymentBill);
   const isSplitReceipt = Boolean(meta.isSplitReceipt);
   const seatFilter = resolveSplitReceiptSeatFilter(meta, order);
+  const itemFilter = resolveSplitReceiptItemFilter(meta, order);
   const partyLabel = isSplitReceipt
     ? String(meta.splitName || meta.partyName || meta.guestName || "").trim() ||
       order?.partyName ||
@@ -1229,13 +1232,15 @@ function buildReceiptTicketInner({
     giftUsed > 0 || cash > 0 || card > 0 || Boolean(methodStr);
 
   const allItems = order?.items || [];
-  const items = seatFilter.filter
-    ? Array.isArray(seatFilter.seatNumbers) && seatFilter.seatNumbers.length > 1
-      ? filterItemsBySeats(allItems, seatFilter.seatNumbers)
-      : filterItemsBySeat(allItems, seatFilter.seatNumber)
-    : allItems;
+  const items = itemFilter.filter
+    ? filterItemsBySplitRefs(allItems, itemFilter.itemRefs)
+    : seatFilter.filter
+      ? Array.isArray(seatFilter.seatNumbers) && seatFilter.seatNumbers.length > 1
+        ? filterItemsBySeats(allItems, seatFilter.seatNumbers)
+        : filterItemsBySeat(allItems, seatFilter.seatNumber)
+      : allItems;
   const seatScopedTotals =
-    seatFilter.filter && isSplitReceipt
+    (itemFilter.filter || seatFilter.filter) && isSplitReceipt
       ? proportionalOrderTotalsForItems(order, items)
       : null;
   if (seatScopedTotals) {
@@ -1363,6 +1368,7 @@ function buildReceiptTicketInner({
   };
   const showReceiptSeatHeaders =
     !seatFilter.filter &&
+    !itemFilter.filter &&
     items.some((it) => normalizeReceiptSeat(it) != null);
   if (showReceiptSeatHeaders) {
     const seatMap = new Map();

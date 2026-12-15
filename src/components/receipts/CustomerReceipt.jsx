@@ -14,7 +14,9 @@ import {
 import {
   filterItemsBySeat,
   filterItemsBySeats,
+  filterItemsBySplitRefs,
   proportionalOrderTotalsForItems,
+  resolveSplitReceiptItemFilter,
   resolveSplitReceiptSeatFilter,
 } from "@/lib/orders/seatHelpers";
 
@@ -56,14 +58,19 @@ const CustomerReceipt = ({
   const splitMethod = String(meta.splitMethod || meta.paymentMethod || "").trim();
 
   const seatFilter = resolveSplitReceiptSeatFilter(meta, order);
+  const itemFilter = resolveSplitReceiptItemFilter(meta, order);
   const allOrderItems = order.items || [];
-  const items = seatFilter.filter
-    ? Array.isArray(seatFilter.seatNumbers) && seatFilter.seatNumbers.length > 1
-      ? filterItemsBySeats(allOrderItems, seatFilter.seatNumbers)
-      : filterItemsBySeat(allOrderItems, seatFilter.seatNumber)
-    : allOrderItems;
+  const items = itemFilter.filter
+    ? filterItemsBySplitRefs(allOrderItems, itemFilter.itemRefs)
+    : seatFilter.filter
+      ? Array.isArray(seatFilter.seatNumbers) && seatFilter.seatNumbers.length > 1
+        ? filterItemsBySeats(allOrderItems, seatFilter.seatNumbers)
+        : filterItemsBySeat(allOrderItems, seatFilter.seatNumber)
+      : allOrderItems;
   const seatScopedTotals =
-    seatFilter.filter && isSplitReceipt && !meta.totalsAlreadyScoped
+    (itemFilter.filter || seatFilter.filter) &&
+    isSplitReceipt &&
+    !meta.totalsAlreadyScoped
       ? proportionalOrderTotalsForItems(order, items)
       : null;
 
@@ -272,7 +279,9 @@ const CustomerReceipt = ({
   };
 
   const showSeatHeaders =
-    !seatFilter.filter && items.some((it) => normalizeSeat(it) != null);
+    !seatFilter.filter &&
+    !itemFilter.filter &&
+    items.some((it) => normalizeSeat(it) != null);
   const seatGroups = (() => {
     const map = new Map();
     for (const item of items) {

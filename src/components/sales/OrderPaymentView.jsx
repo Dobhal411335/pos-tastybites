@@ -45,9 +45,11 @@ import {
 } from "@/lib/orders/serviceCharge";
 import {
   buildSeatSplitRows,
+  computeItemSplitGroupTotals,
   groupItemsBySeat,
   filterItemsBySeats,
   filterItemsBySeat,
+  filterItemsBySplitRefs,
   formatSeatLabel,
   formatMergedSeatLabel,
   proportionalOrderTotalsForItems,
@@ -58,6 +60,9 @@ import {
   normalizeSeatNumber,
   seatKey,
 } from "@/lib/orders/seatHelpers";
+import ItemSplitPicker, {
+  getUnassignedItemUnitsCount,
+} from "@/components/sales/ItemSplitPicker";
 import CustomerReceipt from "@/components/receipts/CustomerReceipt";
 import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 
@@ -86,6 +91,7 @@ function emptySplitRow(overrides = {}) {
     cardType: "",
     seatNumber: null,
     seatNumbers: null,
+    itemRefs: [],
     cashAmount: 0,
     cardAmount: 0,
     tipAmount: 0,
@@ -334,7 +340,7 @@ export default function OrderPaymentView({
 
   const [paymentMethod, setPaymentMethod] = useState("Card");
   const [billMode, setBillMode] = useState("full"); // full | split
-  const [splitMode, setSplitMode] = useState("custom"); // custom | by_seat
+  const [splitMode, setSplitMode] = useState("custom"); // custom | by_seat | by_items
   const [paymentSplits, setPaymentSplits] = useState([
     emptySplitRow({ id: "split-1" }),
     emptySplitRow({ id: "split-2" }),
@@ -579,15 +585,55 @@ export default function OrderPaymentView({
     giftUsed > 0 &&
     splitDue < 0.01;
 
+  // Keep by_items split amounts synced if discount, service charge, tax, or gift card changes.
+  useEffect(() => {
+    if (billMode !== "split" || splitMode !== "by_items") return;
+    setPaymentSplits((prev) => {
+      const groupTotals = computeItemSplitGroupTotals(
+        totalsBaseOrder,
+        prev,
+        splitDue,
+      );
+      let changed = false;
+      const next = prev.map((row, idx) => {
+        const gt = groupTotals[idx];
+        const amtStr = round2(gt?.totalAmount || 0).toFixed(2);
+        if (row.amount === amtStr) return row;
+        changed = true;
+        return {
+          ...row,
+          amount: amtStr,
+          cardAmountTendered: "",
+          amountTendered: "",
+        };
+      });
+      return changed ? next : prev;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [billMode, splitMode, splitDue, discountAmount, totalTax, serviceChargeTotal]);
+
   const syncedSplits = useMemo(
     () => paymentSplits.map((row) => syncRowTenders(row)),
     [paymentSplits],
+  );
+
+  const itemSplitUnassignedCount = useMemo(
+    () =>
+      billMode === "split" && splitMode === "by_items"
+        ? getUnassignedItemUnitsCount(order?.items || [], paymentSplits)
+        : 0,
+    [billMode, splitMode, order?.items, paymentSplits],
   );
 
   const splitsValid =
     billMode === "split" &&
     (giftCoversSplitBill ||
       (paymentSplits.length >= 1 &&
+        (splitMode !== "by_items" ||
+          (itemSplitUnassignedCount === 0 &&
+            paymentSplits.every(
+              (r) => Array.isArray(r.itemRefs) && r.itemRefs.length > 0,
+            ))) &&
         Math.abs(splitRemaining) < 0.01 &&
         syncedSplits.every((row) => isRowReady(row))));
 
@@ -1130,6 +1176,26 @@ export default function OrderPaymentView({
           : [];
 
       if (!isSeatPayMode && billMode === "split") {
+        if (splitMode === "by_items") {
+          const unassigned = getUnassignedItemUnitsCount(
+            order?.items || [],
+            paymentSplits,
+          );
+          if (unassigned > 0) {
+            toast.error(
+              `Assign all remaining items (${unassigned}) before completing payment.`,
+            );
+            return;
+          }
+          if (
+            paymentSplits.some(
+              (r) => !Array.isArray(r.itemRefs) || r.itemRefs.length === 0,
+            )
+          ) {
+            toast.error("Each payer must have at least one item assigned (or remove empty payers).");
+            return;
+          }
+        }
         const liveValid =
           giftCoversSplitBill ||
           (liveSynced.length >= 1 &&
@@ -1206,6 +1272,10 @@ export default function OrderPaymentView({
                     ? Number(row.seatNumber)
                     : null,
               seatNumbers,
+              itemRefs:
+                Array.isArray(row.itemRefs) && row.itemRefs.length > 0
+                  ? row.itemRefs
+                  : undefined,
               cashAmount: round2(Number(row.cashAmount) || 0),
               cardAmount: round2(Number(row.cardAmount) || 0),
               giftAmount: round2(Number(row.giftAmount) || 0),
@@ -1581,6 +1651,14 @@ export default function OrderPaymentView({
             ]
           : null;
 
+  const showItemFilteredReceipt =
+    !isSeatPayMode &&
+    billMode === "split" &&
+    splitMode === "by_items" &&
+    selectedSplit &&
+    Array.isArray(selectedSplit.itemRefs) &&
+    selectedSplit.itemRefs.length > 0;
+
   const showSeatFilteredReceipt =
     isSeatPayMode ||
     (Array.isArray(selectedSeatNumbers) && selectedSeatNumbers.length > 0);
@@ -1699,15 +1777,18 @@ export default function OrderPaymentView({
       })
     : [];
 
-  const receiptItems = showSeatFilteredReceipt
-    ? selectedSeatNumbers.length > 1
-      ? filterItemsBySeats(order.items || [], selectedSeatNumbers)
-      : filterItemsBySeat(order.items || [], selectedSeatNumbers[0])
-    : order.items || [];
+  const receiptItems = showItemFilteredReceipt
+    ? filterItemsBySplitRefs(order.items || [], selectedSplit.itemRefs)
+    : showSeatFilteredReceipt
+      ? selectedSeatNumbers.length > 1
+        ? filterItemsBySeats(order.items || [], selectedSeatNumbers)
+        : filterItemsBySeat(order.items || [], selectedSeatNumbers[0])
+      : order.items || [];
 
-  const receiptTotals = showSeatFilteredReceipt
-    ? proportionalOrderTotalsForItems(totalsBaseOrder, receiptItems)
-    : {
+  const receiptTotals =
+    showItemFilteredReceipt || showSeatFilteredReceipt
+      ? proportionalOrderTotalsForItems(totalsBaseOrder, receiptItems)
+      : {
         subTotal: subtotal,
         discountTotal: discountAmount,
         taxTotal: totalTax,
@@ -1717,7 +1798,7 @@ export default function OrderPaymentView({
 
   const receiptGift = isSeatPayMode
     ? giftUsed
-    : showSeatFilteredReceipt && billMode === "split"
+    : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
       ? round2(
           giftUsed *
             (subtotal > 0 ? receiptTotals.subTotal / subtotal : 1),
@@ -1726,7 +1807,7 @@ export default function OrderPaymentView({
 
   const receiptTip = isSeatPayMode
     ? autoTip
-    : showSeatFilteredReceipt && billMode === "split"
+    : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
       ? round2(Number(selectedSynced?.tipAmount) || 0)
       : billMode === "full"
         ? autoTip
@@ -1737,13 +1818,13 @@ export default function OrderPaymentView({
   const receiptCash = isSeatPayMode
     ? currentCashContribution +
       (paymentMethod === "Cash" && autoTip > 0 ? autoTip : 0)
-    : showSeatFilteredReceipt && billMode === "split"
+    : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
       ? Number(selectedSynced?.cashAmount) || 0
       : currentCashContribution;
   const receiptCard = isSeatPayMode
     ? currentCardContribution +
       (paymentMethod === "Card" && autoTip > 0 ? autoTip : 0)
-    : showSeatFilteredReceipt && billMode === "split"
+    : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
       ? Number(selectedSynced?.cardAmount) || 0
       : currentCardContribution;
 
@@ -1753,7 +1834,7 @@ export default function OrderPaymentView({
       : paymentMethod === "GiftCard"
         ? "Gift Card"
         : paymentMethod
-    : showSeatFilteredReceipt && billMode === "split"
+    : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
       ? selectedSynced?.method || "Card"
       : paymentMethod === "Card" && selectedCardType
         ? `Card - ${selectedCardType}`
@@ -1800,7 +1881,22 @@ export default function OrderPaymentView({
     taxBreakdown: receiptTotals.taxBreakdown || order.taxBreakdown,
   };
 
-  const receiptJobMetadata = showSeatFilteredReceipt
+  const receiptJobMetadata = showItemFilteredReceipt
+    ? {
+        isSplitReceipt: true,
+        filterReceiptByItems: true,
+        splitItemRefs: selectedSplit.itemRefs,
+        totalsAlreadyScoped: true,
+        splitName: receiptPartyName,
+        splitAmount: round2(parseFloat(selectedSplit?.amount) || 0),
+        splitMethod: previewMethod,
+        paymentMethod: previewMethod,
+        cashAmount: receiptCash,
+        cardAmount: receiptCard,
+        tipAmount: receiptTip,
+        giftcardUsedAmount: receiptGift,
+      }
+    : showSeatFilteredReceipt
     ? {
         isSplitReceipt: true,
         filterReceiptBySeat: true,
@@ -2200,17 +2296,36 @@ export default function OrderPaymentView({
                     </button>
                     <button
                       type="button"
-                      disabled={!canSplitBySeat}
+                      disabled={isRemainingPayMode && !canSplitBySeat}
                       onClick={() => {
-                        if (!canSplitBySeat) {
+                        if (isRemainingPayMode && !canSplitBySeat) {
                           toast.error(
                             "Need at least 2 unpaid seats with items to split.",
                           );
                           return;
                         }
                         setBillMode("split");
-                        setSplitMode("by_seat");
-                        applySeatSplitRows(splitDue);
+                        if (canSplitBySeat) {
+                          setSplitMode("by_seat");
+                          applySeatSplitRows(splitDue);
+                        } else {
+                          setSplitMode("by_items");
+                          const rows = [
+                            emptySplitRow({
+                              id: "item-bill-1",
+                              name: "Guest 1",
+                              itemRefs: [],
+                            }),
+                            emptySplitRow({
+                              id: "item-bill-2",
+                              name: "Guest 2",
+                              itemRefs: [],
+                            }),
+                          ];
+                          setPaymentSplits(rows);
+                          setSelectedSplitId(rows[0].id);
+                          setMergeSelectedIds([]);
+                        }
                       }}
                       className={`min-h-[48px] rounded-xl border-2 text-sm font-black uppercase tracking-wide transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
                         billMode === "split"
@@ -2244,7 +2359,7 @@ export default function OrderPaymentView({
                       </p>
                     </div>
                   ) : (
-                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-zinc-100 p-1">
+                  <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-zinc-100 p-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -2286,10 +2401,96 @@ export default function OrderPaymentView({
                     >
                       By seat
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSplitMode("by_items");
+                        const rows = [
+                          emptySplitRow({
+                            id: "item-bill-1",
+                            name: "Guest 1",
+                            itemRefs: [],
+                          }),
+                          emptySplitRow({
+                            id: "item-bill-2",
+                            name: "Guest 2",
+                            itemRefs: [],
+                          }),
+                        ];
+                        setPaymentSplits(rows);
+                        setSelectedSplitId(rows[0].id);
+                        setMergeSelectedIds([]);
+                      }}
+                      className={`h-10 rounded-lg text-xs font-black uppercase tracking-wide ${
+                        splitMode === "by_items"
+                          ? "bg-white text-zinc-900 shadow-sm"
+                          : "text-zinc-500"
+                      }`}
+                    >
+                      By items
+                    </button>
                   </div>
                   )}
 
-                  {splitMode === "by_seat" ? (
+                  {splitMode === "by_items" ? (
+                    <div className="space-y-3">
+                      <p className="text-xs font-semibold text-zinc-500">
+                        Assign food items to each guest below, then click a guest card to set their payment method (Card / Cash / Gift).
+                      </p>
+                      <ItemSplitPicker
+                      order={totalsBaseOrder}
+                      groups={paymentSplits}
+                      totalDue={splitDue}
+                      addLabel="Add payer"
+                      activeGroupId={selectedSplitId}
+                      onSelectGroup={(id) => setSelectedSplitId(id)}
+                      compact
+                      onChangeGroups={(nextGroups) => {
+                        const groupTotals = computeItemSplitGroupTotals(
+                          totalsBaseOrder,
+                          nextGroups,
+                          splitDue,
+                        );
+                        const existingById = new Map(
+                          paymentSplits.map((r) => [r.id, r]),
+                        );
+                        const mapped = nextGroups.map((g, idx) => {
+                          const prev = existingById.get(g.id);
+                          const gt = groupTotals[idx] || {};
+                          const amtStr = round2(gt.totalAmount || 0).toFixed(2);
+                          if (prev) {
+                            const amountChanged = prev.amount !== amtStr;
+                            return {
+                              ...prev,
+                              name: g.name,
+                              itemRefs: g.itemRefs || [],
+                              amount: amtStr,
+                              ...(amountChanged
+                                ? {
+                                    cardAmountTendered: "",
+                                    amountTendered: "",
+                                  }
+                                : {}),
+                            };
+                          }
+                          return emptySplitRow({
+                            id: g.id,
+                            name: g.name,
+                            itemRefs: g.itemRefs || [],
+                            amount: amtStr,
+                          });
+                        });
+                        setPaymentSplits(mapped);
+                        if (
+                          !selectedSplitId ||
+                          !mapped.some((m) => m.id === selectedSplitId)
+                        ) {
+                          setSelectedSplitId(mapped[0]?.id || null);
+                        }
+                      }}
+                    />
+                    </div>
+                  ) : splitMode === "by_seat" ? (
                     <div className="space-y-2">
                       <p className="text-[11px] font-semibold text-zinc-500">
                         Check boxes to merge seats. Click a card body to edit
@@ -2976,7 +3177,7 @@ function SplitGroupEditor({
           placeholder="0.00"
           value={row.amount}
           onChange={(e) => onUpdate({ amount: e.target.value })}
-          readOnly={splitMode === "by_seat"}
+          readOnly={splitMode === "by_seat" || splitMode === "by_items"}
           className="h-11 rounded-xl border-zinc-200 bg-white pl-9 text-sm font-semibold read-only:bg-zinc-100"
         />
       </div>

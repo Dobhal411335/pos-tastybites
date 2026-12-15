@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import PrintPreviewModal from "@/components/receipts/PrintPreviewModal";
 import {
+  filterItemsBySplitRefs,
   formatMergedSeatLabel,
   formatSeatLabel,
   normalizeSeatNumber,
@@ -94,8 +95,16 @@ export default function SalesPaymentThankYouPage() {
 
   const seatRows = useMemo(() => {
     if (!paymentSplits.length) return [];
+    const allItems = Array.isArray(order?.items) ? order.items : [];
     return paymentSplits.map((split, index) => {
       const seats = seatsFromSplit(split);
+      const itemRefs =
+        Array.isArray(split?.itemRefs) && split.itemRefs.length > 0
+          ? split.itemRefs
+          : null;
+      const assignedItems = itemRefs
+        ? filterItemsBySplitRefs(allItems, itemRefs)
+        : [];
       const tip = Number(split.tipAmount) || 0;
       const cash = Number(split.cashAmount) || 0;
       const card = Number(split.cardAmount) || 0;
@@ -109,11 +118,12 @@ export default function SalesPaymentThankYouPage() {
         id: split._id || split.id || `split-${index}`,
         name: splitDisplayName(split, index),
         seatsLabel:
-          seats.length > 1
+          !itemRefs && seats.length > 1
             ? formatMergedSeatLabel(seats)
-            : seats.length === 1
+            : !itemRefs && seats.length === 1
               ? formatSeatLabel(seats[0])
               : null,
+        assignedItems,
         method: String(split.method || split.paymentMethod || "").trim() || "—",
         amount,
         tip,
@@ -122,7 +132,7 @@ export default function SalesPaymentThankYouPage() {
         gift,
       };
     });
-  }, [paymentSplits]);
+  }, [paymentSplits, order?.items]);
 
   const grandTotal = useMemo(() => {
     const base = Number(order?.totalAmount) || 0;
@@ -506,35 +516,62 @@ export default function SalesPaymentThankYouPage() {
               <div className="mb-3 flex items-center gap-2">
                 <Users className="h-4 w-4 text-indigo-500" />
                 <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
-                  {seatRows.length > 1 ? "Seats & splits" : "Payment group"}
+                  {seatRows.some((r) => r.assignedItems?.length > 0)
+                    ? "Guests & items"
+                    : seatRows.length > 1
+                      ? "Seats & splits"
+                      : "Payment group"}
                 </p>
               </div>
               <ul className="space-y-2">
                 {seatRows.map((row) => (
                   <li
                     key={row.id}
-                    className="flex items-start justify-between gap-3 rounded-xl border border-zinc-100 bg-zinc-50/80 px-3.5 py-3"
+                    className="rounded-xl border border-zinc-100 bg-zinc-50/80 px-3.5 py-3 space-y-2"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-extrabold text-zinc-900">
-                        {row.name}
-                      </p>
-                      {row.seatsLabel ? (
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-indigo-600">
-                          {row.seatsLabel}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-extrabold text-zinc-900">
+                          {row.name}
                         </p>
-                      ) : null}
-                      <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">
-                        {row.method}
-                        {row.cash > 0 ? ` · Cash ${money(row.cash)}` : ""}
-                        {row.card > 0 ? ` · Card ${money(row.card)}` : ""}
-                        {row.gift > 0 ? ` · Gift ${money(row.gift)}` : ""}
-                        {row.tip > 0 ? ` · Tip ${money(row.tip)}` : ""}
+                        {row.seatsLabel ? (
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-indigo-600">
+                            {row.seatsLabel}
+                          </p>
+                        ) : null}
+                        <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">
+                          {row.method}
+                          {row.cash > 0 ? ` · Cash ${money(row.cash)}` : ""}
+                          {row.card > 0 ? ` · Card ${money(row.card)}` : ""}
+                          {row.gift > 0 ? ` · Gift ${money(row.gift)}` : ""}
+                          {row.tip > 0 ? ` · Tip ${money(row.tip)}` : ""}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-sm font-black tabular-nums text-zinc-900">
+                        {money(row.amount + row.tip)}
                       </p>
                     </div>
-                    <p className="shrink-0 text-sm font-black tabular-nums text-zinc-900">
-                      {money(row.amount + row.tip)}
-                    </p>
+                    {row.assignedItems?.length > 0 ? (
+                      <ul className="border-t border-zinc-200/70 pt-2 space-y-1">
+                        {row.assignedItems.map((it, itIdx) => {
+                          const qty = Math.max(1, Number(it?.qty ?? it?.quantity) || 1);
+                          const lineTotal = getItemLineTotal(it);
+                          return (
+                            <li
+                              key={`${row.id}-item-${itIdx}`}
+                              className="flex items-center justify-between gap-2 text-xs font-medium text-zinc-600"
+                            >
+                              <span className="truncate">
+                                {qty}× {it.name || "Item"}
+                              </span>
+                              <span className="shrink-0 tabular-nums text-zinc-700">
+                                {money(lineTotal)}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
                   </li>
                 ))}
               </ul>

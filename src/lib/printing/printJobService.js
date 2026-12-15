@@ -463,6 +463,10 @@ export async function createSplitReceiptPrintJobs({
       : split.seatNumber != null
         ? [normalizeSeatNumber(split.seatNumber)]
         : [];
+    const itemRefs =
+      Array.isArray(split.itemRefs) && split.itemRefs.length > 0
+        ? split.itemRefs
+        : null;
     const idempotencyKey = `receipt:${order._id}:split:${i}`;
     const existing = await PrintJob.findOne({
       restaurantId: order.restaurantId,
@@ -500,16 +504,21 @@ export async function createSplitReceiptPrintJobs({
         tipAmount: tipAmt > 0 ? tipAmt : 0,
         tipMethod: tipAmt > 0 ? split.tipMethod || null : null,
         giftcardUsedAmount: 0,
-        ...(filterReceiptBySeat
+        ...(itemRefs
           ? {
-              filterReceiptBySeat: true,
-              splitSeatNumber:
-                seatNumbers.length === 1
-                  ? seatNumbers[0]
-                  : normalizeSeatNumber(split.seatNumber),
-              splitSeatNumbers: seatNumbers.length ? seatNumbers : undefined,
+              filterReceiptByItems: true,
+              splitItemRefs: itemRefs,
             }
-          : {}),
+          : filterReceiptBySeat
+            ? {
+                filterReceiptBySeat: true,
+                splitSeatNumber:
+                  seatNumbers.length === 1
+                    ? seatNumbers[0]
+                    : normalizeSeatNumber(split.seatNumber),
+                splitSeatNumbers: seatNumbers.length ? seatNumbers : undefined,
+              }
+            : {}),
       },
     });
     if (job) jobs.push(job);
@@ -1090,6 +1099,10 @@ export async function reprintOrderTicket({
     jobMetadata && typeof jobMetadata === "object"
       ? {
           ...(jobMetadata.isSplitReceipt ? { isSplitReceipt: true } : {}),
+          ...(jobMetadata.filterReceiptByItems ? { filterReceiptByItems: true } : {}),
+          ...(Array.isArray(jobMetadata.splitItemRefs) && jobMetadata.splitItemRefs.length > 0
+            ? { splitItemRefs: jobMetadata.splitItemRefs }
+            : {}),
           ...(jobMetadata.filterReceiptBySeat ? { filterReceiptBySeat: true } : {}),
           ...(jobMetadata.splitSeatNumber !== undefined
             ? { splitSeatNumber: jobMetadata.splitSeatNumber }
