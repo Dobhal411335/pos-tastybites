@@ -17,6 +17,10 @@ function asNonEmptyString(value) {
   return trimmed ? trimmed : null;
 }
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export async function POST(request) {
   try {
     await connectDB();
@@ -47,7 +51,7 @@ export async function POST(request) {
 
     const employee = await Employee.findOne({ 
       $or: [
-        { employeeId },
+        { employeeId: new RegExp(`^${escapeRegex(employeeId)}$`, 'i') },
         { username: employeeId.toLowerCase() }
       ]
     });

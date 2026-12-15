@@ -30,6 +30,10 @@ function asNonEmptyString(value) {
   return trimmed || null;
 }
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 async function resolveDeviceForPasswordLogin() {
   const cookieStore = await cookies();
   const deviceTokenCookie = cookieStore.get('device_token')?.value;
@@ -397,7 +401,7 @@ export async function POST(request) {
 
       employee = await Employee.findOne({
         $or: [
-          { employeeId: employeeId },
+          { employeeId: new RegExp(`^${escapeRegex(employeeId)}$`, 'i') },
           { username: employeeId.toLowerCase() }
         ]
       });

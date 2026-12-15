@@ -141,7 +141,8 @@ export default function SalesLoginPage() {
   };
 
   const onClockIn = async (data) => {
-    const usingPasscode = deviceRegistered && passcode.trim();
+    const hasIdAndPassword = Boolean(data.employeeId?.trim() && data.password);
+    const usingPasscode = deviceRegistered && Boolean(passcode.trim()) && !hasIdAndPassword;
     if (!usingPasscode && (!data.employeeId?.trim() || !data.password)) {
       toast.error("Enter your Employee ID and password, or your passcode.");
       return;
@@ -260,7 +261,7 @@ export default function SalesLoginPage() {
                   id="employeeId"
                   type="text"
                   placeholder="e.g. EMP-001"
-                  className="bg-zinc-50 border-zinc-200 rounded-lg h-11 focus:ring-blue-500 focus:border-blue-500 text-sm font-medium uppercase"
+                  className="bg-zinc-50 border-zinc-200 rounded-lg h-11 focus:ring-blue-500 focus:border-blue-500 text-sm font-medium"
                   {...register("employeeId")}
                 />
               </div>
