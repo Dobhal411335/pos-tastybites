@@ -11,12 +11,13 @@ const PrintJobSchema = new mongoose.Schema(
     orderId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Order",
-      required: true,
+      required: false,
+      default: null,
       index: true,
     },
     printType: {
       type: String,
-      enum: ["RECEIPT", "KOT", "BAR_RECEIPT"],
+      enum: ["RECEIPT", "KOT", "BAR_RECEIPT", "STAFF_PERFORMANCE"],
       required: true,
     },
     printerTarget: {

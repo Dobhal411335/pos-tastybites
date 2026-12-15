@@ -35,7 +35,8 @@ export default function CreateServerAccountPage() {
   // Default Shift Assignment
   const [defaultShiftTemplate, setDefaultShiftTemplate] = useState("");
   const [templates, setTemplates] = useState([]);
-  const [existingAdminTerminal, setExistingAdminTerminal] = useState(null);
+  const [existingMasterTerminal, setExistingMasterTerminal] = useState(false);
+  const [existingManagerTerminal, setExistingManagerTerminal] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [editId, setEditId] = useState(null);
 
@@ -91,13 +92,11 @@ export default function CreateServerAccountPage() {
           }, 0);
           setAllocatedTipPercent(used);
           
-          const adminEmp = (employeesJson.data || []).find(emp => 
-            (emp.role === "Master Terminal" || emp.role === "Manager Terminal") && 
-            (!id || String(emp._id) !== String(id))
+          const otherEmployees = (employeesJson.data || []).filter(
+            (emp) => !id || String(emp._id) !== String(id)
           );
-          if (adminEmp) {
-            setExistingAdminTerminal(adminEmp.role);
-          }
+          setExistingMasterTerminal(otherEmployees.some((emp) => emp.role === "Master Terminal"));
+          setExistingManagerTerminal(otherEmployees.some((emp) => emp.role === "Manager Terminal"));
         }
 
         if (id) {
@@ -401,8 +400,8 @@ export default function CreateServerAccountPage() {
                           <SelectValue placeholder="Select role..." />
                         </SelectTrigger>
                         <SelectContent className="bg-white max-h-60 overflow-y-auto">
-                          <SelectItem value="Master Terminal" disabled={!!existingAdminTerminal}>Master Terminal</SelectItem>
-                          <SelectItem value="Manager Terminal" disabled={!!existingAdminTerminal}>Manager Terminal</SelectItem>
+                          <SelectItem value="Master Terminal" disabled={existingMasterTerminal}>Master Terminal</SelectItem>
+                          <SelectItem value="Manager Terminal" disabled={existingManagerTerminal}>Manager Terminal</SelectItem>
                           <SelectItem value="Staff">Staff</SelectItem>
                         </SelectContent>
                       </Select>

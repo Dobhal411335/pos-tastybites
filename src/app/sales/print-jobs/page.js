@@ -70,6 +70,7 @@ const PRINT_TYPE_LABELS = {
   RECEIPT: "Receipt",
   KOT: "KOT",
   BAR_RECEIPT: "Bar Receipt",
+  STAFF_PERFORMANCE: "Staff Report",
 };
 
 const TYPE_STYLES = {
@@ -77,6 +78,7 @@ const TYPE_STYLES = {
   KOT: "bg-blue-50 text-blue-700 border-blue-200",
   BAR_RECEIPT: "bg-purple-50 text-purple-700 border-purple-200",
   SPLIT_RECEIPT: "bg-violet-50 text-violet-800 border-violet-200",
+  STAFF_PERFORMANCE: "bg-sky-50 text-sky-700 border-sky-200",
 };
 
 function employeeLabel(emp) {

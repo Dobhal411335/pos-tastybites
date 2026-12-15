@@ -2652,3 +2652,190 @@ async function buildCancellationsSection({
     },
   };
 }
+
+export async function buildTodayStaffPerformance({ restaurantId, employeeId }) {
+  const rid = toObjectId(restaurantId);
+  const empId = toObjectId(employeeId);
+  if (!rid || !empId) {
+    throw Object.assign(new Error("Invalid restaurant or employee ID"), { status: 400 });
+  }
+
+  const today = todayBusinessDate();
+  const employee = await Employee.findOne({ _id: empId, restaurant: rid })
+    .select("firstName lastName role employeeId email hourlyPaid tipPercent receiveOwnTips status")
+    .lean();
+
+  if (!employee) {
+    throw Object.assign(new Error("Employee not found"), { status: 404 });
+  }
+
+  const orderMatch = orderDateMatch(rid, today, today);
+  orderMatch.processedBy = empId;
+
+  const logMatch = attendanceDateMatch(rid, today, today);
+  logMatch.employee = empId;
+
+  const [orderDocs, tipPoolInfo, logDocs, hourAgg, filterOptions] = await Promise.all([
+    Order.find(orderMatch).select(ORDER_SELECT).sort({ createdAt: -1 }).limit(500).lean(),
+    loadTipPool(rid, today, today, "ALL", "ALL"),
+    EmployeeLog.find(logMatch)
+      .populate("employee", "firstName lastName role employeeId")
+      .populate({
+        path: "shift",
+        select: "startTime endTime templateId",
+        populate: { path: "templateId", select: "name startTime endTime" },
+      })
+      .sort({ loginTime: -1, date: -1 })
+      .lean(),
+    EmployeeLog.aggregate(buildWorkingHoursSummaryPipeline(logMatch)),
+    loadFilterOptions(rid),
+  ]);
+
+  const nameById = new Map([[String(employee._id), displayName(employee)]]);
+  const orders = (orderDocs || []).map((order) => mapOrderRow(order, nameById));
+  const sales = finalizeMetrics(
+    (orderDocs || []).reduce((acc, order) => {
+      addOrderMetrics(acc, order);
+      return acc;
+    }, emptyMetrics())
+  );
+  const attendance = (logDocs || []).map((log) => mapAttendanceLog(log));
+  const hoursRow = hourAgg?.[0] ? mapHoursRow(hourAgg[0]) : null;
+
+  const totalMinutes = attendance.reduce((sum, row) => sum + (Number(row.workedMinutes) || 0), 0);
+  const overtimeMinutes = attendance.reduce((sum, row) => sum + (Number(row.overtimeMinutes) || 0), 0);
+  const regularMinutes = Math.max(0, totalMinutes - overtimeMinutes);
+
+  const hourlyRate = r2(hoursRow?.hourlyRate ?? employee.hourlyPaid?.amountPerHour ?? 0);
+  const overtimeRate = r2(hoursRow?.overtimeRate ?? employee.hourlyPaid?.overtimeAmountPerHour ?? 0);
+  const hours = hoursRow ? hoursRow.hours : hoursFromMinutes(totalMinutes);
+  const regularHours = hoursRow ? hoursRow.regularHours : hoursFromMinutes(regularMinutes);
+  const overtimeHours = hoursRow ? hoursRow.overtimeHours : hoursFromMinutes(overtimeMinutes);
+  const regularPay = hoursRow ? hoursRow.regularPay : r2(regularHours * hourlyRate);
+  const overtimePay = hoursRow ? hoursRow.overtimePay : r2(overtimeHours * overtimeRate);
+  const laborPay = hoursRow ? hoursRow.estimatedPay : r2(regularPay + overtimePay);
+
+  const shareableTipPool = tipPoolInfo?.shareableTips || 0;
+  const tipResult = resolveEmployeeTips({
+    id: String(employee._id),
+    hours: hoursRow,
+    emp: employee,
+    selected: null,
+    filterEmployees: filterOptions?.employees || [],
+    poolTips: shareableTipPool,
+    collectedTips: sales.tips,
+  });
+
+  const earnedTips = r2(tipResult.tips);
+  const totalPayDueToday = r2(laborPay + earnedTips);
+
+  const paymentMethodTotals = {
+    Cash: { method: "Cash", orders: 0, amount: 0 },
+    Card: { method: "Card", orders: 0, amount: 0 },
+    "Gift Card": { method: "Gift Card", orders: 0, amount: 0 },
+    Other: { method: "Other", orders: 0, amount: 0 },
+  };
+
+  for (const order of orderDocs || []) {
+    if (!isRevenueOrder(order)) continue;
+    let tenders = { cash: 0, card: 0, giftCard: 0 };
+    try {
+      tenders = resolveTenders(order);
+    } catch {
+      /* ignore */
+    }
+    const cashAmt = r2(tenders.cash);
+    const cardAmt = r2(tenders.card);
+    const giftAmt = r2(tenders.giftCard);
+    const known = r2(cashAmt + cardAmt + giftAmt);
+    const total = r2(order.totalAmount);
+    const otherAmt = total > known ? r2(total - known) : 0;
+
+    if (cashAmt > 0) {
+      paymentMethodTotals.Cash.orders += 1;
+      paymentMethodTotals.Cash.amount = r2(paymentMethodTotals.Cash.amount + cashAmt);
+    }
+    if (cardAmt > 0) {
+      paymentMethodTotals.Card.orders += 1;
+      paymentMethodTotals.Card.amount = r2(paymentMethodTotals.Card.amount + cardAmt);
+    }
+    if (giftAmt > 0) {
+      paymentMethodTotals["Gift Card"].orders += 1;
+      paymentMethodTotals["Gift Card"].amount = r2(paymentMethodTotals["Gift Card"].amount + giftAmt);
+    }
+    if (otherAmt > 0) {
+      paymentMethodTotals.Other.orders += 1;
+      paymentMethodTotals.Other.amount = r2(paymentMethodTotals.Other.amount + otherAmt);
+    }
+  }
+
+  const paymentMethods = Object.values(paymentMethodTotals).filter((row) => row.amount > 0 || row.orders > 0);
+  const tableNames = [
+    ...new Set(
+      orders
+        .map((row) => String(row.tableNo || "").trim())
+        .filter(Boolean)
+    ),
+  ];
+
+  const taxTotal = r2(
+    (orderDocs || []).reduce((sum, order) => {
+      if (!isRevenueOrder(order)) return sum;
+      return sum + (Number(order.taxTotal) || 0);
+    }, 0)
+  );
+  const grossTotal = r2(sales.sales + taxTotal + sales.serviceCharges);
+
+  return {
+    date: today,
+    timezone: DEFAULT_RESTAURANT_TIMEZONE,
+    employee: {
+      id: String(employee._id),
+      employeeCode: employee.employeeId || null,
+      name: displayName(employee),
+      role: employee.role || "Staff",
+      status: employee.status || "Active",
+      tipPercent: tipResult.tipPercent,
+      receiveOwnTips: tipResult.receiveOwnTips,
+    },
+    employeesList: filterOptions?.employees || [],
+    pay: {
+      hourlyRate,
+      overtimeRate,
+      hours,
+      regularHours,
+      overtimeHours,
+      regularPay,
+      overtimePay,
+      laborPay,
+      earnedTips,
+      totalPayDueToday,
+    },
+    salesSummary: {
+      sales: sales.sales,
+      discounts: sales.discounts,
+      tax: taxTotal,
+      serviceCharges: sales.serviceCharges,
+      collectedTips: sales.tips,
+      grossTotal,
+      totalOrders: sales.totalOrders,
+      completedOrders: sales.completedOrders,
+      cancelledOrders: sales.cancelCount,
+      tablesServed: countTablesServed(orderDocs),
+      tableNames,
+      aov: sales.aov,
+    },
+    paymentMethods,
+    tips: {
+      receiveOwnTips: tipResult.receiveOwnTips,
+      tipPercent: tipResult.tipPercent,
+      collectedTips: sales.tips,
+      earnedTips,
+      shareableTipPool,
+      totalTipPool: tipPoolInfo?.totalTips || 0,
+      byMethod: tipMethodsFromOrders(orderDocs),
+    },
+    attendance,
+    orders,
+  };
+}

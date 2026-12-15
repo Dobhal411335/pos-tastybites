@@ -18,6 +18,7 @@ import {
   LogOut,
   Loader2,
   AlertTriangle,
+  UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -96,6 +97,11 @@ const NAV_SECTIONS = [
         label: "Today Sales",
         href: "/sales/today-sales",
         icon: ShoppingBag,
+      },
+      {
+        label: "Staff Performance",
+        href: "/sales/staff-performance",
+        icon: UserCheck,
       },
     ],
   },

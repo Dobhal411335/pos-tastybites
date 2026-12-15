@@ -11,6 +11,7 @@ const SIDEBAR_GROUPS = [
     color: "bg-orange-500",
     items: [
       { label: "Overview", href: "/admin/reports/employees", exact: true },
+      { label: "Staff Performance", href: "/admin/reports/employees/staff-performance" },
       { label: "Clock In / Out", href: "/admin/reports/employees/clock" },
       { label: "Sales Performance", href: "/admin/reports/employees/sales" },
       { label: "Tips & Gratuity", href: "/admin/reports/employees/tips" },

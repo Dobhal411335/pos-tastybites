@@ -76,7 +76,7 @@ export function toPrintJobEventPayload(job, orderNumber, printerConfig = null) {
   const cfg = printerConfig || null;
   return {
     printJobId: String(plain._id),
-    orderId: String(plain.orderId),
+    orderId: plain.orderId ? String(plain.orderId) : null,
     orderNumber: orderNumber || plain.metadata?.orderNumber || null,
     printType: plain.printType,
     printerTarget: plain.printerTarget,
@@ -151,9 +151,10 @@ function emitPrintEvent(eventName, restaurantId, floorId, payload) {
  */
 export async function createPrintJob({
   restaurantId,
-  orderId,
+  orderId = null,
   printType,
   printerTarget,
+  printerId = null,
   requestedBy,
   metadata = {},
   idempotencyKey,
@@ -168,11 +169,21 @@ export async function createPrintJob({
     }
   }
 
-  const printerConfig = await resolvePrinterConfig(
-    restaurantId,
-    printerTarget,
-    orderType || metadata?.orderType || null,
-  );
+  let printerConfig = null;
+  if (printerId) {
+    printerConfig = await PrinterConfig.findOne({
+      _id: printerId,
+      restaurant: restaurantId,
+      enabled: true,
+    }).lean();
+  }
+  if (!printerConfig) {
+    printerConfig = await resolvePrinterConfig(
+      restaurantId,
+      printerTarget,
+      orderType || metadata?.orderType || null,
+    );
+  }
 
   try {
     const job = await PrintJob.create({

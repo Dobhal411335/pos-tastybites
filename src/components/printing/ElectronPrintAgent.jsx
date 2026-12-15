@@ -5,6 +5,7 @@ import { useSocket } from "@/components/providers/SocketProvider";
 import { employeeFetch } from "@/lib/employeeFetch";
 import {
   buildTestTicket,
+  buildStaffPerformanceTicket,
   buildTicketFromJob,
 } from "@/lib/printing/escpos";
 import { todayRestaurantISO } from "@/lib/restaurantTime";
@@ -331,6 +332,34 @@ export default function ElectronPrintAgent() {
       }
     };
 
+    const handleStaffPerformancePrint = async (payload) => {
+      if (payload?.connectionType && !isDesktopPrintable(payload)) {
+        return;
+      }
+
+      const printer =
+        pickDesktopPrinter(printersRef.current, {
+          printerId: payload?.printerId,
+          printerTarget: payload?.target,
+        }) ||
+        (payload?.host || payload?.systemPrinterName ? payload : null);
+
+      if (!isDesktopPrintable(printer)) {
+        return;
+      }
+
+      const dataBase64 = buildStaffPerformanceTicket(payload, {
+        paperWidthMm: printer.paperWidthMm || payload?.paperWidthMm,
+      });
+
+      const result = await sendToPrinter(printer, dataBase64);
+      if (result?.success) {
+        toast.success(`Staff performance printed on ${printer.name}`);
+      } else {
+        toast.error(result?.error || "Staff performance print failed");
+      }
+    };
+
     const onNewJob = (payload) => {
       if (payload?.status && payload.status !== "QUEUED") return;
       processJob(payload);
@@ -445,6 +474,7 @@ export default function ElectronPrintAgent() {
 
     socket.on("NEW_PRINT_JOB", onNewJob);
     socket.on("PRINTER_TEST", handleTest);
+    socket.on("STAFF_PERFORMANCE_PRINT", handleStaffPerformancePrint);
     socket.on("PRINTER_PROBE", handleProbe);
     socket.on("connect", drainQueuedJobs);
     document.addEventListener("visibilitychange", onVisibility);
@@ -461,6 +491,7 @@ export default function ElectronPrintAgent() {
     return () => {
       socket.off("NEW_PRINT_JOB", onNewJob);
       socket.off("PRINTER_TEST", handleTest);
+      socket.off("STAFF_PERFORMANCE_PRINT", handleStaffPerformancePrint);
       socket.off("PRINTER_PROBE", handleProbe);
       socket.off("connect", drainQueuedJobs);
       document.removeEventListener("visibilitychange", onVisibility);

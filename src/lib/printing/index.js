@@ -25,6 +25,7 @@ export {
 } from "./printerConfigNormalize";
 export {
   buildTestTicket,
+  buildStaffPerformanceTicket,
   buildKotTicket,
   buildBarTicket,
   buildReceiptTicket,

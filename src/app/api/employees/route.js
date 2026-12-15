@@ -22,7 +22,7 @@ async function checkMasterManagerConflict(restaurantId, role, excludeEmployeeId 
 
   const query = {
     restaurant: restaurantId,
-    role: { $in: ["Master Terminal", "Manager Terminal"] }
+    role
   };
   if (excludeEmployeeId) {
     query._id = { $ne: excludeEmployeeId };
@@ -31,7 +31,7 @@ async function checkMasterManagerConflict(restaurantId, role, excludeEmployeeId 
   const existing = await Employee.findOne(query).select("_id role").lean();
   if (existing) {
     throw Object.assign(
-      new Error(`A ${existing.role} already exists for this restaurant. Only one admin-level terminal account is allowed.`),
+      new Error(`A ${existing.role} already exists for this restaurant. Only one ${existing.role} account is allowed.`),
       { status: 409 }
     );
   }

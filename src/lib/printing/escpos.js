@@ -1533,6 +1533,11 @@ export function buildTicketFromJob({
         (Number(job?.attemptCount) || 0) > 1;
 
   const printType = job?.printType || "KOT";
+  if (printType === "STAFF_PERFORMANCE") {
+    return buildStaffPerformanceTicket(job?.metadata || job, {
+      paperWidthMm,
+    });
+  }
   if (printType === "RECEIPT") {
     return buildReceiptTicket({
       job,
@@ -1566,6 +1571,43 @@ export function buildTicketFromJob({
     guestCount,
     isReprint: reprintFlag,
     paperWidthMm,
+  });
+}
+
+export function buildStaffPerformanceTicket(payload = {}, { paperWidthMm } = {}) {
+  const widthMm = paperWidthMm ?? payload?.paperWidthMm;
+  return withPaperWidthMm(widthMm, () => {
+    const enc = encoder().init();
+    const lines = Array.isArray(payload?.lines) && payload.lines.length > 0
+      ? payload.lines
+      : String(payload?.slipText || "")
+          .split(/\r?\n/)
+          .filter(Boolean);
+
+    enc.align(1).bold(true).size(1, 2).line("STAFF PERFORMANCE").size(1, 1);
+    if (payload?.date) enc.line(`Date: ${payload.date}`);
+    if (payload?.employeeName) enc.line(String(payload.employeeName));
+    enc.bold(false).align(0).rule("-");
+
+    if (lines.length > 0) {
+      for (const rawLine of lines) {
+        const line = String(rawLine ?? "");
+        if (/^={4,}$/.test(line.trim())) {
+          enc.rule("=");
+        } else if (/^-{4,}$/.test(line.trim())) {
+          enc.rule("-");
+        } else if (line.startsWith("TOTAL DUE")) {
+          enc.bold(true).line(line).bold(false);
+        } else {
+          enc.line(line);
+        }
+      }
+    } else {
+      enc.line("No performance summary lines.");
+    }
+
+    enc.feed(3).cut();
+    return enc.toBase64();
   });
 }
 
