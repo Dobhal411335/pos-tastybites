@@ -118,7 +118,8 @@ function encoder() {
       return this;
     },
     cut() {
-      this.raw([GS, 0x56, 0x00]);
+      // GS V 66 0: feed paper to cutting position and cut (supported on ESC/POS thermal + SP700)
+      this.raw([GS, 0x56, 0x42, 0x00]);
       return this;
     },
     toUint8Array() {
@@ -930,6 +931,8 @@ function buildKotTicketInner({
   e.line("");
   e.line("");
   e.line("");
+  e.line("");
+  e.line("");
   e.cut();
   return e.toBase64();
 }
@@ -1071,6 +1074,8 @@ function buildBarTicketInner({
   e.line(divider("="));
   e.align(1).line(`*** BAR #${orderNumber} ***`);
   e.resetStyle();
+  e.line("");
+  e.line("");
   e.line("");
   e.line("");
   e.line("");
@@ -1317,13 +1322,12 @@ function buildReceiptTicketInner({
 
   e.init();
 
-  e.align(1).bold(true).line(toPrinterText(String(brand).toUpperCase()));
-  e.bold(false);
+  e.align(1).bold(true).line(toPrinterText(String(brand).toUpperCase())).bold(false);
   if (reprint) {
     e.align(1).bold(true).line("*** REPRINT ***").bold(false);
   }
-  e.line(toPrinterText(restPhone));
-  e.line(formatSentAt(order?.createdAt || order?.updatedAt || job?.createdAt));
+  e.align(1).line(toPrinterText(restPhone));
+  e.align(1).line(formatSentAt(order?.createdAt || order?.updatedAt || job?.createdAt));
   e.resetStyle();
   e.line(divider("-"));
 
@@ -1505,6 +1509,8 @@ function buildReceiptTicketInner({
   e.line(divider("-"));
   e.align(1).bold(true).line(toPrinterText(thankYou)).bold(false);
   e.resetStyle();
+  e.line("");
+  e.line("");
   e.line("");
   e.line("");
   e.line("");

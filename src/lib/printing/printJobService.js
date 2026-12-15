@@ -327,6 +327,7 @@ export async function createReceiptPrintJob({
     const existing = await PrintJob.findOne({
       orderId: order._id,
       printType: "RECEIPT",
+      "metadata.isPrePaymentBill": { $ne: true },
       status: { $in: ["QUEUED", "PRINTING", "PRINTED"] },
     });
     if (existing) {
