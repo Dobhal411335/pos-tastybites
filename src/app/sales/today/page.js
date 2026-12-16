@@ -15,6 +15,7 @@ import { useSocket } from "@/components/providers/SocketProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 import PrintPreviewModal from "@/components/receipts/PrintPreviewModal";
+import SplitPrintBillModal from "@/components/sales/SplitPrintBillModal";
 import {
   getOrderLocationLabel,
   getOrderTypeLabel,
@@ -243,6 +244,8 @@ function TodayOrdersPageContent() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [isSplitPrintModalOpen, setIsSplitPrintModalOpen] = useState(false);
+  const [printBillSlips, setPrintBillSlips] = useState(null);
   const [printType, setPrintType] = useState("kot");
   const [isPrePaymentPrint, setIsPrePaymentPrint] = useState(false);
   const [pendingReleaseAfterPrint, setPendingReleaseAfterPrint] =
@@ -485,6 +488,8 @@ function TodayOrdersPageContent() {
     setReleaseOrder(null);
     setPendingReleaseAfterPrint(false);
     setIsPrintModalOpen(false);
+    setIsSplitPrintModalOpen(false);
+    setPrintBillSlips(null);
     setIsWaiveModalOpen(false);
     setWaiveReason("");
   };
@@ -677,6 +682,12 @@ function TodayOrdersPageContent() {
 
   const handlePrintBill = () => {
     if (!selectedOrder?._id) return;
+    setIsSplitPrintModalOpen(true);
+  };
+
+  const handleConfirmSplitPrintSlips = (slips) => {
+    setIsSplitPrintModalOpen(false);
+    setPrintBillSlips(Array.isArray(slips) && slips.length > 0 ? slips : null);
     setPrintType("customer");
     setIsPrePaymentPrint(true);
     setPendingReleaseAfterPrint(false);
@@ -1572,11 +1583,19 @@ function TodayOrdersPageContent() {
         )}
       </div>
 
+      <SplitPrintBillModal
+        isOpen={isSplitPrintModalOpen}
+        onClose={() => setIsSplitPrintModalOpen(false)}
+        order={selectedOrder}
+        onConfirmSlips={handleConfirmSplitPrintSlips}
+      />
+
       <PrintPreviewModal
         isOpen={isPrintModalOpen}
         onClose={() => {
           setIsPrintModalOpen(false);
           setIsPrePaymentPrint(false);
+          setPrintBillSlips(null);
           if (printType === "customer" && pendingReleaseAfterPrint) {
             setPendingReleaseAfterPrint(false);
             setIsReleaseModalOpen(true);
@@ -1587,6 +1606,7 @@ function TodayOrdersPageContent() {
         printType={printType}
         isPrePaymentBill={isPrePaymentPrint}
         hidePaymentSection={isPrePaymentPrint}
+        slips={printType === "customer" ? printBillSlips : null}
         order={selectedOrder}
         kotItems={selectedOrder?.items || []}
         restaurantDetails={{

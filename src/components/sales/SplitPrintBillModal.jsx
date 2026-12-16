@@ -293,12 +293,12 @@ export default function SplitPrintBillModal({
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm"
+      className="fixed inset-0 z-75 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Print Bill Options"
     >
-      <div className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
+      <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[95vh] shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-zinc-100 flex items-center justify-between shrink-0">
           <div>

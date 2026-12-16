@@ -388,10 +388,12 @@ const CustomerReceipt = ({
           <span className="text-zinc-500">Invoice No:</span>{" "}
           <span className="receipt-bold">{invoiceNumber || "—"}</span>
         </div>
-        <div>
-          <span className="text-zinc-500">Order type:</span>{" "}
-          <span className="receipt-bold">{getOrderTypeLabel(order)}</span>
-        </div>
+        {!isSplitReceipt && (
+          <div>
+            <span className="text-zinc-500">Order type:</span>{" "}
+            <span className="receipt-bold">{getOrderTypeLabel(order)}</span>
+          </div>
+        )}
         <div className="flex justify-between gap-2">
           <span>
             <span className="text-zinc-500">Server:</span>{" "}
@@ -520,12 +522,6 @@ const CustomerReceipt = ({
         <>
           <div className="receipt-divider border-t border-black border-dashed my-1.5" />
           <div className="mb-2 space-y-1 text-[11px]">
-            <div className="receipt-bold uppercase text-[10px] mb-1">
-              This Slip
-            </div>
-            {splitName ? (
-              <Row label="Payer" value={splitName} />
-            ) : null}
             {/* Prefer explicit tender amounts — method strings like "Card + Cash"
                 must not force a Cash label when cashAmount was stripped. */}
             {cash > 0 && card > 0 ? (
@@ -554,11 +550,6 @@ const CustomerReceipt = ({
                 bold
               />
             )}
-            <Row
-              label={`Bill total (#${orderNumber})`}
-              value={money(grandTotal)}
-              muted
-            />
           </div>
         </>
       ) : !hidePayment && hasPaymentSplit ? (

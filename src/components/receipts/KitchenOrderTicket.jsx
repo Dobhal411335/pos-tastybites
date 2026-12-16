@@ -160,9 +160,6 @@ const KitchenOrderTicket = ({
 
       <div className="text-left text-[13px] leading-snug space-y-1.5 mb-3.5">
         <div>
-          <span className="receipt-bold">Order #:</span> {orderNumber}
-        </div>
-        <div>
           <span className="receipt-bold">Sent:</span>{" "}
           {formatReceiptDateTimeInRestaurantTz(createdAt || new Date())}
         </div>
@@ -182,6 +179,8 @@ const KitchenOrderTicket = ({
           </div>
         )}
       </div>
+
+      <div className="receipt-divider border-t border-black border-dashed my-2.5" />
 
       <div className="text-base">
         {seatGroups.map((seatGroup, seatIdx) => (
@@ -205,10 +204,10 @@ const KitchenOrderTicket = ({
                     return (
                       <div key={itemIdx}>
                         <div className="flex items-start leading-snug">
-                          <span className="receipt-bold mr-2 text-[17px] whitespace-nowrap">
+                          <span className="receipt-bold mr-2 text-[15px] whitespace-nowrap">
                             {item.qty} ×
                           </span>
-                          <span className="receipt-bold text-[17px] leading-snug">
+                          <span className="receipt-bold text-[15px] leading-snug">
                             {item.productCode ? `${item.productCode} ` : ""}
                             {item.name || item.productName || "Item"}
                             {item.size && item.size !== "Standard"
@@ -226,22 +225,21 @@ const KitchenOrderTicket = ({
                             {modifierLines.map((line, lineIdx) => (
                               <div
                                 key={`${line.kind}-${lineIdx}`}
-                                className={`text-[13px] leading-snug font-semibold ${
-                                  line.kind === "choice-sub-option"
+                                className={`text-[13px] leading-snug font-semibold ${line.kind === "choice-sub-option"
                                     ? "pl-5 text-[12px] font-medium"
                                     : line.kind === "addon-choice-item" ||
                                       line.kind === "choice-item" ||
                                       line.kind === "custom-data-item"
-                                    ? "pl-2.5"
-                                    : line.kind === "custom-extra"
-                                      ? "not-italic flex justify-between gap-2"
-                                      : "italic"
-                                }`}
+                                      ? "pl-2.5"
+                                      : line.kind === "custom-extra"
+                                        ? "not-italic flex justify-between gap-2"
+                                        : "italic"
+                                  }`}
                               >
                                 {/* KOT: modifiers name-only; custom extras also show price */}
                                 <span>{line.text}</span>
                                 {line.kind === "custom-extra" &&
-                                Number(line.price) > 0 ? (
+                                  Number(line.price) > 0 ? (
                                   <span className="shrink-0 tabular-nums">
                                     +${Number(line.price).toFixed(2)}
                                   </span>
@@ -281,7 +279,7 @@ const KitchenOrderTicket = ({
 
       <div className="receipt-divider border-t-2 border-black border-solid mt-4 mb-1.5" />
       <div className="text-center text-xs mt-1.5 italic">
-        *** KOT #{orderNumber} ***
+        *** KOT ***
       </div>
     </div>
   );

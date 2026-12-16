@@ -90,6 +90,7 @@ const ORDER_SELECT = [
   "staffOrderReason",
   "specialNote",
   "items.name",
+  "items.category",
   "items.qty",
   "items.price",
   "items.size",
@@ -185,13 +186,13 @@ function addOrderMetrics(bucket, order) {
   if (order.status === "WAIVED") bucket.waivedOrders += 1;
   if (!isRevenueOrder(order)) return;
   bucket.completedOrders += 1;
-  
+
   const subTotal = Number(order.subTotal) || 0;
   const discountTotal = Number(order.discountTotal) || 0;
-  
+
   bucket.sales = r2(bucket.sales + (subTotal - discountTotal));
   bucket.discounts = r2(bucket.discounts + discountTotal);
-  
+
   const tip = Number(order.tipAmount) || 0;
   const charge = Number(order.serviceChargeTotal) || 0;
   if (tip > 0) {
@@ -991,7 +992,7 @@ function mapOrderRow(order, nameById) {
     splitLabel:
       paymentSplits.length > 0
         ? paymentSplits.map((split) => split.name).filter(Boolean).join(", ") ||
-          `${paymentSplits.length} payers`
+        `${paymentSplits.length} payers`
         : null,
     seatsLabel: seats.seatsLabel,
     seatCount: seats.seatCount,
@@ -1315,8 +1316,8 @@ async function buildSummarySection({
   const filters = await loadFilterOptions(rid);
   const selected = empId
     ? await Employee.findOne({ _id: empId, restaurant: rid })
-        .select("firstName lastName role employeeId hourlyPaid status tipPercent receiveOwnTips")
-        .lean()
+      .select("firstName lastName role employeeId hourlyPaid status tipPercent receiveOwnTips")
+      .lean()
     : null;
 
   if (empId && !selected) {
@@ -1392,11 +1393,11 @@ async function buildSummarySection({
   });
   const extraEmployees = missingIds.length
     ? await Employee.find({
-        _id: { $in: missingIds.map((id) => toObjectId(id)).filter(Boolean) },
-        restaurant: rid,
-      })
-        .select("firstName lastName role employeeId hourlyPaid tipPercent receiveOwnTips")
-        .lean()
+      _id: { $in: missingIds.map((id) => toObjectId(id)).filter(Boolean) },
+      restaurant: rid,
+    })
+      .select("firstName lastName role employeeId hourlyPaid tipPercent receiveOwnTips")
+      .lean()
     : [];
   const extraById = new Map(extraEmployees.map((emp) => [String(emp._id), emp]));
   if (selected) extraById.set(String(selected._id), selected);
@@ -1519,8 +1520,8 @@ async function buildSummarySection({
     shiftId && !shiftIds.length
       ? []
       : await EmployeeLog.find(logMatch)
-          .select("loginTime date workedMinutes workedHours")
-          .lean();
+        .select("loginTime date workedMinutes workedHours")
+        .lean();
   const hoursOverTime = buildHoursSeries(
     hoursOverTimeLogs.map((log) => ({
       ...log,
@@ -1538,8 +1539,8 @@ async function buildSummarySection({
   const tipPeople = selected
     ? performanceRows
     : performanceRows.filter(
-        (row) => Number(row.tips) > 0 || Number(row.tipPercent) > 0 || row.receiveOwnTips
-      );
+      (row) => Number(row.tips) > 0 || Number(row.tipPercent) > 0 || row.receiveOwnTips
+    );
   const chargePeople = selected
     ? performanceRows
     : performanceRows.filter((row) => row.serviceCharges > 0);
@@ -1659,17 +1660,17 @@ async function buildSummarySection({
     filters,
     selectedEmployee: selected
       ? {
-          id: String(selected._id),
-          name: displayName(selected),
-          role: selected.role || "Staff",
-          employeeCode: selected.employeeId || null,
-          hourlyRate: r2(selected.hourlyPaid?.amountPerHour),
-          overtimeRate: r2(
-            selected.hourlyPaid?.overtimeAmountPerHour ?? selected.hourlyPaid?.amountPerHour
-          ),
-          tipPercent: Number(selected.tipPercent) || 0,
-          receiveOwnTips: Boolean(selected.receiveOwnTips),
-        }
+        id: String(selected._id),
+        name: displayName(selected),
+        role: selected.role || "Staff",
+        employeeCode: selected.employeeId || null,
+        hourlyRate: r2(selected.hourlyPaid?.amountPerHour),
+        overtimeRate: r2(
+          selected.hourlyPaid?.overtimeAmountPerHour ?? selected.hourlyPaid?.amountPerHour
+        ),
+        tipPercent: Number(selected.tipPercent) || 0,
+        receiveOwnTips: Boolean(selected.receiveOwnTips),
+      }
       : null,
     meta: {
       dateFrom,
@@ -1718,9 +1719,9 @@ async function buildAttendanceSection({ rid, dateFrom, dateTo, empId, shiftId, r
   const allRows = await query.lean();
   const filtered = role
     ? allRows.filter(
-        (log) =>
-          String(log.employee?.role || "").toLowerCase() === String(role).toLowerCase()
-      )
+      (log) =>
+        String(log.employee?.role || "").toLowerCase() === String(role).toLowerCase()
+    )
     : allRows;
   const total = filtered.length;
   const rows = filtered.slice(skip, skip + limit);
@@ -1798,8 +1799,8 @@ async function buildOrdersSection({
   ];
   const employees = employeeIds.length
     ? await Employee.find({ _id: { $in: employeeIds.map((id) => toObjectId(id)) } })
-        .select("firstName lastName role")
-        .lean()
+      .select("firstName lastName role")
+      .lean()
     : [];
   const nameById = new Map(employees.map((emp) => [String(emp._id), displayName(emp)]));
   const roleById = new Map(employees.map((emp) => [String(emp._id), emp.role || "Staff"]));
@@ -2082,14 +2083,14 @@ async function buildFocusedDetailSection({
       : Promise.resolve(null),
     needsLogs
       ? EmployeeLog.find(logMatch)
-          .populate("employee", "firstName lastName role employeeId")
-          .populate({
-            path: "shift",
-            select: "startTime endTime templateId",
-            populate: { path: "templateId", select: "name startTime endTime" },
-          })
-          .sort({ loginTime: -1, date: -1 })
-          .lean()
+        .populate("employee", "firstName lastName role employeeId")
+        .populate({
+          path: "shift",
+          select: "startTime endTime templateId",
+          populate: { path: "templateId", select: "name startTime endTime" },
+        })
+        .sort({ loginTime: -1, date: -1 })
+        .lean()
       : Promise.resolve([]),
     detailFocus === "labor" || detailFocus === "hours"
       ? EmployeeLog.aggregate(buildWorkingHoursSummaryPipeline(logMatch))
@@ -2214,8 +2215,8 @@ async function buildFocusedDetailSection({
     ];
     const waivedByEmps = waivedByIds.length
       ? await Employee.find({ _id: { $in: waivedByIds.map((id) => toObjectId(id)).filter(Boolean) } })
-          .select("firstName lastName")
-          .lean()
+        .select("firstName lastName")
+        .lean()
       : [];
     const waivedNameById = new Map(
       waivedByEmps.map((emp) => [String(emp._id), displayName(emp)])
@@ -2369,8 +2370,8 @@ async function buildTipsByPaymentSection({
   ];
   const employees = employeeIds.length
     ? await Employee.find({ _id: { $in: employeeIds.map((id) => toObjectId(id)).filter(Boolean) } })
-        .select("firstName lastName role employeeId tipPercent receiveOwnTips")
-        .lean()
+      .select("firstName lastName role employeeId tipPercent receiveOwnTips")
+      .lean()
     : [];
   const empById = new Map(employees.map((emp) => [String(emp._id), emp]));
 
@@ -2549,8 +2550,8 @@ async function buildCancellationsSection({
   const allIds = [...new Set([...employeeIds, ...waiveIds])];
   const employees = allIds.length
     ? await Employee.find({ _id: { $in: allIds.map((id) => toObjectId(id)).filter(Boolean) } })
-        .select("firstName lastName role employeeId")
-        .lean()
+      .select("firstName lastName role employeeId")
+      .lean()
     : [];
   const empById = new Map(employees.map((emp) => [String(emp._id), emp]));
   const nameById = new Map(employees.map((emp) => [String(emp._id), displayName(emp)]));
@@ -2786,6 +2787,113 @@ export async function buildTodayStaffPerformance({ restaurantId, employeeId }) {
   );
   const grossTotal = r2(sales.sales + taxTotal + sales.serviceCharges);
 
+  const tipsByMethod = tipMethodsFromOrders(orderDocs);
+  const tipAmountByBucket = new Map(
+    tipsByMethod.map((row) => [row.method, r2(row.tips)])
+  );
+  const totalCashTips = r2(tipAmountByBucket.get("Cash") || 0);
+  const totalNonCashTips = r2(sales.tips - totalCashTips);
+  const totalGratuity = r2(sales.serviceCharges);
+  const totalTipsAndGratuity = r2(sales.tips + totalGratuity);
+
+  let totalVoids = 0;
+  let totalRefunds = 0;
+  let billsWithOutstandingBalance = 0;
+  let totalGuestCount = 0;
+  let totalCashCollected = 0;
+  const categoryMap = new Map();
+
+  for (const order of orderDocs || []) {
+    const statusUpper = String(order.status || "").toUpperCase();
+    const isCancelled = statusUpper === "CANCELLED" || statusUpper === "VOID" || statusUpper === "VOIDED";
+    if (isCancelled) {
+      totalVoids = r2(totalVoids + (Number(order.totalAmount) || 0));
+      continue;
+    }
+    if (order.refundAmount) {
+      totalRefunds = r2(totalRefunds + (Number(order.refundAmount) || 0));
+    }
+    if (String(order.paymentStatus || "").toUpperCase() !== "PAID") {
+      billsWithOutstandingBalance += 1;
+    }
+    totalGuestCount += Number(order.guestCount) || 0;
+
+    if (!isRevenueOrder(order)) continue;
+    try {
+      const tenders = resolveTenders(order);
+      totalCashCollected = r2(totalCashCollected + (Number(tenders.cash) || 0));
+    } catch {
+      /* ignore */
+    }
+    if (String(order.tipMethod || "").toUpperCase() === "CASH") {
+      totalCashCollected = r2(totalCashCollected + (Number(order.tipAmount) || 0));
+    }
+
+    for (const item of order.items || []) {
+      const cat = String(item?.category || "Uncategorized").trim() || "Uncategorized";
+      const qty = Math.max(1, Number(item?.qty ?? item?.quantity ?? 1) || 1);
+      const lineTotal = r2((Number(item?.price) || 0) * qty);
+      if (!categoryMap.has(cat)) {
+        categoryMap.set(cat, { category: cat, quantitySold: 0, netSales: 0 });
+      }
+      const entry = categoryMap.get(cat);
+      entry.quantitySold += qty;
+      entry.netSales = r2(entry.netSales + lineTotal);
+    }
+  }
+
+  const paymentByType = paymentMethods.map((pm) => {
+    const pmTips = r2(tipAmountByBucket.get(pm.method) || 0);
+    return {
+      paymentType: pm.method,
+      paymentCount: Number(pm.orders) || 0,
+      refunds: 0,
+      tips: pmTips,
+      paymentTotal: r2((Number(pm.amount) || 0) + pmTips),
+    };
+  });
+
+  const paymentCount = paymentByType.reduce((s, r) => s + r.paymentCount, 0);
+  const totalPayments = r2(paymentByType.reduce((s, r) => s + r.paymentTotal, 0));
+  const cashOwedToHouse = r2(Math.max(0, totalCashCollected - earnedTips));
+  const cashOwedToServer = r2(Math.max(0, earnedTips - totalCashCollected));
+  const salesByCategory = [...categoryMap.values()].sort((a, b) => b.netSales - a.netSales);
+
+  const shiftReport = {
+    salesTaxTipSummary: {
+      netSales: sales.sales,
+      grossSales: r2(sales.sales + sales.discounts),
+      totalDiscounts: sales.discounts,
+      totalRefunds,
+      totalSalesTaxes: taxTotal,
+      totalTips: sales.tips,
+      totalNetSalesTaxesTips: r2(grossTotal + sales.tips),
+      totalVoids,
+      billsWithOutstandingBalance,
+      totalBillCount: sales.completedOrders,
+      totalGuestCount,
+      totalGiftCardSales: 0,
+    },
+    tipOuts: {
+      cashOwedToHouse,
+      cashOwedToServer,
+    },
+    tipsSummary: {
+      totalCashTips,
+      totalNonCashTips,
+      totalGratuity,
+      totalTipsAndGratuity,
+    },
+    paymentsSummary: {
+      paymentCount,
+      totalPayments,
+      totalPaymentsMinusTotalSales: r2(totalPayments - grossTotal),
+      totalCashRounding: 0,
+    },
+    paymentByType,
+    salesByCategory,
+  };
+
   return {
     date: today,
     timezone: DEFAULT_RESTAURANT_TIMEZONE,
@@ -2833,8 +2941,9 @@ export async function buildTodayStaffPerformance({ restaurantId, employeeId }) {
       earnedTips,
       shareableTipPool,
       totalTipPool: tipPoolInfo?.totalTips || 0,
-      byMethod: tipMethodsFromOrders(orderDocs),
+      byMethod: tipsByMethod,
     },
+    shiftReport,
     attendance,
     orders,
   };

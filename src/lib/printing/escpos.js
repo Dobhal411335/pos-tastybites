@@ -53,11 +53,13 @@ function withPaperWidthMm(mm, fn) {
 function encoder() {
   const chunks = [];
   let isBold = false;
+  let isFontB = false;
   let widthScale = 1;
   let heightScale = 1;
 
   const applyEscStyle = (target) => {
     const mode =
+      (isFontB ? 0x01 : 0) |
       (isBold ? 0x08 : 0) |
       (heightScale > 1 ? 0x10 : 0) |
       (widthScale > 1 ? 0x20 : 0);
@@ -67,6 +69,7 @@ function encoder() {
   return {
     init() {
       isBold = false;
+      isFontB = false;
       widthScale = 1;
       heightScale = 1;
       this.raw([ESC, 0x40]);
@@ -96,6 +99,12 @@ function encoder() {
       this.raw([ESC, 0x61, mode]);
       return this;
     },
+    font(mode = 0) {
+      isFontB = mode === 1 || String(mode).toUpperCase() === "B";
+      this.raw([ESC, 0x4d, isFontB ? 1 : 0]);
+      applyEscStyle(this);
+      return this;
+    },
     bold(on = true) {
       isBold = Boolean(on);
       this.raw([ESC, 0x45, isBold ? 1 : 0]);
@@ -114,7 +123,7 @@ function encoder() {
       return this;
     },
     resetStyle() {
-      this.size(1, 1).bold(false).align(0);
+      this.font(0).size(1, 1).bold(false).align(0);
       return this;
     },
     cut() {
@@ -147,7 +156,8 @@ function encoder() {
 }
 
 function divider(char = "-", width = activeWidth) {
-  return char.repeat(width);
+  const safeWidth = width > 42 ? 42 : width;
+  return char.repeat(safeWidth);
 }
 
 /** Keep thermal output ASCII-safe (avoids CP437 garbage like "Ca" from UTF-8 ellipsis). */
@@ -616,14 +626,20 @@ function writeTicketItem(
     includeSeats = false,
     itemWidthScale = 1,
     itemHeightScale = 1,
+    itemFontB = false,
     includeSubOptions = false,
   } = {},
 ) {
   const qty = item.qty ?? item.quantity ?? 1;
   const name = buildTicketItemName(item, { includeSeats });
-  const wrapCols = Math.max(12, Math.floor(activeWidth / itemWidthScale));
+  const effectiveCols = Math.min(activeWidth, 42);
+  const wrapCols = itemFontB
+    ? Math.max(12, Math.floor((effectiveCols * 12) / (9 * itemWidthScale)))
+    : Math.max(12, Math.floor(effectiveCols / itemWidthScale));
+  if (itemFontB) e.font(1);
   e.size(itemWidthScale, itemHeightScale).bold(true);
   writeWrapped(e, `${qty} ${qtySep} ${name}`, wrapCols);
+  if (itemFontB) e.font(0);
   e.bold(false);
   if (itemWidthScale !== 1 || itemHeightScale !== 1) {
     e.size(1, itemHeightScale);
@@ -828,7 +844,6 @@ function buildKotTicketInner({
   e.line(divider("="));
 
   e.size(1, 2);
-  e.line(`Order #: ${orderNumber}`);
   e.line(`Sent: ${formatSentAt(order?.createdAt || job?.createdAt)}`);
   if (serverName) e.line(`Server: ${toPrinterText(serverName)}`);
   if (partyLabel) e.line(`Party: ${toPrinterText(partyLabel)}`);
@@ -842,6 +857,7 @@ function buildKotTicketInner({
     e.line(`Guests: ${resolvedGuests}`);
   }
   e.size(1, 1);
+  e.line(divider("-"));
 
   const normalizeSeat = (item) => {
     if (
@@ -905,6 +921,7 @@ function buildKotTicketInner({
             includeSeats: false,
             itemWidthScale: 2,
             itemHeightScale: 2,
+            itemFontB: true,
             includeSubOptions: true,
           });
           e.line("");
@@ -924,7 +941,7 @@ function buildKotTicketInner({
   }
 
   e.line(divider("="));
-  e.align(1).size(1, 2).line(`*** KOT #${orderNumber} ***`);
+  e.align(1).size(1, 2).line("*** KOT ***");
   e.resetStyle();
   e.line("");
   e.line("");
@@ -1047,7 +1064,6 @@ function buildBarTicketInner({
         : "";
     e.line(toPrinterText(`Table: ${tableLabel}${coverBit}`));
   }
-  e.line(`Order: ${orderNumber}`);
   e.line(`Order type: ${orderTypeLabel}`);
   if (partyLabel) e.line(`Party Name: ${toPrinterText(partyLabel)}`);
   if (serverName) e.line(`Server: ${toPrinterText(serverName)}`);
@@ -1072,7 +1088,7 @@ function buildBarTicketInner({
   }
 
   e.line(divider("="));
-  e.align(1).line(`*** BAR #${orderNumber} ***`);
+  e.align(1).line("*** BAR ***");
   e.resetStyle();
   e.line("");
   e.line("");
@@ -1139,6 +1155,8 @@ function buildReceiptTicketInner({
     Boolean(job?.parentPrintJobId || job?.metadata?.isReprint) ||
     (Number(job?.attemptCount) || 0) > 1;
 
+  const orderNumber =
+    job?.metadata?.orderNumber || order?.orderNumber || "-";
   const invoiceNumber = order?.invoiceNumber || "-";
   const tableNo = resolveTableNo(job, order);
   const floorName = resolveFloorName(job, order);
@@ -1333,7 +1351,9 @@ function buildReceiptTicketInner({
 
   e.line(`Invoice No: ${invoiceNumber}`);
   const orderTypeLabel = getOrderTypeLabel(order);
-  e.line(`Order type: ${orderTypeLabel}`);
+  if (!isSplitReceipt) {
+    e.line(`Order type: ${orderTypeLabel}`);
+  }
   e.line(`Server: ${toPrinterText(serverName || "Server")}`);
   if (shouldShowTable({ ...order, tableNo }) && tableLabel) {
     e.line(`Table: ${toPrinterText(tableLabel)}`);
@@ -1454,16 +1474,12 @@ function buildReceiptTicketInner({
 
   if (!hidePayment && isSplitReceipt) {
     e.line(divider("-"));
-    e.bold(true).line("THIS SLIP").bold(false);
     const slipAmount = Number(meta.splitAmount ?? 0);
     const slipMethod = String(meta.splitMethod || methodStr || "");
     const slipCardMatch = slipMethod.match(/Card\s*-\s*([^+/]+)/i);
     const slipCardLabel = slipCardMatch
       ? `Card (${slipCardMatch[1].trim()})`
       : "Card";
-    if (meta.splitName) {
-      e.line(`Payer: ${toPrinterText(String(meta.splitName))}`);
-    }
     if (/cash/i.test(slipMethod)) {
       e.line(formatTwoColumnLine("Cash", money(slipAmount)));
     } else if (/card/i.test(slipMethod)) {
@@ -1476,12 +1492,6 @@ function buildReceiptTicketInner({
         ),
       );
     }
-    e.line(
-      formatTwoColumnLine(
-        `Bill total (Order #${orderNumber})`,
-        money(grandTotal),
-      ),
-    );
   } else if (!hidePayment && hasPaymentSplit) {
     e.line(divider("-"));
     e.bold(true).line("PAYMENT METHOD").bold(false);
@@ -1591,17 +1601,17 @@ export function buildStaffPerformanceTicket(payload = {}, { paperWidthMm } = {})
           .filter(Boolean);
 
     enc.align(1).bold(true).size(1, 2).line("STAFF PERFORMANCE").size(1, 1);
-    if (payload?.date) enc.line(`Date: ${payload.date}`);
-    if (payload?.employeeName) enc.line(String(payload.employeeName));
-    enc.bold(false).align(0).rule("-");
+    if (payload?.date) enc.line(toPrinterText(`Date: ${payload.date}`));
+    if (payload?.employeeName) enc.line(toPrinterText(String(payload.employeeName)));
+    enc.bold(false).align(0).line(divider("-"));
 
     if (lines.length > 0) {
       for (const rawLine of lines) {
-        const line = String(rawLine ?? "");
+        const line = toPrinterText(rawLine ?? "");
         if (/^={4,}$/.test(line.trim())) {
-          enc.rule("=");
+          enc.line(divider("="));
         } else if (/^-{4,}$/.test(line.trim())) {
-          enc.rule("-");
+          enc.line(divider("-"));
         } else if (line.startsWith("TOTAL DUE")) {
           enc.bold(true).line(line).bold(false);
         } else {
@@ -1612,7 +1622,11 @@ export function buildStaffPerformanceTicket(payload = {}, { paperWidthMm } = {})
       enc.line("No performance summary lines.");
     }
 
-    enc.feed(3).cut();
+    enc.resetStyle();
+    enc.line("");
+    enc.line("");
+    enc.line("");
+    enc.cut();
     return enc.toBase64();
   });
 }

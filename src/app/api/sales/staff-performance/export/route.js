@@ -44,6 +44,37 @@ function fmtTime(iso) {
   return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+function fmtDateTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function fmtDuration(workedMinutes, workedHours) {
+  const mins = Number(workedMinutes);
+  if (Number.isFinite(mins) && mins > 0) {
+    const h = Math.floor(mins / 60);
+    const m = Math.round(mins % 60);
+    return `${h} hrs, ${m} mins`;
+  }
+  const hrs = Number(workedHours) || 0;
+  const h = Math.floor(hrs);
+  const m = Math.round((hrs - h) * 60);
+  return `${h} hrs, ${m} mins`;
+}
+
+function num2(val) {
+  return (Number(val) || 0).toFixed(2);
+}
+
 function formatTableDisplay(tableNo, guest) {
   const raw = String(tableNo || "").trim();
   if (!raw) return guest || "Takeaway";
@@ -64,20 +95,149 @@ async function buildExcelBuffer(data) {
   wb.creator = "TastyBites POS";
   wb.created = new Date();
 
-  const summarySheet = wb.addWorksheet("Summary & Pay");
+  const sr = data.shiftReport || {};
+  const st = sr.salesTaxTipSummary || {};
+  const to = sr.tipOuts || {};
+  const ts = sr.tipsSummary || {};
+  const ps = sr.paymentsSummary || {};
+  const pbt = sr.paymentByType || [];
+  const sbc = sr.salesByCategory || [];
+
+  const shiftSheet = wb.addWorksheet("Shift Report");
+  shiftSheet.columns = Array.from({ length: 12 }, (_, idx) => ({
+    key: `c${idx + 1}`,
+    width: idx === 0 ? 24 : 18,
+  }));
+
+  const addSection = (title, headers, rows) => {
+    const titleRow = shiftSheet.addRow([title]);
+    titleRow.font = { bold: true, color: { argb: "FF7C2D12" } };
+    const hdrRow = shiftSheet.addRow(headers);
+    hdrRow.font = { bold: true };
+    rows.forEach((r) => shiftSheet.addRow(r));
+    shiftSheet.addRow([]);
+  };
+
+  const bannerRow = shiftSheet.addRow([`TastyBites - Shift Report - ${data.date}/${data.date}`]);
+  bannerRow.font = { bold: true, size: 12 };
+
+  const shiftRows =
+    (data.attendance || []).length > 0
+      ? data.attendance.map((att) => [
+          data.employee.name,
+          att.clockOut ? "Closed" : att.shiftStatus || "Active",
+          fmtDateTime(att.clockIn),
+          att.clockOut ? fmtDateTime(att.clockOut) : "Active",
+          fmtDuration(att.workedMinutes, att.workedHours),
+        ])
+      : [[data.employee.name, "No Shift", "—", "—", "0 hrs, 0 mins"]];
+
+  addSection(
+    "SHIFT-INFORMATION",
+    ["Employee", "Status", "Clock-in", "Clock-out", "Duration"],
+    shiftRows
+  );
+
+  addSection(
+    "SALES-TAX-AND-TIP-SUMMARY",
+    [
+      "Net Sales",
+      "Gross Sales",
+      "Total Discounts",
+      "Total Refunds",
+      "Total Sales Taxes",
+      "Total Tips",
+      "Total Net Sales, Taxes and Tips",
+      "Total Voids",
+      "Bills With Outstanding Balance",
+      "Total Bill Count",
+      "Total Guest Count",
+      "Total Gift Card Sales",
+    ],
+    [
+      [
+        num2(st.netSales ?? data.salesSummary.sales),
+        num2(st.grossSales ?? data.salesSummary.sales),
+        num2(st.totalDiscounts ?? data.salesSummary.discounts),
+        num2(st.totalRefunds),
+        num2(st.totalSalesTaxes ?? data.salesSummary.tax),
+        num2(st.totalTips ?? data.salesSummary.collectedTips),
+        num2(st.totalNetSalesTaxesTips ?? (Number(data.salesSummary.grossTotal || 0) + Number(data.salesSummary.collectedTips || 0))),
+        num2(st.totalVoids),
+        String(st.billsWithOutstandingBalance ?? 0),
+        String(st.totalBillCount ?? data.salesSummary.completedOrders ?? 0),
+        String(st.totalGuestCount ?? 0),
+        num2(st.totalGiftCardSales),
+      ],
+    ]
+  );
+
+  addSection(
+    "TIP-OUTS",
+    ["Cash Owed To House", "Cash Owed To Server"],
+    [[num2(to.cashOwedToHouse), num2(to.cashOwedToServer)]]
+  );
+
+  addSection(
+    "TIPS",
+    ["Total Cash Tips", "Total Non-Cash Tips", "Total Gratuity", "Total Tips & Gratuity"],
+    [
+      [
+        num2(ts.totalCashTips),
+        num2(ts.totalNonCashTips),
+        num2(ts.totalGratuity ?? data.salesSummary.serviceCharges),
+        num2(ts.totalTipsAndGratuity ?? data.salesSummary.collectedTips),
+      ],
+    ]
+  );
+
+  addSection(
+    "PAYMENTS-SUMMARY",
+    ["Payment Count", "Total Payments", "Total Payments - Total Sales", "Total Cash Rounding"],
+    [
+      [
+        String(ps.paymentCount ?? 0),
+        num2(ps.totalPayments),
+        num2(ps.totalPaymentsMinusTotalSales),
+        num2(ps.totalCashRounding),
+      ],
+    ]
+  );
+
+  addSection(
+    "PAYMENT-BY-PAYMENT-TYPE",
+    ["Payment Type", "Payment Count", "Refunds", "Tips", "Payment Total"],
+    pbt.length > 0
+      ? pbt.map((pm) => [
+          pm.paymentType,
+          String(pm.paymentCount),
+          num2(pm.refunds),
+          num2(pm.tips),
+          num2(pm.paymentTotal),
+        ])
+      : [["No completed payments today", "0", "0.00", "0.00", "0.00"]]
+  );
+
+  addSection(
+    "SALES-BY-CATEGORY",
+    ["Sales Category", "Quantity Sold", "Net Sales"],
+    sbc.length > 0
+      ? sbc.map((cat) => [cat.category, String(cat.quantitySold), num2(cat.netSales)])
+      : [["No category sales today", "0", "0.00"]]
+  );
+
+  const summarySheet = wb.addWorksheet("Pay & Hours");
   summarySheet.columns = [
     { header: "Section / Metric", key: "label", width: 32 },
     { header: "Value", key: "value", width: 28 },
   ];
   summarySheet.getRow(1).font = { bold: true };
-
-  const summaryRows = [
+  [
     { label: "Report Date", value: data.date },
     { label: "Employee Name", value: data.employee.name },
     { label: "Role", value: data.employee.role },
     { label: "Employee ID", value: data.employee.employeeCode || "—" },
     { label: "Tip Mode", value: data.tips.receiveOwnTips ? "Keep Own Tips" : `${data.tips.tipPercent || 0}% Pool` },
-    { label: "", value: "" },
     { label: "Hours Worked", value: Number(data.pay.hours) || 0 },
     { label: "Regular Hours", value: Number(data.pay.regularHours) || 0 },
     { label: "Overtime Hours", value: Number(data.pay.overtimeHours) || 0 },
@@ -85,50 +245,7 @@ async function buildExcelBuffer(data) {
     { label: "Labor Pay", value: Number(data.pay.laborPay) || 0 },
     { label: "Tips Earned", value: Number(data.pay.earnedTips) || 0 },
     { label: "Total Pay To Be Paid Today", value: Number(data.pay.totalPayDueToday) || 0 },
-    { label: "", value: "" },
-    { label: "Completed Orders", value: Number(data.salesSummary.completedOrders) || 0 },
-    { label: "Total Orders", value: Number(data.salesSummary.totalOrders) || 0 },
-    { label: "Tables Served", value: Number(data.salesSummary.tablesServed) || 0 },
-    { label: "Net Sales", value: Number(data.salesSummary.sales) || 0 },
-    { label: "Discounts", value: Number(data.salesSummary.discounts) || 0 },
-    { label: "Tax", value: Number(data.salesSummary.tax) || 0 },
-    { label: "Service Charges", value: Number(data.salesSummary.serviceCharges) || 0 },
-    { label: "Gross Total", value: Number(data.salesSummary.grossTotal) || 0 },
-  ];
-  summaryRows.forEach((r) => summarySheet.addRow(r));
-
-  if ((data.paymentMethods || []).length > 0) {
-    summarySheet.addRow({ label: "", value: "" });
-    const pmHeader = summarySheet.addRow({ label: "Payment Method", value: "Amount (Orders)" });
-    pmHeader.font = { bold: true };
-    data.paymentMethods.forEach((pm) => {
-      summarySheet.addRow({
-        label: pm.method,
-        value: `${money(pm.amount)} (${pm.orders} orders)`,
-      });
-    });
-  }
-
-  const attendanceSheet = wb.addWorksheet("Login & Logout");
-  attendanceSheet.columns = [
-    { header: "Date", key: "date", width: 14 },
-    { header: "Login", key: "clockIn", width: 14 },
-    { header: "Logout", key: "clockOut", width: 14 },
-    { header: "Worked Hours", key: "workedHours", width: 14 },
-    { header: "Status", key: "status", width: 16 },
-    { header: "Device", key: "device", width: 24 },
-  ];
-  attendanceSheet.getRow(1).font = { bold: true };
-  (data.attendance || []).forEach((att) => {
-    attendanceSheet.addRow({
-      date: att.dayKey || data.date,
-      clockIn: fmtTime(att.clockIn),
-      clockOut: att.clockOut ? fmtTime(att.clockOut) : "Active",
-      workedHours: Number(att.workedHours) || 0,
-      status: att.shiftStatus || att.attendanceStatus || "—",
-      device: att.loginDeviceName || "—",
-    });
-  });
+  ].forEach((r) => summarySheet.addRow(r));
 
   const ordersSheet = wb.addWorksheet("Orders Today");
   ordersSheet.columns = [
@@ -300,7 +417,144 @@ function buildPdfBuffer(data) {
     doc.x = left;
     doc.y = kpiY + kpiH + 16;
 
-    // 3. Same-Day Hours & Payout Table
+    const sr = data.shiftReport || {};
+    const st = sr.salesTaxTipSummary || {};
+    const to = sr.tipOuts || {};
+    const ts = sr.tipsSummary || {};
+    const ps = sr.paymentsSummary || {};
+    const pbt = sr.paymentByType || [];
+    const sbc = sr.salesByCategory || [];
+
+    // 3. Shift Information
+    drawSectionHeading(doc, "Shift Information");
+    const attRows =
+      (data.attendance || []).length > 0
+        ? data.attendance.map((att) => [
+            data.employee.name,
+            att.clockOut ? "Closed" : att.shiftStatus || "Active",
+            fmtTime(att.clockIn),
+            att.clockOut ? fmtTime(att.clockOut) : "Active",
+            fmtDuration(att.workedMinutes, att.workedHours),
+          ])
+        : [[data.employee.name, "No Shift", "—", "—", "0 hrs, 0 mins"]];
+    drawBorderedTable(
+      doc,
+      ["Employee", "Status", "Clock-in", "Clock-out", "Duration"],
+      [width * 0.24, width * 0.14, width * 0.18, width * 0.18, width * 0.26],
+      attRows,
+      { alignRightFrom: 4 }
+    );
+
+    // 4. Sales, Tax & Tip Summary
+    drawSectionHeading(doc, "Sales, Tax & Tip Summary");
+    drawBorderedTable(
+      doc,
+      ["Net Sales", "Gross Sales", "Discounts", "Refunds", "Sales Taxes", "Total Tips"],
+      [width * 0.17, width * 0.17, width * 0.16, width * 0.16, width * 0.17, width * 0.17],
+      [
+        [
+          money(st.netSales ?? data.salesSummary.sales),
+          money(st.grossSales ?? data.salesSummary.sales),
+          money(st.totalDiscounts ?? data.salesSummary.discounts),
+          money(st.totalRefunds),
+          money(st.totalSalesTaxes ?? data.salesSummary.tax),
+          money(st.totalTips ?? data.salesSummary.collectedTips),
+        ],
+      ],
+      { alignRightFrom: 0 }
+    );
+    drawBorderedTable(
+      doc,
+      ["Net + Tax + Tips", "Total Voids", "Outstanding Bills", "Bill Count", "Guest Count", "Gift Card Sales"],
+      [width * 0.2, width * 0.16, width * 0.18, width * 0.14, width * 0.14, width * 0.18],
+      [
+        [
+          money(st.totalNetSalesTaxesTips),
+          money(st.totalVoids),
+          String(st.billsWithOutstandingBalance ?? 0),
+          String(st.totalBillCount ?? data.salesSummary.completedOrders ?? 0),
+          String(st.totalGuestCount ?? 0),
+          money(st.totalGiftCardSales),
+        ],
+      ],
+      { alignRightFrom: 0 }
+    );
+
+    // 5. Tip-Outs & Tips
+    drawSectionHeading(doc, "Tip-Outs & Tips");
+    drawBorderedTable(
+      doc,
+      ["Cash Owed To House", "Cash Owed To Server", "Cash Tips", "Non-Cash Tips", "Gratuity", "Tips & Gratuity"],
+      [width * 0.18, width * 0.18, width * 0.15, width * 0.17, width * 0.15, width * 0.17],
+      [
+        [
+          money(to.cashOwedToHouse),
+          money(to.cashOwedToServer),
+          money(ts.totalCashTips),
+          money(ts.totalNonCashTips),
+          money(ts.totalGratuity),
+          money(ts.totalTipsAndGratuity),
+        ],
+      ],
+      { alignRightFrom: 0 }
+    );
+
+    // 6. Payments Summary & Payment By Payment Type
+    drawSectionHeading(doc, "Payments Summary");
+    drawBorderedTable(
+      doc,
+      ["Payment Count", "Total Payments", "Payments - Total Sales", "Cash Rounding"],
+      [width * 0.2, width * 0.27, width * 0.3, width * 0.23],
+      [
+        [
+          String(ps.paymentCount ?? 0),
+          money(ps.totalPayments),
+          money(ps.totalPaymentsMinusTotalSales),
+          money(ps.totalCashRounding),
+        ],
+      ],
+      { alignRightFrom: 0 }
+    );
+
+    if (pbt.length > 0) {
+      const pmRows = pbt.map((pm) => [
+        pm.paymentType,
+        String(pm.paymentCount),
+        money(pm.refunds),
+        money(pm.tips),
+        money(pm.paymentTotal),
+      ]);
+      const sumCnt = pbt.reduce((s, r) => s + r.paymentCount, 0);
+      const sumTips = pbt.reduce((s, r) => s + r.tips, 0);
+      const sumTot = pbt.reduce((s, r) => s + r.paymentTotal, 0);
+      pmRows.push({
+        cells: ["Total", String(sumCnt), "$0.00", money(sumTips), money(sumTot)],
+        _isTotal: true,
+      });
+      drawBorderedTable(
+        doc,
+        ["Payment Type", "Payment Count", "Refunds", "Tips", "Payment Total"],
+        [width * 0.32, width * 0.16, width * 0.16, width * 0.16, width * 0.2],
+        pmRows,
+        { alignRightFrom: 1 }
+      );
+    }
+
+    // 7. Sales By Category
+    drawSectionHeading(doc, "Sales By Category");
+    const catRows =
+      sbc.length > 0
+        ? sbc.map((cat) => [cat.category, String(cat.quantitySold), money(cat.netSales)])
+        : [["No category sales today", "0", "$0.00"]];
+    drawBorderedTable(
+      doc,
+      ["Sales Category", "Quantity Sold", "Net Sales"],
+      [width * 0.5, width * 0.25, width * 0.25],
+      catRows,
+      { alignRightFrom: 1 }
+    );
+
+    // 8. Same-Day Hours & Payout Table
     drawSectionHeading(doc, "Same-Day Hours & Payout Summary");
     drawBorderedTable(
       doc,
@@ -320,63 +574,6 @@ function buildPdfBuffer(data) {
         },
       ],
       { alignRightFrom: 0 }
-    );
-
-    // 4. Sales & Payment Breakdown Table
-    drawSectionHeading(doc, "Sales & Payment Breakdown");
-    drawBorderedTable(
-      doc,
-      ["Orders", "Tables", "Net Sales", "Discounts", "Tax", "Svc Charge", "Gross Total"],
-      [width * 0.12, width * 0.11, width * 0.16, width * 0.14, width * 0.14, width * 0.15, width * 0.18],
-      [
-        [
-          `${data.salesSummary.completedOrders}/${data.salesSummary.totalOrders}`,
-          String(data.salesSummary.tablesServed),
-          money(data.salesSummary.sales),
-          money(data.salesSummary.discounts),
-          money(data.salesSummary.tax),
-          money(data.salesSummary.serviceCharges),
-          money(data.salesSummary.grossTotal),
-        ],
-      ],
-      { alignRightFrom: 0 }
-    );
-
-    if ((data.paymentMethods || []).length > 0) {
-      const pmRows = data.paymentMethods.map((pm) => [pm.method, String(pm.orders), money(pm.amount)]);
-      const totalPmOrders = data.paymentMethods.reduce((s, r) => s + (Number(r.orders) || 0), 0);
-      const totalPmAmount = data.paymentMethods.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-      pmRows.push({
-        cells: ["Total Collected", String(totalPmOrders), money(totalPmAmount)],
-        _isTotal: true,
-      });
-      drawBorderedTable(
-        doc,
-        ["Payment Method", "Orders", "Amount"],
-        [width * 0.5, width * 0.2, width * 0.3],
-        pmRows,
-        { alignRightFrom: 1 }
-      );
-    }
-
-    // 5. Login & Logout Timings Table
-    drawSectionHeading(doc, "Login & Logout Timings");
-    const attRows =
-      (data.attendance || []).length > 0
-        ? data.attendance.map((att) => [
-            fmtTime(att.clockIn),
-            att.clockOut ? fmtTime(att.clockOut) : "Active",
-            `${att.workedHours}h`,
-            att.shiftStatus || att.attendanceStatus || "—",
-            att.loginDeviceName || "—",
-          ])
-        : [["—", "—", "0h", "No clock-in records today", "—"]];
-    drawBorderedTable(
-      doc,
-      ["Clock In", "Clock Out", "Worked", "Status", "Device"],
-      [width * 0.16, width * 0.16, width * 0.14, width * 0.24, width * 0.3],
-      attRows,
-      { alignRightFrom: 2 }
     );
 
     // 6. Orders Processed Today Table

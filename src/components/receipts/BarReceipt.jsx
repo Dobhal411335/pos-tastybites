@@ -101,9 +101,6 @@ const BarReceipt = ({
           </div>
         )}
         <div>
-          <span className="receipt-bold">Order:</span> {orderNumber}
-        </div>
-        <div>
           <span className="receipt-bold">Order type:</span> {orderTypeLabel}
         </div>
         {partyLabel && (
@@ -210,7 +207,7 @@ const BarReceipt = ({
 
       <div className="receipt-divider border-t-2 border-black border-solid mt-3 mb-1" />
       <div className="text-center text-[10px] mt-1 italic">
-        *** BAR #{orderNumber} ***
+        *** BAR ***
       </div>
     </div>
   );

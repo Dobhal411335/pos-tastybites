@@ -27,14 +27,39 @@ function money(val) {
   return `$${(Number(val) || 0).toFixed(2)}`;
 }
 
+function formatTablesForSlip(tableNames = []) {
+  const cleaned = (tableNames || [])
+    .map((name) => String(name || "").split(".")[0].trim())
+    .filter(Boolean);
+  if (!cleaned.length) return "N/A";
+  return cleaned
+    .map((name, idx) => (idx === 0 ? name : name.replace(/^table\s+/i, "")))
+    .join(", ");
+}
+
+function fmtDuration(workedMinutes, workedHours) {
+  const mins = Number(workedMinutes);
+  if (Number.isFinite(mins) && mins > 0) {
+    const h = Math.floor(mins / 60);
+    const m = Math.round(mins % 60);
+    return `${h} hrs, ${m} mins`;
+  }
+  const hrs = Number(workedHours) || 0;
+  const h = Math.floor(hrs);
+  const m = Math.round((hrs - h) * 60);
+  return `${h} hrs, ${m} mins`;
+}
+
 function buildPerformanceSlipLines(data) {
+  const sr = data.shiftReport || {};
+  const st = sr.salesTaxTipSummary || {};
+  const to = sr.tipOuts || {};
+  const ts = sr.tipsSummary || {};
+  const ps = sr.paymentsSummary || {};
+  const pbt = sr.paymentByType || [];
+  const sbc = sr.salesByCategory || [];
+
   const lines = [
-    "========================================",
-    "       STAFF PERFORMANCE REPORT",
-    `Date: ${data.date}`,
-    `Staff: ${data.employee.name} (${data.employee.role})`,
-    ...(data.employee.employeeCode ? [`ID: ${data.employee.employeeCode}`] : []),
-    "----------------------------------------",
     "ATTENDANCE & PAY (TODAY)",
     `Hours Worked : ${data.pay.hours} hrs (Reg ${data.pay.regularHours} / OT ${data.pay.overtimeHours})`,
     `Hourly Rate  : ${money(data.pay.hourlyRate)}`,
@@ -42,27 +67,51 @@ function buildPerformanceSlipLines(data) {
     `Tips Earned  : ${money(data.pay.earnedTips)}`,
     `TOTAL DUE    : ${money(data.pay.totalPayDueToday)}`,
     "----------------------------------------",
-    "SALES SUMMARY",
-    `Orders       : ${data.salesSummary.completedOrders} completed / ${data.salesSummary.totalOrders} total`,
-    `Tables       : ${data.salesSummary.tablesServed} (${data.salesSummary.tableNames.join(", ") || "N/A"})`,
-    `Net Sales    : ${money(data.salesSummary.sales)}`,
-    `Discounts    : ${money(data.salesSummary.discounts)}`,
-    `Tax / Svc    : ${money(data.salesSummary.tax)} / ${money(data.salesSummary.serviceCharges)}`,
-    `Gross Total  : ${money(data.salesSummary.grossTotal)}`,
+    "SALES, TAX & TIP SUMMARY",
+    `Bills / Guest: ${st.totalBillCount ?? data.salesSummary.completedOrders} bills / ${st.totalGuestCount ?? 0} guests`,
+    `Tables       : ${data.salesSummary.tablesServed} (${formatTablesForSlip(data.salesSummary.tableNames)})`,
+    `Gross Sales  : ${money(st.grossSales ?? data.salesSummary.sales)}`,
+    `Discounts    : ${money(st.totalDiscounts ?? data.salesSummary.discounts)}`,
+    `Net Sales    : ${money(st.netSales ?? data.salesSummary.sales)}`,
+    `Sales Taxes  : ${money(st.totalSalesTaxes ?? data.salesSummary.tax)}`,
+    `Total Tips   : ${money(st.totalTips ?? data.salesSummary.collectedTips)}`,
+    `Net+Tax+Tips : ${money(st.totalNetSalesTaxesTips ?? (Number(data.salesSummary.grossTotal || 0) + Number(data.salesSummary.collectedTips || 0)))}`,
+    `Voids / Ref  : ${money(st.totalVoids)} / ${money(st.totalRefunds)}`,
+    `Outstanding  : ${st.billsWithOutstandingBalance ?? 0} bills`,
     "----------------------------------------",
-    "PAYMENT METHODS",
-    ...(data.paymentMethods.length
-      ? data.paymentMethods.map(
-          (pm) => `${pm.method.padEnd(12)} : ${String(pm.orders).padStart(3)} ord  ${money(pm.amount)}`
+    "TIP-OUTS & TIPS",
+    `Cash->House  : ${money(to.cashOwedToHouse)}`,
+    `Cash->Server : ${money(to.cashOwedToServer)}`,
+    `Cash Tips    : ${money(ts.totalCashTips)}`,
+    `Non-Cash Tips: ${money(ts.totalNonCashTips)}`,
+    `Gratuity     : ${money(ts.totalGratuity)}`,
+    `Tips+Gratuity: ${money(ts.totalTipsAndGratuity)}`,
+    "----------------------------------------",
+    "PAYMENTS SUMMARY",
+    `Pay Count/Tot: ${ps.paymentCount ?? 0} / ${money(ps.totalPayments)}`,
+    `Pay - Sales  : ${money(ps.totalPaymentsMinusTotalSales)}`,
+    ...(pbt.length
+      ? pbt.map(
+          (pm) =>
+            `${String(pm.paymentType).slice(0, 10).padEnd(10)} (${String(pm.paymentCount).padStart(2)}) ${money(pm.paymentTotal)} (Tip ${money(pm.tips)})`
         )
       : ["No completed payments today"]),
     "----------------------------------------",
-    "LOGIN / LOGOUT PUNCHES",
+    "SALES BY CATEGORY",
+    ...(sbc.length
+      ? sbc.map(
+          (cat) =>
+            `${String(cat.category).slice(0, 18).padEnd(18)} x${String(cat.quantitySold).padStart(3)} ${money(cat.netSales)}`
+        )
+      : ["No category sales today"]),
+    "----------------------------------------",
+    "SHIFT / LOGIN PUNCHES",
     ...(data.attendance.length
       ? data.attendance.map((att) => {
           const inTime = att.clockIn ? new Date(att.clockIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "--";
           const outTime = att.clockOut ? new Date(att.clockOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Active";
-          return `${inTime} - ${outTime} (${att.workedHours}h)`;
+          const status = att.clockOut ? "Closed" : "Active";
+          return `${status}: ${inTime}-${outTime} (${fmtDuration(att.workedMinutes, att.workedHours)})`;
         })
       : ["No clock-in records today"]),
     "========================================",
