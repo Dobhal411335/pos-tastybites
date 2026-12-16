@@ -81,6 +81,7 @@ const ORDER_SORTS = [
 ];
 const ORDER_SELECT = [
   "orderNumber",
+  "invoiceNumber",
   "createdAt",
   "partyName",
   "guestName",
@@ -952,6 +953,7 @@ function mapOrderRow(order, nameById) {
   return {
     orderId: String(order._id),
     orderNumber: order.orderNumber,
+    invoiceNumber: order.invoiceNumber || null,
     createdAt: order.createdAt,
     dayKey: restaurantDayKey(order.createdAt),
     employeeId: order.processedBy ? String(order.processedBy) : null,
@@ -966,6 +968,11 @@ function mapOrderRow(order, nameById) {
     orderTypeLabel,
     itemCount: items.itemCount,
     itemSummary: items.itemSummary,
+    items: (order.items || []).map((it) => ({
+      name: it?.name || it?.productName || "Item",
+      qty: Math.max(1, Number(it?.qty ?? it?.quantity ?? 1) || 1),
+      price: r2(it?.price),
+    })),
     subTotal: r2(order.subTotal),
     discountTotal: r2(order.discountTotal),
     discountCode: order.discountCode || null,

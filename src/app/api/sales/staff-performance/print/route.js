@@ -105,6 +105,16 @@ function buildPerformanceSlipLines(data) {
         )
       : ["No category sales today"]),
     "----------------------------------------",
+    "ORDERS / INVOICES HANDLED",
+    ...((data.orders || []).length
+      ? (data.orders || []).map((ord) => {
+          const inv = `#${ord.invoiceNumber || ord.orderNumber || "-"}`.padEnd(7);
+          const tip = `Tip ${money(ord.tipAmount)}`.padEnd(11);
+          const total = `Tot ${money(ord.totalAmount)}`;
+          return `${inv} ${tip} ${total}`;
+        })
+      : ["No orders handled today"]),
+    "----------------------------------------",
     "SHIFT / LOGIN PUNCHES",
     ...(data.attendance.length
       ? data.attendance.map((att) => {
