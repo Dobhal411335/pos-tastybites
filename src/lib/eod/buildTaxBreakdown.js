@@ -47,6 +47,26 @@ export async function buildTaxBreakdownForOrder(order, restaurantId) {
   };
 
   let usedProductTaxes = false;
+  let fallbackTaxesPromise = null;
+  const getActivePercentTaxes = () => {
+    if (!fallbackTaxesPromise) {
+      fallbackTaxesPromise = Tax.find({
+        restaurant: restaurantId,
+        status: "Active",
+      })
+        .lean()
+        .then((list) => ({
+          all: list,
+          percent: list.filter((t) =>
+            String(t.type || "")
+              .toLowerCase()
+              .includes("percent")
+          ),
+        }));
+    }
+    return fallbackTaxesPromise;
+  };
+
   const subTotal = Number(order.subTotal || 0);
   const discountTotal = Number(order.discountTotal || 0);
   const taxableRatio =
@@ -57,9 +77,39 @@ export async function buildTaxBreakdownForOrder(order, restaurantId) {
       ? productById.get(String(item.menuItemId))
       : null;
     const taxes = product?.taxes?.filter((t) => t && t.status !== "Inactive");
-    if (!taxes?.length) continue;
-    usedProductTaxes = true;
     const qty = Number(item.qty) || 0;
+
+    if (!taxes?.length) {
+      // Today Special / Offer / custom items not in Product: prorate item.tax across active taxes
+      const itemTax = Number(item.tax || 0) * qty * taxableRatio;
+      if (itemTax > 0) {
+        usedProductTaxes = true;
+        const { all: activeTaxes, percent: percentTaxes } =
+          await getActivePercentTaxes();
+        const rateSum = percentTaxes.reduce(
+          (s, t) => s + (Number(t.value) || 0),
+          0
+        );
+        if (percentTaxes.length && rateSum > 0) {
+          let allocated = 0;
+          percentTaxes.forEach((tax, idx) => {
+            const share =
+              idx === percentTaxes.length - 1
+                ? r2(itemTax - allocated)
+                : r2((itemTax * (Number(tax.value) || 0)) / rateSum);
+            allocated = r2(allocated + share);
+            addTax(tax, share);
+          });
+        } else if (activeTaxes.length === 1) {
+          addTax(activeTaxes[0], r2(itemTax));
+        } else {
+          addTax({ _id: null, name: "Sales Tax", value: 0 }, r2(itemTax));
+        }
+      }
+      continue;
+    }
+
+    usedProductTaxes = true;
     const lineBase =
       (((Number(item.price) || 0) +
         customExtrasUnitTotal(item.customExtras) +
