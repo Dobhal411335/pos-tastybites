@@ -258,7 +258,7 @@ const PrintPreviewModal = ({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="bg-zinc-100 rounded-lg w-full max-w-md max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
+      <div className="bg-zinc-100 rounded-lg w-full max-w-xl max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
         <div className="p-4 border-b bg-white shrink-0 flex items-center justify-between gap-3">
           <h2 className="text-xl font-bold flex items-center gap-2 text-zinc-900">
             <Printer className="w-5 h-5 text-orange-500" />

@@ -5194,21 +5194,14 @@ function OrderPageContent() {
                                             addonQtyById[addonKey]
                                               ?.choicesByGroup || {};
                                           const isChecked = qty > 0;
-                                          const discountAmount =
-                                            calculateItemDiscount(
-                                              selectedProduct,
-                                              addon.price,
-                                            );
-                                          const discountedPrice = Math.max(
-                                            0,
-                                            addon.price - discountAmount,
-                                          );
+                                          const addonBasePrice =
+                                            Number(addon.price) || 0;
                                           const taxAmount = calculateItemTax(
                                             selectedProduct,
-                                            discountedPrice,
+                                            addonBasePrice,
                                           );
                                           const unitFinal =
-                                            discountedPrice + taxAmount;
+                                            addonBasePrice + taxAmount;
                                           const lineTax = taxAmount * qty;
                                           const lineTotal = unitFinal * qty;
                                           const addonChoiceGroups =

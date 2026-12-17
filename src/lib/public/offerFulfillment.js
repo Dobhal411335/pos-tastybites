@@ -75,6 +75,7 @@ export function todaySalesOrdersOrClause(todayStr, start, end) {
 /**
  * Business-day time window for EOD / reports.
  * Includes offerFulfillmentDate === reportDate; excludes future bookings.
+ * Uses createdAt (never updatedAt) so editing a past order does not duplicate it into today.
  */
 export function businessDayOrderTimeClause(reportDate, start, end) {
   return {
@@ -82,12 +83,7 @@ export function businessDayOrderTimeClause(reportDate, start, end) {
       { offerFulfillmentDate: reportDate },
       {
         $and: [
-          {
-            $or: [
-              { createdAt: { $gte: start, $lt: end } },
-              { updatedAt: { $gte: start, $lt: end } },
-            ],
-          },
+          { createdAt: { $gte: start, $lt: end } },
           {
             $or: [
               { offerFulfillmentDate: null },
@@ -105,7 +101,7 @@ export function businessDayOrderTimeClause(reportDate, start, end) {
 /**
  * Date-range time window for admin / financial reports.
  * - Includes offers whose fulfillment day falls inside [dateFrom, dateTo]
- * - Includes created/updated activity in [start, end) that is not booked after dateTo
+ * - Includes orders created in [start, end) that are not booked after dateTo
  * - Single-day ranges use businessDayOrderTimeClause
  */
 export function reportDateRangeOrderTimeClause(dateFrom, dateTo, start, end) {
@@ -117,12 +113,7 @@ export function reportDateRangeOrderTimeClause(dateFrom, dateTo, start, end) {
   if (!DATE_RE.test(from) || !DATE_RE.test(to)) {
     return {
       $and: [
-        {
-          $or: [
-            { createdAt: { $gte: start, $lt: end } },
-            { updatedAt: { $gte: start, $lt: end } },
-          ],
-        },
+        { createdAt: { $gte: start, $lt: end } },
         {
           $or: [
             { offerFulfillmentDate: null },
@@ -141,12 +132,7 @@ export function reportDateRangeOrderTimeClause(dateFrom, dateTo, start, end) {
       },
       {
         $and: [
-          {
-            $or: [
-              { createdAt: { $gte: start, $lt: end } },
-              { updatedAt: { $gte: start, $lt: end } },
-            ],
-          },
+          { createdAt: { $gte: start, $lt: end } },
           {
             $or: [
               { offerFulfillmentDate: null },

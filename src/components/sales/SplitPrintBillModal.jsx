@@ -64,11 +64,23 @@ function makeInitialSeatGroups(order) {
   });
 }
 
-function makeInitialItemGroups() {
-  return [
-    { id: "item-bill-1", name: "Seat 1", itemRefs: [] },
-    { id: "item-bill-2", name: "Seat 2", itemRefs: [] },
-  ];
+function getDefaultSeatCount(order) {
+  if (!order) return 2;
+  const itemSeatNumbers = (order.items || [])
+    .map((it) => normalizeSeatNumber(it?.seatNumber ?? it?.seat))
+    .filter((n) => n != null && n >= 1);
+  const maxItemSeat = itemSeatNumbers.length ? Math.max(...itemSeatNumbers) : 0;
+  const guestCountNum = Number(order.guestCount) || 0;
+  return Math.max(2, Math.min(12, Math.max(guestCountNum, maxItemSeat)));
+}
+
+function makeInitialItemGroups(count = 2) {
+  const n = Math.max(2, Math.min(12, Math.floor(Number(count) || 2)));
+  return Array.from({ length: n }, (_, i) => ({
+    id: `item-bill-${i + 1}`,
+    name: `Seat ${i + 1}`,
+    itemRefs: [],
+  }));
 }
 
 export default function SplitPrintBillModal({
@@ -82,7 +94,9 @@ export default function SplitPrintBillModal({
   const [selectedIds, setSelectedIds] = useState([]);
   const [splitCount, setSplitCount] = useState(2);
   const [equalRows, setEqualRows] = useState([]);
-  const [itemGroups, setItemGroups] = useState(makeInitialItemGroups);
+  const [itemGroups, setItemGroups] = useState(() =>
+    makeInitialItemGroups(getDefaultSeatCount(order)),
+  );
   const [lastOpenKey, setLastOpenKey] = useState(null);
 
   const orderTotal = useMemo(() => {
@@ -114,13 +128,14 @@ export default function SplitPrintBillModal({
     : null;
   if (orderDraftKey && orderDraftKey !== lastOpenKey) {
     const initialSeats = makeInitialSeatGroups(order);
+    const defaultCount = getDefaultSeatCount(order);
     setLastOpenKey(orderDraftKey);
     setSeatGroups(initialSeats);
     setSelectedIds([]);
     setMode(initialSeats.length > 1 ? "by_seat" : "full");
-    setSplitCount(2);
-    setEqualRows(makeEqualRows(remainingDue, 2));
-    setItemGroups(makeInitialItemGroups());
+    setSplitCount(defaultCount);
+    setEqualRows(makeEqualRows(remainingDue, defaultCount));
+    setItemGroups(makeInitialItemGroups(defaultCount));
   }
 
   if (!isOpen || !order) return null;

@@ -302,6 +302,27 @@ function isRowReady(row) {
   return true;
 }
 
+function buildDefaultCustomSplitRows(count = 2) {
+  const n = Math.max(2, Math.floor(Number(count) || 2));
+  return Array.from({ length: n }, (_, i) =>
+    emptySplitRow({
+      id: `split-${i + 1}`,
+      name: i < 26 ? `Guest ${String.fromCharCode(65 + i)}` : `Guest ${i + 1}`,
+    }),
+  );
+}
+
+function buildDefaultItemSplitRows(count = 2) {
+  const n = Math.max(2, Math.floor(Number(count) || 2));
+  return Array.from({ length: n }, (_, i) =>
+    emptySplitRow({
+      id: `item-bill-${i + 1}`,
+      name: `Seat ${i + 1}`,
+      itemRefs: [],
+    }),
+  );
+}
+
 function isSplitRowActive(row, splitMode) {
   const amt = round2(parseFloat(row?.amount) || 0);
   if (!(amt > 0)) return false;
@@ -349,6 +370,20 @@ export default function OrderPaymentView({
     ? getUnsettledSeatNumbers(order)
     : [];
 
+  const defaultSplitSeatCount = useMemo(() => {
+    if (isRemainingPayMode && unsettledSeatNumbers.length >= 2) {
+      return unsettledSeatNumbers.length;
+    }
+    const itemSeatNumbers = (order?.items || [])
+      .map((it) => normalizeSeatNumber(it?.seatNumber ?? it?.seat))
+      .filter((n) => n != null && n >= 1);
+    const maxItemSeat = itemSeatNumbers.length
+      ? Math.max(...itemSeatNumbers)
+      : 0;
+    const guestCountNum = Number(order?.guestCount) || 0;
+    return Math.max(2, guestCountNum, maxItemSeat);
+  }, [isRemainingPayMode, unsettledSeatNumbers.length, order?.items, order?.guestCount]);
+
   const [paymentMethod, setPaymentMethod] = useState("Card");
   const [billMode, setBillMode] = useState("full"); // full | split | partial
   const [splitMode, setSplitMode] = useState("custom"); // custom | by_seat | by_items
@@ -358,10 +393,9 @@ export default function OrderPaymentView({
   const [partialRow, setPartialRow] = useState(() =>
     emptySplitRow({ id: "partial-1", name: "Guest 1" }),
   );
-  const [paymentSplits, setPaymentSplits] = useState([
-    emptySplitRow({ id: "split-1", name: "Guest A" }),
-    emptySplitRow({ id: "split-2", name: "Guest B" }),
-  ]);
+  const [paymentSplits, setPaymentSplits] = useState(() =>
+    buildDefaultCustomSplitRows(defaultSplitSeatCount),
+  );
   const [selectedSplitId, setSelectedSplitId] = useState(null);
   const [mergeSelectedIds, setMergeSelectedIds] = useState([]);
   /** Which remaining-seat receipt accordion is open (seat key). */
@@ -1001,10 +1035,7 @@ export default function OrderPaymentView({
         name: `Guest ${Array.isArray(order?.paymentSplits) ? order.paymentSplits.length + 1 : 1}`,
       }),
     );
-    setPaymentSplits([
-      emptySplitRow({ id: "split-1", name: "Guest A" }),
-      emptySplitRow({ id: "split-2", name: "Guest B" }),
-    ]);
+    setPaymentSplits(buildDefaultCustomSplitRows(defaultSplitSeatCount));
     setSelectedSplitId(null);
     setMergeSelectedIds([]);
     setDiscountCode("");
@@ -2560,18 +2591,9 @@ export default function OrderPaymentView({
                           applySeatSplitRows(splitDue);
                         } else {
                           setSplitMode("by_items");
-                          const rows = [
-                            emptySplitRow({
-                              id: "item-bill-1",
-                              name: "Seat 1",
-                              itemRefs: [],
-                            }),
-                            emptySplitRow({
-                              id: "item-bill-2",
-                              name: "Seat 2",
-                              itemRefs: [],
-                            }),
-                          ];
+                          const rows = buildDefaultItemSplitRows(
+                            defaultSplitSeatCount,
+                          );
                           setPaymentSplits(rows);
                           setSelectedSplitId(rows[0].id);
                           setMergeSelectedIds([]);
@@ -2939,10 +2961,9 @@ export default function OrderPaymentView({
                       type="button"
                       onClick={() => {
                         setSplitMode("custom");
-                        const rows = [
-                          emptySplitRow({ id: "split-1", name: "Guest A" }),
-                          emptySplitRow({ id: "split-2", name: "Guest B" }),
-                        ];
+                        const rows = buildDefaultCustomSplitRows(
+                          defaultSplitSeatCount,
+                        );
                         setPaymentSplits(rows);
                         setSelectedSplitId(rows[0].id);
                         setMergeSelectedIds([]);
@@ -2980,18 +3001,9 @@ export default function OrderPaymentView({
                       type="button"
                       onClick={() => {
                         setSplitMode("by_items");
-                        const rows = [
-                          emptySplitRow({
-                            id: "item-bill-1",
-                            name: "Seat 1",
-                            itemRefs: [],
-                          }),
-                          emptySplitRow({
-                            id: "item-bill-2",
-                            name: "Seat 2",
-                            itemRefs: [],
-                          }),
-                        ];
+                        const rows = buildDefaultItemSplitRows(
+                          defaultSplitSeatCount,
+                        );
                         setPaymentSplits(rows);
                         setSelectedSplitId(rows[0].id);
                         setMergeSelectedIds([]);
