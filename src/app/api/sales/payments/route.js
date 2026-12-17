@@ -27,6 +27,7 @@ import {
 import {
   formatSeatLabel,
   getSeatRemainingDue,
+  getOrderPaidAmount,
   getOrderRemainingDue,
   getUnsettledSeatNumbers,
   isSeatSettled,
@@ -88,8 +89,10 @@ export const POST = withAuth(async (request) => {
       paymentSplits: paymentSplitsRaw,
       seatPayment,
       seatNumber: seatNumberRaw,
+      partialPayment,
     } = data;
     const isSeatPayment = seatPayment === true;
+    const isPartialPayment = partialPayment === true;
 
     if (!orderId) {
       return sendError(new Error("Missing ID"), "orderId is required", 400);
@@ -579,15 +582,367 @@ export const POST = withAuth(async (request) => {
       );
     }
 
-    if (order.paymentStatus === "PARTIAL") {
-      const unsettledSeats = getUnsettledSeatNumbers(order);
-      if (!unsettledSeats.length) {
+    // ── Non-seat partial payment (pay one customer now, rest later) ─────
+    if (isPartialPayment) {
+      if (!Array.isArray(paymentSplitsRaw) || paymentSplitsRaw.length < 1) {
         return sendError(
-          new Error("Nothing Due"),
-          "No unpaid seats with ordered items remain",
+          new Error("Invalid Payment"),
+          "Partial payment requires at least one payer split",
           400,
         );
       }
+
+      const remainingDue = getOrderRemainingDue({
+        totalAmount: dueAmount,
+        paymentSplits: order.paymentSplits,
+      });
+      if (!(remainingDue > 0.009)) {
+        return sendError(
+          new Error("Nothing Due"),
+          "No remaining balance on this order",
+          400,
+        );
+      }
+
+      const existingSplits = Array.isArray(order.paymentSplits)
+        ? order.paymentSplits.map((s) =>
+            s && typeof s.toObject === "function" ? s.toObject() : { ...s },
+          )
+        : [];
+
+      let addedCash = 0;
+      let addedCard = 0;
+      let addedGift = 0;
+      let addedTip = 0;
+      let addedAmount = 0;
+      const appendedSplits = [];
+
+      for (let i = 0; i < paymentSplitsRaw.length; i++) {
+        const row = paymentSplitsRaw[i] || {};
+        const name = String(row.name || "").trim() || `Guest ${existingSplits.length + i + 1}`;
+        const amt = r2(row.amount);
+        const methodRaw = String(row.method || "").trim();
+        const hasCashWord = /cash/i.test(methodRaw);
+        const hasCardWord = /card/i.test(methodRaw) && !/gift/i.test(methodRaw);
+        let rowCash =
+          row.cashAmount != null && row.cashAmount !== ""
+            ? r2(row.cashAmount)
+            : null;
+        let rowCard =
+          row.cardAmount != null && row.cardAmount !== ""
+            ? r2(row.cardAmount)
+            : null;
+        const rowGift =
+          row.giftAmount != null && row.giftAmount !== ""
+            ? r2(row.giftAmount)
+            : 0;
+        const rowTip =
+          row.tipAmount != null && row.tipAmount !== ""
+            ? r2(row.tipAmount)
+            : 0;
+
+        if (!(amt > 0)) {
+          return sendError(
+            new Error("Invalid Payment"),
+            `Partial split #${i + 1} amount must be greater than 0`,
+            400,
+          );
+        }
+        if (rowTip < 0 || rowGift < 0) {
+          return sendError(
+            new Error("Invalid Payment"),
+            `Partial split #${i + 1} tip/gift cannot be negative`,
+            400,
+          );
+        }
+        if (rowCash == null && rowCard == null) {
+          if (hasCashWord && hasCardWord) {
+            return sendError(
+              new Error("Invalid Payment"),
+              `Partial split #${i + 1} Cash + Card requires cashAmount and cardAmount`,
+              400,
+            );
+          }
+          if (hasCashWord && !hasCardWord) {
+            rowCash = r2(Math.max(0, amt + rowTip - rowGift));
+            rowCard = 0;
+          } else if (hasCardWord) {
+            rowCard = r2(Math.max(0, amt + rowTip - rowGift));
+            rowCash = 0;
+          } else if (rowGift > 0 || /gift/i.test(methodRaw)) {
+            rowCash = 0;
+            rowCard = 0;
+          } else {
+            return sendError(
+              new Error("Invalid Payment"),
+              `Partial split #${i + 1} method must be Cash, Card, Cash + Card, or Gift Card`,
+              400,
+            );
+          }
+        } else {
+          rowCash = r2(Math.max(0, rowCash || 0));
+          rowCard = r2(Math.max(0, rowCard || 0));
+        }
+
+        const tenderSum = r2(rowCash + rowCard + rowGift);
+        const expectedTender = r2(amt + rowTip);
+        if (Math.abs(tenderSum - expectedTender) > 0.02) {
+          return sendError(
+            new Error("Invalid Payment"),
+            `Partial split #${i + 1} cash+card+gift must equal amount+tip`,
+            400,
+          );
+        }
+
+        const isMixed = rowCash > 0 && rowCard > 0;
+        const isCashOnly = rowCash > 0 && rowCard <= 0;
+        const isGiftOnly = rowGift > 0 && rowCash <= 0 && rowCard <= 0;
+        const rowMethod = isGiftOnly
+          ? "Gift Card"
+          : isMixed
+            ? rowGift > 0
+              ? "Cash + Card + Gift Card"
+              : "Cash + Card"
+            : isCashOnly
+              ? rowGift > 0
+                ? "Cash + Gift Card"
+                : "Cash"
+              : rowCard > 0
+                ? rowGift > 0
+                  ? "Card + Gift Card"
+                  : "Card"
+                : "Card";
+
+        const splitCardType =
+          rowCard > 0 && row.cardType ? String(row.cardType).trim() : null;
+        if (rowCard > 0 && !splitCardType) {
+          return sendError(
+            new Error("Invalid Payment"),
+            `Partial split #${i + 1} requires a card type when paying by card`,
+            400,
+          );
+        }
+
+        const rowItemRefs = Array.isArray(row.itemRefs)
+          ? row.itemRefs
+              .filter((r) => r && Number(r.qty) > 0)
+              .map((r) => ({
+                itemId: r.itemId || undefined,
+                itemIndex:
+                  r.itemIndex != null && Number.isFinite(Number(r.itemIndex))
+                    ? Number(r.itemIndex)
+                    : undefined,
+                qty: Math.max(1, Math.floor(Number(r.qty) || 1)),
+              }))
+          : [];
+
+        addedCash = r2(addedCash + rowCash);
+        addedCard = r2(addedCard + rowCard);
+        addedGift = r2(addedGift + rowGift);
+        addedTip = r2(addedTip + rowTip);
+        addedAmount = r2(addedAmount + amt);
+
+        appendedSplits.push({
+          name,
+          amount: amt,
+          method: rowMethod,
+          cardType: splitCardType,
+          tipAmount: rowTip,
+          tipMethod:
+            rowTip > 0
+              ? row.tipMethod || (rowCash > 0 && rowCard <= 0 ? "Cash" : "Card")
+              : null,
+          cashAmount: rowCash,
+          cardAmount: rowCard,
+          giftAmount: rowGift,
+          paidAt: new Date(),
+          seatNumber: null,
+          seatNumbers: null,
+          itemRefs: rowItemRefs.length > 0 ? rowItemRefs : undefined,
+        });
+      }
+
+      if (addedAmount > remainingDue + 0.02) {
+        return sendError(
+          new Error("Amount Mismatch"),
+          `Partial payment ($${addedAmount.toFixed(2)}) exceeds remaining balance ($${remainingDue.toFixed(2)})`,
+          400,
+        );
+      }
+
+      if (addedGift > 0 && giftCardCode) {
+        const redeem = await redeemGiftCardAtomic({
+          restaurantId: request.restaurant,
+          code: String(giftCardCode).trim().toUpperCase(),
+          amountToUse: addedGift,
+          orderId: order._id,
+          note: "Partial payment",
+          sendEmail: true,
+        });
+        if (!redeem.ok) {
+          return sendError(
+            new Error(redeem.error || "Failed to redeem gift card"),
+            redeem.error || "Failed to redeem gift card",
+            redeem.status || 400,
+          );
+        }
+        order.giftcardCode = String(giftCardCode).trim().toUpperCase();
+        order.giftcardUsedAmount = r2(
+          (Number(order.giftcardUsedAmount) || 0) + addedGift,
+        );
+      }
+
+      order.paymentSplits = [...existingSplits, ...appendedSplits];
+      order.cashAmount = r2((Number(order.cashAmount) || 0) + addedCash);
+      order.cardAmount = r2((Number(order.cardAmount) || 0) + addedCard);
+      order.tipAmount = r2((Number(order.tipAmount) || 0) + addedTip);
+      if (addedTip > 0) {
+        const tipMethods = [
+          ...new Set(
+            order.paymentSplits
+              .filter((s) => Number(s.tipAmount || 0) > 0)
+              .map((s) => s.tipMethod || "Cash"),
+          ),
+        ];
+        order.tipMethod =
+          tipMethods.length === 1 ? tipMethods[0] : tipMethods.join(" + ");
+      }
+
+      const methodParts = [
+        ...new Set(
+          order.paymentSplits.map((s) =>
+            s.method === "Card" && s.cardType
+              ? `Card - ${s.cardType}`
+              : s.method,
+          ),
+        ),
+      ];
+      order.paymentMethod =
+        methodParts.length <= 3
+          ? `Split (${order.paymentSplits.length}) · ${methodParts.join(" + ")}`
+          : `Split (${order.paymentSplits.length})`;
+
+      const totalPaidAfter = getOrderPaidAmount(order.paymentSplits);
+      const isFullySettled = totalPaidAfter + 0.01 >= dueAmount;
+      order.paymentStatus = isFullySettled ? "PAID" : "PARTIAL";
+      if (isFullySettled) {
+        order.status = "PAID";
+      }
+
+      const actor = await resolveOperationalActor(request, order.restaurantId);
+      if (actor) {
+        order.processedBy = actor.id;
+      }
+      await order.save();
+
+      if (isFullySettled && resolvedSessionId) {
+        const session = await TableSession.findOne({
+          _id: resolvedSessionId,
+          restaurant: request.restaurant,
+        });
+        if (session) {
+          if (
+            !session.activeOrders.some((id) => String(id) === String(order._id))
+          ) {
+            session.activeOrders.push(order._id);
+          }
+          const unpaidCount = await Order.countDocuments({
+            restaurantId: request.restaurant,
+            isActive: { $ne: false },
+            $or: [
+              { _id: { $in: session.activeOrders } },
+              { tableSession: session._id },
+            ],
+            paymentStatus: { $ne: "PAID" },
+            status: { $nin: ["CANCELLED", "WAIVED", "PAID"] },
+          });
+          if (unpaidCount === 0 && session.status !== "RELEASED") {
+            session.status = "PAYMENT_PENDING";
+          }
+          await session.save();
+          if (global.io) {
+            global.io
+              .to(`floor:${session.floor}`)
+              .emit("payment:completed", {
+                orderId: order._id,
+                sessionId: session._id,
+                partial: false,
+              });
+            global.io
+              .to(`floor:${session.floor}`)
+              .emit("table:updated", {
+                sessionId: session._id,
+                status: session.status,
+              });
+          }
+        }
+      } else if (global.io) {
+        global.io
+          .to(`restaurant:${order.restaurantId}`)
+          .emit("payment:completed", {
+            orderId: order._id,
+            partial: !isFullySettled,
+          });
+      }
+
+      let printJobId = null;
+      let printJobIds = [];
+      try {
+        const creditEmployeeId = order.processedBy || request.user.id;
+        const [emp, restaurant, floorDoc] = await Promise.all([
+          Employee.findById(creditEmployeeId)
+            .select("firstName lastName name")
+            .lean(),
+          Restaurant.findById(order.restaurantId).select("name").lean(),
+          order.floor
+            ? Floor.findById(order.floor).select("name").lean()
+            : Promise.resolve(null),
+        ]);
+        const processedByName =
+          emp?.name ||
+          [emp?.firstName, emp?.lastName].filter(Boolean).join(" ") ||
+          null;
+        const { jobs } = await createSplitReceiptPrintJobs({
+          order,
+          requestedBy: request.user.id,
+          guestCount: order.guestCount ?? session?.guestCount ?? null,
+          serverName: processedByName,
+          restaurantName: restaurant?.name || null,
+          floorName: order.floorName || floorDoc?.name || null,
+        });
+        printJobIds = (jobs || []).map((j) => j?._id).filter(Boolean);
+        printJobId = printJobIds[0] || null;
+      } catch (printErr) {
+        logger.error(
+          "Failed to create partial RECEIPT PrintJob (payment still succeeded)",
+          printErr,
+        );
+      }
+
+      if (isFullySettled) {
+        try {
+          await maybeSendOnlineOrderPaidEmail(order);
+        } catch (emailErr) {
+          logger.error("Failed to send online paid email (partial final)", emailErr);
+        }
+      }
+
+      logger.info(
+        `Partial payment for Order ${order.orderNumber} added=$${addedAmount.toFixed(2)} paid=${totalPaidAfter.toFixed(2)}/${dueAmount.toFixed(2)} status=${order.paymentStatus}`,
+      );
+      return sendSuccess(
+        {
+          ...order.toObject(),
+          printJobId,
+          printJobIds,
+          partialPayment: true,
+        },
+        isFullySettled ? "Payment completed" : "Partial payment recorded",
+      );
+    }
+
+    if (order.paymentStatus === "PARTIAL") {
+      const unsettledSeats = getUnsettledSeatNumbers(order);
 
       const remainingDue = getOrderRemainingDue({
         totalAmount: dueAmount,

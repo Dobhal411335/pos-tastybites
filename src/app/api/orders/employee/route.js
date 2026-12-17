@@ -911,6 +911,7 @@ export const GET = withAuth(async (request) => {
     const sessionId = searchParams.get("sessionId");
     const orderId = searchParams.get("orderId");
     const today = searchParams.get("today");
+    const dateParam = searchParams.get("date");
     
     if (orderId) {
       // Pay / resume any restaurant order by id (POS, takeaway, staff, online).
@@ -984,8 +985,11 @@ export const GET = withAuth(async (request) => {
     let query = { restaurantId, isActive: { $ne: false } };
     let todayStartObj = null;
 
-    if (today === "true") {
-      const todayStr = todayBusinessDate();
+    const hasValidDateParam =
+      Boolean(dateParam) && /^\d{4}-\d{2}-\d{2}$/.test(dateParam);
+    const todayStr = todayBusinessDate();
+
+    if (today === "true" || (hasValidDateParam && dateParam === todayStr)) {
       const { start, end } = businessDateBounds(todayStr);
       todayStartObj = start;
       query.$or = [
@@ -997,6 +1001,9 @@ export const GET = withAuth(async (request) => {
           ...futureOfferFulfillmentExclusion(todayStr),
         },
       ];
+    } else if (hasValidDateParam) {
+      const { start, end } = businessDateBounds(dateParam);
+      query.$or = [todaySalesOrdersOrClause(dateParam, start, end)];
     } else {
       query.processedBy = employeeId;
       if (startDate || endDate) {

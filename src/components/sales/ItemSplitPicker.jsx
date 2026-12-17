@@ -158,7 +158,7 @@ export default function ItemSplitPicker({
     const nextNum = groups.length + 1;
     const newGroup = {
       id: `item-bill-${Date.now()}-${nextNum}`,
-      name: `Guest ${nextNum}`,
+      name: `Seat ${nextNum}`,
       itemRefs: [],
     };
     onChangeGroups([...groups, newGroup]);
@@ -220,16 +220,22 @@ export default function ItemSplitPicker({
               >
                 <div className="flex items-center gap-2">
                   <span className="inline-flex h-7 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-xs font-black text-white">
-                    G{idx + 1}
+                    S{idx + 1}
                   </span>
-                  <Input
-                    type="text"
-                    value={g.name}
-                    onChange={(e) => handleRenameGroup(g.id, e.target.value)}
-                    onClick={(e) => e.stopPropagation()}
-                    placeholder={`Guest ${idx + 1}`}
-                    className="h-10 px-3 text-sm font-bold bg-white rounded-xl flex-1 min-w-0"
-                  />
+                  {compact ? (
+                    <span className="flex-1 min-w-0 truncate text-sm font-extrabold text-zinc-900">
+                      {String(g.name || "").trim() || `Seat ${idx + 1}`}
+                    </span>
+                  ) : (
+                    <Input
+                      type="text"
+                      value={g.name}
+                      onChange={(e) => handleRenameGroup(g.id, e.target.value)}
+                      onClick={(e) => e.stopPropagation()}
+                      placeholder={`Seat ${idx + 1}`}
+                      className="h-10 px-3 text-sm font-bold bg-white rounded-xl flex-1 min-w-0"
+                    />
+                  )}
                   {groups.length > 2 && (
                     <button
                       type="button"
@@ -237,7 +243,7 @@ export default function ItemSplitPicker({
                         e.stopPropagation();
                         handleRemoveGroup(g.id);
                       }}
-                      aria-label={`Remove ${g.name || `Guest ${idx + 1}`}`}
+                      aria-label={`Remove ${g.name || `Seat ${idx + 1}`}`}
                       className="h-8 w-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 shrink-0"
                     >
                       <X className="w-4 h-4" />
@@ -268,8 +274,8 @@ export default function ItemSplitPicker({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-amber-700">
-              Assign remaining to:
+            <span className="text-md font-semibold text-amber-700">
+              All Food Items Go to:
             </span>
             {groups.map((g, idx) => (
               <button
@@ -278,7 +284,7 @@ export default function ItemSplitPicker({
                 onClick={() => handleAssignRemainingToGroup(g.id)}
                 className="h-9 px-3.5 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors"
               >
-                {g.name?.trim() || `Guest ${idx + 1}`}
+                {g.name?.trim() || `Seat ${idx + 1}`}
               </button>
             ))}
           </div>
@@ -337,8 +343,8 @@ export default function ItemSplitPicker({
                             : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
                         }`}
                       >
-                        G{gIdx + 1}
-                        {g.name?.trim() && g.name.trim() !== `Guest ${gIdx + 1}`
+                        S{gIdx + 1}
+                        {g.name?.trim() && g.name.trim() !== `Seat ${gIdx + 1}`
                           ? ` · ${g.name.trim()}`
                           : ""}
                       </button>
@@ -358,14 +364,14 @@ export default function ItemSplitPicker({
                             : "border-zinc-200 bg-zinc-50 text-zinc-600"
                         }`}
                       >
-                        <span className="px-1">G{gIdx + 1}</span>
+                        <span className="px-1">S{gIdx + 1}</span>
                         <button
                           type="button"
                           disabled={assigned <= 0}
                           onClick={() =>
                             setGroupItemQty(g.id, item, idx, assigned - 1)
                           }
-                          aria-label={`Decrease G${gIdx + 1} quantity`}
+                          aria-label={`Decrease S${gIdx + 1} quantity`}
                           className="h-8 w-8 rounded-lg flex items-center justify-center bg-white border border-zinc-200 text-zinc-700 disabled:opacity-35 hover:bg-zinc-100"
                         >
                           <Minus className="w-4 h-4" />
@@ -379,7 +385,7 @@ export default function ItemSplitPicker({
                           onClick={() =>
                             setGroupItemQty(g.id, item, idx, assigned + 1)
                           }
-                          aria-label={`Increase G${gIdx + 1} quantity`}
+                          aria-label={`Increase S${gIdx + 1} quantity`}
                           className="h-8 w-8 rounded-lg flex items-center justify-center bg-white border border-zinc-200 text-zinc-700 disabled:opacity-35 hover:bg-zinc-100"
                         >
                           <Plus className="w-4 h-4" />

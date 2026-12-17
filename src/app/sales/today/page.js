@@ -209,6 +209,15 @@ function getPaymentType(order) {
   };
 }
 
+function localDateString(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export default function TodayOrdersPage() {
   return (
     <Suspense
@@ -260,11 +269,19 @@ function TodayOrdersPageContent() {
   const [isSendingOnlineKot, setIsSendingOnlineKot] = useState(false);
   const [isMarkingOnlineReady, setIsMarkingOnlineReady] = useState(false);
 
+  const [selectedDate, setSelectedDate] = useState(() => localDateString(0));
+  const todayStr = localDateString(0);
+  const yesterdayStr = localDateString(-1);
+  const isViewingToday = selectedDate === todayStr;
+
   const fetchOrders = useCallback(async ({ silent = false } = {}) => {
     await Promise.resolve();
     if (silent) setRefreshing(true);
     try {
-      const res = await fetch("/api/orders/employee?today=true");
+      const url = isViewingToday
+        ? "/api/orders/employee?today=true"
+        : `/api/orders/employee?date=${encodeURIComponent(selectedDate)}`;
+      const res = await fetch(url);
       const data = await res.json();
       if (data.success) {
         const next = data.data || [];
@@ -275,12 +292,12 @@ function TodayOrdersPageContent() {
         });
       }
     } catch (err) {
-      toast.error("Failed to fetch today's orders.");
+      toast.error("Failed to fetch orders.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [isViewingToday, selectedDate]);
 
   useEffect(() => {
     let ignore = false;
@@ -820,10 +837,58 @@ function TodayOrdersPageContent() {
               <Button variant="ghost" onClick={() => router.push("/floor")} className="h-10 px-2 border bg-red-500 hover:bg-red-600 text-white shrink-0">
                 <ArrowLeft className="w-4 h-4 mr-1" /> Floor
               </Button>
-              <h1 className="text-xl font-bold text-zinc-900 leading-none truncate py-1">Today&apos;s Orders</h1>
+              <h1 className="text-xl font-bold text-zinc-900 leading-none truncate py-1">
+                {isViewingToday
+                  ? "Today's Orders"
+                  : selectedDate === yesterdayStr
+                    ? "Yesterday's Orders"
+                    : `Orders · ${selectedDate}`}
+              </h1>
             </div>
 
-            <div className="flex gap-2 items-center shrink-0">
+            <div className="flex flex-wrap gap-2 items-center shrink-0">
+              <div className="flex items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoading(true);
+                    setSelectedDate(todayStr);
+                  }}
+                  className={`h-8 rounded-lg px-2.5 text-xs font-bold transition-colors ${
+                    isViewingToday
+                      ? "bg-orange-500 text-white"
+                      : "text-zinc-600 hover:bg-zinc-200/70"
+                  }`}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoading(true);
+                    setSelectedDate(yesterdayStr);
+                  }}
+                  className={`h-8 rounded-lg px-2.5 text-xs font-bold transition-colors ${
+                    selectedDate === yesterdayStr
+                      ? "bg-orange-500 text-white"
+                      : "text-zinc-600 hover:bg-zinc-200/70"
+                  }`}
+                >
+                  Yesterday
+                </button>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  max={todayStr}
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    setLoading(true);
+                    setSelectedDate(e.target.value);
+                  }}
+                  aria-label="Filter orders by date"
+                  className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-xs font-bold text-zinc-800 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                />
+              </div>
               <Button
                 variant="outline"
                 className="h-10 rounded-xl border-zinc-200 px-4"
@@ -910,8 +975,16 @@ function TodayOrdersPageContent() {
             ) : filteredOrders.length === 0 ? (
               <div className="text-center py-20 bg-white rounded-2xl border border-zinc-200 border-dashed">
                 <ShoppingBag className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
-                <h3 className="text-lg font-bold text-zinc-900">No orders found today</h3>
-                <p className="text-zinc-500 text-sm mt-1">Orders placed today will appear here.</p>
+                <h3 className="text-lg font-bold text-zinc-900">
+                  {isViewingToday
+                    ? "No orders found today"
+                    : `No orders found for ${selectedDate}`}
+                </h3>
+                <p className="text-zinc-500 text-sm mt-1">
+                  {isViewingToday
+                    ? "Orders placed today will appear here."
+                    : "Try selecting another date."}
+                </p>
               </div>
             ) : (
               filteredOrders.map((order) => {

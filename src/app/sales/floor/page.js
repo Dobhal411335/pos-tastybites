@@ -579,7 +579,7 @@ export default function SalesFloorPage() {
     if (!session) {
       setSelectedTable(table);
       setSelectedLinkedTableIds([]);
-      setGuestCount(table.seats || 2);
+      setGuestCount(1);
       setShowStartSession(true);
     } else if (isMineSession || isAdmin || isPaidSession) {
       // Occupied by me (or I am admin, or table is paid and ready for release)

@@ -82,6 +82,8 @@ import {
   isSeatReleased,
   formatSeatLabel,
   getUnsettledSeatNumbers,
+  getOrderPaidAmount,
+  isSeatBasedPaymentSplits,
 } from "@/lib/orders/seatHelpers";
 import { countryCodes } from "@/utils/countryCodes";
 import { useKeyboardAwareInputs } from "@/hooks/useKeyboardAwareInputs";
@@ -2963,8 +2965,13 @@ function OrderPageContent() {
       return;
     }
 
-    // One unpaid seat left → open that seat directly; otherwise settle remaining balance.
-    if (isPartialPay && unsettledSeatNumbers.length === 1) {
+    // One unpaid seat left (and prior splits were seat-based) → open that seat directly;
+    // otherwise open remaining balance payment view.
+    const seatBasedPartial = isSeatBasedPaymentSplits(
+      activeOrder?.paymentSplits,
+      activeOrder?.items || cart,
+    );
+    if (isPartialPay && seatBasedPartial && unsettledSeatNumbers.length === 1) {
       openSeatPayment(unsettledSeatNumbers[0]);
       return;
     }
@@ -4058,6 +4065,27 @@ function OrderPageContent() {
                   ${(hasSentKot ? billingTotal : total).toFixed(2)}
                 </span>
               </div>
+              {isPartialPay && getOrderPaidAmount(activeOrder?.paymentSplits) > 0 && (
+                <div className="mt-2 space-y-1 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-bold">
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Already Paid</span>
+                    <span>
+                      ${getOrderPaidAmount(activeOrder?.paymentSplits).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-orange-700">
+                    <span>Remaining Unpaid</span>
+                    <span>
+                      $
+                      {Math.max(
+                        0,
+                        (hasSentKot ? billingTotal : total) -
+                          getOrderPaidAmount(activeOrder?.paymentSplits),
+                      ).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="flex gap-2">
@@ -4095,7 +4123,11 @@ function OrderPageContent() {
                   {isPaid
                     ? "Paid"
                     : isPartialPay
-                      ? "Pay remaining seats"
+                      ? `Pay Remaining ($${Math.max(
+                          0,
+                          (hasSentKot ? billingTotal : total) -
+                            getOrderPaidAmount(activeOrder?.paymentSplits),
+                        ).toFixed(2)})`
                       : "Pay Now"}
                 </Button>
               ) : hasSentKot ? (

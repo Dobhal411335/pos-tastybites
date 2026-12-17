@@ -66,8 +66,8 @@ function makeInitialSeatGroups(order) {
 
 function makeInitialItemGroups() {
   return [
-    { id: "item-bill-1", name: "Guest 1", itemRefs: [] },
-    { id: "item-bill-2", name: "Guest 2", itemRefs: [] },
+    { id: "item-bill-1", name: "Seat 1", itemRefs: [] },
+    { id: "item-bill-2", name: "Seat 2", itemRefs: [] },
   ];
 }
 
@@ -239,7 +239,7 @@ export default function SplitPrintBillModal({
       const slips = nonEmptyGroups.map((g, idx) => {
         const gt = groupTotals[idx] || {};
         const labelName =
-          String(g.name || `Guest ${idx + 1}`).trim() || `Guest ${idx + 1}`;
+          String(g.name || `Seat ${idx + 1}`).trim() || `Seat ${idx + 1}`;
         const amt = round2(gt.totalAmount || 0);
         return {
           id: g.id || `item-slip-${idx}`,

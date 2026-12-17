@@ -56,6 +56,8 @@ import {
   getSeatRemainingDue,
   getOrderPaidAmount,
   getUnsettledSeatNumbers,
+  getPaidItemQtyByIndex,
+  getRemainingUnpaidItems,
   isSeatSettled,
   normalizeSeatNumber,
   seatKey,
@@ -300,6 +302,15 @@ function isRowReady(row) {
   return true;
 }
 
+function isSplitRowActive(row, splitMode) {
+  const amt = round2(parseFloat(row?.amount) || 0);
+  if (!(amt > 0)) return false;
+  if (splitMode === "by_items") {
+    return Array.isArray(row?.itemRefs) && row.itemRefs.length > 0;
+  }
+  return true;
+}
+
 function seatsLabelForRow(row) {
   if (!row || typeof row !== "object") return null;
   if (Array.isArray(row.seatNumbers) && row.seatNumbers.length) {
@@ -339,11 +350,17 @@ export default function OrderPaymentView({
     : [];
 
   const [paymentMethod, setPaymentMethod] = useState("Card");
-  const [billMode, setBillMode] = useState("full"); // full | split
+  const [billMode, setBillMode] = useState("full"); // full | split | partial
   const [splitMode, setSplitMode] = useState("custom"); // custom | by_seat | by_items
+  const [partialSubMode, setPartialSubMode] = useState("by_items"); // by_items | custom
+  const [partialSelectedRefs, setPartialSelectedRefs] = useState([]);
+  const [partialCustomAmount, setPartialCustomAmount] = useState("");
+  const [partialRow, setPartialRow] = useState(() =>
+    emptySplitRow({ id: "partial-1", name: "Guest 1" }),
+  );
   const [paymentSplits, setPaymentSplits] = useState([
-    emptySplitRow({ id: "split-1" }),
-    emptySplitRow({ id: "split-2" }),
+    emptySplitRow({ id: "split-1", name: "Guest A" }),
+    emptySplitRow({ id: "split-2", name: "Guest B" }),
   ]);
   const [selectedSplitId, setSelectedSplitId] = useState(null);
   const [mergeSelectedIds, setMergeSelectedIds] = useState([]);
@@ -617,6 +634,11 @@ export default function OrderPaymentView({
     [paymentSplits],
   );
 
+  const activeSyncedSplits = useMemo(
+    () => syncedSplits.filter((row) => isSplitRowActive(row, splitMode)),
+    [syncedSplits, splitMode],
+  );
+
   const itemSplitUnassignedCount = useMemo(
     () =>
       billMode === "split" && splitMode === "by_items"
@@ -628,14 +650,10 @@ export default function OrderPaymentView({
   const splitsValid =
     billMode === "split" &&
     (giftCoversSplitBill ||
-      (paymentSplits.length >= 1 &&
-        (splitMode !== "by_items" ||
-          (itemSplitUnassignedCount === 0 &&
-            paymentSplits.every(
-              (r) => Array.isArray(r.itemRefs) && r.itemRefs.length > 0,
-            ))) &&
+      (activeSyncedSplits.length >= 1 &&
+        (splitMode !== "by_items" || itemSplitUnassignedCount === 0) &&
         Math.abs(splitRemaining) < 0.01 &&
-        syncedSplits.every((row) => isRowReady(row))));
+        activeSyncedSplits.every((row) => isRowReady(row))));
 
   const applySeatSplitRows = (dueAmount) => {
     let items = order?.items || [];
@@ -974,9 +992,18 @@ export default function OrderPaymentView({
     setPaymentMethod("Card");
     setBillMode("full");
     setSplitMode("custom");
+    setPartialSubMode("by_items");
+    setPartialSelectedRefs([]);
+    setPartialCustomAmount("");
+    setPartialRow(
+      emptySplitRow({
+        id: "partial-1",
+        name: `Guest ${Array.isArray(order?.paymentSplits) ? order.paymentSplits.length + 1 : 1}`,
+      }),
+    );
     setPaymentSplits([
-      emptySplitRow({ id: "split-1" }),
-      emptySplitRow({ id: "split-2" }),
+      emptySplitRow({ id: "split-1", name: "Guest A" }),
+      emptySplitRow({ id: "split-2", name: "Guest B" }),
     ]);
     setSelectedSplitId(null);
     setMergeSelectedIds([]);
@@ -1170,10 +1197,122 @@ export default function OrderPaymentView({
         }
       }
 
+      if (!isSeatPayMode && billMode === "partial") {
+        if (!(partialDue > 0.009)) {
+          toast.error("Select items or enter an amount for this partial payment.");
+          return;
+        }
+        if (partialDue > total + 0.01) {
+          toast.error(`Partial payment cannot exceed remaining due ($${total.toFixed(2)}).`);
+          return;
+        }
+        const livePartialRow = syncRowTenders({
+          ...partialRow,
+          name:
+            String(partialRow.name || "").trim() ||
+            `Guest ${priorPaidSplits.length + 1}`,
+          amount: partialDue.toFixed(2),
+          itemRefs:
+            partialSubMode === "by_items" ? partialSelectedRefs : [],
+        });
+        if (!isRowReady(livePartialRow)) {
+          toast.error("Complete the payment method and amount for this bill.");
+          return;
+        }
+        if (
+          includeServiceCharge &&
+          (Number(livePartialRow.tipAmount) || 0) > 0
+        ) {
+          toast.error(SERVICE_CHARGE_NO_TIP_MESSAGE);
+          return;
+        }
+
+        setIsSubmitting(true);
+        const partialSplitPayload = {
+          name: String(livePartialRow.name || "").trim(),
+          amount: round2(parseFloat(livePartialRow.amount) || 0),
+          method: livePartialRow.method,
+          cardType:
+            (Number(livePartialRow.cardAmount) || 0) > 0
+              ? String(livePartialRow.cardType || "").trim() || null
+              : null,
+          itemRefs:
+            partialSubMode === "by_items" && partialSelectedRefs.length > 0
+              ? partialSelectedRefs
+              : undefined,
+          cashAmount: round2(Number(livePartialRow.cashAmount) || 0),
+          cardAmount: round2(Number(livePartialRow.cardAmount) || 0),
+          giftAmount: round2(Number(livePartialRow.giftAmount) || 0),
+          tipAmount: round2(Number(livePartialRow.tipAmount) || 0),
+          tipMethod:
+            livePartialRow.tipAmount > 0 ? livePartialRow.tipMethod : null,
+        };
+
+        const partialPayload = {
+          orderId: order._id,
+          amount: partialSplitPayload.amount,
+          method: partialSplitPayload.method,
+          sessionId: resolvedSessionId || undefined,
+          partialPayment: true,
+          paymentSplits: [partialSplitPayload],
+          tipAmount: partialSplitPayload.tipAmount,
+          tipMethod: partialSplitPayload.tipMethod,
+          discountTotal: discountAmount,
+          discountCode: appliedDiscount ? appliedDiscount.code : null,
+          guestName: guestName.trim() || null,
+          partyName: guestName.trim() || null,
+          guestCount: order.guestCount ?? null,
+          cashAmount: partialSplitPayload.cashAmount,
+          cardAmount: partialSplitPayload.cardAmount,
+          applyServiceCharge: Boolean(includeServiceCharge),
+          serviceChargeTotal: includeServiceCharge ? serviceChargeTotal : 0,
+          serviceChargeName: includeServiceCharge ? serviceChargeName : null,
+          ...(partialSplitPayload.giftAmount > 0 && giftCardCode
+            ? {
+                giftCardCode: giftCardCode.trim().toUpperCase(),
+                giftCardUsedAmount: partialSplitPayload.giftAmount,
+              }
+            : {}),
+        };
+
+        const res = await fetch("/api/sales/payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(partialPayload),
+        });
+        const json = await res.json();
+        if (json.success) {
+          const paidOrder = json.data || {};
+          const settled =
+            String(paidOrder.paymentStatus || "").toUpperCase() === "PAID";
+          toast.success(
+            settled
+              ? "Final payment completed! Receipt queued."
+              : `Partial payment ($${partialSplitPayload.amount.toFixed(2)}) recorded · 1 receipt queued`,
+          );
+          onPaid?.({
+            ...order,
+            ...paidOrder,
+            paymentStatus: paidOrder.paymentStatus || (settled ? "PAID" : "PARTIAL"),
+            status: paidOrder.status || order.status,
+            paymentSplits: paidOrder.paymentSplits || [
+              ...priorPaidSplits,
+              partialSplitPayload,
+            ],
+          });
+        } else {
+          toast.error(json.message || "Partial payment failed");
+        }
+        return;
+      }
+
       const liveSynced =
         !isSeatPayMode && billMode === "split"
           ? paymentSplits.map(syncRowTenders)
           : [];
+      const liveActiveSynced = liveSynced.filter((row) =>
+        isSplitRowActive(row, splitMode),
+      );
 
       if (!isSeatPayMode && billMode === "split") {
         if (splitMode === "by_items") {
@@ -1187,28 +1326,24 @@ export default function OrderPaymentView({
             );
             return;
           }
-          if (
-            paymentSplits.some(
-              (r) => !Array.isArray(r.itemRefs) || r.itemRefs.length === 0,
-            )
-          ) {
-            toast.error("Each payer must have at least one item assigned (or remove empty payers).");
+          if (liveActiveSynced.length < 1) {
+            toast.error("Assign items to at least one payer before completing payment.");
             return;
           }
         }
         const liveValid =
           giftCoversSplitBill ||
-          (liveSynced.length >= 1 &&
+          (liveActiveSynced.length >= 1 &&
             Math.abs(
               splitDue -
                 round2(
-                  liveSynced.reduce(
+                  liveActiveSynced.reduce(
                     (s, r) => s + (parseFloat(r.amount) || 0),
                     0,
                   ),
                 ),
             ) < 0.01 &&
-            liveSynced.every((row) => isRowReady(row)));
+            liveActiveSynced.every((row) => isRowReady(row)));
         if (!liveValid) {
           toast.error(
             "Complete all split payers so amounts equal the total due.",
@@ -1217,7 +1352,7 @@ export default function OrderPaymentView({
         }
         if (
           includeServiceCharge &&
-          liveSynced.some((r) => (Number(r.tipAmount) || 0) > 0)
+          liveActiveSynced.some((r) => (Number(r.tipAmount) || 0) > 0)
         ) {
           toast.error(SERVICE_CHARGE_NO_TIP_MESSAGE);
           return;
@@ -1250,7 +1385,7 @@ export default function OrderPaymentView({
           resolvedPaymentMethod = "Gift Card";
           selectedCardForPayload = "";
         } else {
-          splitsPayload = liveSynced.map((row) => {
+          splitsPayload = liveActiveSynced.map((row) => {
             const seatNumbers =
               Array.isArray(row.seatNumbers) && row.seatNumbers.length
                 ? row.seatNumbers
@@ -1602,6 +1737,87 @@ export default function OrderPaymentView({
       effectiveCashDue > 0.009 &&
       !Number.isFinite(parsedCashAmount));
 
+  const totalsBaseOrder = {
+    ...order,
+    subTotal: subtotal,
+    discountTotal: discountAmount,
+    taxTotal: totalTax,
+    serviceChargeTotal,
+    totalAmount: orderBillTotal,
+  };
+
+  const priorPaidSplits = Array.isArray(order?.paymentSplits)
+    ? order.paymentSplits
+    : [];
+  const paidItemQtyMap = useMemo(
+    () => getPaidItemQtyByIndex(order?.items || [], priorPaidSplits),
+    [order?.items, priorPaidSplits],
+  );
+  const remainingUnpaidItems = useMemo(
+    () => getRemainingUnpaidItems(order?.items || [], priorPaidSplits),
+    [order?.items, priorPaidSplits],
+  );
+
+  const partialSelectedTotals = useMemo(() => {
+    if (partialSubMode !== "by_items" || !partialSelectedRefs.length) {
+      return { subTotal: 0, taxTotal: 0, discountTotal: 0, serviceChargeTotal: 0, totalAmount: 0 };
+    }
+    const items = filterItemsBySplitRefs(order?.items || [], partialSelectedRefs);
+    const prop = proportionalOrderTotalsForItems(totalsBaseOrder, items);
+    const remainingUnits = remainingUnpaidItems.reduce(
+      (s, it) => s + Math.max(0, Number(it?.qty ?? it?.quantity) || 0),
+      0,
+    );
+    const selectedUnits = partialSelectedRefs.reduce(
+      (s, r) => s + Math.max(0, Math.floor(Number(r?.qty) || 0)),
+      0,
+    );
+    if (remainingUnits > 0 && selectedUnits >= remainingUnits) {
+      return { ...prop, totalAmount: round2(total) };
+    }
+    return {
+      ...prop,
+      totalAmount: round2(Math.min(total, Number(prop.totalAmount || 0))),
+    };
+  }, [
+    partialSubMode,
+    partialSelectedRefs,
+    order?.items,
+    totalsBaseOrder,
+    remainingUnpaidItems,
+    total,
+  ]);
+
+  const partialDue =
+    partialSubMode === "by_items"
+      ? round2(partialSelectedTotals.totalAmount || 0)
+      : round2(
+          Math.min(total, Math.max(0, parseFloat(partialCustomAmount) || 0)),
+        );
+
+  const partialEffectiveRow = useMemo(
+    () => ({
+      ...partialRow,
+      name:
+        String(partialRow.name || "").trim() ||
+        `Guest ${priorPaidSplits.length + 1}`,
+      amount: partialDue.toFixed(2),
+      itemRefs: partialSubMode === "by_items" ? partialSelectedRefs : [],
+    }),
+    [partialRow, priorPaidSplits.length, partialDue, partialSubMode, partialSelectedRefs],
+  );
+
+  const partialSyncedRow = useMemo(
+    () => syncRowTenders(partialEffectiveRow),
+    [partialEffectiveRow],
+  );
+
+  const partialValid =
+    billMode === "partial" &&
+    partialDue > 0.009 &&
+    partialDue <= total + 0.01 &&
+    isRowReady(partialEffectiveRow);
+
   const completeDisabled =
     isSubmitting ||
     staffDiscountLoading ||
@@ -1616,10 +1832,14 @@ export default function OrderPaymentView({
         (paymentMethod === "Card" &&
           currentCardContribution > 0 &&
           !selectedCardType)
-      : billMode === "split"
+      : billMode === "partial"
+        ? !partialValid ||
+          (includeServiceCharge &&
+            (Number(partialSyncedRow?.tipAmount) || 0) > 0)
+        : billMode === "split"
         ? !splitsValid ||
           (includeServiceCharge &&
-            syncedSplits.some((r) => (Number(r.tipAmount) || 0) > 0))
+            activeSyncedSplits.some((r) => (Number(r.tipAmount) || 0) > 0))
         : fullPayNeedsExplicitTender ||
           (includeServiceCharge && autoTip > 0) ||
           (paymentMethod === "GiftCard" && giftCardBalance === null) ||
@@ -1665,15 +1885,6 @@ export default function OrderPaymentView({
 
   const showRemainingSeatAccordions =
     isRemainingPayMode && remainingSeatDueRows.length > 0;
-
-  const totalsBaseOrder = {
-    ...order,
-    subTotal: subtotal,
-    discountTotal: discountAmount,
-    taxTotal: totalTax,
-    serviceChargeTotal,
-    totalAmount: orderBillTotal,
-  };
 
   const buildSeatReceiptPreview = (seatNum, splitRow = null) => {
     const items = filterItemsBySeat(order?.items || [], seatNum);
@@ -1777,7 +1988,15 @@ export default function OrderPaymentView({
       })
     : [];
 
-  const receiptItems = showItemFilteredReceipt
+  const showPartialItemReceipt =
+    !isSeatPayMode &&
+    billMode === "partial" &&
+    partialSubMode === "by_items" &&
+    partialSelectedRefs.length > 0;
+
+  const receiptItems = showPartialItemReceipt
+    ? filterItemsBySplitRefs(order.items || [], partialSelectedRefs)
+    : showItemFilteredReceipt
     ? filterItemsBySplitRefs(order.items || [], selectedSplit.itemRefs)
     : showSeatFilteredReceipt
       ? selectedSeatNumbers.length > 1
@@ -1786,7 +2005,9 @@ export default function OrderPaymentView({
       : order.items || [];
 
   const receiptTotals =
-    showItemFilteredReceipt || showSeatFilteredReceipt
+    showPartialItemReceipt
+      ? partialSelectedTotals
+      : showItemFilteredReceipt || showSeatFilteredReceipt
       ? proportionalOrderTotalsForItems(totalsBaseOrder, receiptItems)
       : {
         subTotal: subtotal,
@@ -1807,7 +2028,9 @@ export default function OrderPaymentView({
 
   const receiptTip = isSeatPayMode
     ? autoTip
-    : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
+    : billMode === "partial"
+      ? round2(Number(partialSyncedRow?.tipAmount) || 0)
+      : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
       ? round2(Number(selectedSynced?.tipAmount) || 0)
       : billMode === "full"
         ? autoTip
@@ -1818,13 +2041,17 @@ export default function OrderPaymentView({
   const receiptCash = isSeatPayMode
     ? currentCashContribution +
       (paymentMethod === "Cash" && autoTip > 0 ? autoTip : 0)
-    : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
+    : billMode === "partial"
+      ? Number(partialSyncedRow?.cashAmount) || 0
+      : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
       ? Number(selectedSynced?.cashAmount) || 0
       : currentCashContribution;
   const receiptCard = isSeatPayMode
     ? currentCardContribution +
       (paymentMethod === "Card" && autoTip > 0 ? autoTip : 0)
-    : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
+    : billMode === "partial"
+      ? Number(partialSyncedRow?.cardAmount) || 0
+      : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
       ? Number(selectedSynced?.cardAmount) || 0
       : currentCardContribution;
 
@@ -1834,7 +2061,9 @@ export default function OrderPaymentView({
       : paymentMethod === "GiftCard"
         ? "Gift Card"
         : paymentMethod
-    : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
+    : billMode === "partial"
+      ? partialSyncedRow?.method || "Card"
+      : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
       ? selectedSynced?.method || "Card"
       : paymentMethod === "Card" && selectedCardType
         ? `Card - ${selectedCardType}`
@@ -1851,8 +2080,7 @@ export default function OrderPaymentView({
     ? seatPayLabel
     : billMode === "split"
       ? seatsLabelForRow(selectedSplit) ||
-        String(selectedSplit?.name || "").trim() ||
-        "Selected group"
+        String(selectedSplit?.name || "").trim()
       : order.partyName || order.guestName || "";
 
   const receiptPartyName =
@@ -1869,7 +2097,9 @@ export default function OrderPaymentView({
     serviceChargeName,
     totalAmount: isSeatPayMode
       ? total
-      : Number(receiptTotals.totalAmount || 0),
+      : billMode === "partial"
+        ? partialDue
+        : Number(receiptTotals.totalAmount || 0),
     tipAmount: receiptTip,
     tipMethod: receiptTip > 0 ? tipMethod : null,
     giftcardUsedAmount: receiptGift,
@@ -2114,7 +2344,8 @@ export default function OrderPaymentView({
               ) : (
                 paymentSplits.map((row, idx) => {
                   const synced = syncRowTenders(row);
-                  const ready = isRowReady(row);
+                  const active = isSplitRowActive(row, splitMode);
+                  const ready = active && isRowReady(row);
                   const seats = seatsLabelForRow(row);
                   const selected = selectedSplitId === row.id;
                   const mergeChecked = mergeSelectedIds.includes(row.id);
@@ -2180,10 +2411,18 @@ export default function OrderPaymentView({
                               className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
                                 ready
                                   ? "bg-emerald-100 text-emerald-700"
-                                  : "bg-amber-100 text-amber-800"
+                                  : !active
+                                    ? "bg-zinc-100 text-zinc-500"
+                                    : "bg-amber-100 text-amber-800"
                               }`}
                             >
-                              {ready ? "Ready" : "Needs tender"}
+                              {ready
+                                ? "Ready"
+                                : !active
+                                  ? splitMode === "by_items"
+                                    ? "No items"
+                                    : "$0.00"
+                                  : "Needs tender"}
                             </span>
                           </div>
                           {seats ? (
@@ -2282,17 +2521,28 @@ export default function OrderPaymentView({
                       ) : null}
                     </div>
                   ) : null}
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setBillMode("full")}
-                      className={`min-h-[48px] rounded-xl border-2 text-sm font-black uppercase tracking-wide transition-all ${
+                      className={`min-h-[48px] rounded-xl border-2 px-2 text-xs sm:text-sm font-black uppercase tracking-wide transition-all ${
                         billMode === "full"
                           ? "border-orange-500 bg-orange-50 text-orange-700"
                           : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
                       }`}
                     >
-                      {isRemainingPayMode ? "Pay all remaining" : "Pay in full"}
+                      {isRemainingPayMode ? "Pay remaining" : "Pay in full"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBillMode("partial")}
+                      className={`min-h-[48px] rounded-xl border-2 px-2 text-xs sm:text-sm font-black uppercase tracking-wide transition-all ${
+                        billMode === "partial"
+                          ? "border-orange-500 bg-orange-50 text-orange-700"
+                          : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+                      }`}
+                    >
+                      Partial Payment
                     </button>
                     <button
                       type="button"
@@ -2313,12 +2563,12 @@ export default function OrderPaymentView({
                           const rows = [
                             emptySplitRow({
                               id: "item-bill-1",
-                              name: "Guest 1",
+                              name: "Seat 1",
                               itemRefs: [],
                             }),
                             emptySplitRow({
                               id: "item-bill-2",
-                              name: "Guest 2",
+                              name: "Seat 2",
                               itemRefs: [],
                             }),
                           ];
@@ -2327,7 +2577,7 @@ export default function OrderPaymentView({
                           setMergeSelectedIds([]);
                         }
                       }}
-                      className={`min-h-[48px] rounded-xl border-2 text-sm font-black uppercase tracking-wide transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
+                      className={`min-h-[48px] rounded-xl border-2 px-2 text-xs sm:text-sm font-black uppercase tracking-wide transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
                         billMode === "split"
                           ? "border-orange-500 bg-orange-50 text-orange-700"
                           : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
@@ -2348,7 +2598,332 @@ export default function OrderPaymentView({
                 </div>
               )}
 
-              {!isSeatPayMode && billMode === "split" ? (
+              {!isSeatPayMode && billMode === "partial" ? (
+                <div className="space-y-4">
+                  {/* Paid vs Unpaid Summary */}
+                  <div className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm">
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="rounded-lg bg-zinc-50 px-2 py-2">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                          Order Total
+                        </p>
+                        <p className="mt-0.5 text-sm font-black tabular-nums text-zinc-900">
+                          ${orderBillTotal.toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-emerald-50 px-2 py-2">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                          Already Paid
+                        </p>
+                        <p className="mt-0.5 text-sm font-black tabular-nums text-emerald-700">
+                          ${priorPaidAmount.toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-orange-50 px-2 py-2">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-orange-700">
+                          Unpaid Left
+                        </p>
+                        <p className="mt-0.5 text-sm font-black tabular-nums text-orange-700">
+                          ${total.toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                    {priorPaidSplits.length > 0 ? (
+                      <div className="mt-3 space-y-1.5 border-t border-zinc-100 pt-2.5">
+                        <p className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700">
+                          Paid receipts ({priorPaidSplits.length})
+                        </p>
+                        {priorPaidSplits.map((sp, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between rounded-lg bg-emerald-50/70 px-2.5 py-1.5 text-xs font-semibold text-emerald-900"
+                          >
+                            <span className="truncate">
+                              {sp.name || `Guest ${idx + 1}`} · {sp.method || "Paid"}
+                            </span>
+                            <span className="shrink-0 font-black tabular-nums">
+                              ${Number(sp.amount || 0).toFixed(2)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {/* Partial sub-mode switcher */}
+                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-100 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setPartialSubMode("by_items")}
+                      className={`h-10 rounded-lg text-xs font-black uppercase tracking-wide ${
+                        partialSubMode === "by_items"
+                          ? "bg-white text-zinc-900 shadow-sm"
+                          : "text-zinc-500"
+                      }`}
+                    >
+                      Select Items
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPartialSubMode("custom")}
+                      className={`h-10 rounded-lg text-xs font-black uppercase tracking-wide ${
+                        partialSubMode === "custom"
+                          ? "bg-white text-zinc-900 shadow-sm"
+                          : "text-zinc-500"
+                      }`}
+                    >
+                      Custom Amount
+                    </button>
+                  </div>
+
+                  {partialSubMode === "by_items" ? (
+                    <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-extrabold uppercase tracking-wider text-zinc-500">
+                          Select items for this customer
+                        </p>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const allRefs = remainingUnpaidItems.map((it) => ({
+                                itemId: it._id || it.cartId || undefined,
+                                itemIndex: it._origIndex,
+                                qty: Math.max(1, Number(it.qty ?? it.quantity) || 1),
+                              }));
+                              setPartialSelectedRefs(allRefs);
+                            }}
+                            className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100"
+                          >
+                            All unpaid
+                          </button>
+                          {partialSelectedRefs.length > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => setPartialSelectedRefs([])}
+                              className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-zinc-500 hover:bg-zinc-50"
+                            >
+                              Clear
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        {(order?.items || []).map((item, idx) => {
+                          const totalQty = Math.max(
+                            1,
+                            Number(item?.qty ?? item?.quantity) || 1,
+                          );
+                          const paidQty = paidItemQtyMap.get(idx) || 0;
+                          const unpaidQty = Math.max(0, totalQty - paidQty);
+                          const existingRef = partialSelectedRefs.find((r) =>
+                            item?._id && r.itemId
+                              ? String(r.itemId) === String(item._id)
+                              : item?.cartId && r.itemId
+                                ? String(r.itemId) === String(item.cartId)
+                                : Number(r.itemIndex) === idx,
+                          );
+                          const selectedQty = Number(existingRef?.qty || 0);
+                          const unitPrice = Number(item?.price || 0);
+
+                          const setItemSelectedQty = (nextQty) => {
+                            const clamped = Math.max(
+                              0,
+                              Math.min(unpaidQty, Math.floor(nextQty)),
+                            );
+                            setPartialSelectedRefs((prev) => {
+                              const filtered = prev.filter((r) =>
+                                item?._id && r.itemId
+                                  ? String(r.itemId) !== String(item._id)
+                                  : item?.cartId && r.itemId
+                                    ? String(r.itemId) !== String(item.cartId)
+                                    : Number(r.itemIndex) !== idx,
+                              );
+                              if (clamped <= 0) return filtered;
+                              return [
+                                ...filtered,
+                                {
+                                  itemId: item._id || item.cartId || undefined,
+                                  itemIndex: idx,
+                                  qty: clamped,
+                                },
+                              ];
+                            });
+                          };
+
+                          return (
+                            <div
+                              key={item._id || item.cartId || idx}
+                              className={`flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors ${
+                                unpaidQty === 0
+                                  ? "border-emerald-200 bg-emerald-50/50 opacity-75"
+                                  : selectedQty > 0
+                                    ? "border-orange-400 bg-orange-50/50"
+                                    : "border-zinc-200 bg-white"
+                              }`}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <p className="truncate text-sm font-bold text-zinc-900">
+                                    {item.name}
+                                  </p>
+                                  {unpaidQty === 0 ? (
+                                    <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-emerald-700">
+                                      Paid
+                                    </span>
+                                  ) : paidQty > 0 ? (
+                                    <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-amber-800">
+                                      {paidQty}/{totalQty} Paid
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <p className="text-xs font-semibold text-zinc-500">
+                                  ${unitPrice.toFixed(2)} each · {unpaidQty} unpaid
+                                </p>
+                              </div>
+                              {unpaidQty > 0 ? (
+                                unpaidQty === 1 ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setItemSelectedQty(selectedQty > 0 ? 0 : 1)
+                                    }
+                                    className={`h-9 rounded-lg px-3 text-xs font-extrabold uppercase tracking-wide ${
+                                      selectedQty > 0
+                                        ? "bg-orange-500 text-white"
+                                        : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
+                                    }`}
+                                  >
+                                    {selectedQty > 0 ? "Selected" : "Select"}
+                                  </button>
+                                ) : (
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setItemSelectedQty(selectedQty - 1)
+                                      }
+                                      disabled={selectedQty <= 0}
+                                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white font-bold text-zinc-700 disabled:opacity-40"
+                                    >
+                                      −
+                                    </button>
+                                    <span className="w-6 text-center text-sm font-black tabular-nums">
+                                      {selectedQty}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setItemSelectedQty(selectedQty + 1)
+                                      }
+                                      disabled={selectedQty >= unpaidQty}
+                                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white font-bold text-zinc-700 disabled:opacity-40"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                )
+                              ) : null}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                          Amount for this customer
+                        </label>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPartialCustomAmount(round2(total / 2).toFixed(2))
+                            }
+                            className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100"
+                          >
+                            Half (${round2(total / 2).toFixed(2)})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPartialCustomAmount(total.toFixed(2))
+                            }
+                            className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100"
+                          >
+                            Rest (${total.toFixed(2)})
+                          </button>
+                        </div>
+                      </div>
+                      <div className="relative">
+                        <DollarSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
+                        <input
+                          type="number"
+                          min="0"
+                          max={total}
+                          step="0.01"
+                          value={partialCustomAmount}
+                          onChange={(e) =>
+                            setPartialCustomAmount(e.target.value)
+                          }
+                          placeholder={total.toFixed(2)}
+                          className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {partialDue > 0.009 ? (
+                    <SplitGroupEditor
+                      row={partialEffectiveRow}
+                      synced={partialSyncedRow}
+                      splitMode="by_items"
+                      includeServiceCharge={includeServiceCharge}
+                      giftCardCode={giftCardCode}
+                      setGiftCardCode={setGiftCardCode}
+                      giftCardBalance={giftCardBalance}
+                      isVerifyingGiftCard={isVerifyingGiftCard}
+                      giftCardError={giftCardError}
+                      onVerifyGift={verifyGiftCard}
+                      onRemoveGift={handleRemoveGiftCard}
+                      onUpdate={(patch) =>
+                        setPartialRow((prev) => ({ ...prev, ...patch }))
+                      }
+                      onSelectMethod={(m) =>
+                        setPartialRow((prev) => ({
+                          ...prev,
+                          paymentMethod: m,
+                          lockedCardAmount: 0,
+                          lockedCashAmount: 0,
+                          cardAmountTendered: "",
+                          amountTendered: "",
+                          method:
+                            m === "Cash"
+                              ? "Cash"
+                              : m === "GiftCard"
+                                ? "Gift Card"
+                                : "Card",
+                          cardType: m === "Cash" || m === "GiftCard" ? "" : prev.cardType,
+                          ...(m !== "GiftCard" ? { giftUseAmount: 0 } : {}),
+                        }))
+                      }
+                      onSwitchRemainder={(method) =>
+                        setPartialRow((prev) => ({
+                          ...prev,
+                          paymentMethod: method,
+                          method:
+                            method === "Cash"
+                              ? "Cash"
+                              : method === "GiftCard"
+                                ? "Gift Card"
+                                : "Card",
+                        }))
+                      }
+                    />
+                  ) : null}
+                </div>
+              ) : !isSeatPayMode && billMode === "split" ? (
                 <div className="space-y-4">
                   {isRemainingPayMode ? (
                     <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-3.5 py-2.5">
@@ -2365,8 +2940,8 @@ export default function OrderPaymentView({
                       onClick={() => {
                         setSplitMode("custom");
                         const rows = [
-                          emptySplitRow({ id: "split-1" }),
-                          emptySplitRow({ id: "split-2" }),
+                          emptySplitRow({ id: "split-1", name: "Guest A" }),
+                          emptySplitRow({ id: "split-2", name: "Guest B" }),
                         ];
                         setPaymentSplits(rows);
                         setSelectedSplitId(rows[0].id);
@@ -2408,12 +2983,12 @@ export default function OrderPaymentView({
                         const rows = [
                           emptySplitRow({
                             id: "item-bill-1",
-                            name: "Guest 1",
+                            name: "Seat 1",
                             itemRefs: [],
                           }),
                           emptySplitRow({
                             id: "item-bill-2",
-                            name: "Guest 2",
+                            name: "Seat 2",
                             itemRefs: [],
                           }),
                         ];
@@ -2435,7 +3010,7 @@ export default function OrderPaymentView({
                   {splitMode === "by_items" ? (
                     <div className="space-y-3">
                       <p className="text-xs font-semibold text-zinc-500">
-                        Assign food items to each guest below, then click a guest card to set their payment method (Card / Cash / Gift).
+                        Assign food items to each seat below, then click a seat card to set their payment method (Card / Cash / Gift).
                       </p>
                       <ItemSplitPicker
                       order={totalsBaseOrder}
@@ -2573,40 +3148,19 @@ export default function OrderPaymentView({
                     </div>
                   )}
 
-                  {splitMode !== "by_seat" ? (
-                  <GiftCardField
-                    giftCardCode={giftCardCode}
-                    setGiftCardCode={setGiftCardCode}
-                    giftCardBalance={giftCardBalance}
-                    isVerifyingGiftCard={isVerifyingGiftCard}
-                    giftCardError={giftCardError}
-                    onVerify={verifyGiftCard}
-                    onRemove={handleRemoveGiftCard}
-                    label="Apply Gift Card (Optional)"
-                  />
-                  ) : null}
-
-                  {splitMode !== "by_seat" && giftCardBalance !== null && (
-                    <GiftUseEditor
-                      giftCardBalance={giftCardBalance}
-                      giftCardUseAmount={giftCardUseAmount}
-                      total={total}
-                      remainingAfterGift={splitDue}
-                      remainingLabel="Remaining to Split"
-                      onChangeUseAmount={updateGiftCardUseAmount}
-                      hint={
-                        splitDue < 0.01
-                          ? "Gift card covers the full bill — no payer splits needed."
-                          : "Split the remaining amount across named payers."
-                      }
-                    />
-                  )}
-
                   {!giftCoversSplitBill && selectedSplit ? (
                     <SplitGroupEditor
                       row={selectedSplit}
                       synced={selectedSynced}
                       splitMode={splitMode}
+                      remainingForRow={round2(
+                        Math.max(
+                          0,
+                          splitDue -
+                            (splitAllocated -
+                              (parseFloat(selectedSplit.amount) || 0)),
+                        ),
+                      )}
                       includeServiceCharge={includeServiceCharge}
                       giftCardCode={giftCardCode}
                       setGiftCardCode={setGiftCardCode}
@@ -3009,6 +3563,10 @@ export default function OrderPaymentView({
           >
             {isSubmitting ? (
               <Loader2 className="h-5 w-5 animate-spin" />
+            ) : billMode === "partial" ? (
+              partialDue > 0.009 && partialDue + 0.01 >= total
+                ? `Complete Final Payment ($${partialDue.toFixed(2)})`
+                : `Pay & Print This Bill ($${partialDue.toFixed(2)})`
             ) : (
               "Complete Payment"
             )}
@@ -3058,6 +3616,7 @@ function SplitGroupEditor({
   row,
   synced,
   splitMode,
+  remainingForRow = 0,
   includeServiceCharge,
   giftCardCode,
   setGiftCardCode,
@@ -3161,27 +3720,6 @@ function SplitGroupEditor({
         </div>
       </div>
 
-      <Input
-        placeholder="Payer name (prints as Party)"
-        value={row.name}
-        onChange={(e) => onUpdate({ name: e.target.value })}
-        className="h-11 rounded-xl border-zinc-200 bg-white text-sm font-semibold"
-      />
-
-      <div className="relative">
-        <DollarSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-        <Input
-          type="number"
-          min="0"
-          step="0.01"
-          placeholder="0.00"
-          value={row.amount}
-          onChange={(e) => onUpdate({ amount: e.target.value })}
-          readOnly={splitMode === "by_seat" || splitMode === "by_items"}
-          className="h-11 rounded-xl border-zinc-200 bg-white pl-9 text-sm font-semibold read-only:bg-zinc-100"
-        />
-      </div>
-
       {(lockedCard > 0 || lockedCash > 0 || giftUse > 0) && (
         <div className="space-y-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-600">
           {giftUse > 0 && (
@@ -3235,61 +3773,79 @@ function SplitGroupEditor({
             selectedCardType={row.cardType || ""}
             setSelectedCardType={(v) => onUpdate({ cardType: v })}
           />
-          {row.cardType ? (
-            <>
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                  Amount on Card
-                </label>
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <DollarSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      type="number"
-                      min="0"
-                      value={row.cardAmountTendered}
-                      onChange={(e) =>
-                        onUpdate({ cardAmountTendered: e.target.value })
-                      }
-                      placeholder={effectiveCardDue.toFixed(2)}
-                      className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      onUpdate({
-                        cardAmountTendered: effectiveCardDue.toFixed(2),
-                        amountTendered: "",
-                      })
-                    }
-                    className="h-12 shrink-0 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
-                  >
-                    Exact
-                  </Button>
-                </div>
-                <p className="text-[11px] font-medium text-zinc-500">
-                  Enter less than due to split with Cash / Gift. Enter more than
-                  due to add a tip.
-                </p>
-              </div>
-              {cardOver > 0 &&
-                (includeServiceCharge ? (
-                  <p className="text-sm font-bold text-red-600">
-                    {SERVICE_CHARGE_NO_TIP_MESSAGE}
-                  </p>
-                ) : (
-                  <OverpayTip overpay={cardOver} method="Card" />
-                ))}
-              {cashSplit > 0 && (
-                <PayRemainingActions
-                  remaining={cashSplit}
-                  currentMethod="Card"
-                  onSwitch={(method) => onSwitchRemainder(method)}
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+              Amount on Card
+            </label>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <DollarSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
+                <input
+                  type="number"
+                  min="0"
+                  value={row.cardAmountTendered}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const syncCustomAmount =
+                      splitMode === "custom" &&
+                      lockedCard === 0 &&
+                      lockedCash === 0 &&
+                      giftUse === 0 &&
+                      (String(row.amount || "") === "" ||
+                        String(row.amount || "") ===
+                          String(row.cardAmountTendered || ""));
+                    onUpdate({
+                      cardAmountTendered: val,
+                      ...(syncCustomAmount ? { amount: val } : {}),
+                    });
+                  }}
+                  placeholder={(
+                    dueRaw === 0 && splitMode === "custom"
+                      ? remainingForRow
+                      : effectiveCardDue
+                  ).toFixed(2)}
+                  className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
-              )}
-            </>
-          ) : null}
+              </div>
+              <Button
+                type="button"
+                onClick={() => {
+                  const useRem =
+                    splitMode === "custom" && dueRaw === 0 && remainingForRow > 0;
+                  const exactVal = (
+                    useRem ? remainingForRow : effectiveCardDue
+                  ).toFixed(2);
+                  onUpdate({
+                    ...(useRem ? { amount: exactVal } : {}),
+                    cardAmountTendered: exactVal,
+                    amountTendered: "",
+                  });
+                }}
+                className="h-12 shrink-0 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
+              >
+                Exact
+              </Button>
+            </div>
+            <p className="text-[11px] font-medium text-zinc-500">
+              Enter less than due to split with Cash / Gift. Enter more than
+              due to add a tip.
+            </p>
+          </div>
+          {cardOver > 0 &&
+            (includeServiceCharge ? (
+              <p className="text-sm font-bold text-red-600">
+                {SERVICE_CHARGE_NO_TIP_MESSAGE}
+              </p>
+            ) : (
+              <OverpayTip overpay={cardOver} method="Card" />
+            ))}
+          {cashSplit > 0 && (
+            <PayRemainingActions
+              remaining={cashSplit}
+              currentMethod="Card"
+              onSwitch={(method) => onSwitchRemainder(method)}
+            />
+          )}
         </div>
       )}
 
@@ -3314,18 +3870,42 @@ function SplitGroupEditor({
                   type="number"
                   min="0"
                   value={row.amountTendered}
-                  onChange={(e) =>
-                    onUpdate({ amountTendered: e.target.value })
-                  }
-                  placeholder={effectiveCashDue.toFixed(2)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const syncCustomAmount =
+                      splitMode === "custom" &&
+                      lockedCard === 0 &&
+                      lockedCash === 0 &&
+                      giftUse === 0 &&
+                      (String(row.amount || "") === "" ||
+                        String(row.amount || "") ===
+                          String(row.amountTendered || ""));
+                    onUpdate({
+                      amountTendered: val,
+                      ...(syncCustomAmount ? { amount: val } : {}),
+                    });
+                  }}
+                  placeholder={(
+                    dueRaw === 0 && splitMode === "custom"
+                      ? remainingForRow
+                      : effectiveCashDue
+                  ).toFixed(2)}
                   className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
               <Button
                 type="button"
-                onClick={() =>
-                  onUpdate({ amountTendered: effectiveCashDue.toFixed(2) })
-                }
+                onClick={() => {
+                  const useRem =
+                    splitMode === "custom" && dueRaw === 0 && remainingForRow > 0;
+                  const exactVal = (
+                    useRem ? remainingForRow : effectiveCashDue
+                  ).toFixed(2);
+                  onUpdate({
+                    ...(useRem ? { amount: exactVal } : {}),
+                    amountTendered: exactVal,
+                  });
+                }}
                 className="h-12 shrink-0 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
               >
                 Exact

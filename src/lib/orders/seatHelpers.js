@@ -628,3 +628,72 @@ export function computeItemSplitGroupTotals(
 
   return results;
 }
+
+/**
+ * Returns a Map<itemIndex, paidQty> across all paymentSplits that carry itemRefs.
+ */
+export function getPaidItemQtyByIndex(allItems = [], paymentSplits = []) {
+  const items = Array.isArray(allItems) ? allItems : [];
+  const splits = Array.isArray(paymentSplits) ? paymentSplits : [];
+  const paidByIdx = new Map();
+
+  for (const split of splits) {
+    const refs = Array.isArray(split?.itemRefs) ? split.itemRefs : [];
+    for (const ref of refs) {
+      if (!ref || typeof ref !== "object") continue;
+      const qty = Math.max(0, Math.floor(Number(ref.qty) || 0));
+      if (qty <= 0) continue;
+
+      let matchedIdx = -1;
+      if (ref.itemId != null && ref.itemId !== "") {
+        const targetId = String(ref.itemId);
+        matchedIdx = items.findIndex(
+          (it) =>
+            (it?._id != null && String(it._id) === targetId) ||
+            (it?.cartId != null && String(it.cartId) === targetId),
+        );
+      }
+      if (matchedIdx < 0 && ref.itemIndex != null && ref.itemIndex !== "") {
+        const idx = Math.floor(Number(ref.itemIndex));
+        if (Number.isFinite(idx) && idx >= 0 && idx < items.length) {
+          matchedIdx = idx;
+        }
+      }
+      if (matchedIdx < 0) continue;
+
+      const maxQty = Math.max(
+        1,
+        Number(items[matchedIdx]?.qty ?? items[matchedIdx]?.quantity) || 1,
+      );
+      const prev = paidByIdx.get(matchedIdx) || 0;
+      paidByIdx.set(matchedIdx, Math.min(maxQty, prev + qty));
+    }
+  }
+  return paidByIdx;
+}
+
+/**
+ * Returns items with paid quantities subtracted (items fully paid are omitted),
+ * preserving `_origIndex` so itemRefs can still reference the original order.items.
+ */
+export function getRemainingUnpaidItems(allItems = [], paymentSplits = []) {
+  const items = Array.isArray(allItems) ? allItems : [];
+  const paidByIdx = getPaidItemQtyByIndex(items, paymentSplits);
+  const remaining = [];
+  items.forEach((it, idx) => {
+    const totalQty = Math.max(1, Number(it?.qty ?? it?.quantity) || 1);
+    const paidQty = paidByIdx.get(idx) || 0;
+    const leftQty = Math.max(0, totalQty - paidQty);
+    if (leftQty > 0) {
+      remaining.push({
+        ...it,
+        qty: leftQty,
+        ...(it.quantity !== undefined ? { quantity: leftQty } : {}),
+        _origIndex: idx,
+        _paidQty: paidQty,
+        _totalQty: totalQty,
+      });
+    }
+  });
+  return remaining;
+}
