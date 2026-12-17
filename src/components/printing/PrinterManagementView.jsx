@@ -34,6 +34,11 @@ import { canManagePrinters } from "@/utils/floorRoles";
 import { employeeFetch } from "@/lib/employeeFetch";
 import { buildTestTicket } from "@/lib/printing/escpos";
 import {
+  getInstantPrintMode,
+  notifyPrintersUpdated,
+  setInstantPrintMode,
+} from "@/lib/printing/localPrinterCache";
+import {
   getLocalSubnets,
   isElectronDesktop,
   listUsbPrinters,
@@ -163,6 +168,7 @@ export default function PrinterManagementView({ mode = "admin" }) {
 
   const [scanningBt, setScanningBt] = useState(false);
   const [discoveredBt, setDiscoveredBt] = useState([]);
+  const [instantPrint, setInstantPrint] = useState(false);
 
   const fetcher = useCallback(
     (url, init = {}) =>
@@ -181,7 +187,9 @@ export default function PrinterManagementView({ mode = "admin" }) {
         throw new Error(json?.message || "Failed to load printers");
       }
       setLoadError(null);
-      setPrinters(Array.isArray(json.data) ? json.data : []);
+      const list = Array.isArray(json.data) ? json.data : [];
+      setPrinters(list);
+      notifyPrintersUpdated(list);
     } catch (err) {
       const msg = err?.message || "Failed to load printers";
       setLoadError(msg);
@@ -226,6 +234,9 @@ export default function PrinterManagementView({ mode = "admin" }) {
       await Promise.all([loadPrinters(), fetchBridge()]);
       const desktop = isElectronDesktop();
       setDesktopMode(desktop);
+      if (desktop) {
+        setInstantPrint(getInstantPrintMode());
+      }
       const subnets = await getLocalSubnets();
       if (subnets.length) setScanPrefix(subnets[0]);
       try {
@@ -686,6 +697,36 @@ export default function PrinterManagementView({ mode = "admin" }) {
           </Badge>
         )}
       </div>
+
+      {/* Local-First Instant Print Setting (Windows Desktop) */}
+      {desktopMode && (
+        <Card className="border-emerald-200 bg-emerald-50/40 shadow-sm">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-0.5">
+              <div className="text-sm font-semibold text-stone-900">
+                Instant Local Print (Single Terminal Mode)
+              </div>
+              <p className="text-xs text-stone-600">
+                Caches printer settings on this PC and prints immediately without waiting for a server claim lock (&lt; 1s). Disable if multiple Windows PCs share the same printer.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Switch
+                checked={instantPrint}
+                onCheckedChange={(checked) => {
+                  setInstantPrint(checked);
+                  setInstantPrintMode(checked);
+                  toast.success(
+                    checked
+                      ? "Instant Local Print enabled on this PC"
+                      : "Multi-terminal claim lock restored",
+                  );
+                }}
+              />
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Create / Edit Form */}
       {canEdit && showForm && (

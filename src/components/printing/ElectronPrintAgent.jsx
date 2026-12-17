@@ -8,11 +8,17 @@ import {
   buildStaffPerformanceTicket,
   buildTicketFromJob,
 } from "@/lib/printing/escpos";
+import {
+  getCachedPrinters,
+  getInstantPrintMode,
+  PRINTERS_UPDATED_EVENT,
+  setCachedPrinters,
+} from "@/lib/printing/localPrinterCache";
 import { todayRestaurantISO } from "@/lib/restaurantTime";
 import { toast } from "sonner";
 
 const HEALTH_INTERVAL_MS = 90_000;
-const DRAIN_INTERVAL_MS = 6_000;
+const DRAIN_INTERVAL_MS = 45_000;
 
 function isElectronDesktop() {
   return (
@@ -104,24 +110,40 @@ export default function ElectronPrintAgent() {
 
     let cancelled = false;
 
+    // Hydrate immediately from local cache so printing works with 0 network wait.
+    const cached = getCachedPrinters();
+    if (cached.length) {
+      printersRef.current = cached;
+    }
+
     const loadPrinters = async () => {
       try {
         const res = await employeeFetch("/api/sales/printers");
         const json = await res.json();
         if (!cancelled && json.success) {
-          printersRef.current = json.data || [];
+          const list = json.data || [];
+          printersRef.current = list;
+          setCachedPrinters(list);
         }
       } catch {
-        // silent — will retry on next job
+        // silent — keep locally cached printers
       }
     };
 
-    loadPrinters();
-    const refreshTimer = setInterval(loadPrinters, 60_000);
+    const onLocalPrintersUpdated = (event) => {
+      if (Array.isArray(event?.detail)) {
+        printersRef.current = event.detail;
+      } else {
+        void loadPrinters();
+      }
+    };
+
+    void loadPrinters();
+    window.addEventListener(PRINTERS_UPDATED_EVENT, onLocalPrintersUpdated);
 
     return () => {
       cancelled = true;
-      clearInterval(refreshTimer);
+      window.removeEventListener(PRINTERS_UPDATED_EVENT, onLocalPrintersUpdated);
     };
   }, []);
 
@@ -178,12 +200,20 @@ export default function ElectronPrintAgent() {
 
       try {
         if (!printersRef.current.length) {
-          try {
-            const res = await employeeFetch("/api/sales/printers");
-            const json = await res.json();
-            if (json.success) printersRef.current = json.data || [];
-          } catch {
-            // keep cached list if refresh fails
+          const cached = getCachedPrinters();
+          if (cached.length) {
+            printersRef.current = cached;
+          } else {
+            try {
+              const res = await employeeFetch("/api/sales/printers");
+              const json = await res.json();
+              if (json.success) {
+                printersRef.current = json.data || [];
+                setCachedPrinters(printersRef.current);
+              }
+            } catch {
+              // keep cached list if refresh fails
+            }
           }
         }
 
@@ -195,19 +225,42 @@ export default function ElectronPrintAgent() {
           return;
         }
 
-        const claimed = await claimJob(jobId);
-        if (!claimed) {
-          return;
+        const inlineTicket = payload?.ticketData || null;
+        const instantMode = getInstantPrintMode() && Boolean(inlineTicket);
+
+        if (!instantMode) {
+          const claimed = await claimJob(jobId);
+          if (!claimed) {
+            return;
+          }
         }
 
-        const detailRes = await employeeFetch(`/api/sales/print-jobs/${jobId}`);
-        const detailJson = await detailRes.json();
-        if (!detailJson.success) {
-          throw new Error(detailJson.message || "Failed to load print job");
-        }
+        let job;
+        let order;
+        let kotItems;
+        let restaurant;
+        let serverName;
+        let guestCount;
 
-        const { job, order, kotItems, restaurant, serverName, guestCount } =
-          detailJson.data;
+        if (inlineTicket) {
+          ({
+            job,
+            order,
+            kotItems,
+            restaurant = null,
+            serverName,
+            guestCount,
+          } = inlineTicket);
+        } else {
+          const detailRes = await employeeFetch(`/api/sales/print-jobs/${jobId}`);
+          const detailJson = await detailRes.json();
+          if (!detailJson.success) {
+            throw new Error(detailJson.message || "Failed to load print job");
+          }
+
+          ({ job, order, kotItems, restaurant, serverName, guestCount } =
+            detailJson.data);
+        }
 
         if (job?.status && job.status !== "PRINTING" && job.status !== "QUEUED") {
           return;
@@ -217,7 +270,10 @@ export default function ElectronPrintAgent() {
           job,
           order,
           kotItems,
-          restaurantName: restaurant?.name || job?.metadata?.restaurantName,
+          restaurantName:
+            restaurant?.name ||
+            inlineTicket?.restaurantName ||
+            job?.metadata?.restaurantName,
           restaurantDetails: restaurant || null,
           serverName,
           guestCount,
@@ -226,7 +282,7 @@ export default function ElectronPrintAgent() {
 
         const printResult = await sendToPrinter(printer, dataBase64);
 
-        await employeeFetch(`/api/sales/print-jobs/${jobId}/complete`, {
+        const reportPromise = employeeFetch(`/api/sales/print-jobs/${jobId}/complete`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -234,6 +290,11 @@ export default function ElectronPrintAgent() {
             errorMessage: printResult?.error,
           }),
         });
+        if (!instantMode) {
+          await reportPromise;
+        } else {
+          void reportPromise.catch(() => {});
+        }
 
         if (!printResult?.success) {
           toast.error(printResult?.error || `Print failed (${printer.name})`);
@@ -261,12 +322,11 @@ export default function ElectronPrintAgent() {
       if (drainingRef.current) return;
       drainingRef.current = true;
       try {
-        try {
-          const res = await employeeFetch("/api/sales/printers");
-          const json = await res.json();
-          if (json.success) printersRef.current = json.data || [];
-        } catch {
-          // keep cache
+        if (!printersRef.current.length) {
+          const cached = getCachedPrinters();
+          if (cached.length) {
+            printersRef.current = cached;
+          }
         }
 
         const hasPrintable = (printersRef.current || []).some((p) =>
@@ -472,10 +532,25 @@ export default function ElectronPrintAgent() {
       }
     };
 
+    const onPrinterConfigUpdated = async () => {
+      try {
+        const res = await employeeFetch("/api/sales/printers");
+        const json = await res.json();
+        if (json.success) {
+          const list = json.data || [];
+          printersRef.current = list;
+          setCachedPrinters(list);
+        }
+      } catch {
+        // keep cached list
+      }
+    };
+
     socket.on("NEW_PRINT_JOB", onNewJob);
     socket.on("PRINTER_TEST", handleTest);
     socket.on("STAFF_PERFORMANCE_PRINT", handleStaffPerformancePrint);
     socket.on("PRINTER_PROBE", handleProbe);
+    socket.on("PRINTER_CONFIG_UPDATED", onPrinterConfigUpdated);
     socket.on("connect", drainQueuedJobs);
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -493,6 +568,7 @@ export default function ElectronPrintAgent() {
       socket.off("PRINTER_TEST", handleTest);
       socket.off("STAFF_PERFORMANCE_PRINT", handleStaffPerformancePrint);
       socket.off("PRINTER_PROBE", handleProbe);
+      socket.off("PRINTER_CONFIG_UPDATED", onPrinterConfigUpdated);
       socket.off("connect", drainQueuedJobs);
       document.removeEventListener("visibilitychange", onVisibility);
       clearInterval(drainTimer);

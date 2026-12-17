@@ -443,6 +443,16 @@ $devices | Sort-Object address -Unique | ConvertTo-Json -Compress
 }
 
 export function registerPrintIpc() {
+  if (process.platform === 'win32') {
+    setTimeout(() => {
+      try {
+        getUsbWorker();
+      } catch {
+        // ignore pre-warm errors
+      }
+    }, 2000);
+  }
+
   ipcMain.handle('pos:print-raw', async (_event, payload) => {
     try {
       const { host, port } = validatePrintTarget(payload || {});

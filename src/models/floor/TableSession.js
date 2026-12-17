@@ -60,6 +60,23 @@ const TableSessionSchema = new mongoose.Schema(
       type: Number,
       default: 1,
     },
+    /** 1-based physical seat numbers claimed on primaryTable (for shared-table seating). */
+    occupiedSeats: {
+      type: [Number],
+      default: undefined,
+    },
+    /** Optional per-table seat claims (e.g. overflow seat on a linked table). */
+    seatAllocations: [
+      {
+        table: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Table",
+        },
+        seatNumber: {
+          type: Number,
+        },
+      },
+    ],
     effectiveSeatCount: {
       type: Number,
       default: 0,
@@ -101,21 +118,43 @@ const TableSessionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// CRITICAL CONCURRENCY RULE: Only ONE active TableSession may own a physical table at a time.
-// The partialFilterExpression enforces this strictly at the database level.
-// If two requests try to open the same table concurrently, MongoDB will reject the second one with a E11000 duplicate key error.
-TableSessionSchema.index(
-  { primaryTable: 1, isSessionOpen: 1 },
-  { unique: true, partialFilterExpression: { isSessionOpen: true } }
-);
+// Allow multiple open sessions on the same physical table when sharing seats.
+// Seat overlap is enforced at the application layer in /api/sales/sessions.
+TableSessionSchema.index({ primaryTable: 1, isSessionOpen: 1 });
 TableSessionSchema.index({ linkedTables: 1, isSessionOpen: 1 });
 TableSessionSchema.index({ restaurant: 1, floor: 1, isSessionOpen: 1 });
 
 if (
   mongoose.models.TableSession &&
-  !mongoose.models.TableSession.schema.path("linkedTables")
+  (!mongoose.models.TableSession.schema.path("linkedTables") ||
+    !mongoose.models.TableSession.schema.path("occupiedSeats"))
 ) {
   delete mongoose.models.TableSession;
 }
 
-export default mongoose.models.TableSession || mongoose.model("TableSession", TableSessionSchema);
+const TableSessionModel =
+  mongoose.models.TableSession || mongoose.model("TableSession", TableSessionSchema);
+
+let sharedIndexEnsured = false;
+export async function ensureSharedTableSessionIndex() {
+  if (sharedIndexEnsured) return;
+  try {
+    const indexes = await TableSessionModel.collection.indexes();
+    const legacyUnique = indexes.find(
+      (idx) =>
+        idx.name === "primaryTable_1_isSessionOpen_1" && idx.unique === true,
+    );
+    if (legacyUnique) {
+      await TableSessionModel.collection.dropIndex("primaryTable_1_isSessionOpen_1");
+      await TableSessionModel.collection.createIndex({
+        primaryTable: 1,
+        isSessionOpen: 1,
+      });
+    }
+    sharedIndexEnsured = true;
+  } catch {
+    // Ignore if collection does not exist yet
+  }
+}
+
+export default TableSessionModel;

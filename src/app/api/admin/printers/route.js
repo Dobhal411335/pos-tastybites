@@ -36,6 +36,12 @@ export const POST = withAuth(async (request) => {
     logger.info(
       `Printer config created: ${printer.name} (${printer.target}, ${printer.connectionType})`,
     );
+    if (global.io && request.restaurant) {
+      global.io.to(`restaurant:${request.restaurant}`).emit("PRINTER_CONFIG_UPDATED", {
+        action: "created",
+        printerId: String(printer._id),
+      });
+    }
     return sendSuccess(printer, "Printer created", 201);
   } catch (error) {
     if (error?.code === 11000) {

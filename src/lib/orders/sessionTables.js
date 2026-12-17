@@ -31,11 +31,24 @@ export async function findOpenSessionForTable(restaurantId, tableId) {
 export async function freeSessionTables(session) {
   const ids = collectSessionTableIds(session);
   if (!ids.length) return ids;
-  await Table.updateMany(
-    { _id: { $in: ids } },
-    { $set: { status: "Available" } },
-  );
-  return ids;
+  const stillOpenIds = [];
+  for (const id of ids) {
+    const otherOpen = await TableSession.exists({
+      _id: { $ne: session._id },
+      isSessionOpen: true,
+      $or: [{ primaryTable: id }, { linkedTables: id }],
+    });
+    if (!otherOpen) {
+      stillOpenIds.push(id);
+    }
+  }
+  if (stillOpenIds.length) {
+    await Table.updateMany(
+      { _id: { $in: stillOpenIds } },
+      { $set: { status: "Available" } },
+    );
+  }
+  return stillOpenIds;
 }
 
 export async function occupyTables(tableIds) {

@@ -68,6 +68,13 @@ export const PATCH = withAuth(async (request, { params }) => {
       }
     }
 
+    if (global.io && request.restaurant) {
+      global.io.to(`restaurant:${request.restaurant}`).emit("PRINTER_CONFIG_UPDATED", {
+        action: "updated",
+        printerId: String(printer._id),
+      });
+    }
+
     return sendSuccess(printer, "Printer updated");
   } catch (error) {
     if (error?.code === 11000) {
@@ -103,6 +110,13 @@ export const DELETE = withAuth(async (request, { params }) => {
         "Failed to cancel queued jobs after deleting printer",
         cancelErr,
       );
+    }
+
+    if (global.io && request.restaurant) {
+      global.io.to(`restaurant:${request.restaurant}`).emit("PRINTER_CONFIG_UPDATED", {
+        action: "deleted",
+        printerId: String(printer._id),
+      });
     }
 
     return sendSuccess(printer, "Printer deleted");

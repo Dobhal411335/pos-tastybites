@@ -31,6 +31,8 @@ const OperationalAuditLogSchema = new mongoose.Schema(
         'ORDER_CASH_TENDER_PERMANENTLY_DELETED',
         'ORDER_NUMBER_RENUMBERED',
         'INVOICE_REFERENCE_RENUMBERED',
+        'ORDER_ITEM_SHIFTED',
+        'SHARED_SEAT_SESSION_OPENED',
       ],
       required: true,
       index: true

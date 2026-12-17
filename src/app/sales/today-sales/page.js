@@ -25,6 +25,7 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 import { useSocket } from "@/components/providers/SocketProvider";
+import OrderDetailsSidebar from "@/components/sales/OrderDetailsSidebar";
 import {
   formatDateTimeInRestaurantTz,
   formatHourLabelInRestaurantTz,
@@ -1158,545 +1159,73 @@ export default function EmployeeSalesPage() {
         )}
       </Card>
 
-      {/* SIDEBAR SHEET BACKDROP */}
-      {selectedOrder && (
-        <div
-          className="fixed top-16 bottom-0 left-0 right-0 bg-black/30 z-30 transition-opacity"
-          onClick={closePanel}
-          aria-hidden="true"
-        />
-      )}
+      {(() => {
+        const orderItems = selectedOrder?.items || [];
+        const hasBarItems = Boolean(orderItems.some(isBarOrderItem));
+        const hasKitchenItems =
+          orderItems.length === 0
+            ? true
+            : orderItems.some((it) => !isBarOrderItem(it));
+        const receiptLabel =
+          customerPrintSlips && customerPrintSlips.length > 1
+            ? `Receipt (${customerPrintSlips.length})`
+            : "Receipt";
 
-      {/* SIDEBAR SHEET (Matches Today Orders Drawer) */}
-      <div 
-        className={`fixed top-16 bottom-0 right-0 w-full sm:w-105 xl:w-115 bg-white border-l border-zinc-200 shadow-2xl transition-transform duration-300 z-40 flex flex-col ${
-          selectedOrder ? "translate-x-0" : "translate-x-full"
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {selectedOrder && (
-          <>
-            {/* Drawer Header */}
-            <div className="p-5 border-b border-zinc-100 flex justify-between items-start bg-zinc-50 shrink-0 gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <h2 className="text-xl font-bold text-zinc-900">Order #{selectedOrder.orderNumber}</h2>
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider ${getOrderTypeBadgeClass(selectedOrder)}`}
-                  >
-                    {getOrderTypeLabel(selectedOrder)}
-                  </span>
-                  <Badge className={`${getStatusBadge(getDisplayStatus(selectedOrder))} text-[10px] uppercase font-bold px-2 py-0.5 border shadow-none`}>
-                    {getDisplayStatus(selectedOrder)}
-                  </Badge>
-                  {isSplitBillOrder(selectedOrder) ? (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-violet-300 bg-violet-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-800">
-                      <Users className="w-3 h-3" />
-                      Split Bill
-                    </span>
-                  ) : null}
-                </div>
-                <p className="text-sm font-semibold text-zinc-800">
-                  {(() => {
-                    const location = getOrderLocationLabel(selectedOrder);
-                    const party = getOrderPartyLabel(selectedOrder);
-                    // Takeaway/staff location already uses party name — avoid "Name · Name".
-                    if (
-                      !party ||
-                      String(party).trim().toLowerCase() ===
-                        String(location).trim().toLowerCase()
-                    ) {
-                      return location;
-                    }
-                    return `${location} · ${party}`;
-                  })()}
-                </p>
-                {getPlacerName(selectedOrder) && (
-                  <p className="text-xs font-bold text-zinc-900 mt-1">
-                    By {getPlacerName(selectedOrder)}
-                    {selectedOrder.processedByRole ? ` (${selectedOrder.processedByRole})` : ""}
-                  </p>
-                )}
-              </div>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="rounded-md border border-zinc-400 bg-red-500 text-white hover:bg-red-600 hover:text-white shrink-0" 
-                onClick={closePanel}
-              >
-                <X className="w-5 h-5" />
-              </Button>
-            </div>
-
-            {/* Drawer Content */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
-              {/* Order Info */}
-              <div>
-                <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-3">Order Info</h3>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between gap-3 font-medium">
-                    <span className="text-zinc-500 shrink-0">Order Type</span>
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider ${getOrderTypeBadgeClass(selectedOrder)}`}
-                    >
-                      {getOrderTypeLabel(selectedOrder)}
-                    </span>
-                  </div>
-                  {shouldShowTable(selectedOrder) && (
-                    <div className="flex justify-between gap-3 font-medium">
-                      <span className="text-zinc-500">Table</span>
-                      <span className="text-zinc-900 font-bold">{selectedOrder.tableNo}</span>
-                    </div>
-                  )}
-                  {(selectedOrder.partyName || selectedOrder.guestName) && (
-                    <div className="flex justify-between gap-3 font-medium">
-                      <span className="text-zinc-500 shrink-0">
-                        {selectedOrder.source === "STAFF" ? "Staff Member" : "Party / Guest"}
-                      </span>
-                      <span className="text-zinc-900 font-bold text-right">
-                        {selectedOrder.partyName || selectedOrder.guestName}
-                      </span>
-                    </div>
-                  )}
-                  {selectedOrder.guestCount != null && (
-                    <div className="flex justify-between gap-3 font-medium">
-                      <span className="text-zinc-500">Guests / Covers</span>
-                      <span className="text-zinc-900 font-bold">{selectedOrder.guestCount}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between gap-3 font-medium">
-                    <span className="text-zinc-500">Placed At</span>
-                    <span className="text-zinc-900 font-medium">
-                      {formatDateTimeInRestaurantTz(selectedOrder.createdAt)}
-                    </span>
-                  </div>
-                  {selectedOrder.source === "STAFF" && selectedOrder.staffOrderReason && (
-                    <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 mt-2">
-                      <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider block mb-1">
-                        Reason
-                      </span>
-                      <p className="text-sm font-semibold text-indigo-900 whitespace-pre-wrap">
-                        {selectedOrder.staffOrderReason}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="h-px bg-zinc-200" />
-
-              {/* Payment Section */}
-              <div>
-                <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-3">Payment</h3>
-                <div className="space-y-3 text-sm">
-                  <div className={`rounded-xl border-2 px-4 py-3 flex justify-between items-center ${
-                    orderStatusUpper === "WAIVED"
-                      ? "bg-slate-100 text-slate-800 border-slate-200"
-                      : getPaymentColor(selectedOrder.paymentStatus)
-                  }`}>
-                    <span className="text-xs font-bold uppercase tracking-wide">Status</span>
-                    <span className="text-sm font-black uppercase tracking-tight">
-                      {orderStatusUpper === "WAIVED"
-                        ? "WAIVED"
-                        : selectedOrder.paymentStatus || "UNPAID"}
-                    </span>
-                  </div>
-                  {orderStatusUpper === "WAIVED" && selectedOrder.waiveReason && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                        Waive Reason
-                      </span>
-                      <p className="text-sm font-semibold text-slate-800 whitespace-pre-wrap">
-                        {selectedOrder.waiveReason}
-                      </p>
-                    </div>
-                  )}
-                  {selectedOrder.paymentMethod && (
-                    <div className="flex justify-between text-zinc-500 font-medium gap-3">
-                      <span className="shrink-0">Method</span>
-                      <span className="text-zinc-800 font-semibold text-right">
-                        {selectedOrder.paymentMethod}
-                      </span>
-                    </div>
-                  )}
-                  {getPaymentSplits(selectedOrder).length > 0 && (
-                      <div className="rounded-xl border-2 border-violet-300 bg-violet-50 px-3 py-3 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-violet-800 uppercase tracking-wider flex items-center gap-1.5">
-                            <Users className="w-3.5 h-3.5" />
-                            Split Bill
-                          </span>
-                          <span className="text-[11px] font-bold text-violet-700 bg-white border border-violet-200 rounded-md px-1.5 py-0.5">
-                            {getPaymentSplits(selectedOrder).length} payers
-                          </span>
-                        </div>
-                        {getPaymentSplits(selectedOrder).map((split, idx) => {
-                          const seatHint = formatSplitSeatHint(split);
-                          const tip = Number(split.tipAmount || 0);
-                          return (
-                            <div
-                              key={`${split.name}-${idx}`}
-                              className="rounded-lg border border-violet-200 bg-white px-2.5 py-2 space-y-1"
-                            >
-                              <div className="flex justify-between gap-2 text-sm font-semibold text-zinc-900">
-                                <span className="truncate min-w-0">
-                                  {split.name || `Payer ${idx + 1}`}
-                                </span>
-                                <span className="shrink-0 tabular-nums">
-                                  ${(Number(split.amount) || 0).toFixed(2)}
-                                </span>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-zinc-600">
-                                <span className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5">
-                                  {formatSplitMethodLabel(split)}
-                                </span>
-                                {seatHint ? (
-                                  <span className="inline-flex items-center rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-sky-800">
-                                    {seatHint}
-                                  </span>
-                                ) : null}
-                                {tip > 0 ? (
-                                  <span className="text-emerald-700">
-                                    +${tip.toFixed(2)} tip
-                                    {split.tipMethod ? ` (${split.tipMethod})` : ""}
-                                  </span>
-                                ) : null}
-                              </div>
-                              {(Number(split.cashAmount) > 0 ||
-                                Number(split.cardAmount) > 0) && (
-                                <div className="text-[10px] font-medium text-zinc-500">
-                                  {Number(split.cardAmount) > 0
-                                    ? `Card $${Number(split.cardAmount).toFixed(2)}`
-                                    : null}
-                                  {Number(split.cashAmount) > 0 &&
-                                  Number(split.cardAmount) > 0
-                                    ? " · "
-                                    : null}
-                                  {Number(split.cashAmount) > 0
-                                    ? `Cash $${Number(split.cashAmount).toFixed(2)}`
-                                    : null}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  <div className="flex justify-between text-zinc-500 font-medium">
-                    <span>Tip</span>
-                    <span className="text-zinc-800 font-semibold">${Number(selectedOrder.tipAmount || 0).toFixed(2)}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="h-px bg-zinc-200" />
-              
-              {/* Order Items */}
-              <div>
-                <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">
-                  Order Items ({selectedOrder.items?.length || 0})
-                </h3>
-                <div className="space-y-3.5">
-                  {selectedOrder.items?.map((item, idx) => {
-                    const modifierLines = getReceiptModifierLines(item, {
-                      includeSubOptions: true,
-                    });
-                    const baseTotal = getItemBaseTotal(item);
-                    const choiceTotal = getItemChoiceTotal(item);
-                    const taxTotal = getItemTaxTotal(item);
-                    const grandTotal = getItemGrandTotal(item);
-                    return (
-                    <div key={idx} className="flex justify-between items-start text-sm gap-3">
-                      <div className="flex gap-2.5 min-w-0">
-                        <span className="text-sm font-black text-zinc-900 shrink-0">{item.qty}x</span>
-                        <div className="min-w-0">
-                          <span className="text-sm font-bold text-zinc-900 block">{item.name}</span>
-                          {item.size && item.size !== "Standard" && (
-                            <span className="text-xs text-zinc-600 font-semibold block">Variant: {item.size}</span>
-                          )}
-                          {modifierLines.map((line, lineIdx) => {
-                            const priceSuffix =
-                              formatReceiptModifierPriceSuffix(line);
-                            return (
-                            <span
-                              key={`${line.kind}-${lineIdx}`}
-                              className={`text-xs mt-0.5 font-semibold block ${
-                                line.kind === "choice-sub-option"
-                                  ? "pl-6 text-sky-700"
-                                  : line.kind === "addon-choice-item" ||
-                                  line.kind === "choice-item" ||
-                                  line.kind === "custom-data-item"
-                                  ? "pl-3 text-sky-800"
-                                  : line.kind === "custom-data"
-                                    ? "text-violet-900"
-                                    : line.kind === "addon-choice" ||
-                                        line.kind === "choice"
-                                      ? "text-sky-900"
-                                      : line.kind === "custom-extra"
-                                        ? "text-zinc-700"
-                                        : "text-zinc-600 italic"
-                              }`}
-                            >
-                              {line.text}
-                              {priceSuffix ? (
-                                <span className="text-zinc-500 font-bold">
-                                  {priceSuffix}
-                                </span>
-                              ) : null}
-                            </span>
-                            );
-                          })}
-                          {item.notes ? (
-                            <span className="text-xs text-amber-800 font-semibold italic block mt-0.5">
-                              Remark: {item.notes}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-right text-xs tabular-nums space-y-0.5 min-w-[7rem]">
-                        <div className="flex justify-between gap-2 text-zinc-500 font-semibold">
-                          <span>Base</span>
-                          <span className="text-zinc-900">${baseTotal.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between gap-2 text-zinc-500 font-semibold">
-                          <span>Tax</span>
-                          <span className="text-zinc-900">${taxTotal.toFixed(2)}</span>
-                        </div>
-                        {choiceTotal > 0 ? (
-                          <div className="flex justify-between gap-2 text-orange-600 font-semibold">
-                            <span>Choices</span>
-                            <span>+${choiceTotal.toFixed(2)}</span>
-                          </div>
-                        ) : null}
-                        <div className="flex justify-between gap-2 border-t border-zinc-200 pt-0.5 text-sm font-bold text-zinc-900">
-                          <span>Total</span>
-                          <span>${grandTotal.toFixed(2)}</span>
-                        </div>
-                      </div>
-                    </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {selectedOrder.specialNote && (
-                <>
-                  <div className="h-px bg-zinc-200" />
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Special Note</h3>
-                    <p className="text-sm text-zinc-700 bg-zinc-50 p-3 rounded-xl border border-zinc-200 italic">
-                      &quot;{selectedOrder.specialNote}&quot;
-                    </p>
-                  </div>
-                </>
-              )}
-
-              <div className="h-px bg-zinc-200" />
-
-              {/* Financial Calculation Breakdown */}
-              {(() => {
-                const discountPct =
-                  selectedOrder.discountPercent != null
-                    ? Number(selectedOrder.discountPercent)
-                    : selectedOrder.subTotal > 0 && selectedOrder.discountTotal > 0
-                      ? Math.round(
-                          (selectedOrder.discountTotal / selectedOrder.subTotal) * 1000
-                        ) / 10
-                      : null;
-                const discountLabel =
-                  discountPct != null && discountPct > 0
-                    ? `Discount (${discountPct}%)`
-                    : Number(selectedOrder.discountTotal) > 0
-                      ? `Discount ($${Number(selectedOrder.discountTotal).toFixed(2)})`
-                      : "Discount";
-
-                const totalHstRate = (() => {
-                  const breakdownRatesSum = (selectedOrder.taxBreakdown || []).reduce(
-                    (sum, t) => sum + (Number(t.rate) || 0),
-                    0
-                  );
-                  if (breakdownRatesSum > 0) return Math.round(breakdownRatesSum * 10) / 10;
-                  const taxableBase = Math.max(
-                    0,
-                    (selectedOrder.subTotal || 0) - (selectedOrder.discountTotal || 0)
-                  );
-                  if (taxableBase > 0 && (selectedOrder.taxTotal || 0) > 0) {
-                    return Math.round(((selectedOrder.taxTotal || 0) / taxableBase) * 1000) / 10;
-                  }
-                  if ((selectedOrder.subTotal || 0) > 0 && (selectedOrder.taxTotal || 0) > 0) {
-                    return Math.round(((selectedOrder.taxTotal || 0) / (selectedOrder.subTotal || 0)) * 1000) / 10;
-                  }
-                  return null;
-                })();
-                const hstLabel = totalHstRate != null && totalHstRate > 0 ? `HST (${totalHstRate}%)` : "HST";
-
-                return (
-                  <div className="space-y-2 text-sm bg-zinc-50/80 p-4 rounded-xl border border-zinc-200">
-                    <div className="flex justify-between text-zinc-600 font-medium">
-                      <span>Subtotal</span>
-                      <span className="text-zinc-900 font-semibold">${(selectedOrder.subTotal || 0).toFixed(2)}</span>
-                    </div>
-                    {Number(selectedOrder.discountTotal || 0) > 0 && (
-                      <>
-                        <div className="flex justify-between text-emerald-700 font-medium">
-                          <span>{discountLabel}</span>
-                          <span>-${Number(selectedOrder.discountTotal).toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between text-zinc-600 font-medium">
-                          <span>Net Subtotal</span>
-                          <span className="text-zinc-900 font-semibold">
-                            ${Math.max(0, (selectedOrder.subTotal || 0) - (selectedOrder.discountTotal || 0)).toFixed(2)}
-                          </span>
-                        </div>
-                      </>
-                    )}
-                    {(Number(selectedOrder.taxTotal || 0) > 0 || (Number(selectedOrder.discountTotal || 0) > 0 && totalHstRate > 0)) && (
-                      <div className="flex justify-between text-zinc-600 font-medium">
-                        <span>{hstLabel}</span>
-                        <span className="text-zinc-900 font-semibold">${(selectedOrder.taxTotal || 0).toFixed(2)}</span>
-                      </div>
-                    )}
-                    {Number(selectedOrder.serviceChargeTotal || 0) > 0 && (
-                      <div className="flex justify-between text-zinc-600 font-medium">
-                        <span>{selectedOrder.serviceChargeName || "Service Charge"}</span>
-                        <span className="text-zinc-900 font-semibold">${Number(selectedOrder.serviceChargeTotal).toFixed(2)}</span>
-                      </div>
-                    )}
-                    {Number(selectedOrder.tipAmount || 0) > 0 && (
-                      <>
-                        <div className="flex justify-between text-zinc-600 font-medium">
-                          <span>Order Total</span>
-                          <span className="text-zinc-900 font-semibold">${Number(selectedOrder.totalAmount || 0).toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between text-zinc-600 font-medium">
-                          <span>Tip {selectedOrder.tipMethod ? `(${selectedOrder.tipMethod})` : ""}</span>
-                          <span className="text-zinc-900 font-semibold">${Number(selectedOrder.tipAmount || 0).toFixed(2)}</span>
-                        </div>
-                      </>
-                    )}
-                    <div className="flex justify-between text-base font-bold text-zinc-900 pt-2 border-t border-zinc-200 mt-1">
-                      <span>Total</span>
-                      <span className="text-orange-600">${getOrderGrandTotal(selectedOrder).toFixed(2)}</span>
-                    </div>
-                    {selectedOrder.paymentMethod && (
-                      <div className="flex justify-between text-xs text-zinc-500 pt-1 border-t border-zinc-200">
-                        <span>Payment Method</span>
-                        <span className="font-semibold text-zinc-700">{selectedOrder.paymentMethod}</span>
-                      </div>
-                    )}
-                    {getPaymentSplits(selectedOrder).length > 0 && (
-                        <div className="pt-2 space-y-1.5 border-t border-zinc-100">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-violet-700">
-                            Split Bill · {getPaymentSplits(selectedOrder).length} payers
-                          </p>
-                          {getPaymentSplits(selectedOrder).map((split, idx) => {
-                            const seatHint = formatSplitSeatHint(split);
-                            return (
-                              <div
-                                key={`ts-split-${idx}`}
-                                className="flex justify-between gap-2 text-xs text-zinc-700"
-                              >
-                                <span className="min-w-0 truncate">
-                                  {split.name || `Payer ${idx + 1}`}
-                                  {" · "}
-                                  {formatSplitMethodLabel(split)}
-                                  {seatHint ? ` · ${seatHint}` : ""}
-                                </span>
-                                <span className="font-semibold shrink-0 tabular-nums">
-                                  ${(Number(split.amount) || 0).toFixed(2)}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* Drawer Footer Actions */}
-            <div className="p-4 border-t border-zinc-200 shrink-0 bg-white space-y-2">
-              {(() => {
-                const orderItems = selectedOrder?.items || [];
-                const hasBarItems = Boolean(orderItems.some(isBarOrderItem));
-                const hasKitchenItems =
-                  orderItems.length === 0
-                    ? true
-                    : orderItems.some((it) => !isBarOrderItem(it));
-
-                const buttonCount =
-                  1 + (hasKitchenItems ? 1 : 0) + (hasBarItems ? 1 : 0);
-                const gridClass =
-                  buttonCount === 3
-                    ? "grid-cols-3"
-                    : buttonCount === 2
-                      ? "grid-cols-2"
-                      : "grid-cols-1";
-
-                return (
-                  <div className={`grid ${gridClass} gap-2`}>
-                    <Button
-                      onClick={() => {
-                        void openPrintPreview("customer");
-                      }}
-                      disabled={ticketHistoryLoading}
-                      className="h-10 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl shadow-none text-xs"
-                    >
-                      <Printer className="w-3.5 h-3.5 mr-1" />
-                      Receipt
-                      {customerPrintSlips && customerPrintSlips.length > 1
-                        ? ` (${customerPrintSlips.length})`
-                        : ""}
-                    </Button>
-                    {hasKitchenItems && (
-                      <Button
-                        onClick={() => {
-                          void openPrintPreview("kot");
-                        }}
-                        disabled={ticketHistoryLoading}
-                        variant="outline"
-                        className="h-10 border-zinc-200 text-zinc-800 hover:bg-zinc-100 font-bold rounded-xl shadow-none text-xs"
-                      >
-                        {ticketHistoryLoading && printType === "kot" ? (
-                          <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                        ) : (
-                          <UtensilsCrossed className="w-3.5 h-3.5 mr-1 text-zinc-600" />
-                        )}
-                        KOT
-                      </Button>
-                    )}
-                    {hasBarItems && (
-                      <Button
-                        onClick={() => {
-                          void openPrintPreview("bar");
-                        }}
-                        disabled={ticketHistoryLoading}
-                        variant="outline"
-                        className="h-10 border-zinc-200 text-zinc-800 hover:bg-zinc-100 font-bold rounded-xl shadow-none text-xs"
-                      >
-                        {ticketHistoryLoading && printType === "bar" ? (
-                          <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                        ) : (
-                          <Wine className="w-3.5 h-3.5 mr-1 text-zinc-600" />
-                        )}
-                        Bar
-                      </Button>
-                    )}
-                  </div>
-                );
-              })()}
-              <Button
-                variant="outline"
-                className="w-full h-10 rounded-xl border-zinc-300 text-zinc-700 hover:bg-zinc-100 font-bold text-xs"
-                onClick={closePanel}
-              >
-                Close
-              </Button>
-            </div>
-          </>
-        )}
-      </div>
+        return (
+          <OrderDetailsSidebar
+            order={selectedOrder}
+            onClose={closePanel}
+            showBackdrop
+            statusLabel={selectedOrder ? getDisplayStatus(selectedOrder) : ""}
+            statusBadgeClass={(o) => getStatusBadge(getDisplayStatus(o))}
+            paymentBadgeClass={(s) => getPaymentColor(s)}
+            headerBadges={
+              selectedOrder && isSplitBillOrder(selectedOrder) ? (
+                <span className="inline-flex items-center gap-1 rounded-md border border-violet-300 bg-violet-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-800">
+                  <Users className="w-3 h-3" />
+                  Split Bill
+                </span>
+              ) : null
+            }
+            actions={[
+              {
+                key: "receipt",
+                label: receiptLabel,
+                icon: Printer,
+                disabled: ticketHistoryLoading,
+                onClick: () => {
+                  void openPrintPreview("customer");
+                },
+                className: "bg-orange-500 hover:bg-orange-600 text-white",
+              },
+              hasKitchenItems && {
+                key: "kot",
+                label: "KOT",
+                icon: UtensilsCrossed,
+                variant: "outline",
+                disabled: ticketHistoryLoading,
+                loading: ticketHistoryLoading && printType === "kot",
+                onClick: () => {
+                  void openPrintPreview("kot");
+                },
+                className: "border-zinc-200 text-zinc-800 hover:bg-zinc-100",
+              },
+              hasBarItems && {
+                key: "bar",
+                label: "Bar",
+                icon: Wine,
+                variant: "outline",
+                disabled: ticketHistoryLoading,
+                loading: ticketHistoryLoading && printType === "bar",
+                onClick: () => {
+                  void openPrintPreview("bar");
+                },
+                className: "border-zinc-200 text-zinc-800 hover:bg-zinc-100",
+              },
+            ]}
+          />
+        );
+      })()}
 
       {/* RECEIPT / KOT PRINT PREVIEW MODAL */}
       <PrintPreviewModal

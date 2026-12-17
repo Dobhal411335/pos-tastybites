@@ -413,13 +413,13 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2 mb-2">
-                <Badge className="bg-blue-50 text-blue-700 border-none px-3 py-1 text-xs font-bold uppercase tracking-widest shadow-sm">
+                <Badge className="bg-blue-50 text-blue-700 border-none hover:text-white px-3 py-1 text-xs font-bold uppercase tracking-widest shadow-sm">
                   Dashboard Overview
                 </Badge>
               </div>
               <h1 className="text-4xl md:text-5xl font-black tracking-tight text-slate-900 drop-shadow-sm">
                 Good {greeting},{" "}
-                {adminUser?.name?.split(" ").slice(0, 2).join(" ") || ""}
+                {adminUser?.name?.split(" ").slice(0, 3).join(" ") || ""}
               </h1>
               <div className="flex items-center gap-3 pt-2 text-slate-500 font-medium text-sm">
                 <CalendarDays className="w-4 h-4 text-blue-500" />

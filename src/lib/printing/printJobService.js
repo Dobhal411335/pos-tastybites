@@ -68,10 +68,47 @@ function assertPrintJobActive(job) {
   }
 }
 
+function buildCompactOrderForPrintEvent(order) {
+  if (!order) return null;
+  const plain = typeof order.toObject === "function" ? order.toObject() : order;
+  return {
+    _id: plain._id ? String(plain._id) : null,
+    orderNumber: plain.orderNumber || null,
+    invoiceNumber: plain.invoiceNumber || null,
+    orderType: plain.orderType || null,
+    tableNo: plain.tableNo || null,
+    floorName: plain.floorName || null,
+    guestName: plain.guestName || null,
+    partyName: plain.partyName || null,
+    specialNote: plain.specialNote || null,
+    items: Array.isArray(plain.items) ? plain.items : [],
+    subTotal: plain.subTotal ?? null,
+    taxTotal: plain.taxTotal ?? null,
+    totalAmount: plain.totalAmount ?? null,
+    discountTotal: plain.discountTotal ?? null,
+    discountPercent: plain.discountPercent ?? null,
+    serviceChargeTotal: plain.serviceChargeTotal ?? null,
+    serviceChargeName: plain.serviceChargeName || null,
+    paymentMethod: plain.paymentMethod || null,
+    cashAmount: plain.cashAmount ?? null,
+    cardAmount: plain.cardAmount ?? null,
+    giftcardUsedAmount: plain.giftcardUsedAmount ?? null,
+    tipAmount: plain.tipAmount ?? null,
+    tipMethod: plain.tipMethod || null,
+    paymentSplits: Array.isArray(plain.paymentSplits) ? plain.paymentSplits : [],
+    createdAt: plain.createdAt || null,
+  };
+}
+
 /**
  * Compact payload for Socket.IO — no sensitive payment details.
  */
-export function toPrintJobEventPayload(job, orderNumber, printerConfig = null) {
+export function toPrintJobEventPayload(
+  job,
+  orderNumber,
+  printerConfig = null,
+  ticketData = null,
+) {
   const plain = typeof job.toObject === "function" ? job.toObject() : job;
   const cfg = printerConfig || null;
   return {
@@ -100,6 +137,7 @@ export function toPrintJobEventPayload(job, orderNumber, printerConfig = null) {
       ? String(plain.parentPrintJobId)
       : null,
     isReprint: Boolean(plain.parentPrintJobId || plain.metadata?.isReprint),
+    ...(ticketData ? { ticketData } : {}),
   };
 }
 
@@ -161,6 +199,7 @@ export async function createPrintJob({
   floorId,
   orderNumber,
   orderType,
+  ticketData = null,
 }) {
   if (idempotencyKey) {
     const existing = await PrintJob.findOne({ restaurantId, idempotencyKey });
@@ -202,7 +241,16 @@ export async function createPrintJob({
       idempotencyKey: idempotencyKey || undefined,
     });
 
-    const payload = toPrintJobEventPayload(job, orderNumber, printerConfig);
+    const plainJob = typeof job.toObject === "function" ? job.toObject() : job;
+    const eventTicketData = ticketData
+      ? { ...ticketData, job: plainJob }
+      : null;
+    const payload = toPrintJobEventPayload(
+      job,
+      orderNumber,
+      printerConfig,
+      eventTicketData,
+    );
     emitPrintEvent("NEW_PRINT_JOB", restaurantId, floorId, payload);
 
     logger.info(
@@ -250,6 +298,13 @@ export async function createKotPrintJob({
     orderNumber: order.orderNumber,
     orderType: order.orderType || null,
     idempotencyKey,
+    ticketData: {
+      order: buildCompactOrderForPrintEvent(order),
+      kotItems,
+      serverName: serverName || null,
+      guestCount: guestCount ?? null,
+      restaurantName: restaurantName || null,
+    },
     metadata: {
       kotItems,
       specialNote: specialNote || order.specialNote || null,
@@ -295,6 +350,13 @@ export async function createBarReceiptPrintJob({
     orderNumber: order.orderNumber,
     orderType: order.orderType || null,
     idempotencyKey,
+    ticketData: {
+      order: buildCompactOrderForPrintEvent(order),
+      kotItems: barItems,
+      serverName: serverName || null,
+      guestCount: guestCount ?? null,
+      restaurantName: restaurantName || null,
+    },
     metadata: {
       kotItems: barItems,
       barItems,
@@ -347,6 +409,13 @@ export async function createReceiptPrintJob({
     orderNumber: order.orderNumber,
     orderType: order.orderType || null,
     idempotencyKey,
+    ticketData: {
+      order: buildCompactOrderForPrintEvent(order),
+      kotItems: Array.isArray(order?.items) ? order.items : [],
+      serverName: serverName || null,
+      guestCount: guestCount ?? null,
+      restaurantName: restaurantName || null,
+    },
     metadata: {
       guestCount: guestCount ?? null,
       tableNo: order.tableNo || null,
@@ -497,6 +566,13 @@ export async function createSplitReceiptPrintJobs({
       floorId: order.floor,
       orderNumber: order.orderNumber,
       idempotencyKey,
+      ticketData: {
+        order: buildCompactOrderForPrintEvent(order),
+        kotItems: Array.isArray(order?.items) ? order.items : [],
+        serverName: serverName || null,
+        guestCount: guestCount ?? null,
+        restaurantName: restaurantName || null,
+      },
       metadata: {
         ...baseMeta,
         isSplitReceipt: true,
@@ -1188,7 +1264,16 @@ export async function reprintOrderTicket({
       idempotencyKey: idempotencyKey || undefined,
     });
 
-    const payload = toPrintJobEventPayload(job, orderNumber, printerConfig);
+    const plainJob = typeof job.toObject === "function" ? job.toObject() : job;
+    const eventTicketData = ticketData
+      ? { ...ticketData, job: plainJob }
+      : null;
+    const payload = toPrintJobEventPayload(
+      job,
+      orderNumber,
+      printerConfig,
+      eventTicketData,
+    );
     emitPrintEvent("NEW_PRINT_JOB", restaurantId, floorId, payload);
 
     logger.info(

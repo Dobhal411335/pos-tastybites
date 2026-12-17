@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   Clock,
   CreditCard,
   DollarSign,
@@ -31,9 +33,23 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { employeeFetch } from "@/lib/employeeFetch";
+import OrderDetailsSidebar from "@/components/sales/OrderDetailsSidebar";
 
 function formatMoney(val) {
   return `$${(Number(val) || 0).toFixed(2)}`;
+}
+
+function formatShortTableList(tableNames = []) {
+  const nums = (Array.isArray(tableNames) ? tableNames : [])
+    .map((raw) =>
+      String(raw || "")
+        .split(".")[0]
+        .replace(/^table\s*/i, "")
+        .trim(),
+    )
+    .filter(Boolean);
+  if (nums.length === 0) return "";
+  return ` (Table ${nums.join(", ")})`;
 }
 
 function formatTime(iso) {
@@ -50,11 +66,9 @@ const TARGET_BADGE = {
   BAR: { label: "Bar", cls: "bg-purple-50 text-purple-700 border-purple-200" },
 };
 
-function getOrderGrandTotal(order) {
-  return (Number(order?.totalAmount) || 0) + (Number(order?.tipAmount) || 0);
-}
 
 export default function StaffPerformanceView({ mode = "sales" }) {
+  const router = useRouter();
   const [data, setData] = useState(null);
   const [printers, setPrinters] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
@@ -80,31 +94,47 @@ export default function StaffPerformanceView({ mode = "sales" }) {
     [mode]
   );
 
+  const loadPrintersIfNeeded = useCallback(async () => {
+    if (printers.length > 0) return;
+    try {
+      const printerRes = await fetcher("/api/sales/printers");
+      if (printerRes.ok) {
+        const printerJson = await printerRes.json();
+        if (printerJson.success && Array.isArray(printerJson.data)) {
+          setPrinters(printerJson.data.filter((p) => p.enabled !== false));
+        }
+      }
+    } catch {
+      // Non-fatal: printers can be retried when opening print dialog
+    }
+  }, [fetcher, printers.length]);
+
   const loadData = useCallback(
     async (empIdOverride = null) => {
       setLoading(true);
       try {
         const targetId = empIdOverride ?? selectedEmployeeId;
-        const query = targetId ? `?employeeId=${encodeURIComponent(targetId)}` : "";
-        const [perfRes, printerRes] = await Promise.all([
-          fetcher(`/api/sales/staff-performance${query}`),
-          fetcher("/api/sales/printers"),
-        ]);
+        const params = new URLSearchParams();
+        if (targetId) params.set("employeeId", targetId);
+        if (data?.employeesList?.length) params.set("skipFilters", "1");
+        const query = params.toString() ? `?${params.toString()}` : "";
+        const perfRes = await fetcher(`/api/sales/staff-performance${query}`);
 
         const perfJson = await perfRes.json();
         if (!perfRes.ok || !perfJson.success) {
           throw new Error(perfJson.message || "Failed to load staff performance");
         }
-        setData(perfJson.data);
+        setData((prev) => ({
+          ...perfJson.data,
+          employeesList:
+            perfJson.data?.employeesList?.length
+              ? perfJson.data.employeesList
+              : prev?.employeesList || [],
+          canSwitchEmployee:
+            perfJson.data?.canSwitchEmployee ?? prev?.canSwitchEmployee,
+        }));
         if (perfJson.data?.employee?.id && !targetId) {
           setSelectedEmployeeId(perfJson.data.employee.id);
-        }
-
-        if (printerRes.ok) {
-          const printerJson = await printerRes.json();
-          if (printerJson.success && Array.isArray(printerJson.data)) {
-            setPrinters(printerJson.data.filter((p) => p.enabled !== false));
-          }
         }
       } catch (err) {
         toast.error(err.message || "Failed to load today's performance");
@@ -112,18 +142,14 @@ export default function StaffPerformanceView({ mode = "sales" }) {
         setLoading(false);
       }
     },
-    [fetcher, selectedEmployeeId]
+    [fetcher, selectedEmployeeId, data]
   );
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [perfRes, printerRes] = await Promise.all([
-          fetcher("/api/sales/staff-performance"),
-          fetcher("/api/sales/printers"),
-        ]);
-
+        const perfRes = await fetcher("/api/sales/staff-performance");
         const perfJson = await perfRes.json();
         if (!perfRes.ok || !perfJson.success) {
           throw new Error(perfJson.message || "Failed to load staff performance");
@@ -132,13 +158,6 @@ export default function StaffPerformanceView({ mode = "sales" }) {
           setData(perfJson.data);
           if (perfJson.data?.employee?.id) {
             setSelectedEmployeeId(perfJson.data.employee.id);
-          }
-        }
-
-        if (printerRes.ok) {
-          const printerJson = await printerRes.json();
-          if (!cancelled && printerJson.success && Array.isArray(printerJson.data)) {
-            setPrinters(printerJson.data.filter((p) => p.enabled !== false));
           }
         }
       } catch (err) {
@@ -261,6 +280,15 @@ export default function StaffPerformanceView({ mode = "sales" }) {
       {/* 1. Header: Heading + Sub-description only */}
       <div className="border-b border-zinc-200 pb-4">
         <div className="flex items-center gap-2.5 flex-wrap">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => router.push("/floor")}
+            className="h-9 px-3 rounded-lg bg-red-500 hover:bg-red-600 text-white hover:text-white font-bold shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4 mr-1" />
+            Floor
+          </Button>
           <h1 className="text-2xl font-bold text-zinc-900 flex items-center gap-2">
             <UserCheck className="w-6 h-6 text-sky-600" />
             Staff Performance
@@ -279,7 +307,7 @@ export default function StaffPerformanceView({ mode = "sales" }) {
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[220px]">
           {data?.canSwitchEmployee && Array.isArray(data.employeesList) && data.employeesList.length > 0 && (
             <Select value={selectedEmployeeId || data.employee?.id || ""} onValueChange={handleEmployeeChange}>
-              <SelectTrigger className="w-60 bg-white border-zinc-200 h-9">
+              <SelectTrigger className="w-80 bg-white border-zinc-200 h-9">
                 <SelectValue placeholder="Select employee..." />
               </SelectTrigger>
               <SelectContent className="bg-white max-h-72">
@@ -320,6 +348,7 @@ export default function StaffPerformanceView({ mode = "sales" }) {
           onClick={() => {
             setShowPrinterList(false);
             setIsExportOpen(true);
+            void loadPrintersIfNeeded();
           }}
           disabled={!data}
           className="gap-2 bg-sky-600 hover:bg-sky-700 text-white h-9 px-4"
@@ -329,10 +358,68 @@ export default function StaffPerformanceView({ mode = "sales" }) {
         </Button>
       </div>
 
-      {loading && !data ? (
-        <div className="flex items-center justify-center py-16 text-zinc-500 gap-2">
-          <Loader2 className="w-5 h-5 animate-spin" />
-          <span>Loading today&apos;s staff performance...</span>
+      {loading ? (
+        <div className="space-y-5 animate-pulse">
+          {/* KPI Skeleton Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={`kpi-skel-${i}`}
+                className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="h-3 w-24 rounded bg-zinc-200" />
+                  <div className="h-8 w-8 rounded-lg bg-zinc-100" />
+                </div>
+                <div className="h-7 w-28 rounded bg-zinc-200" />
+                <div className="h-3 w-32 rounded bg-zinc-100" />
+              </div>
+            ))}
+          </div>
+
+          {/* Two-column Breakdown Skeleton */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div
+                key={`panel-skel-${i}`}
+                className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm space-y-3"
+              >
+                <div className="h-4 w-44 rounded bg-zinc-200" />
+                <div className="space-y-2.5 pt-2">
+                  {Array.from({ length: 3 }).map((__, r) => (
+                    <div key={r} className="flex justify-between">
+                      <div className="h-3.5 w-32 rounded bg-zinc-100" />
+                      <div className="h-3.5 w-20 rounded bg-zinc-200" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Orders Table Skeleton */}
+          <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
+            <div className="p-4 border-b border-zinc-100 space-y-2">
+              <div className="h-4 w-64 rounded bg-zinc-200" />
+              <div className="h-3 w-80 rounded bg-zinc-100" />
+            </div>
+            <div className="divide-y divide-zinc-100">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={`row-skel-${i}`}
+                  className="px-5 py-3.5 flex items-center justify-between gap-4"
+                >
+                  <div className="h-5 w-14 rounded-md bg-zinc-200" />
+                  <div className="h-4 w-16 rounded bg-zinc-100" />
+                  <div className="h-4 w-36 rounded bg-zinc-200" />
+                  <div className="h-5 w-20 rounded-full bg-zinc-100" />
+                  <div className="h-4 w-48 rounded bg-zinc-100 hidden md:block" />
+                  <div className="h-6 w-16 rounded-md bg-zinc-100" />
+                  <div className="h-4 w-14 rounded bg-zinc-200" />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       ) : !data ? (
         <Card className="border-zinc-200 bg-white">
@@ -389,12 +476,12 @@ export default function StaffPerformanceView({ mode = "sales" }) {
                   {data.salesSummary.completedOrders}{" "}
                   <span className="text-sm font-normal text-zinc-500">/ {data.salesSummary.totalOrders} total</span>
                 </div>
-                <div className="mt-1 text-xs text-zinc-500 flex items-center gap-1">
-                  <UtensilsCrossed className="w-3.5 h-3.5" />
-                  {data.salesSummary.tablesServed} tables served
-                  {data.salesSummary.tableNames?.length > 0
-                    ? ` (${data.salesSummary.tableNames.slice(0, 4).join(", ")}${data.salesSummary.tableNames.length > 4 ? "…" : ""})`
-                    : ""}
+                <div className="mt-1 text-xs text-zinc-500 flex items-start gap-1">
+                  <UtensilsCrossed className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span className="line-clamp-2">
+                    {data.salesSummary.tablesServed} tables served
+                    {formatShortTableList(data.salesSummary.tableNames)}
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -510,63 +597,110 @@ export default function StaffPerformanceView({ mode = "sales" }) {
           </div>
 
           {/* All Orders & Table Orders Table */}
-          <Card className="border-zinc-200 bg-white shadow-sm">
-            <CardHeader className="pb-3 border-b border-zinc-100">
-              <CardTitle className="text-base font-bold text-zinc-900">
-                Orders &amp; Table Orders Processed Today ({filteredOrders.length})
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Click any order row to view full item breakdown, taxes, discounts, and payment details.
-              </CardDescription>
+          <Card className="border-zinc-200 bg-white shadow-sm overflow-hidden">
+            <CardHeader className="px-5 py-4 border-b border-zinc-100 bg-zinc-50/50">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <CardTitle className="text-base font-bold text-zinc-900">
+                    Orders &amp; Table Orders Processed Today ({filteredOrders.length})
+                  </CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    Click any order row to open the full breakdown sidebar.
+                  </CardDescription>
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="p-0 overflow-x-auto">
               {filteredOrders.length === 0 ? (
-                <p className="p-6 text-center text-sm text-zinc-500">No orders processed today.</p>
+                <p className="p-8 text-center text-sm text-zinc-500">No orders processed today.</p>
               ) : (
-                <table className="w-full text-sm min-w-[760px]">
-                  <thead className="bg-zinc-50 text-xs uppercase text-zinc-500">
+                <table className="w-full text-sm min-w-[820px]">
+                  <thead className="bg-zinc-50/90 border-b border-zinc-200 text-[11px] uppercase tracking-wider text-zinc-500">
                     <tr>
-                      <th className="text-left px-4 py-2.5 font-semibold">Order #</th>
-                      <th className="text-left px-4 py-2.5 font-semibold">Time</th>
-                      <th className="text-left px-4 py-2.5 font-semibold">Table / Guest</th>
-                      <th className="text-left px-4 py-2.5 font-semibold">Type</th>
-                      <th className="text-left px-4 py-2.5 font-semibold">Items</th>
-                      <th className="text-left px-4 py-2.5 font-semibold">Payment</th>
-                      <th className="text-right px-4 py-2.5 font-semibold">Tip</th>
-                      <th className="text-right px-4 py-2.5 font-semibold">Total</th>
+                      <th className="text-left px-5 py-3.5 font-bold">Order #</th>
+                      <th className="text-left px-4 py-3.5 font-bold">Time</th>
+                      <th className="text-left px-4 py-3.5 font-bold">Table / Guest</th>
+                      <th className="text-left px-4 py-3.5 font-bold">Type</th>
+                      <th className="text-left px-4 py-3.5 font-bold">Items</th>
+                      <th className="text-left px-4 py-3.5 font-bold">Payment</th>
+                      <th className="text-right px-4 py-3.5 font-bold">Tip</th>
+                      <th className="text-right px-5 py-3.5 font-bold">Total</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
-                    {filteredOrders.map((ord) => (
-                      <tr
-                        key={ord.orderId}
-                        onClick={() => handleOrderClick(ord)}
-                        className="hover:bg-sky-50/60 cursor-pointer transition-colors"
-                      >
-                        <td className="px-4 py-2.5 font-semibold text-sky-700 underline-offset-2 hover:underline">
-                          {ord.orderNumber}
-                        </td>
-                        <td className="px-4 py-2.5 text-zinc-600">{formatTime(ord.createdAt)}</td>
-                        <td className="px-4 py-2.5 text-zinc-900 font-medium">
-                          {ord.tableNo
-                            ? /^table\b/i.test(String(ord.tableNo).trim())
-                              ? ord.tableNo
-                              : `Table ${ord.tableNo}`
-                            : ord.guest || "—"}
-                        </td>
-                        <td className="px-4 py-2.5 text-zinc-600">{ord.orderTypeLabel}</td>
-                        <td className="px-4 py-2.5 text-zinc-600 max-w-xs truncate" title={ord.itemSummary}>
-                          {ord.itemCount} • {ord.itemSummary}
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <Badge variant="outline" className="text-xs font-medium">
-                            {ord.paymentLabel || "Unpaid"}
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-2.5 text-right text-amber-700 font-medium">{formatMoney(ord.tipAmount)}</td>
-                        <td className="px-4 py-2.5 text-right font-bold text-zinc-900">{formatMoney(ord.totalAmount)}</td>
-                      </tr>
-                    ))}
+                    {filteredOrders.map((ord, idx) => {
+                      const typeStr = String(ord.orderTypeLabel || "").toLowerCase();
+                      const typeBadgeClass = typeStr.includes("dine")
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : typeStr.includes("take")
+                          ? "bg-amber-50 text-amber-800 border-amber-200"
+                          : typeStr.includes("online")
+                            ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                            : "bg-zinc-100 text-zinc-700 border-zinc-200";
+                      const payStr = String(ord.paymentLabel || "Unpaid").toLowerCase();
+                      const payBadgeClass = payStr.includes("cash")
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : payStr.includes("card") || payStr.includes("debit") || payStr.includes("visa") || payStr.includes("master")
+                          ? "bg-sky-50 text-sky-700 border-sky-200"
+                          : payStr.includes("unpaid")
+                            ? "bg-red-50 text-red-700 border-red-200"
+                            : "bg-violet-50 text-violet-700 border-violet-200";
+                      const tipVal = Number(ord.tipAmount || 0);
+                      return (
+                        <tr
+                          key={ord.orderId}
+                          onClick={() => handleOrderClick(ord)}
+                          className={`cursor-pointer transition-colors hover:bg-sky-50/70 ${
+                            idx % 2 === 1 ? "bg-zinc-50/35" : "bg-white"
+                          }`}
+                        >
+                          <td className="px-5 py-3.5">
+                            <span className="inline-flex items-center rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-extrabold text-sky-700 tabular-nums">
+                              #{ord.orderNumber}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-zinc-600 font-medium whitespace-nowrap">
+                            {formatTime(ord.createdAt)}
+                          </td>
+                          <td className="px-4 py-3.5 text-zinc-900 font-semibold">
+                            {ord.tableNo
+                              ? /^table\b/i.test(String(ord.tableNo).trim())
+                                ? ord.tableNo
+                                : `Table ${ord.tableNo}`
+                              : ord.guest || "—"}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <span
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${typeBadgeClass}`}
+                            >
+                              {ord.orderTypeLabel}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-zinc-600 max-w-xs truncate" title={ord.itemSummary}>
+                            <span className="font-bold text-zinc-800">{ord.itemCount}</span>
+                            <span className="text-zinc-400 mx-1">·</span>
+                            <span>{ord.itemSummary}</span>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <span
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-bold ${payBadgeClass}`}
+                            >
+                              {ord.paymentLabel || "Unpaid"}
+                            </span>
+                          </td>
+                          <td
+                            className={`px-4 py-3.5 text-right tabular-nums font-semibold ${
+                              tipVal > 0 ? "text-emerald-700" : "text-zinc-400"
+                            }`}
+                          >
+                            {formatMoney(tipVal)}
+                          </td>
+                          <td className="px-5 py-3.5 text-right font-extrabold text-zinc-900 tabular-nums">
+                            {formatMoney(ord.totalAmount)}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}
@@ -695,113 +829,17 @@ export default function StaffPerformanceView({ mode = "sales" }) {
         </DialogContent>
       </Dialog>
 
-      {/* Order Detail Modal */}
-      <Dialog open={isOrderOpen} onOpenChange={setIsOrderOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto bg-white">
-          <DialogHeader>
-            <DialogTitle className="flex items-center justify-between gap-2 pr-6">
-              <span>Order {selectedOrder?.orderNumber || "Details"}</span>
-              {selectedOrder?.status && (
-                <Badge variant="outline" className="text-xs">
-                  {selectedOrder.status}
-                </Badge>
-              )}
-            </DialogTitle>
-            <DialogDescription>
-              {selectedOrder
-                ? `${formatTime(selectedOrder.createdAt)} • ${
-                    selectedOrder.tableNo ? `Table ${selectedOrder.tableNo}` : selectedOrder.partyName || selectedOrder.guestName || "Takeaway"
-                  }${selectedOrder.paymentMethod ? ` • ${selectedOrder.paymentMethod}` : ""}`
-                : "Loading order details..."}
-            </DialogDescription>
-          </DialogHeader>
-
-          {orderDetailLoading ? (
-            <div className="flex items-center justify-center py-12 text-zinc-500 gap-2">
-              <Loader2 className="w-5 h-5 animate-spin" />
-              <span>Loading order details...</span>
-            </div>
-          ) : !selectedOrder ? (
-            <p className="text-sm text-zinc-500 py-6 text-center">Order details unavailable.</p>
-          ) : (
-            <div className="space-y-4">
-              {/* Items List */}
-              <div className="rounded-lg border border-zinc-200 divide-y divide-zinc-100">
-                {(selectedOrder.items || []).map((item, idx) => {
-                  const qty = Number(item.quantity) || 1;
-                  const lineTotal =
-                    item.lineTotal != null
-                      ? Number(item.lineTotal)
-                      : (Number(item.price) || 0) * qty;
-                  return (
-                    <div key={`${item._id || idx}`} className="p-3 flex items-start justify-between gap-3">
-                      <div className="space-y-0.5">
-                        <div className="text-sm font-semibold text-zinc-900">
-                          {qty}x {item.name}
-                          {item.size ? <span className="text-xs text-zinc-500 font-normal"> ({item.size})</span> : null}
-                        </div>
-                        {Array.isArray(item.options) && item.options.length > 0 && (
-                          <div className="text-xs text-zinc-500">
-                            {item.options.map((o) => (typeof o === "string" ? o : o.name)).filter(Boolean).join(", ")}
-                          </div>
-                        )}
-                        {item.notes && (
-                          <div className="text-xs text-amber-700 italic">Note: {item.notes}</div>
-                        )}
-                      </div>
-                      <div className="text-sm font-semibold text-zinc-900 tabular-nums">
-                        {formatMoney(lineTotal)}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {selectedOrder.specialNote && (
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700 italic">
-                  Special Note: &quot;{selectedOrder.specialNote}&quot;
-                </div>
-              )}
-
-              {/* Financial Breakdown */}
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50/80 p-4 space-y-2 text-sm">
-                <div className="flex justify-between text-zinc-600">
-                  <span>Subtotal</span>
-                  <span className="font-semibold text-zinc-900">{formatMoney(selectedOrder.subTotal)}</span>
-                </div>
-                {Number(selectedOrder.discountTotal || 0) > 0 && (
-                  <div className="flex justify-between text-emerald-700">
-                    <span>Discount</span>
-                    <span>-{formatMoney(selectedOrder.discountTotal)}</span>
-                  </div>
-                )}
-                {Number(selectedOrder.taxTotal || 0) > 0 && (
-                  <div className="flex justify-between text-zinc-600">
-                    <span>Tax / HST</span>
-                    <span className="font-semibold text-zinc-900">{formatMoney(selectedOrder.taxTotal)}</span>
-                  </div>
-                )}
-                {Number(selectedOrder.serviceChargeTotal || 0) > 0 && (
-                  <div className="flex justify-between text-zinc-600">
-                    <span>{selectedOrder.serviceChargeName || "Service Charge"}</span>
-                    <span className="font-semibold text-zinc-900">{formatMoney(selectedOrder.serviceChargeTotal)}</span>
-                  </div>
-                )}
-                {Number(selectedOrder.tipAmount || 0) > 0 && (
-                  <div className="flex justify-between text-amber-700">
-                    <span>Tip {selectedOrder.tipMethod ? `(${selectedOrder.tipMethod})` : ""}</span>
-                    <span className="font-semibold">{formatMoney(selectedOrder.tipAmount)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between text-base font-bold text-zinc-900 pt-2 border-t border-zinc-200">
-                  <span>Grand Total</span>
-                  <span className="text-sky-700">{formatMoney(getOrderGrandTotal(selectedOrder))}</span>
-                </div>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Order Detail Sidebar */}
+      <OrderDetailsSidebar
+        order={selectedOrder}
+        open={isOrderOpen}
+        loading={orderDetailLoading}
+        showBackdrop
+        onClose={() => {
+          setIsOrderOpen(false);
+          setSelectedOrder(null);
+        }}
+      />
     </div>
   );
 }

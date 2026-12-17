@@ -2661,7 +2661,11 @@ async function buildCancellationsSection({
   };
 }
 
-export async function buildTodayStaffPerformance({ restaurantId, employeeId }) {
+export async function buildTodayStaffPerformance({
+  restaurantId,
+  employeeId,
+  skipFilters = false,
+}) {
   const rid = toObjectId(restaurantId);
   const empId = toObjectId(employeeId);
   if (!rid || !empId) {
@@ -2685,7 +2689,9 @@ export async function buildTodayStaffPerformance({ restaurantId, employeeId }) {
 
   const [orderDocs, tipPoolInfo, logDocs, hourAgg, filterOptions] = await Promise.all([
     Order.find(orderMatch).select(ORDER_SELECT).sort({ createdAt: -1 }).limit(500).lean(),
-    loadTipPool(rid, today, today, "ALL", "ALL"),
+    employee.receiveOwnTips
+      ? Promise.resolve(null)
+      : loadTipPool(rid, today, today, "ALL", "ALL"),
     EmployeeLog.find(logMatch)
       .populate("employee", "firstName lastName role employeeId")
       .populate({
@@ -2696,7 +2702,7 @@ export async function buildTodayStaffPerformance({ restaurantId, employeeId }) {
       .sort({ loginTime: -1, date: -1 })
       .lean(),
     EmployeeLog.aggregate(buildWorkingHoursSummaryPipeline(logMatch)),
-    loadFilterOptions(rid),
+    skipFilters ? Promise.resolve(null) : loadFilterOptions(rid),
   ]);
 
   const nameById = new Map([[String(employee._id), displayName(employee)]]);
