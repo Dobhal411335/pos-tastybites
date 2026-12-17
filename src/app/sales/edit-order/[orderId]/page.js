@@ -774,55 +774,97 @@ export default function EditOrderPage() {
     ]);
   };
 
-  const updateSplitField = (localId, field, value) => {
-    setPaymentSplits((prev) =>
-      prev.map((row) =>
-        row._localId === localId ? { ...row, [field]: value } : row,
-      ),
-    );
+  const syncRowCashCard = (row) => {
+    const amt = Math.max(0, r2(parseFloat(row.amount) || 0));
+    const tip = Math.max(0, r2(parseFloat(row.tipAmount) || 0));
+    if (row.method === "Card") {
+      return {
+        ...row,
+        cashAmount: "0",
+        cardAmount: String(r2(amt + tip)),
+        tipMethod: tip > 0 ? row.tipMethod || "Card" : null,
+      };
+    }
+    if (row.method === "Cash") {
+      return {
+        ...row,
+        cashAmount: String(r2(amt + tip)),
+        cardAmount: "0",
+        tipMethod: tip > 0 ? row.tipMethod || "Cash" : null,
+      };
+    }
+    if (row.method === "Gift Card") {
+      return {
+        ...row,
+        cashAmount: "0",
+        cardAmount: "0",
+      };
+    }
+    return row;
   };
 
-  const removeSplitRow = (localId) => {
-    setPaymentSplits((prev) => prev.filter((row) => row._localId !== localId));
-  };
-
-  const syncTotalsFromSplits = () => {
-    if (paymentSplits.length === 0) return;
+  const applyTotalsFromSplits = (splitsList) => {
+    if (!Array.isArray(splitsList) || splitsList.length === 0) return;
     let totalCash = 0;
     let totalCard = 0;
     let totalTip = 0;
     const methods = new Set();
     let firstCardType = "";
 
-    paymentSplits.forEach((s) => {
-      const amt = r2(parseFloat(s.amount) || 0);
-      const tip = r2(parseFloat(s.tipAmount) || 0);
+    splitsList.forEach((s) => {
+      const synced = syncRowCashCard(s);
+      const tip = Math.max(0, r2(parseFloat(synced.tipAmount) || 0));
       totalTip += tip;
-      methods.add(s.method);
-      if (s.cardType && !firstCardType) firstCardType = s.cardType;
-
-      if (s.method === "Cash") {
-        totalCash += amt;
-      } else if (s.method === "Card") {
-        totalCard += amt;
-      } else if (s.method === "Cash + Card") {
-        totalCash += r2(parseFloat(s.cashAmount) || 0);
-        totalCard += r2(parseFloat(s.cardAmount) || 0);
-      }
+      methods.add(synced.method);
+      if (synced.cardType && !firstCardType) firstCardType = synced.cardType;
+      totalCash += Math.max(0, r2(parseFloat(synced.cashAmount) || 0));
+      totalCard += Math.max(0, r2(parseFloat(synced.cardAmount) || 0));
     });
 
     setCashAmount(String(r2(totalCash)));
     setCardAmount(String(r2(totalCard)));
     setTipAmount(String(r2(totalTip)));
     if (firstCardType) setCardType(firstCardType);
-
-    if (totalCash > 0 && totalCard > 0) {
+    if (splitsList.length > 1) {
+      setPaymentMethod("Split");
+    } else if (totalCash > 0 && totalCard > 0) {
       setPaymentMethod("Cash + Card");
     } else if (methods.size === 1) {
       setPaymentMethod([...methods][0]);
-    } else {
-      setPaymentMethod("Split");
     }
+  };
+
+  const updateSplitField = (localId, field, value) => {
+    const next = paymentSplits.map((row) => {
+      if (row._localId !== localId) return row;
+      const updated = { ...row, [field]: value };
+      return field === "amount" || field === "tipAmount" || field === "method"
+        ? syncRowCashCard(updated)
+        : updated;
+    });
+    setPaymentSplits(next);
+    if (
+      field === "amount" ||
+      field === "tipAmount" ||
+      field === "method" ||
+      field === "cashAmount" ||
+      field === "cardAmount"
+    ) {
+      applyTotalsFromSplits(next);
+    }
+  };
+
+  const removeSplitRow = (localId) => {
+    const next = paymentSplits.filter((row) => row._localId !== localId);
+    setPaymentSplits(next);
+    if (next.length > 0) applyTotalsFromSplits(next);
+  };
+
+  const syncTotalsFromSplits = () => {
+    if (paymentSplits.length === 0) return;
+    const syncedSplits = paymentSplits.map((s) => syncRowCashCard(s));
+    setPaymentSplits(syncedSplits);
+    applyTotalsFromSplits(syncedSplits);
     toast.success("Synced cash, card, and tip totals from splits");
   };
 
