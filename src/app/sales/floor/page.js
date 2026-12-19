@@ -121,10 +121,15 @@ function storeFloorId(id) {
   }
 }
 
-function findSessionForTable(sessions, tableId) {
+function findSessionsForTable(sessions, tableId) {
   const id = resolveDocumentId(tableId);
-  if (!id) return null;
-  return (sessions || []).find((session) => sessionOwnsTable(session, id)) || null;
+  if (!id) return [];
+  return (sessions || []).filter((session) => sessionOwnsTable(session, id));
+}
+
+function findSessionForTable(sessions, tableId) {
+  const list = findSessionsForTable(sessions, tableId);
+  return list[0] || null;
 }
 
 export default function SalesFloorPage() {
@@ -174,6 +179,7 @@ export default function SalesFloorPage() {
   const [guestCount, setGuestCount] = useState(1);
   const [effectiveSeatCount, setEffectiveSeatCount] = useState(1);
   const [selectedLinkedTableIds, setSelectedLinkedTableIds] = useState([]);
+  const [selectedSharedSeats, setSelectedSharedSeats] = useState([]);
   const [actionLoading, setActionLoading] = useState(false);
   const [pendingTransferEmployee, setPendingTransferEmployee] = useState(null);
 
@@ -569,12 +575,17 @@ export default function SalesFloorPage() {
   };
 
   const handleTableClick = (table) => {
-    const session = findSessionForTable(floorData.sessions, table.id);
+    const tableSessions = findSessionsForTable(floorData.sessions, table.id);
+    const mySession = tableSessions.find(
+      (s) => s.assignedEmployeeId === currentUserId,
+    );
+    const session = mySession || tableSessions[0] || null;
     const isAdmin = isSalesAdminRole(currentUser?.role);
-    // Reliable comparison: session owner uses MongoDB _id
     const isMineSession =
       session && session.assignedEmployeeId === currentUserId;
     const isPaidSession = session && session.status === "PAYMENT_PENDING";
+    const freeSeats = Array.isArray(table.freeSeats) ? table.freeSeats : [];
+    setSelectedSharedSeats(freeSeats.length > 0 ? [freeSeats[0]] : []);
 
     if (!session) {
       setSelectedTable(table);
@@ -582,15 +593,52 @@ export default function SalesFloorPage() {
       setGuestCount(1);
       setShowStartSession(true);
     } else if (isMineSession || isAdmin || isPaidSession) {
-      // Occupied by me (or I am admin, or table is paid and ready for release)
-      setSelectedTable({ ...table, session });
+      setSelectedTable({ ...table, session, sessions: tableSessions });
       setActionView("MAIN");
       setShowTableActions(true);
     } else {
-      // Occupied by someone else
-      setSelectedTable({ ...table, session });
+      setSelectedTable({ ...table, session, sessions: tableSessions });
       setActionView("READONLY");
       setShowTableActions(true);
+    }
+  };
+
+  const handleStartSharedSession = async () => {
+    if (!selectedTable?.id || selectedSharedSeats.length === 0) {
+      toast.error("Select at least one empty seat.");
+      return;
+    }
+    try {
+      setActionLoading(true);
+      const res = await employeeFetch("/api/sales/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tableId: selectedTable.id,
+          guestCount: selectedSharedSeats.length,
+          allowSharedTable: true,
+          selectedSeats: selectedSharedSeats,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success("New party seated on empty seat(s)");
+        setShowTableActions(false);
+        setSelectedTable(null);
+        const sessionId =
+          json.data?._id?.toString() || json.data?.id?.toString();
+        if (sessionId) {
+          router.push(`/sales/orders/${sessionId}`);
+        } else {
+          loadData(selectedFloorIdRef.current);
+        }
+      } else {
+        toast.error(json.message || "Failed to seat new customer");
+      }
+    } catch {
+      toast.error("Network error");
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -977,7 +1025,17 @@ export default function SalesFloorPage() {
               )}
               {floorData.tables.map((table) => {
                 const tableId = table.id?.toString();
-                const session = findSessionForTable(floorData.sessions, tableId);
+                const tableSessions = findSessionsForTable(
+                  floorData.sessions,
+                  tableId,
+                );
+                const session =
+                  tableSessions.find(
+                    (s) => s.assignedEmployeeId === currentUserId,
+                  ) ||
+                  tableSessions[0] ||
+                  null;
+                const isSharedTable = tableSessions.length > 1;
                 // Live session ownership — TableSession.assignedEmployee is the source of truth
                 const isMine =
                   session && session.assignedEmployeeId === currentUserId;
@@ -1054,8 +1112,17 @@ export default function SalesFloorPage() {
                       <span
                         className={`mt-1 w-full truncate text-center text-[10px] md:text-md font-bold uppercase tracking-wide leading-none ${statusClass}`}
                       >
-                        {statusLabel}
+                        {isSharedTable
+                          ? `${tableSessions.length} PARTIES`
+                          : statusLabel}
                       </span>
+                      {Array.isArray(table.freeSeats) &&
+                      session &&
+                      table.freeSeats.length > 0 ? (
+                        <span className="mt-0.5 text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1">
+                          {table.freeSeats.length} seat{table.freeSeats.length > 1 ? "s" : ""} free
+                        </span>
+                      ) : null}
                     </div>
 
                     {session ? (
@@ -1071,7 +1138,17 @@ export default function SalesFloorPage() {
                         <div className="flex shrink-0 items-center gap-0.5">
                           <Users className={`h-3.5 w-3.5 shrink-0 ${statusClass}`} />
                           <span className={`text-[11px] font-semibold ${statusClass}`}>
-                            {session.guestCount || session.effectiveSeatCount || table.seats} seats
+                            {(() => {
+                              const g = Number(session.guestCount) || 0;
+                              const cap = Math.max(
+                                Number(session.effectiveSeatCount) || 0,
+                                Number(table.seats) || 0,
+                              );
+                              if (cap > 0 && g > 0 && g !== cap) {
+                                return `${g}/${cap} seats`;
+                              }
+                              return `${g || cap} seats`;
+                            })()}
                           </span>
                         </div>
                       </div>
@@ -1379,6 +1456,45 @@ export default function SalesFloorPage() {
           </DialogHeader>
 
           <div className="py-2">
+            {Array.isArray(selectedTable?.sessions) &&
+            selectedTable.sessions.length > 1 &&
+            (actionView === "MAIN" || actionView === "READONLY") ? (
+              <div className="mb-3 rounded-lg border border-zinc-200 bg-zinc-50 p-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Parties at this table ({selectedTable.sessions.length})
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedTable.sessions.map((s, idx) => {
+                    const isSelected = String(s.id) === String(selectedTable?.session?.id);
+                    const seatLabel = Array.isArray(s.occupiedSeats) && s.occupiedSeats.length > 0
+                      ? `Seats ${s.occupiedSeats.join(",")}`
+                      : `${s.guestCount || 1}G`;
+                    return (
+                      <button
+                        key={String(s.id)}
+                        type="button"
+                        onClick={() => {
+                          const canManage =
+                            s.assignedEmployeeId === currentUserId ||
+                            isSalesAdminRole(currentUser?.role) ||
+                            s.status === "PAYMENT_PENDING";
+                          setSelectedTable((prev) => ({ ...prev, session: s }));
+                          setActionView(canManage ? "MAIN" : "READONLY");
+                        }}
+                        className={`px-2.5 py-1.5 rounded-md text-xs font-bold border transition-colors ${
+                          isSelected
+                            ? "bg-orange-500 text-white border-orange-600"
+                            : "bg-white text-zinc-800 border-zinc-200 hover:bg-zinc-100"
+                        }`}
+                      >
+                        Party {idx + 1} · {s.orderNumber ? `#${s.orderNumber}` : "New"} ({seatLabel})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
             {actionView === "MAIN" && (
               <div className="flex flex-col gap-3">
                 <div className="text-center mb-4">
@@ -1461,6 +1577,51 @@ export default function SalesFloorPage() {
                   )}
                   Release Table
                 </Button>
+
+                {Array.isArray(selectedTable?.freeSeats) &&
+                selectedTable.freeSeats.length > 0 ? (
+                  <div className="mt-2 rounded-xl border-2 border-emerald-200 bg-emerald-50/70 p-3 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+                        Empty Seats Available ({selectedTable.freeSeats.length})
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedTable.freeSeats.map((seatNo) => {
+                        const checked = selectedSharedSeats.includes(seatNo);
+                        return (
+                          <button
+                            key={seatNo}
+                            type="button"
+                            onClick={() =>
+                              setSelectedSharedSeats((prev) =>
+                                prev.includes(seatNo)
+                                  ? prev.filter((s) => s !== seatNo)
+                                  : [...prev, seatNo].sort((a, b) => a - b),
+                              )
+                            }
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                              checked
+                                ? "bg-emerald-600 text-white border-emerald-700"
+                                : "bg-white text-emerald-900 border-emerald-200 hover:bg-emerald-100"
+                            }`}
+                          >
+                            Seat {seatNo}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={handleStartSharedSession}
+                      disabled={actionLoading || selectedSharedSeats.length === 0}
+                      className="w-full h-11 font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                    >
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Seat New Customer (Separate Order)
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             )}
 
@@ -1499,6 +1660,49 @@ export default function SalesFloorPage() {
                     Admin Override Actions
                   </Button>
                 )}
+
+                {Array.isArray(selectedTable?.freeSeats) &&
+                selectedTable.freeSeats.length > 0 ? (
+                  <div className="mt-2 rounded-xl border-2 border-emerald-200 bg-emerald-50/70 p-3 space-y-2.5">
+                    <span className="block text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+                      Empty Seats Available ({selectedTable.freeSeats.length})
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedTable.freeSeats.map((seatNo) => {
+                        const checked = selectedSharedSeats.includes(seatNo);
+                        return (
+                          <button
+                            key={seatNo}
+                            type="button"
+                            onClick={() =>
+                              setSelectedSharedSeats((prev) =>
+                                prev.includes(seatNo)
+                                  ? prev.filter((s) => s !== seatNo)
+                                  : [...prev, seatNo].sort((a, b) => a - b),
+                              )
+                            }
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                              checked
+                                ? "bg-emerald-600 text-white border-emerald-700"
+                                : "bg-white text-emerald-900 border-emerald-200 hover:bg-emerald-100"
+                            }`}
+                          >
+                            Seat {seatNo}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={handleStartSharedSession}
+                      disabled={actionLoading || selectedSharedSeats.length === 0}
+                      className="w-full h-11 font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                    >
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Seat New Customer (Separate Order)
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             )}
 

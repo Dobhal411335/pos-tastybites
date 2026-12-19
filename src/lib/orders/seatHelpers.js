@@ -697,3 +697,124 @@ export function getRemainingUnpaidItems(allItems = [], paymentSplits = []) {
   });
   return remaining;
 }
+
+/**
+ * Returns sorted unique physical seat numbers explicitly claimed by a session
+ * (when sharing a table), or null if the session uses standard 1..guestCount seats.
+ */
+export function getSessionOccupiedSeats(session) {
+  const raw = Array.isArray(session?.occupiedSeats) ? session.occupiedSeats : null;
+  if (!raw || raw.length === 0) return null;
+  const set = new Set();
+  for (const v of raw) {
+    const n = normalizeSeatNumber(v);
+    if (n != null) set.add(n);
+  }
+  return set.size > 0 ? [...set].sort((a, b) => a - b) : null;
+}
+
+/**
+ * Returns the seat numbers to display in the Order UI for a session.
+ */
+export function getSessionDisplaySeatNumbers(session, fallbackCount = 0) {
+  const explicit = getSessionOccupiedSeats(session);
+  if (explicit) return explicit;
+  const count = Math.max(
+    0,
+    Math.floor(Number(session?.guestCount) || Number(fallbackCount) || 0),
+  );
+  return Array.from({ length: count }, (_, i) => i + 1);
+}
+
+/**
+ * Validate dine-in cart seats against a TableSession (supports shared-table occupiedSeats).
+ * @returns {{ ok: true } | { ok: false, message: string }}
+ */
+export function validateSeatNumbersForSession(items = [], session) {
+  const explicit = getSessionOccupiedSeats(session);
+  if (!explicit) {
+    return validateSeatNumbersForGuestCount(items, session?.guestCount);
+  }
+  const allowed = new Set(explicit);
+  for (const item of items) {
+    const seat = normalizeSeatNumber(item?.seatNumber ?? item?.seat);
+    if (seat != null && !allowed.has(seat)) {
+      return {
+        ok: false,
+        message: `Seat ${seat} is not assigned to this party (assigned: ${explicit.join(", ")}).`,
+      };
+    }
+  }
+  return { ok: true };
+}
+
+/**
+ * Compute occupied and free physical seat numbers for a Table across all open sessions.
+ */
+export function getTableSeatAvailability(table, openSessions = []) {
+  const tableId = String(table?._id || table?.id || "");
+  const baseSeats = Math.max(1, Math.floor(Number(table?.seats) || 1));
+  let totalSeats = baseSeats;
+  for (const s of openSessions) {
+    const primaryId = String(s?.primaryTable?._id || s?.primaryTable || "");
+    const linkedIds = Array.isArray(s?.linkedTables) ? s.linkedTables : [];
+    if (primaryId !== tableId || linkedIds.length > 0) continue;
+    const eff = Math.floor(Number(s?.effectiveSeatCount) || 0);
+    if (eff > totalSeats) totalSeats = eff;
+  }
+  const claimed = new Set();
+  let sessionCount = 0;
+
+  for (const s of openSessions) {
+    const primaryId = String(s?.primaryTable?._id || s?.primaryTable || "");
+    const linkedIds = Array.isArray(s?.linkedTables)
+      ? s.linkedTables.map((t) => String(t?._id || t || ""))
+      : [];
+    const touchesTable = primaryId === tableId || linkedIds.includes(tableId);
+    if (!touchesTable) continue;
+    sessionCount += 1;
+
+    const allocs = Array.isArray(s?.seatAllocations)
+      ? s.seatAllocations.filter((a) => String(a?.table?._id || a?.table || "") === tableId)
+      : [];
+
+    if (allocs.length > 0) {
+      for (const a of allocs) {
+        const n = normalizeSeatNumber(a.seatNumber);
+        if (n != null && n <= totalSeats) claimed.add(n);
+      }
+      continue;
+    }
+
+    if (primaryId === tableId) {
+      const explicit = getSessionOccupiedSeats(s);
+      if (explicit) {
+        for (const n of explicit) {
+          if (n <= totalSeats) claimed.add(n);
+        }
+      } else {
+        const count =
+          linkedIds.length > 0
+            ? totalSeats
+            : Math.min(totalSeats, Math.max(1, Math.floor(Number(s?.guestCount) || 1)));
+        for (let i = 1; i <= count; i += 1) claimed.add(i);
+      }
+    } else if (linkedIds.includes(tableId)) {
+      // Legacy linked table without seatAllocations claims all seats on that linked table
+      for (let i = 1; i <= totalSeats; i += 1) claimed.add(i);
+    }
+  }
+
+  const occupiedSeats = [...claimed].sort((a, b) => a - b);
+  const freeSeats = [];
+  for (let i = 1; i <= totalSeats; i += 1) {
+    if (!claimed.has(i)) freeSeats.push(i);
+  }
+
+  return {
+    totalSeats,
+    occupiedSeats,
+    freeSeats,
+    sessionCount,
+  };
+}

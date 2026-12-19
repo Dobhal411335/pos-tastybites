@@ -38,7 +38,7 @@ import {
   seatKey,
   seatNumbersEqual,
   seatPrintLabel,
-  validateSeatNumbersForGuestCount,
+  validateSeatNumbersForSession,
 } from "@/lib/orders/seatHelpers";
 
 function orderItemsMatch(existingItem, incomingItem) {
@@ -597,9 +597,9 @@ export const POST = withAuth(async (request) => {
       return sendError(new Error("Invalid Session"), "Table session is invalid or closed", 400);
     }
 
-    const seatCheck = validateSeatNumbersForGuestCount(
+    const seatCheck = validateSeatNumbersForSession(
       formattedItems,
-      session.guestCount,
+      session,
     );
     if (!seatCheck.ok) {
       return sendError(new Error("Invalid Seat"), seatCheck.message, 400);

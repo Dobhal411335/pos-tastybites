@@ -3789,55 +3789,41 @@ function SplitGroupEditor({
             <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
               Amount on Card
             </label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <DollarSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-                <input
-                  type="number"
-                  min="0"
-                  value={row.cardAmountTendered}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    const syncCustomAmount =
-                      splitMode === "custom" &&
-                      lockedCard === 0 &&
-                      lockedCash === 0 &&
-                      giftUse === 0 &&
-                      (String(row.amount || "") === "" ||
-                        String(row.amount || "") ===
-                          String(row.cardAmountTendered || ""));
-                    onUpdate({
-                      cardAmountTendered: val,
-                      ...(syncCustomAmount ? { amount: val } : {}),
-                    });
-                  }}
-                  placeholder={(
-                    dueRaw === 0 && splitMode === "custom"
-                      ? remainingForRow
-                      : effectiveCardDue
-                  ).toFixed(2)}
-                  className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-              <Button
-                type="button"
-                onClick={() => {
-                  const useRem =
-                    splitMode === "custom" && dueRaw === 0 && remainingForRow > 0;
-                  const exactVal = (
-                    useRem ? remainingForRow : effectiveCardDue
-                  ).toFixed(2);
-                  onUpdate({
-                    ...(useRem ? { amount: exactVal } : {}),
-                    cardAmountTendered: exactVal,
-                    amountTendered: "",
-                  });
-                }}
-                className="h-12 shrink-0 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
-              >
-                Exact
-              </Button>
-            </div>
+            <SplitDollarCentsInput
+              value={row.cardAmountTendered}
+              onChange={(val) => {
+                const syncCustomAmount =
+                  splitMode === "custom" &&
+                  lockedCard === 0 &&
+                  lockedCash === 0 &&
+                  giftUse === 0 &&
+                  (String(row.amount || "") === "" ||
+                    String(row.amount || "") ===
+                      String(row.cardAmountTendered || ""));
+                onUpdate({
+                  cardAmountTendered: val,
+                  ...(syncCustomAmount ? { amount: val } : {}),
+                });
+              }}
+              onExact={() => {
+                const useRem =
+                  splitMode === "custom" && dueRaw === 0 && remainingForRow > 0;
+                const exactVal = (
+                  useRem ? remainingForRow : effectiveCardDue
+                ).toFixed(2);
+                onUpdate({
+                  ...(useRem ? { amount: exactVal } : {}),
+                  cardAmountTendered: exactVal,
+                  amountTendered: "",
+                });
+              }}
+              placeholder={(
+                dueRaw === 0 && splitMode === "custom"
+                  ? remainingForRow
+                  : effectiveCardDue
+              ).toFixed(2)}
+              heightClass="h-12"
+            />
             <p className="text-[11px] font-medium text-zinc-500">
               Enter less than due to split with Cash / Gift. Enter more than
               due to add a tip.
@@ -4124,31 +4110,16 @@ function FullPayOptions({
                     <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                       Amount on Card
                     </label>
-                    <div className="flex gap-2">
-                      <div className="relative flex-1">
-                        <DollarSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-                        <input
-                          type="number"
-                          min="0"
-                          value={cardAmountTendered}
-                          onChange={(e) =>
-                            setCardAmountTendered(e.target.value)
-                          }
-                          placeholder={effectiveCardDue.toFixed(2)}
-                          className="h-14 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                      </div>
-                      <Button
-                        type="button"
-                        onClick={() => {
-                          setCardAmountTendered(effectiveCardDue.toFixed(2));
-                          setAmountTendered("");
-                        }}
-                        className="h-14 shrink-0 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
-                      >
-                        Exact
-                      </Button>
-                    </div>
+                    <SplitDollarCentsInput
+                      value={cardAmountTendered}
+                      onChange={(val) => setCardAmountTendered(val)}
+                      onExact={() => {
+                        setCardAmountTendered(effectiveCardDue.toFixed(2));
+                        setAmountTendered("");
+                      }}
+                      placeholder={effectiveCardDue.toFixed(2)}
+                      heightClass="h-14"
+                    />
                   </div>
                   {cardOverpay > 0 &&
                     (includeServiceCharge ? (
@@ -4722,6 +4693,96 @@ function GiftUseEditor({
         </span>
       </div>
       {hint && <p className="text-xs font-semibold text-zinc-600">{hint}</p>}
+    </div>
+  );
+}
+
+function splitDollarCents(value) {
+  const raw = String(value ?? "");
+  if (!raw) return { dollars: "", cents: "" };
+  const dotIdx = raw.indexOf(".");
+  if (dotIdx === -1) {
+    return { dollars: raw.replace(/\D/g, ""), cents: "" };
+  }
+  return {
+    dollars: raw.slice(0, dotIdx).replace(/\D/g, ""),
+    cents: raw.slice(dotIdx + 1).replace(/\D/g, "").slice(0, 2),
+  };
+}
+
+function combineDollarCents(dollars, cents) {
+  const d = String(dollars ?? "").replace(/\D/g, "");
+  const c = String(cents ?? "").replace(/\D/g, "").slice(0, 2);
+  if (!d && !c) return "";
+  if (!c) return d;
+  return `${d || "0"}.${c}`;
+}
+
+function SplitDollarCentsInput({
+  value,
+  onChange,
+  onExact,
+  placeholder = "0.00",
+  heightClass = "h-12",
+}) {
+  const dollarsRef = useRef(null);
+  const centsRef = useRef(null);
+  const { dollars, cents } = splitDollarCents(value);
+  const ph = splitDollarCents(placeholder);
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex flex-1 items-center gap-1.5">
+        <div className="relative flex-1">
+          <DollarSign className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
+          <input
+            ref={dollarsRef}
+            type="text"
+            inputMode="numeric"
+            value={dollars}
+            onChange={(e) => {
+              const nextDollars = e.target.value.replace(/\D/g, "");
+              onChange(combineDollarCents(nextDollars, cents));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === ".") {
+                e.preventDefault();
+                centsRef.current?.focus();
+              }
+            }}
+            placeholder={ph.dollars || "0"}
+            aria-label="Dollars"
+            className={`${heightClass} w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-3 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500`}
+          />
+        </div>
+        <span className="select-none text-2xl font-black text-zinc-700">.</span>
+        <input
+          ref={centsRef}
+          type="text"
+          inputMode="numeric"
+          maxLength={2}
+          value={cents}
+          onChange={(e) => {
+            const nextCents = e.target.value.replace(/\D/g, "").slice(0, 2);
+            onChange(combineDollarCents(dollars, nextCents));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Backspace" && !cents) {
+              dollarsRef.current?.focus();
+            }
+          }}
+          placeholder={ph.cents || "00"}
+          aria-label="Cents"
+          className={`${heightClass} w-30 shrink-0 rounded-xl border border-zinc-200 bg-white px-3 text-center text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500`}
+        />
+      </div>
+      <Button
+        type="button"
+        onClick={onExact}
+        className={`${heightClass} shrink-0 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800`}
+      >
+        Exact
+      </Button>
     </div>
   );
 }

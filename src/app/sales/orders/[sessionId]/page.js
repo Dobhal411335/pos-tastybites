@@ -41,6 +41,10 @@ import {
   Pencil,
   ImageOff,
   Image as ImageIcon,
+  ArrowRightLeft,
+  UserPlus,
+  Users,
+  Settings2,
 } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -84,6 +88,7 @@ import {
   getUnsettledSeatNumbers,
   getOrderPaidAmount,
   isSeatBasedPaymentSplits,
+  getSessionDisplaySeatNumbers,
 } from "@/lib/orders/seatHelpers";
 import { countryCodes } from "@/utils/countryCodes";
 import { useKeyboardAwareInputs } from "@/hooks/useKeyboardAwareInputs";
@@ -497,6 +502,31 @@ function OrderPageContent() {
   const [seatReleaseTarget, setSeatReleaseTarget] = useState(null); // { seatNumber, label }
   const [isReleasingSeat, setIsReleasingSeat] = useState(false);
   const sessionFloorIdRef = useRef(null);
+
+  // Shift item & shared-table empty seat ordering states
+  const [shiftTargetItem, setShiftTargetItem] = useState(null);
+  const [shiftQty, setShiftQty] = useState(1);
+  const [shiftTab, setShiftTab] = useState("SAME_TABLE"); // "SAME_TABLE" | "OTHER_TABLE"
+  const [shiftTargetSeat, setShiftTargetSeat] = useState(null);
+  const [shiftTargetTableId, setShiftTargetTableId] = useState("");
+  const [shiftTargetSessionId, setShiftTargetSessionId] = useState("");
+  const [shiftLinkOverflow, setShiftLinkOverflow] = useState(false);
+  const [isShiftingItem, setIsShiftingItem] = useState(false);
+  const [floorSnapshot, setFloorSnapshot] = useState({ tables: [], sessions: [] });
+  const [isLoadingFloorSnapshot, setIsLoadingFloorSnapshot] = useState(false);
+  const [isSeatNewCustomerOpen, setIsSeatNewCustomerOpen] = useState(false);
+  const [newCustomerSeats, setNewCustomerSeats] = useState([]);
+  const [newCustomerCount, setNewCustomerCount] = useState(1);
+  const [isSeatingNewCustomer, setIsSeatingNewCustomer] = useState(false);
+  const [isAdjustSeatsOpen, setIsAdjustSeatsOpen] = useState(false);
+  const [adjustTableSeats, setAdjustTableSeats] = useState(4);
+  const [adjustGuestCount, setAdjustGuestCount] = useState(1);
+  const [isSavingSeatAdjust, setIsSavingSeatAdjust] = useState(false);
+  const [isMoveOrderOpen, setIsMoveOrderOpen] = useState(false);
+  const [moveTargetTableId, setMoveTargetTableId] = useState("");
+  const [moveTargetSessionId, setMoveTargetSessionId] = useState("");
+  const [moveTargetSeat, setMoveTargetSeat] = useState(1);
+  const [isMovingOrder, setIsMovingOrder] = useState(false);
 
   // View / layout states (persisted for staff preference)
   const [panelLayout, setPanelLayout] = useState("3"); // '2' | '3'
@@ -950,6 +980,14 @@ function OrderPageContent() {
     ? Math.max(1, Math.floor(Number(sessionData?.guestCount) || 1))
     : 0;
 
+  const sessionSeatNumbers = useMemo(
+    () =>
+      hasTableSession
+        ? getSessionDisplaySeatNumbers(sessionData, seatCount)
+        : [],
+    [hasTableSession, sessionData, seatCount],
+  );
+
   useEffect(() => {
     if (!hasTableSession) {
       seatAccordionInitRef.current = false;
@@ -958,16 +996,16 @@ function OrderPageContent() {
     }
     if (!seatAccordionInitRef.current) {
       seatAccordionInitRef.current = true;
-      setActiveSeatNumber(1);
+      setActiveSeatNumber(sessionSeatNumbers[0] ?? 1);
       return;
     }
     if (
       activeSeatNumber != null &&
-      (activeSeatNumber < 1 || activeSeatNumber > seatCount)
+      !sessionSeatNumbers.includes(activeSeatNumber)
     ) {
-      setActiveSeatNumber(seatCount >= 1 ? 1 : null);
+      setActiveSeatNumber(sessionSeatNumbers[0] ?? null);
     }
-  }, [hasTableSession, seatCount, activeSeatNumber]);
+  }, [hasTableSession, sessionSeatNumbers, activeSeatNumber]);
 
   useEffect(() => {
     if (!isStaffOrder || !queryStaffId || employees.length === 0) return;
@@ -2025,6 +2063,18 @@ function OrderPageContent() {
                 <span>Edit</span>
               </button>
             )}
+            {hasTableSession && (
+              <button
+                type="button"
+                onClick={() => handleOpenShiftModal(item)}
+                className="inline-flex bg-indigo-600 text-white items-center gap-1 px-3 py-1 text-[12px] font-bold rounded-md transition-colors border border-indigo-700 hover:bg-indigo-700"
+                title="Shift item to another seat or table"
+                aria-label={`Shift ${item.name}`}
+              >
+                <ArrowRightLeft className="w-3.5 h-3.5" />
+                <span>Shift</span>
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-2 bg-zinc-100 rounded-md p-0.5">
             <button
@@ -3048,6 +3098,442 @@ function OrderPageContent() {
     }
   };
 
+  const loadFloorSnapshot = useCallback(async ({ silent = false } = {}) => {
+    const floorId =
+      sessionData?.floor?._id || sessionData?.floor || sessionFloorIdRef.current || "";
+    if (!silent) setIsLoadingFloorSnapshot(true);
+    try {
+      const res = await employeeFetch(
+        `/api/sales/floor${floorId ? `?floorId=${encodeURIComponent(String(floorId))}` : ""}`,
+      );
+      const json = await res.json();
+      if (res.ok && json.success && json.data) {
+        setFloorSnapshot({
+          tables: json.data.tables || [],
+          sessions: json.data.sessions || [],
+        });
+        return json.data;
+      }
+    } catch {
+      if (!silent) toast.error("Failed to load floor tables");
+    } finally {
+      if (!silent) setIsLoadingFloorSnapshot(false);
+    }
+    return null;
+  }, [sessionData?.floor]);
+
+  const currentPrimaryTableId = String(
+    sessionData?.primaryTable?._id || sessionData?.primaryTable || "",
+  );
+
+  // Quietly load floor snapshot once session is ready so the navbar order switcher
+  // and seat badges stay up to date without waiting for a modal click.
+  useEffect(() => {
+    if (!hasTableSession || !currentPrimaryTableId) return;
+    let cancelled = false;
+    void (async () => {
+      await Promise.resolve();
+      if (!cancelled) {
+        await loadFloorSnapshot({ silent: true });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [hasTableSession, currentPrimaryTableId, sessionId, loadFloorSnapshot]);
+
+  const tableActiveSessions = useMemo(() => {
+    if (!currentPrimaryTableId) return [];
+    return (floorSnapshot.sessions || []).filter(
+      (s) =>
+        String(s.tableId) === currentPrimaryTableId ||
+        (s.linkedTableIds || []).includes(currentPrimaryTableId),
+    );
+  }, [floorSnapshot.sessions, currentPrimaryTableId]);
+
+  const currentTableSnapshot = useMemo(
+    () =>
+      (floorSnapshot.tables || []).find(
+        (t) => String(t.id) === currentPrimaryTableId,
+      ) || null,
+    [floorSnapshot.tables, currentPrimaryTableId],
+  );
+
+  const handleOpenShiftModal = async (item) => {
+    const currentSeat = normalizeCartSeatNumber(item.seatNumber);
+    if (
+      activeOrder &&
+      (isSeatSettled(activeOrder.paymentSplits, currentSeat, activeOrder) ||
+        isSeatReleased(activeOrder.releasedSeats, currentSeat))
+    ) {
+      toast.error("Cannot shift an item from a paid or released seat.");
+      return;
+    }
+    setShiftTargetItem(item);
+    setShiftQty(Math.max(1, Number(item.qty) || 1));
+    setShiftTab("SAME_TABLE");
+    setShiftTargetSeat(currentSeat == null ? (sessionSeatNumbers[0] ?? 1) : null);
+    setShiftTargetTableId("");
+    setShiftTargetSessionId("");
+    setShiftLinkOverflow(false);
+    if (hasTableSession) {
+      await loadFloorSnapshot();
+    }
+  };
+
+  const handleConfirmShiftItem = async () => {
+    if (!shiftTargetItem) return;
+    const item = shiftTargetItem;
+    const itemQty = Math.max(1, Number(item.qty) || 1);
+    const qtyToMove = Math.min(itemQty, Math.max(1, Number(shiftQty) || 1));
+    const currentSeat = normalizeCartSeatNumber(item.seatNumber);
+
+    // Check if item exists on server activeOrder
+    const savedServerItem = activeOrder?.items?.find(
+      (it) =>
+        (item._id && it._id && String(it._id) === String(item._id)) ||
+        (item.cartId && it.cartId && String(it.cartId) === String(item.cartId)),
+    );
+
+    if (shiftTab === "SAME_TABLE" && !savedServerItem) {
+      const nextSeat = normalizeCartSeatNumber(shiftTargetSeat);
+      if (nextSeat === currentSeat) {
+        toast.error("Item is already on that seat.");
+        return;
+      }
+      setCart((prev) => {
+        const updated = [];
+        for (const c of prev) {
+          if ((c.cartId || c.id) !== (item.cartId || item.id)) {
+            updated.push(c);
+            continue;
+          }
+          if (qtyToMove < itemQty) {
+            updated.push({ ...c, qty: itemQty - qtyToMove });
+            updated.push({
+              ...c,
+              cartId: `shift-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              qty: qtyToMove,
+              seatNumber: nextSeat,
+            });
+          } else {
+            updated.push({ ...c, seatNumber: nextSeat });
+          }
+        }
+        return updated;
+      });
+      toast.success(`Moved to ${formatSeatAccordionLabel(nextSeat)}`);
+      setShiftTargetItem(null);
+      return;
+    }
+
+    if (!activeOrder?._id) {
+      toast.error("Send KOT first before shifting items to another table.");
+      return;
+    }
+
+    if (shiftTab === "OTHER_TABLE" && !shiftTargetTableId && !shiftTargetSessionId) {
+      toast.error("Select a target table or party.");
+      return;
+    }
+
+    setIsShiftingItem(true);
+    try {
+      const payload = {
+        sourceOrderId: activeOrder._id,
+        itemId: savedServerItem?._id || item._id || undefined,
+        cartId: savedServerItem?.cartId || item.cartId || undefined,
+        qtyToMove,
+        mode:
+          shiftTab === "OTHER_TABLE" && shiftLinkOverflow
+            ? "LINK_OVERFLOW_TABLE"
+            : shiftTab === "SAME_TABLE"
+              ? "SAME_SESSION"
+              : "MOVE_TO_SESSION",
+        targetSessionId:
+          shiftTab === "SAME_TABLE"
+            ? sessionId
+            : shiftTargetSessionId || undefined,
+        targetTableId:
+          shiftTab === "OTHER_TABLE" ? shiftTargetTableId || undefined : undefined,
+        targetSeatNumber:
+          shiftTargetSeat == null ? null : Number(shiftTargetSeat),
+      };
+
+      const res = await employeeFetch("/api/orders/shift-item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || "Failed to shift item");
+        return;
+      }
+
+      const updatedSource = json.data?.sourceOrder;
+      if (updatedSource) {
+        const syncedCart = (updatedSource.items || []).length
+          ? buildCartFromOrderItems(updatedSource.items)
+          : [];
+        syncCartIdSeqFromItems(cartIdSeq, syncedCart);
+        setActiveOrder((prev) => ({ ...(prev || {}), ...updatedSource }));
+        setCart(syncedCart);
+        setKotCartFingerprint(getCartFingerprint(syncedCart));
+      }
+
+      if (shiftLinkOverflow) {
+        // Refresh sessionData so new guestCount / linkedTables appear
+        const sessRes = await employeeFetch(`/api/sales/sessions?sessionId=${sessionId}`);
+        const sessJson = await sessRes.json();
+        if (sessJson.success && sessJson.data) {
+          setSessionData(sessJson.data);
+        }
+      }
+
+      toast.success(json.message || "Item shifted successfully");
+      setShiftTargetItem(null);
+    } catch {
+      toast.error("Failed to shift item");
+    } finally {
+      setIsShiftingItem(false);
+    }
+  };
+
+  const handleOpenAdjustSeatsModal = async () => {
+    const currentEffective = Math.max(
+      1,
+      Number(sessionData?.effectiveSeatCount) ||
+        Number(currentTableSnapshot?.seats) ||
+        Number(sessionData?.guestCount) ||
+        1,
+    );
+    const currentGuests = Math.max(1, Number(sessionData?.guestCount) || 1);
+    setAdjustTableSeats(currentEffective);
+    setAdjustGuestCount(currentGuests);
+    setIsAdjustSeatsOpen(true);
+
+    const data = await loadFloorSnapshot({ silent: true });
+    const tbl = (data?.tables || []).find(
+      (t) => String(t.id) === currentPrimaryTableId,
+    );
+    if (!sessionData?.effectiveSeatCount && tbl?.seats) {
+      setAdjustTableSeats(Math.max(1, Number(tbl.seats)));
+    }
+  };
+
+  const handleSaveAdjustSeats = async () => {
+    if (!sessionId) return;
+    const currentEffective = Math.max(
+      1,
+      Number(sessionData?.effectiveSeatCount) ||
+        Number(currentTableSnapshot?.seats) ||
+        Number(sessionData?.guestCount) ||
+        1,
+    );
+    const currentGuests = Math.max(1, Number(sessionData?.guestCount) || 1);
+    const nextEffective = Math.max(1, Math.floor(Number(adjustTableSeats) || 1));
+    const nextGuests = Math.max(1, Math.floor(Number(adjustGuestCount) || 1));
+
+    setIsSavingSeatAdjust(true);
+    try {
+      if (nextEffective !== currentEffective) {
+        const res = await employeeFetch("/api/sales/sessions", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId,
+            action: "RECONFIGURE",
+            effectiveSeatCount: nextEffective,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          toast.error(json.message || "Could not update table seats");
+          return;
+        }
+      }
+
+      if (nextGuests !== currentGuests) {
+        const res = await employeeFetch("/api/sales/sessions", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId,
+            action: "UPDATE_GUESTS",
+            guestCount: nextGuests,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          toast.error(json.message || "Could not update guest count");
+          return;
+        }
+      }
+
+      const sessRes = await employeeFetch(`/api/sales/sessions?sessionId=${sessionId}`);
+      if (sessRes.ok) {
+        const sessJson = await sessRes.json();
+        if (sessJson.success && sessJson.data) {
+          setSessionData(sessJson.data);
+        }
+      }
+      await loadFloorSnapshot({ silent: true });
+      toast.success("Table seats updated");
+      setIsAdjustSeatsOpen(false);
+    } catch {
+      toast.error("Failed to update table seats");
+    } finally {
+      setIsSavingSeatAdjust(false);
+    }
+  };
+
+  const handleOpenSeatNewCustomerModal = async () => {
+    const cachedFree = Array.isArray(currentTableSnapshot?.freeSeats)
+      ? currentTableSnapshot.freeSeats
+      : [];
+    const initialCount = cachedFree.length > 0 ? 1 : 0;
+    setNewCustomerCount(initialCount);
+    setNewCustomerSeats(cachedFree.slice(0, initialCount));
+    setIsSeatNewCustomerOpen(true);
+
+    const data = await loadFloorSnapshot({ silent: true });
+    const tbl = (data?.tables || []).find(
+      (t) => String(t.id) === currentPrimaryTableId,
+    );
+    const freshFree = Array.isArray(tbl?.freeSeats) ? tbl.freeSeats : [];
+    setNewCustomerCount((prev) => {
+      if (freshFree.length === 0) return 0;
+      return prev > 0 ? Math.min(prev, freshFree.length) : 1;
+    });
+    setNewCustomerSeats((prev) => {
+      if (freshFree.length === 0) return [];
+      const nextCount = prev.length > 0 ? Math.min(prev.length, freshFree.length) : 1;
+      return freshFree.slice(0, nextCount);
+    });
+  };
+
+  const handleSeatNewCustomerFromOrder = async () => {
+    const free = Array.isArray(currentTableSnapshot?.freeSeats)
+      ? currentTableSnapshot.freeSeats
+      : [];
+    const count = Math.min(free.length, Math.max(0, Number(newCustomerCount) || 0));
+    const seatsToClaim =
+      count > 0 ? free.slice(0, count) : newCustomerSeats;
+    if (!currentPrimaryTableId || seatsToClaim.length === 0) {
+      toast.error("No empty seats selected.");
+      return;
+    }
+    setIsSeatingNewCustomer(true);
+    try {
+      const res = await employeeFetch("/api/sales/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tableId: currentPrimaryTableId,
+          guestCount: seatsToClaim.length,
+          allowSharedTable: true,
+          selectedSeats: seatsToClaim,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success && json.data?._id) {
+        toast.success("New order started on this table");
+        setIsSeatNewCustomerOpen(false);
+        router.push(`/sales/orders/${json.data._id}`);
+      } else {
+        toast.error(json.message || "Could not start new order");
+      }
+    } catch {
+      toast.error("Network error");
+    } finally {
+      setIsSeatingNewCustomer(false);
+    }
+  };
+
+  const handleOpenMoveOrderModal = async () => {
+    if (!activeOrder?._id || !Array.isArray(activeOrder.items) || activeOrder.items.length === 0) {
+      toast.error("Save or send the order to Kitchen first before moving it.");
+      return;
+    }
+    setMoveTargetTableId("");
+    setMoveTargetSessionId("");
+    setMoveTargetSeat(1);
+    setIsMoveOrderOpen(true);
+    await loadFloorSnapshot();
+  };
+
+  const handleConfirmMoveOrder = async () => {
+    if (!activeOrder?._id || !moveTargetTableId) {
+      toast.error("Select a target table.");
+      return;
+    }
+    const itemsToMove = (activeOrder.items || []).filter((it) => {
+      const seatNo = normalizeCartSeatNumber(it.seatNumber);
+      return !(
+        isSeatSettled(activeOrder.paymentSplits, seatNo, activeOrder) ||
+        isSeatReleased(activeOrder.releasedSeats, seatNo)
+      );
+    });
+    if (itemsToMove.length === 0) {
+      toast.error("No unsettled items left to move.");
+      return;
+    }
+
+    setIsMovingOrder(true);
+    try {
+      let targetSessId = moveTargetSessionId || "";
+      let lastResult = null;
+      for (const item of itemsToMove) {
+        const res = await employeeFetch("/api/orders/shift-item", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sourceOrderId: activeOrder._id,
+            itemId: item._id || undefined,
+            cartId: item.cartId || undefined,
+            qtyToMove: Math.max(1, Number(item.qty) || 1),
+            mode: "MOVE_TO_SESSION",
+            targetTableId: moveTargetTableId,
+            targetSessionId: targetSessId || undefined,
+            targetSeatNumber:
+              moveTargetSeat == null ? null : normalizeCartSeatNumber(moveTargetSeat),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          toast.error(json.message || `Failed moving ${item.name || "item"}`);
+          return;
+        }
+        lastResult = json.data || null;
+        if (!targetSessId && lastResult?.targetSessionId) {
+          targetSessId = String(lastResult.targetSessionId);
+        }
+      }
+
+      toast.success(
+        `Moved ${itemsToMove.length} item(s) to the selected table`,
+      );
+      setIsMoveOrderOpen(false);
+      await loadFloorSnapshot({ silent: true });
+      if (targetSessId && String(targetSessId) !== String(sessionId)) {
+        router.push(`/sales/orders/${targetSessId}`);
+      } else {
+        const sessRes = await employeeFetch(`/api/sales/sessions?sessionId=${sessionId}`);
+        if (sessRes.ok) {
+          const sessJson = await sessRes.json();
+          if (sessJson.success && sessJson.data) {
+            setSessionData(sessJson.data);
+          }
+        }
+      }
+    } catch {
+      toast.error("Failed to move order");
+    } finally {
+      setIsMovingOrder(false);
+    }
+  };
+
   const goToTakeAwayHub = () => {
     router.push("/sales/take-away");
   };
@@ -3726,19 +4212,84 @@ function OrderPageContent() {
                   </p>
                 </div>
               </div>
-              {renderLayoutControls()}
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+                {hasTableSession && tableActiveSessions.length > 1 && (
+                  <div
+                    className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5"
+                    role="tablist"
+                    aria-label="Orders on this table"
+                  >
+                    {tableActiveSessions.map((sess, idx) => {
+                      const isCurrent = String(sess.id) === String(sessionId);
+                      return (
+                        <button
+                          key={String(sess.id)}
+                          type="button"
+                          role="tab"
+                          aria-selected={isCurrent}
+                          onClick={() => {
+                            if (!isCurrent) router.push(`/sales/orders/${sess.id}`);
+                          }}
+                          className={`rounded-md px-2 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                            isCurrent
+                              ? "bg-orange-500 text-white shadow-xs"
+                              : "text-zinc-700 hover:bg-zinc-200/70"
+                          }`}
+                          title={
+                            sess.orderNumber
+                              ? `Switch to Party ${idx + 1} (#${sess.orderNumber})`
+                              : `Switch to Party ${idx + 1}`
+                          }
+                        >
+                          P{idx + 1}
+                          {sess.orderNumber ? ` · #${sess.orderNumber}` : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {hasTableSession && (
+                  <button
+                    type="button"
+                    onClick={handleOpenAdjustSeatsModal}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-500 bg-white px-3 py-2 text-sm font-extrabold text-zinc-800 hover:bg-zinc-50"
+                    title="Adjust table total seats and guests"
+                  >
+                    <Settings2 className="h-3.5 w-3.5 text-zinc-900" />
+                    <span className="hidden sm:inline">Adjust Seats</span>
+                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-black text-zinc-700">
+                      {sessionData?.effectiveSeatCount ||
+                        currentTableSnapshot?.seats ||
+                        sessionData?.guestCount ||
+                        0}
+                    </span>
+                  </button>
+                )}
+                {hasTableSession && (
+                  <button
+                    type="button"
+                    onClick={handleOpenSeatNewCustomerModal}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500 bg-emerald-50 px-2.5 py-2 text-sm font-extrabold text-emerald-800 hover:bg-emerald-100"
+                    title="Start a new separate order on empty seat(s) at this table"
+                  >
+                    <UserPlus className="h-3.5 w-3.5 " />
+                    <span className="hidden sm:inline">New Order</span>
+                  </button>
+                )}
+                {renderLayoutControls()}
+              </div>
             </div>
           </div>
 
           {/* Search (+ category dropdown in 2-PANEL) */}
           <div className="flex items-center gap-2 px-3 py-2.5 bg-white border-b border-zinc-200 shrink-0">
             <div className="relative w-full min-w-0">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+              <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-black" />
               <Input
                 placeholder="Search menu items..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-3 h-10 bg-zinc-50 border-zinc-200 rounded-lg text-sm font-semibold focus-visible:ring-blue-500"
+                className="pl-9 pr-3 h-10 bg-zinc-50 border-zinc-300 rounded-lg text-sm font-semibold focus-visible:ring-blue-500"
               />
             </div>
             {useCategoryNav ? (
@@ -3807,13 +4358,26 @@ function OrderPageContent() {
                 Release Table
               </Button>
             ) : (
-              <button
-                className="text-red-500 hover:text-red-600 text-[13px] font-bold disabled:opacity-50"
-                onClick={() => setIsClearOrderModalOpen(true)}
-                disabled={cart.length === 0}
-              >
-                Clear All
-              </button>
+              <div className="flex items-center gap-2">
+                {hasTableSession && activeOrder?._id && cart.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleOpenMoveOrderModal}
+                    className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+                    title="Move entire order to another table or party"
+                  >
+                    <ArrowRightLeft className="h-3.5 w-3.5" />
+                    <span>Move Order</span>
+                  </button>
+                )}
+                <button
+                  className="text-red-500 hover:text-red-600 text-[13px] font-bold disabled:opacity-50"
+                  onClick={() => setIsClearOrderModalOpen(true)}
+                  disabled={cart.length === 0}
+                >
+                  Clear All
+                </button>
+              </div>
             )}
           </div>
           <div className="flex-1 bg-zinc-50 overflow-y-auto custom-scrollbar">
@@ -3832,13 +4396,13 @@ function OrderPageContent() {
                 </div>
               ) : null}
 
-              {hasTableSession && seatCount > 0 ? (
+              {hasTableSession && sessionSeatNumbers.length > 0 ? (
                 <div className="space-y-2">
                   {[
                     { seatNumber: null, label: formatSeatAccordionLabel(null) },
-                    ...Array.from({ length: seatCount }, (_, i) => ({
-                      seatNumber: i + 1,
-                      label: formatSeatAccordionLabel(i + 1),
+                    ...sessionSeatNumbers.map((n) => ({
+                      seatNumber: n,
+                      label: formatSeatAccordionLabel(n),
                     })),
                   ].map((section) => {
                     const isOpen =
@@ -5734,6 +6298,832 @@ function OrderPageContent() {
         order={activeOrder}
         onConfirmSlips={handleConfirmSplitPrintSlips}
       />
+
+      {/* Shift Item Modal */}
+      {shiftTargetItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-black text-zinc-900">
+                  Shift Item: {shiftTargetItem.name}
+                </h3>
+                <p className="text-sm font-semibold text-zinc-500 mt-1">
+                  Currently on {formatSeatAccordionLabel(normalizeCartSeatNumber(shiftTargetItem.seatNumber))}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShiftTargetItem(null)}
+                className="p-1.5 text-zinc-400 hover:text-zinc-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {Number(shiftTargetItem.qty) > 1 && (
+              <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+                <span className="text-sm font-bold text-zinc-700">
+                  Quantity to shift (of {shiftTargetItem.qty})
+                </span>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShiftQty((q) => Math.max(1, q - 1))}
+                    className="h-9 w-9 rounded-lg bg-white border border-zinc-300 text-base font-bold text-zinc-800"
+                  >
+                    -
+                  </button>
+                  <span className="w-7 text-center text-base font-black text-zinc-900">
+                    {shiftQty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShiftQty((q) =>
+                        Math.min(Number(shiftTargetItem.qty) || 1, q + 1),
+                      )
+                    }
+                    className="h-9 w-9 rounded-lg bg-white border border-zinc-300 text-base font-bold text-zinc-800"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShiftTab("SAME_TABLE");
+                  setShiftTargetTableId("");
+                  setShiftTargetSessionId("");
+                }}
+                className={`py-4 rounded-xl text-sm font-extrabold border ${
+                  shiftTab === "SAME_TABLE"
+                    ? "bg-orange-500 text-white border-orange-600"
+                    : "bg-zinc-50 text-zinc-700 border-zinc-200"
+                }`}
+              >
+                Same Table Seat
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShiftTab("OTHER_TABLE");
+                  if (!floorSnapshot.tables.length) loadFloorSnapshot();
+                }}
+                className={`py-4 rounded-lg text-xs font-extrabold border ${
+                  shiftTab === "OTHER_TABLE"
+                    ? "bg-orange-500 text-white border-orange-600"
+                    : "bg-zinc-50 text-zinc-700 border-zinc-200"
+                }`}
+              >
+                Another Table / Party
+              </button>
+            </div>
+
+            {shiftTab === "SAME_TABLE" ? (
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-zinc-600">Select target seat:</p>
+                <div className="flex flex-wrap gap-2">
+                  {[null, ...sessionSeatNumbers].map((seatNo) => {
+                    const isCurrent =
+                      normalizeCartSeatNumber(shiftTargetItem.seatNumber) === seatNo;
+                    const isSettledOrReleased =
+                      activeOrder &&
+                      (isSeatSettled(activeOrder.paymentSplits, seatNo, activeOrder) ||
+                        isSeatReleased(activeOrder.releasedSeats, seatNo));
+                    const disabled = isCurrent || isSettledOrReleased;
+                    const selected = shiftTargetSeat === seatNo;
+                    return (
+                      <button
+                        key={seatNo == null ? "table" : seatNo}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setShiftTargetSeat(seatNo)}
+                        className={`px-5 py-3 rounded-lg text-[14px] font-bold border transition-colors ${
+                          disabled
+                            ? "bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed"
+                            : selected
+                              ? "bg-indigo-600 text-white border-indigo-700"
+                              : "bg-white text-zinc-800 border-zinc-300 hover:bg-zinc-50"
+                        }`}
+                      >
+                        {formatSeatAccordionLabel(seatNo)}
+                        {isCurrent ? " (Current)" : isSettledOrReleased ? " (Paid)" : ""}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+                {isLoadingFloorSnapshot ? (
+                  <div className="flex items-center justify-center py-6 text-zinc-500 text-xs font-semibold">
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Loading floor tables...
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-bold text-zinc-600">
+                        Select target table:
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {floorSnapshot.tables.map((t) => {
+                          const tblId = String(t.id);
+                          const tblSessions = floorSnapshot.sessions.filter(
+                            (s) =>
+                              String(s.tableId) === tblId ||
+                              (s.linkedTableIds || []).includes(tblId),
+                          );
+                          const freeSeats = Array.isArray(t.freeSeats) ? t.freeSeats : [];
+                          const isSelected = shiftTargetTableId === tblId;
+                          return (
+                            <button
+                              key={tblId}
+                              type="button"
+                              onClick={() => {
+                                setShiftTargetTableId(tblId);
+                                const otherSess = tblSessions.find(
+                                  (s) => String(s.id) !== String(sessionId),
+                                );
+                                setShiftTargetSessionId(otherSess ? String(otherSess.id) : "");
+                                setShiftLinkOverflow(false);
+                                setShiftTargetSeat(
+                                  freeSeats[0] ?? (otherSess?.occupiedSeats?.[0] ?? 1),
+                                );
+                              }}
+                              className={`p-3 rounded-lg border-2 text-left transition-colors ${
+                                isSelected
+                                  ? "border-indigo-600 bg-indigo-50"
+                                  : "border-zinc-200 bg-white hover:bg-zinc-50"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-black text-zinc-900">
+                                  {t.tableNumber}
+                                </span>
+                                <span
+                                  className={`text-[11px] font-bold px-1.5 py-1 rounded ${
+                                    tblSessions.length > 0
+                                      ? "bg-orange-100 text-orange-800"
+                                      : "bg-emerald-100 text-emerald-800"
+                                  }`}
+                                >
+                                  {tblSessions.length > 0
+                                    ? `${tblSessions.length} Open`
+                                    : "Empty"}
+                                </span>
+                              </div>
+                              <p className="text-[11px] font-semibold text-zinc-500 mt-1">
+                                {freeSeats.length} of {t.seats} seats free
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {shiftTargetTableId && (
+                      <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2.5">
+                        {(() => {
+                          const tbl = floorSnapshot.tables.find(
+                            (t) => String(t.id) === shiftTargetTableId,
+                          );
+                          const tblSessions = floorSnapshot.sessions.filter(
+                            (s) =>
+                              (String(s.tableId) === shiftTargetTableId ||
+                                (s.linkedTableIds || []).includes(shiftTargetTableId)) &&
+                              String(s.id) !== String(sessionId),
+                          );
+                          const freeSeats = Array.isArray(tbl?.freeSeats)
+                            ? tbl.freeSeats
+                            : [];
+                          const chosenSess = tblSessions.find(
+                            (s) => String(s.id) === shiftTargetSessionId,
+                          );
+                          const seatOptions = chosenSess
+                            ? Array.isArray(chosenSess.occupiedSeats) &&
+                              chosenSess.occupiedSeats.length > 0
+                              ? [null, ...chosenSess.occupiedSeats]
+                              : [
+                                  null,
+                                  ...Array.from(
+                                    { length: Math.max(1, chosenSess.guestCount || 1) },
+                                    (_, i) => i + 1,
+                                  ),
+                                ]
+                            : freeSeats.length > 0
+                              ? freeSeats
+                              : Array.from(
+                                  { length: Math.max(1, tbl?.seats || 1) },
+                                  (_, i) => i + 1,
+                                );
+
+                          return (
+                            <>
+                              {tblSessions.length > 0 && (
+                                <div className="space-y-1">
+                                  <p className="text-[11px] font-bold text-zinc-600">
+                                    Target party / new order:
+                                  </p>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {tblSessions.map((s, idx) => (
+                                      <button
+                                        key={String(s.id)}
+                                        type="button"
+                                        onClick={() => {
+                                          setShiftTargetSessionId(String(s.id));
+                                          setShiftLinkOverflow(false);
+                                        }}
+                                        className={`px-2.5 py-1 rounded text-[11px] font-bold border ${
+                                          shiftTargetSessionId === String(s.id)
+                                            ? "bg-indigo-600 text-white border-indigo-700"
+                                            : "bg-white text-zinc-800 border-zinc-300"
+                                        }`}
+                                      >
+                                        Party {idx + 1} {s.orderNumber ? `#${s.orderNumber}` : ""}
+                                      </button>
+                                    ))}
+                                    {freeSeats.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setShiftTargetSessionId("");
+                                          setShiftLinkOverflow(false);
+                                          setShiftTargetSeat(freeSeats[0]);
+                                        }}
+                                        className={`px-2.5 py-1 rounded text-[11px] font-bold border ${
+                                          !shiftTargetSessionId && !shiftLinkOverflow
+                                            ? "bg-emerald-600 text-white border-emerald-700"
+                                            : "bg-white text-emerald-800 border-emerald-300"
+                                        }`}
+                                      >
+                                        + New Order (Empty Seat)
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+
+                              {!shiftTargetSessionId && freeSeats.length > 0 && (
+                                <label className="flex items-center gap-2 text-xs font-bold text-zinc-800 cursor-pointer pt-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={shiftLinkOverflow}
+                                    onChange={(e) => {
+                                      const checked = e.target.checked;
+                                      setShiftLinkOverflow(checked);
+                                      if (checked) {
+                                        setShiftTargetSeat(
+                                          Math.max(...sessionSeatNumbers, seatCount) + 1,
+                                        );
+                                      } else {
+                                        setShiftTargetSeat(freeSeats[0] ?? 1);
+                                      }
+                                    }}
+                                  />
+                                  <span>
+                                    Link as overflow seat (keep same Order #
+                                    {activeOrder?.orderNumber || ""})
+                                  </span>
+                                </label>
+                              )}
+
+                              {!shiftLinkOverflow && (
+                                <div className="space-y-1">
+                                  <p className="text-[11px] font-bold text-zinc-600">
+                                    Target seat:
+                                  </p>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {seatOptions.map((sNo) => (
+                                      <button
+                                        key={sNo == null ? "table" : sNo}
+                                        type="button"
+                                        onClick={() => setShiftTargetSeat(sNo)}
+                                        className={`px-2.5 py-1 rounded text-xs font-bold border ${
+                                          shiftTargetSeat === sNo
+                                            ? "bg-indigo-600 text-white border-indigo-700"
+                                            : "bg-white text-zinc-800 border-zinc-300"
+                                        }`}
+                                      >
+                                        {formatSeatAccordionLabel(sNo)}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShiftTargetItem(null)}
+                className="flex-1 h-11 font-bold"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={isShiftingItem}
+                onClick={handleConfirmShiftItem}
+                className="flex-1 h-11 bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+              >
+                {isShiftingItem ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  "Confirm Shift"
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* New Order (Same Table) Modal */}
+      {isSeatNewCustomerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-black text-zinc-900">
+                  New Order for Same Table
+                </h3>
+                <p className="text-sm font-semibold text-zinc-500 mt-1">
+                  Creates a separate order number, KOT &amp; bill on empty seat(s).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSeatNewCustomerOpen(false)}
+                className="p-1.5 text-zinc-400 hover:text-zinc-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {(() => {
+              const primaryId = currentPrimaryTableId;
+              const tbl = floorSnapshot.tables.find(
+                (t) => String(t.id) === primaryId,
+              );
+              const free = Array.isArray(tbl?.freeSeats) ? tbl.freeSeats : [];
+              const maxCount = free.length;
+              const count = Math.min(maxCount, Math.max(0, Number(newCustomerCount) || 0));
+              const assignedPreview = free.slice(0, count);
+
+              return (
+                <div className="space-y-4">
+                  {maxCount === 0 ? (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+                      <p className="text-sm font-bold text-amber-900">
+                        No empty seats remaining on this table.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-full h-11 text-sm font-bold border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+                        onClick={() => {
+                          setIsSeatNewCustomerOpen(false);
+                          void handleOpenAdjustSeatsModal();
+                        }}
+                      >
+                        <Settings2 className="w-4 h-4 mr-1.5" />
+                        Adjust Table Seats
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="space-y-1">
+                        <p className="text-sm font-bold text-zinc-800">
+                          How many new customers are sitting at this table?
+                        </p>
+                        <p className="text-xs font-semibold text-zinc-500">
+                          {maxCount} empty {maxCount === 1 ? "seat" : "seats"} available
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-center gap-6 rounded-xl border border-zinc-200 bg-zinc-50 py-4">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = Math.max(1, count - 1);
+                            setNewCustomerCount(next);
+                            setNewCustomerSeats(free.slice(0, next));
+                          }}
+                          disabled={count <= 1}
+                          className="h-12 w-12 rounded-xl border border-zinc-300 bg-white flex items-center justify-center text-zinc-800 hover:bg-zinc-100 disabled:opacity-40"
+                          aria-label="Decrease customers"
+                        >
+                          <Minus className="w-5 h-5" />
+                        </button>
+                        <div className="text-center min-w-20">
+                          <div className="text-3xl font-black text-zinc-900 tabular-nums">
+                            {count}
+                          </div>
+                          <div className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                            of {maxCount}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = Math.min(maxCount, count + 1);
+                            setNewCustomerCount(next);
+                            setNewCustomerSeats(free.slice(0, next));
+                          }}
+                          disabled={count >= maxCount}
+                          className="h-12 w-12 rounded-xl border border-zinc-300 bg-white flex items-center justify-center text-zinc-800 hover:bg-zinc-100 disabled:opacity-40"
+                          aria-label="Increase customers"
+                        >
+                          <Plus className="w-5 h-5" />
+                        </button>
+                      </div>
+                      {assignedPreview.length > 0 && (
+                        <p className="text-center text-sm font-semibold text-emerald-700">
+                          Will assign:{" "}
+                          {assignedPreview.map((s) => `Seat ${s}`).join(", ")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            <div className="flex gap-3 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsSeatNewCustomerOpen(false)}
+                className="flex-1 h-12 text-base font-bold"
+              >
+                Close
+              </Button>
+              <Button
+                type="button"
+                disabled={
+                  isSeatingNewCustomer ||
+                  (currentTableSnapshot?.freeSeats?.length || 0) === 0 ||
+                  newCustomerCount < 1
+                }
+                onClick={handleSeatNewCustomerFromOrder}
+                className="flex-1 h-12 text-base bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+              >
+                {isSeatingNewCustomer ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  "Start New Order"
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Adjust Table Seats & Guests Modal */}
+      {isAdjustSeatsOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-black text-zinc-900">
+                  Adjust Table Seats
+                </h3>
+                <p className="text-sm font-semibold text-zinc-500 mt-1">
+                  Update total seats on this table or guests for this order.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAdjustSeatsOpen(false)}
+                className="p-1.5 text-zinc-400 hover:text-zinc-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-extrabold text-zinc-900">
+                    Table Total Seats
+                  </p>
+                  <p className="text-xs font-medium text-zinc-500 mt-0.5">
+                    Total seats available on this table
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAdjustTableSeats((n) => Math.max(1, n - 1))
+                    }
+                    className="h-11 w-11 rounded-xl border border-zinc-300 bg-white flex items-center justify-center text-zinc-800 hover:bg-zinc-100"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="w-10 text-center text-2xl font-black text-zinc-900 tabular-nums">
+                    {adjustTableSeats}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAdjustTableSeats((n) => n + 1)}
+                    className="h-11 w-11 rounded-xl border border-zinc-300 bg-white flex items-center justify-center text-zinc-800 hover:bg-zinc-100"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-extrabold text-zinc-900">
+                    Guests in This Order
+                  </p>
+                  <p className="text-xs font-medium text-zinc-500 mt-0.5">
+                    Number of guests on this party&apos;s bill
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAdjustGuestCount((n) => Math.max(1, n - 1))
+                    }
+                    className="h-11 w-11 rounded-xl border border-zinc-300 bg-white flex items-center justify-center text-zinc-800 hover:bg-zinc-100"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="w-10 text-center text-2xl font-black text-zinc-900 tabular-nums">
+                    {adjustGuestCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAdjustGuestCount((n) => n + 1)}
+                    className="h-11 w-11 rounded-xl border border-zinc-300 bg-white flex items-center justify-center text-zinc-800 hover:bg-zinc-100"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsAdjustSeatsOpen(false)}
+                className="flex-1 h-12 text-base font-bold"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={isSavingSeatAdjust}
+                onClick={handleSaveAdjustSeats}
+                className="flex-1 h-12 text-base bg-orange-500 hover:bg-orange-600 text-white font-bold"
+              >
+                {isSavingSeatAdjust ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  "Save Seats"
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Move Whole Order Modal */}
+      {isMoveOrderOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl space-y-5 max-h-[95vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-black text-zinc-900">
+                  Move Order{" "}
+                  {activeOrder?.orderNumber ? `#${activeOrder.orderNumber}` : ""}
+                </h3>
+                <p className="text-sm font-semibold text-zinc-500 mt-1">
+                  Move all unsettled items to another table, seat, or open order.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMoveOrderOpen(false)}
+                className="p-2 border rounded text-white bg-red-500 hover:text-zinc-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {isLoadingFloorSnapshot ? (
+              <div className="flex justify-center py-6">
+                <Loader2 className="w-6 h-6 animate-spin text-orange-500" />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2 max-h-70 overflow-y-auto pr-1">
+                  {floorSnapshot.tables.map((t) => {
+                    const tblId = String(t.id);
+                    const tblSessions = floorSnapshot.sessions.filter(
+                      (s) =>
+                        String(s.tableId) === tblId ||
+                        (s.linkedTableIds || []).includes(tblId),
+                    );
+                    const freeSeats = Array.isArray(t.freeSeats) ? t.freeSeats : [];
+                    const isSelected = moveTargetTableId === tblId;
+                    return (
+                      <button
+                        key={tblId}
+                        type="button"
+                        onClick={() => {
+                          setMoveTargetTableId(tblId);
+                          const otherSess = tblSessions.find(
+                            (s) => String(s.id) !== String(sessionId),
+                          );
+                          setMoveTargetSessionId(
+                            otherSess ? String(otherSess.id) : "",
+                          );
+                          setMoveTargetSeat(
+                            freeSeats[0] ?? (otherSess?.occupiedSeats?.[0] ?? 1),
+                          );
+                        }}
+                        className={`p-2.5 rounded-lg border text-left transition-colors ${
+                          isSelected
+                            ? "border-indigo-600 bg-indigo-50"
+                            : "border-zinc-200 bg-white hover:bg-zinc-50"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[13px] font-black text-zinc-900">
+                            {t.tableNumber}
+                          </span>
+                          <span
+                            className={`text-[11px] font-bold px-1.5 py-1 rounded ${
+                              tblSessions.length > 0
+                                ? "bg-orange-100 text-orange-800"
+                                : "bg-emerald-100 text-emerald-800"
+                            }`}
+                          >
+                            {tblSessions.length > 0
+                              ? `${tblSessions.length} Open`
+                              : "Empty"}
+                          </span>
+                        </div>
+                        <p className="text-[12px] font-semibold text-zinc-500 mt-0.5">
+                          {freeSeats.length} of {t.seats} seats free
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {moveTargetTableId && (() => {
+                  const tbl = floorSnapshot.tables.find(
+                    (t) => String(t.id) === moveTargetTableId,
+                  );
+                  const tblSessions = floorSnapshot.sessions.filter(
+                    (s) =>
+                      (String(s.tableId) === moveTargetTableId ||
+                        (s.linkedTableIds || []).includes(moveTargetTableId)) &&
+                      String(s.id) !== String(sessionId),
+                  );
+                  const freeSeats = Array.isArray(tbl?.freeSeats)
+                    ? tbl.freeSeats
+                    : [];
+                  const chosenSess = tblSessions.find(
+                    (s) => String(s.id) === moveTargetSessionId,
+                  );
+                  const seatOptions = chosenSess
+                    ? Array.isArray(chosenSess.occupiedSeats) &&
+                      chosenSess.occupiedSeats.length > 0
+                      ? [null, ...chosenSess.occupiedSeats]
+                      : [
+                          null,
+                          ...Array.from(
+                            { length: Math.max(1, chosenSess.guestCount || 1) },
+                            (_, i) => i + 1,
+                          ),
+                        ]
+                    : freeSeats.length > 0
+                      ? freeSeats
+                      : Array.from(
+                          { length: Math.max(1, tbl?.seats || 1) },
+                          (_, i) => i + 1,
+                        );
+
+                  return (
+                    <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                      {tblSessions.length > 0 && (
+                        <div className="space-y-1">
+                          <p className="text-[13px] font-bold text-zinc-600">
+                            Target Order / Party:
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {tblSessions.map((s, idx) => (
+                              <button
+                                key={String(s.id)}
+                                type="button"
+                                onClick={() => {
+                                  setMoveTargetSessionId(String(s.id));
+                                  setMoveTargetSeat(s.occupiedSeats?.[0] ?? null);
+                                }}
+                                className={`px-4 py-2 rounded-lg text-[12px] font-bold border ${
+                                  moveTargetSessionId === String(s.id)
+                                    ? "bg-orange-600 text-white border-orange-700"
+                                    : "bg-white text-zinc-800 border-zinc-300"
+                                }`}
+                              >
+                                Party {idx + 1}
+                                {s.orderNumber ? ` (#${s.orderNumber})` : ""}
+                              </button>
+                            ))}
+                            {freeSeats.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setMoveTargetSessionId("");
+                                  setMoveTargetSeat(freeSeats[0]);
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                                  !moveTargetSessionId
+                                    ? "bg-orange-600 text-white border-orange-700"
+                                    : "bg-white text-black border-2 border-gray-500"
+                                }`}
+                              >
+                                New Order (Free Seat)
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="space-y-1">
+                        <p className="text-[12px] font-bold text-zinc-600">
+                          Target Seat:
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {seatOptions.map((sNo) => (
+                            <button
+                              key={sNo == null ? "table" : sNo}
+                              type="button"
+                              onClick={() => setMoveTargetSeat(sNo)}
+                              className={`px-3 py-2 rounded-lg text-[12px] font-bold border ${
+                                moveTargetSeat === sNo
+                                  ? "bg-orange-600 text-white border-orange-700"
+                                  : "bg-white text-zinc-800 border-zinc-300"
+                              }`}
+                            >
+                              {formatSeatAccordionLabel(sNo)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            <div className="flex gap-3 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsMoveOrderOpen(false)}
+                className="flex-1 h-12 text-base font-bold"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={isMovingOrder || !moveTargetTableId}
+                onClick={handleConfirmMoveOrder}
+                className="flex-1 h-12 text-base bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+              >
+                {isMovingOrder ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  "Move Order"
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Print Preview Modal — bill / KOT / bar (same as Today Orders) */}
       <PrintPreviewModal

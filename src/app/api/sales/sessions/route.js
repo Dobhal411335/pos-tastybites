@@ -1,5 +1,7 @@
 import { withAuth } from "@/utils/auth";
-import TableSession from "@/models/floor/TableSession";
+import TableSession, {
+  ensureSharedTableSessionIndex,
+} from "@/models/floor/TableSession";
 import Table from "@/models/floor/Table";
 import Order from "@/models/Order";
 import Employee from "@/models/employee/Employee";
@@ -27,6 +29,7 @@ import {
 import { getSocketServer } from "@/lib/socketServer";
 import {
   formatSeatLabel,
+  getTableSeatAvailability,
   isSeatReleased,
   isSeatSettled,
   normalizeSeatNumber,
@@ -97,22 +100,33 @@ export const GET = withAuth(async (request) => {
 export const POST = withAuth(async (request) => {
   try {
     const data = await request.json();
-    const { tableId, guestCount, notes, linkedTableIds } = data;
+    const {
+      tableId,
+      guestCount,
+      notes,
+      linkedTableIds,
+      allowSharedTable,
+      selectedSeats,
+    } = data;
 
     if (!tableId) {
       return sendError(new Error("Missing fields"), "tableId is required", 400);
     }
+
+    await ensureSharedTableSessionIndex();
 
     const table = await Table.findOne({ _id: tableId, restaurant: request.restaurant });
     if (!table) {
       return sendError(new Error("Not Found"), "Physical table not found", 404);
     }
 
-    const existingOwner = await findOpenSessionForTable(
-      request.restaurant,
-      tableId,
-    );
-    if (existingOwner) {
+    const openSessions = await TableSession.find({
+      restaurant: request.restaurant,
+      isSessionOpen: true,
+      $or: [{ primaryTable: tableId }, { linkedTables: tableId }],
+    }).lean();
+
+    if (openSessions.length > 0 && !allowSharedTable) {
       return sendError(
         new Error("Table Unavailable"),
         "This table is already part of an open session. Please refresh your floor plan.",
@@ -120,9 +134,56 @@ export const POST = withAuth(async (request) => {
       );
     }
 
-    // Attempt to create the session. 
-    // Thanks to our Partial Unique Index on { primaryTable: 1, isSessionOpen: 1 },
-    // MongoDB will reject this if another open session already exists for this table.
+    let assignedOccupiedSeats;
+    let assignedSeatAllocations;
+    let effectiveGuestCount = Math.max(1, Math.floor(Number(guestCount) || 1));
+
+    if (openSessions.length > 0 && allowSharedTable) {
+      if (Array.isArray(linkedTableIds) && linkedTableIds.length > 0) {
+        return sendError(
+          new Error("Invalid Request"),
+          "Cannot combine tables when seating on a shared table's empty seats",
+          400,
+        );
+      }
+      const avail = getTableSeatAvailability(table, openSessions);
+      const freeSet = new Set(avail.freeSeats);
+
+      if (Array.isArray(selectedSeats) && selectedSeats.length > 0) {
+        const cleaned = [
+          ...new Set(
+            selectedSeats
+              .map((s) => normalizeSeatNumber(s))
+              .filter((s) => s != null),
+          ),
+        ].sort((a, b) => a - b);
+
+        if (cleaned.length === 0 || cleaned.some((s) => !freeSet.has(s))) {
+          return sendError(
+            new Error("Seats Unavailable"),
+            `Selected seat(s) are not available. Free seats: ${avail.freeSeats.join(", ") || "None"}`,
+            409,
+          );
+        }
+        assignedOccupiedSeats = cleaned;
+      } else {
+        if (avail.freeSeats.length < effectiveGuestCount) {
+          return sendError(
+            new Error("Seats Unavailable"),
+            `Only ${avail.freeSeats.length} empty seat(s) left on Table ${table.tableNumber}.`,
+            409,
+          );
+        }
+        assignedOccupiedSeats = avail.freeSeats.slice(0, effectiveGuestCount);
+      }
+
+      effectiveGuestCount = assignedOccupiedSeats.length;
+      assignedSeatAllocations = assignedOccupiedSeats.map((s) => ({
+        table: table._id,
+        seatNumber: s,
+      }));
+    }
+
     let session;
     try {
       session = await TableSession.create({
@@ -132,7 +193,9 @@ export const POST = withAuth(async (request) => {
         primaryTable: table._id,
         assignedEmployee: request.user.id,
         openedBy: request.user.id,
-        guestCount: guestCount || 1,
+        guestCount: effectiveGuestCount,
+        ...(assignedOccupiedSeats ? { occupiedSeats: assignedOccupiedSeats } : {}),
+        ...(assignedSeatAllocations ? { seatAllocations: assignedSeatAllocations } : {}),
         originalSeatCount: table.seats,
         effectiveSeatCount: table.seats,
         notes: notes || "",
@@ -199,12 +262,13 @@ export const POST = withAuth(async (request) => {
       actorId: actor.actorId,
       actorType: actor.actorType,
       actorName: actor.actorName,
-      action: 'TABLE_ASSIGNED',
+      action: assignedOccupiedSeats ? 'SHARED_SEAT_SESSION_OPENED' : 'TABLE_ASSIGNED',
       floorId: table.floor,
       tableId: table._id,
       tableSessionId: session._id,
       newValue: {
-        guestCount: guestCount || 1,
+        guestCount: effectiveGuestCount,
+        occupiedSeats: assignedOccupiedSeats || null,
         linkedTableIds: collectSessionTableIds(session),
       }
     });

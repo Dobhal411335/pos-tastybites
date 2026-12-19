@@ -7,6 +7,7 @@ import { sendSuccess } from "@/utils/apiResponse";
 import { sendError } from "@/utils/errorHandler";
 import { logger } from "@/utils/logger";
 import { joinTableNumbers } from "@/utils/orderDisplay";
+import { getTableSeatAvailability } from "@/lib/orders/seatHelpers";
 import { todayBusinessDate, businessDateBounds } from "@/lib/eod/eodHelpers";
 import { futureOfferFulfillmentExclusion } from "@/lib/public/offerFulfillment";
 
@@ -42,7 +43,7 @@ export const GET = withAuth(async (request) => {
         isSessionOpen: true,
       })
         .select(
-          "_id sessionId primaryTable linkedTables assignedEmployee guestCount effectiveSeatCount status openedAt",
+          "_id sessionId primaryTable linkedTables assignedEmployee guestCount occupiedSeats seatAllocations effectiveSeatCount status openedAt",
         )
         .populate("assignedEmployee", "firstName lastName name")
         .lean(),
@@ -68,7 +69,7 @@ export const GET = withAuth(async (request) => {
         },
         paymentStatus: { $nin: ["PAID", "Paid"] },
       })
-        .select("tableSession processedBy")
+        .select("tableSession processedBy orderNumber partyName guestName totalAmount")
         .populate("processedBy", "firstName lastName name")
         .lean();
     }
@@ -77,9 +78,19 @@ export const GET = withAuth(async (request) => {
       activeOrders.map((o) => o.tableSession.toString()),
     );
     const orderTakerBySession = new Map();
+    const orderMetaBySession = new Map();
     for (const order of activeOrders) {
       const sid = order.tableSession?.toString();
-      if (!sid || orderTakerBySession.has(sid)) continue;
+      if (!sid) continue;
+      if (!orderMetaBySession.has(sid)) {
+        orderMetaBySession.set(sid, {
+          orderId: order._id?.toString() || null,
+          orderNumber: order.orderNumber || null,
+          partyName: order.partyName || order.guestName || null,
+          totalAmount: Number(order.totalAmount || 0),
+        });
+      }
+      if (orderTakerBySession.has(sid)) continue;
       const emp = order.processedBy;
       const name = emp
         ? emp.name || [emp.firstName, emp.lastName].filter(Boolean).join(" ").trim()
@@ -98,25 +109,32 @@ export const GET = withAuth(async (request) => {
         height: f.height,
       })),
       activeFloorId,
-      tables: tables.map((t) => ({
-        id: t._id,
-        tableNumber: t.tableNumber,
-        x: t.x,
-        y: t.y,
-        width: t.width,
-        height: t.height,
-        rotation: t.rotation,
-        shape: t.shape,
-        seats: t.seats,
-        section: t.section,
-        type: t.shape,
-      })),
+      tables: tables.map((t) => {
+        const seatAvail = getTableSeatAvailability(t, sessions);
+        return {
+          id: t._id,
+          tableNumber: t.tableNumber,
+          x: t.x,
+          y: t.y,
+          width: t.width,
+          height: t.height,
+          rotation: t.rotation,
+          shape: t.shape,
+          seats: t.seats,
+          section: t.section,
+          type: t.shape,
+          occupiedSeats: seatAvail.occupiedSeats,
+          freeSeats: seatAvail.freeSeats,
+          sessionCount: seatAvail.sessionCount,
+        };
+      }),
       sessions: sessions.map((s) => {
         const linkedTableIds = (s.linkedTables || []).map((id) => id.toString());
         const tableNumbers = joinTableNumbers([
           tableNumberById.get(s.primaryTable.toString()),
           ...linkedTableIds.map((id) => tableNumberById.get(id)),
         ]);
+        const orderMeta = orderMetaBySession.get(s._id.toString()) || null;
         return {
           id: s._id,
           sessionId: s.sessionId,
@@ -128,11 +146,16 @@ export const GET = withAuth(async (request) => {
             ? `${s.assignedEmployee.firstName} ${s.assignedEmployee.lastName || ""}`.trim()
             : s.assignedEmployee?.name || "Unknown",
           guestCount: s.guestCount,
+          occupiedSeats: Array.isArray(s.occupiedSeats) ? s.occupiedSeats : null,
+          seatAllocations: Array.isArray(s.seatAllocations) ? s.seatAllocations : [],
           effectiveSeatCount: s.effectiveSeatCount,
           status: s.status,
           openedAt: s.openedAt,
           hasActiveOrder: sessionsWithOrders.has(s._id.toString()),
           orderTakerName: orderTakerBySession.get(s._id.toString()) || null,
+          orderNumber: orderMeta?.orderNumber || null,
+          partyName: orderMeta?.partyName || null,
+          orderTotal: orderMeta?.totalAmount ?? null,
         };
       }),
     };

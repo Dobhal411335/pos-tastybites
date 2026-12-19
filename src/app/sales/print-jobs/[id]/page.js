@@ -33,6 +33,7 @@ import { useSocket } from "@/components/providers/SocketProvider";
 import CustomerReceipt from "@/components/receipts/CustomerReceipt";
 import KitchenOrderTicket from "@/components/receipts/KitchenOrderTicket";
 import BarReceipt from "@/components/receipts/BarReceipt";
+import StaffPerformanceReceipt from "@/components/receipts/StaffPerformanceReceipt";
 import { joinTableNumbers } from "@/utils/orderDisplay";
 import {
   formatDateShortInRestaurantTz,
@@ -90,6 +91,7 @@ const PRINT_TYPE_LABELS = {
   RECEIPT: "Customer Receipt",
   KOT: "Kitchen Order Ticket (KOT)",
   BAR_RECEIPT: "Bar / Counter Receipt",
+  STAFF_PERFORMANCE: "Staff Performance Report",
 };
 
 function printerTargetLabel(target) {
@@ -249,6 +251,8 @@ export default function PrintJobDetailPage() {
   const { job, order, restaurant, guestCount, serverName, kotItems } = data;
   const isKot = job.printType === "KOT";
   const isBar = job.printType === "BAR_RECEIPT";
+  const isStaffPerformance = job.printType === "STAFF_PERFORMANCE";
+  const staffSummary = isStaffPerformance ? job.metadata?.summary || null : null;
   const ticketItems =
     kotItems?.length
       ? kotItems
@@ -381,10 +385,27 @@ export default function PrintJobDetailPage() {
               </div>
 
               <dl className="text-xs space-y-2.5 text-zinc-600">
-                <div className="flex justify-between items-center">
-                  <dt className="text-zinc-500">Order Number</dt>
-                  <dd className="font-semibold text-zinc-900">#{orderNumber}</dd>
-                </div>
+                {isStaffPerformance ? (
+                  <>
+                    <div className="flex justify-between items-center">
+                      <dt className="text-zinc-500">Employee</dt>
+                      <dd className="font-semibold text-zinc-900">
+                        {job.metadata?.employeeName || employeeLabel(job.requestedBy) || "—"}
+                      </dd>
+                    </div>
+                    {job.metadata?.date && (
+                      <div className="flex justify-between items-center">
+                        <dt className="text-zinc-500">Report Date</dt>
+                        <dd className="font-medium text-zinc-800">{job.metadata.date}</dd>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex justify-between items-center">
+                    <dt className="text-zinc-500">Order Number</dt>
+                    <dd className="font-semibold text-zinc-900">#{orderNumber}</dd>
+                  </div>
+                )}
 
                 {(job.metadata?.isSplitReceipt || seatFilter.filter) && (
                   <div className="flex justify-between items-start gap-3">
@@ -572,6 +593,90 @@ export default function PrintJobDetailPage() {
                 )}
               </div>
             </div>
+
+            {/* Related Staff Performance Summary Card */}
+            {isStaffPerformance && staffSummary && (
+              <div className="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs space-y-3">
+                <div className="flex items-center justify-between border-b border-zinc-100 pb-2.5">
+                  <h3 className="font-semibold text-zinc-900 text-sm">
+                    Performance Summary
+                    {job.metadata?.employeeName ? ` (${job.metadata.employeeName})` : ""}
+                  </h3>
+                  {job.metadata?.date && (
+                    <Badge variant="outline" className="text-[10px] text-zinc-600">
+                      {job.metadata.date}
+                    </Badge>
+                  )}
+                </div>
+
+                {staffSummary.pay && (
+                  <div className="space-y-1 text-xs text-zinc-600">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                      Attendance &amp; Pay
+                    </p>
+                    <div className="flex justify-between">
+                      <span>Hours Worked</span>
+                      <span className="font-medium text-zinc-900">
+                        {staffSummary.pay.hours ?? 0} hrs (Reg {staffSummary.pay.regularHours ?? 0} / OT{" "}
+                        {staffSummary.pay.overtimeHours ?? 0})
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Hourly Rate</span>
+                      <span>${(Number(staffSummary.pay.hourlyRate) || 0).toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Labor Pay</span>
+                      <span>${(Number(staffSummary.pay.laborPay) || 0).toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Tips Earned</span>
+                      <span>${(Number(staffSummary.pay.earnedTips) || 0).toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between font-bold text-zinc-900 border-t border-zinc-200 pt-1 text-sm">
+                      <span>Total Due</span>
+                      <span>${(Number(staffSummary.pay.totalPayDueToday) || 0).toFixed(2)}</span>
+                    </div>
+                  </div>
+                )}
+
+                {staffSummary.salesSummary && (
+                  <div className="space-y-1 text-xs text-zinc-600 border-t border-zinc-100 pt-2.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                      Sales Summary
+                    </p>
+                    <div className="flex justify-between">
+                      <span>Completed Orders</span>
+                      <span className="font-medium text-zinc-900">
+                        {staffSummary.salesSummary.completedOrders ?? 0}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Tables Served</span>
+                      <span className="font-medium text-zinc-900">
+                        {staffSummary.salesSummary.tablesServed ?? 0}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Sales</span>
+                      <span>${(Number(staffSummary.salesSummary.sales) || 0).toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Discounts</span>
+                      <span>${(Number(staffSummary.salesSummary.discounts) || 0).toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Tax</span>
+                      <span>${(Number(staffSummary.salesSummary.tax) || 0).toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Collected Tips</span>
+                      <span>${(Number(staffSummary.salesSummary.collectedTips) || 0).toFixed(2)}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Related Order Summary Card */}
             {order && (
@@ -802,7 +907,15 @@ export default function PrintJobDetailPage() {
               {/* Thermal Receipt Sheet */}
               <div className="bg-white border border-zinc-300 rounded-sm shadow-md overflow-hidden p-1 flex justify-center">
                 <div style={{ width: "80mm" }} className="bg-white">
-                  {isKot ? (
+                  {isStaffPerformance ? (
+                    <StaffPerformanceReceipt
+                      metadata={job.metadata || null}
+                      restaurantName={
+                        job.metadata?.restaurantName || restaurant?.name
+                      }
+                      isReprint={isReprint}
+                    />
+                  ) : isKot ? (
                     <KitchenOrderTicket
                       order={order || { orderNumber }}
                       kotItems={ticketItems}
@@ -869,8 +982,14 @@ export default function PrintJobDetailPage() {
                 </p>
                 <div className="bg-zinc-50 border border-zinc-200 rounded-lg p-3 text-xs space-y-1.5 text-zinc-700 mt-2">
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Order:</span>
-                    <span className="font-semibold text-zinc-900">#{orderNumber}</span>
+                    <span className="text-zinc-500">
+                      {isStaffPerformance ? "Employee:" : "Order:"}
+                    </span>
+                    <span className="font-semibold text-zinc-900">
+                      {isStaffPerformance
+                        ? job.metadata?.employeeName || orderNumber
+                        : `#${orderNumber}`}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-zinc-500">Type:</span>
