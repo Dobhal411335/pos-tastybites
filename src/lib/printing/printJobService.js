@@ -1265,9 +1265,15 @@ export async function reprintOrderTicket({
     });
 
     const plainJob = typeof job.toObject === "function" ? job.toObject() : job;
-    const eventTicketData = ticketData
-      ? { ...ticketData, job: plainJob }
-      : null;
+    const eventTicketData = {
+      order: buildCompactOrderForPrintEvent(order),
+      kotItems: rawItems,
+      serverName: serverName || null,
+      guestCount: guestCount ?? order.guestCount ?? null,
+      restaurantName: restaurantName || null,
+      specialNote: specialNote || order.specialNote || null,
+      job: plainJob,
+    };
     const payload = toPrintJobEventPayload(
       job,
       orderNumber,
