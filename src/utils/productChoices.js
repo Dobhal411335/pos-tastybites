@@ -245,6 +245,174 @@ export function productHasCustomData(product) {
   return normalizeCustomData(product?.customData).length > 0;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Dressing Options (variant-level, multi-select checkboxes, KOT-only display)*/
+/* -------------------------------------------------------------------------- */
+
+function normalizeMaxSelect(raw) {
+  const n = Math.floor(Number(raw) || 0);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+export function normalizeDressingOptions(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((group) => {
+      const name = String(group?.name || "").trim();
+      const maxSelect = normalizeMaxSelect(group?.maxSelect);
+      const options = (Array.isArray(group?.options) ? group.options : [])
+        .map((opt) => {
+          const optName = String(opt?.name || "").trim();
+          const price = roundMoney(opt?.price);
+          const subOptions = normalizeSubOptions(opt?.subOptions);
+          if (!optName || subOptions.length === 0) return null;
+          return {
+            name: optName,
+            price: price > 0 ? price : 0,
+            subOptions,
+          };
+        })
+        .filter(Boolean);
+      if (!name || options.length === 0) return null;
+      return { name, maxSelect, options };
+    })
+    .filter(Boolean);
+}
+
+export function normalizeDressingSelections(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((group) => {
+      const name = String(group?.name || "").trim();
+      const options = (Array.isArray(group?.options) ? group.options : [])
+        .map((opt) => {
+          const optName = String(opt?.name || "").trim();
+          const price = roundMoney(opt?.price);
+          const subOptions = normalizeSubOptions(opt?.subOptions);
+          if (!optName || subOptions.length === 0) return null;
+          return {
+            name: optName,
+            price: price > 0 ? price : 0,
+            subOptions,
+          };
+        })
+        .filter(Boolean);
+      if (!name || options.length === 0) return null;
+      return { name, options };
+    })
+    .filter(Boolean);
+}
+
+export function productHasDressingOptions(product) {
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  return variants.some((v) => normalizeDressingOptions(v?.dressingOptions).length > 0);
+}
+
+export function resolveVariantDressingCatalog(product, size) {
+  const sizeKey = String(size || "").trim().toLowerCase();
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  if (!sizeKey || !variants.length) return [];
+  const matched = variants.find(
+    (v) => String(v?.size || "").trim().toLowerCase() === sizeKey,
+  );
+  return normalizeDressingOptions(matched?.dressingOptions);
+}
+
+/**
+ * Filter selected dressing options against catalog allowlist.
+ * Attaches authoritative flat sub-section price and enforces maxSelect when > 0.
+ */
+export function filterDressingSelections(selected, allowed) {
+  const allowedGroups = normalizeDressingOptions(allowed);
+  if (!allowedGroups.length) return [];
+
+  return normalizeDressingSelections(selected)
+    .map((sel) => {
+      const groupMatch = allowedGroups.find(
+        (g) => g.name.toLowerCase() === sel.name.toLowerCase(),
+      );
+      if (!groupMatch) return null;
+
+      let remaining = groupMatch.maxSelect > 0 ? groupMatch.maxSelect : Infinity;
+      const options = [];
+
+      for (const selOpt of sel.options) {
+        if (remaining <= 0) break;
+        const optMatch = groupMatch.options.find(
+          (o) => o.name.toLowerCase() === selOpt.name.toLowerCase(),
+        );
+        if (!optMatch) continue;
+
+        const allowByLower = new Map(
+          optMatch.subOptions.map((s) => [s.toLowerCase(), s]),
+        );
+        const picked = [];
+        for (const sub of selOpt.subOptions) {
+          if (remaining <= 0) break;
+          const canonical = allowByLower.get(String(sub || "").trim().toLowerCase());
+          if (!canonical) continue;
+          if (!picked.includes(canonical)) {
+            picked.push(canonical);
+            remaining -= 1;
+          }
+        }
+        if (picked.length > 0) {
+          options.push({
+            name: optMatch.name,
+            price: optMatch.price > 0 ? roundMoney(optMatch.price) : 0,
+            subOptions: picked,
+          });
+        }
+      }
+
+      if (!options.length) return null;
+      return { name: groupMatch.name, options };
+    })
+    .filter(Boolean);
+}
+
+export function dressingSelectionsUnitTotal(item) {
+  return normalizeDressingSelections(item?.dressingSelections).reduce(
+    (sum, group) =>
+      sum +
+      group.options.reduce(
+        (optSum, opt) =>
+          optSum + (opt.subOptions.length > 0 ? roundMoney(opt.price) : 0),
+        0,
+      ),
+    0,
+  );
+}
+
+export function cartDressingSelectionsKey(selections) {
+  return JSON.stringify(
+    normalizeDressingSelections(selections)
+      .map((group) => ({
+        name: group.name,
+        options: [...group.options]
+          .map((opt) => ({
+            name: opt.name,
+            price: opt.price,
+            subOptions: [...opt.subOptions].sort(),
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  );
+}
+
+export function getDressingDetailLines(item) {
+  return normalizeDressingSelections(item?.dressingSelections).flatMap((group) =>
+    group.options.map((opt) => ({
+      groupName: group.name,
+      label: opt.name,
+      price: opt.price > 0 ? roundMoney(opt.price) : 0,
+      values: opt.subOptions,
+      value: opt.subOptions.join(", "),
+    })),
+  );
+}
+
 /**
  * Keep only allowed custom-data selections against product catalog.
  * Caps each group to a single selected option (radio).
@@ -560,7 +728,11 @@ export function getVisibleCartModifier(item) {
  */
 export function getReceiptModifierLines(
   item,
-  { includeSubOptions = false, includeGroupNames = true } = {},
+  {
+    includeSubOptions = false,
+    includeGroupNames = true,
+    includeDressingOptions = false,
+  } = {},
 ) {
   const lines = [];
   // Standalone Extra (addon) lines: print the addon name in the title only —
@@ -623,6 +795,22 @@ export function getReceiptModifierLines(
         text: `• ${label}`,
         ...(linePrice > 0 ? { price: linePrice, qty: sub.qty } : {}),
       });
+    }
+  }
+
+  if (includeDressingOptions) {
+    for (const group of normalizeDressingSelections(item?.dressingSelections)) {
+      if (includeGroupNames && group.name) {
+        lines.push({ kind: "dressing-group", text: `${group.name}:` });
+      }
+      for (const opt of group.options) {
+        if (opt.name) {
+          lines.push({ kind: "dressing-option", text: `${opt.name}:` });
+        }
+        for (const sub of opt.subOptions) {
+          lines.push({ kind: "dressing-sub-option", text: `• ${sub}` });
+        }
+      }
     }
   }
 
@@ -737,13 +925,14 @@ export function addonChoiceSelectionsLineTotal(item) {
   return choiceGroupsUnitTotal(item?.addonChoiceSelections);
 }
 
-/** Line total including nested custom extras and priced choice options. */
+/** Line total including nested custom extras, priced choices, and dressing options. */
 export function getItemLineTotal(item) {
   const qty = Math.max(0, Number(item?.qty ?? item?.quantity) || 0);
   const unit =
     (Number(item?.price) || 0) +
     customExtrasUnitTotal(item?.customExtras) +
-    choiceSelectionsUnitTotal(item);
+    choiceSelectionsUnitTotal(item) +
+    dressingSelectionsUnitTotal(item);
   return unit * qty + addonChoiceSelectionsLineTotal(item);
 }
 
@@ -753,11 +942,11 @@ export function getItemBaseTotal(item) {
   return (Number(item?.price) || 0) * qty;
 }
 
-/** Choice + addon-choice money on a line (absolute). */
+/** Choice + addon-choice + dressing money on a line (absolute). */
 export function getItemChoiceTotal(item) {
   const qty = Math.max(0, Number(item?.qty ?? item?.quantity) || 0);
   return (
-    choiceSelectionsUnitTotal(item) * qty +
+    (choiceSelectionsUnitTotal(item) + dressingSelectionsUnitTotal(item)) * qty +
     addonChoiceSelectionsLineTotal(item)
   );
 }

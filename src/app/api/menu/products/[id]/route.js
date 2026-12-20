@@ -9,7 +9,7 @@ import Tax from "@/models/tax/Tax";
 import { markCategoryAddons, mergeAddons, normalizeAddons, normalizeIngredients, stripAddonClientFields } from "@/lib/menu/addons";
 import { recordMenuDeletion } from "@/lib/menu/recordMenuDeletion";
 import { emitMenuStale } from "@/lib/menu/menuStale";
-import { normalizeChoiceOptions } from "@/utils/productChoices";
+import { normalizeChoiceOptions, normalizeDressingOptions } from "@/utils/productChoices";
 
 function sanitizeChoiceOptions(choiceOptions = []) {
   return normalizeChoiceOptions(choiceOptions);
@@ -25,6 +25,7 @@ function sanitizeVariants(variants = []) {
       status: v.status !== false,
       ingredients: normalizeIngredients(v.ingredients),
       choiceOptions: sanitizeChoiceOptions(v.choiceOptions),
+      dressingOptions: normalizeDressingOptions(v.dressingOptions),
     }));
 }
 export const GET = withAuth(async (request, { params }) => {

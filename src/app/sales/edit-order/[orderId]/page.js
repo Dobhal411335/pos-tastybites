@@ -160,6 +160,9 @@ function normalizeEditableItem(item, index = 0) {
     addonChoiceSelections: Array.isArray(item.addonChoiceSelections)
       ? item.addonChoiceSelections
       : [],
+    dressingSelections: Array.isArray(item.dressingSelections)
+      ? item.dressingSelections
+      : [],
   };
 }
 
@@ -912,6 +915,7 @@ export default function EditOrderPage() {
           choiceSelections: it.choiceSelections || [],
           customDataSelections: it.customDataSelections || [],
           addonChoiceSelections: it.addonChoiceSelections || [],
+          dressingSelections: it.dressingSelections || [],
           drinks: it.drinks || [],
           notes: it.notes || "",
           customExtras: it.customExtras || [],

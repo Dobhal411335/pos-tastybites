@@ -17,6 +17,7 @@ import {
   businessCalendarDate,
   businessDateBounds,
   formatEmployeeName,
+  formatEmployeeFirstLast,
   paymentTypeContributions,
   cardBreakdownContributions,
   priorBusinessDate,
@@ -73,6 +74,7 @@ export async function buildEodReport({
     statusRows,
     sourceDayRows,
     issuedGiftCards,
+    tipEmployees,
   ] = await Promise.all([
       Order.find(
         paidRevenueOrderMatch({
@@ -179,6 +181,9 @@ export async function buildEodReport({
         ],
       })
         .select("value")
+        .lean(),
+      Employee.find({ restaurant: rid })
+        .select("_id tipPercent receiveOwnTips")
         .lean(),
     ]);
 
@@ -399,7 +404,13 @@ export async function buildEodReport({
       ? order.taxBreakdown
       : [];
     if (breakdown.length > 0) {
-      for (const t of breakdown) {
+      const breakdownSum = r2(
+        breakdown.reduce((s, t) => s + (Number(t.amount) || 0), 0)
+      );
+      const scaleToOrderTax =
+        tax > 0 && breakdownSum > 0 && Math.abs(tax - breakdownSum) >= 0.01;
+      let allocatedOrderTax = 0;
+      breakdown.forEach((t, idx) => {
         const name = t.name || "Tax";
         if (!taxMap.has(name)) {
           taxMap.set(name, {
@@ -411,10 +422,17 @@ export async function buildEodReport({
           });
         }
         const row = taxMap.get(name);
-        row.taxAmount = r2(row.taxAmount + (Number(t.amount) || 0));
+        const rawAmt = Number(t.amount) || 0;
+        const amt = scaleToOrderTax
+          ? idx === breakdown.length - 1
+            ? r2(tax - allocatedOrderTax)
+            : r2((tax * rawAmt) / breakdownSum)
+          : rawAmt;
+        allocatedOrderTax = r2(allocatedOrderTax + amt);
+        row.taxAmount = r2(row.taxAmount + amt);
         row.netSales = r2(row.netSales + net);
         row._bills.add(String(order._id));
-      }
+      });
     } else if (tax > 0) {
       const name = "Sales Tax";
       if (!taxMap.has(name)) {
@@ -549,7 +567,7 @@ export async function buildEodReport({
     const emp = await Employee.findById(generatedBy)
       .select("firstName lastName name")
       .lean();
-    generatedByResolved = formatEmployeeName(emp);
+    generatedByResolved = formatEmployeeFirstLast(emp);
   }
 
   const taxSummaryRows = [...taxMap.values()].map((row) => ({
@@ -562,6 +580,34 @@ export async function buildEodReport({
   const tipsByEmployees = [...tipsByEmp.values()].sort((a, b) =>
     a.employeeName.localeCompare(b.employeeName)
   );
+
+  // Tip Outs — mirrors employeeReports.js:
+  // 1) Employees with receiveOwnTips keep 100% of tips on orders they processed.
+  // 2) Remaining shareable pool is distributed by non-own-tip employees' tipPercent (capped at 100%).
+  // 3) House keeps whatever remains after employee shares.
+  const ownTipEmployeeIds = new Set(
+    (tipEmployees || [])
+      .filter((emp) => Boolean(emp.receiveOwnTips))
+      .map((emp) => String(emp._id)),
+  );
+  const poolTipPercentTotal = Math.min(
+    100,
+    (tipEmployees || []).reduce((sum, emp) => {
+      if (emp.receiveOwnTips) return sum;
+      const pct = Number(emp.tipPercent) || 0;
+      return pct > 0 ? sum + pct : sum;
+    }, 0),
+  );
+  let ownTipsCollected = 0;
+  for (const [empKey, row] of tipsByEmp.entries()) {
+    if (ownTipEmployeeIds.has(empKey)) {
+      ownTipsCollected = r2(ownTipsCollected + (Number(row.totalTips) || 0));
+    }
+  }
+  const shareableTipPool = Math.max(0, r2(totalTips - ownTipsCollected));
+  const poolTipsToEmployees = r2((shareableTipPool * poolTipPercentTotal) / 100);
+  const totalCashOwedToServer = r2(ownTipsCollected + poolTipsToEmployees);
+  const totalCashOwedToHouse = Math.max(0, r2(totalTips - totalCashOwedToServer));
 
   const cardTotalAmount = r2(totalNonCash - totalGiftCardPayments);
   const cardBreakdownRowsRaw = [...cardBreakdownMap.values()].filter(
@@ -789,8 +835,8 @@ export async function buildEodReport({
       rows: [],
     },
     tipOuts: {
-      totalCashOwedToHouse: 0,
-      totalCashOwedToServer: 0,
+      totalCashOwedToHouse,
+      totalCashOwedToServer,
     },
     payouts: {
       totalPayouts: 0,

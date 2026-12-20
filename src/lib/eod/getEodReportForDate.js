@@ -1,7 +1,10 @@
 import EodReport from "@/models/EodReport";
 import Employee from "@/models/employee/Employee";
 import { buildEodReport } from "@/lib/eod/buildEodReport";
-import { formatEmployeeName, isValidBusinessDate } from "@/lib/eod/eodHelpers";
+import {
+  formatEmployeeFirstLast,
+  isValidBusinessDate,
+} from "@/lib/eod/eodHelpers";
 
 export const EOD_ALLOWED_ROLES = [
   "ADMIN",
@@ -17,7 +20,7 @@ export async function resolveActorName(userId) {
   const emp = await Employee.findById(userId)
     .select("firstName lastName name")
     .lean();
-  return formatEmployeeName(emp);
+  return formatEmployeeFirstLast(emp);
 }
 
 /**

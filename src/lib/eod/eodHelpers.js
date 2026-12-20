@@ -82,6 +82,14 @@ export function formatEmployeeName(emp) {
   return [first, last].filter(Boolean).join(" ") || "Unknown";
 }
 
+export function formatEmployeeFirstLast(emp) {
+  if (!emp) return "Unknown";
+  if (emp.name) return emp.name;
+  const first = String(emp.firstName || "").trim();
+  const last = String(emp.lastName || "").trim();
+  return [first, last].filter(Boolean).join(" ") || "Unknown";
+}
+
 export function isCashPaymentMethod(method) {
   const s = String(method || "").trim();
   if (!s) return false;

@@ -413,7 +413,11 @@ function isRedundantStandaloneExtraOption(item, opt) {
  */
 function getReceiptModifierLines(
   item,
-  { includeSubOptions = false, includeGroupNames = true } = {},
+  {
+    includeSubOptions = false,
+    includeGroupNames = true,
+    includeDressingOptions = false,
+  } = {},
 ) {
   const lines = [];
   const push = (text, price) => {
@@ -479,6 +483,23 @@ function getReceiptModifierLines(
       }
     }
   }
+  if (includeDressingOptions && Array.isArray(item?.dressingSelections)) {
+    for (const group of item.dressingSelections) {
+      const name = String(group?.name || "").trim();
+      const options = Array.isArray(group?.options) ? group.options : [];
+      const nonEmpty = options.filter(
+        (opt) => String(opt?.name || "").trim() && cleanList(opt?.subOptions).length > 0,
+      );
+      if (!nonEmpty.length) continue;
+      if (includeGroupNames && name) push(`${name}:`);
+      for (const opt of nonEmpty) {
+        push(`  ${String(opt.name).trim()}:`);
+        for (const sub of cleanList(opt.subOptions)) {
+          push(`    • ${sub}`);
+        }
+      }
+    }
+  }
   for (const opt of item?.options || []) {
     if (isStyleOption(opt, item?.preparationStyle)) continue;
     if (isRedundantStandaloneExtraOption(item, opt)) continue;
@@ -525,12 +546,28 @@ function choiceGroupsUnitTotal(list) {
   ).reduce((sum, sub) => sum + (Number(sub.price) || 0), 0);
 }
 
+function dressingSelectionsUnitTotalForPrint(list) {
+  if (!Array.isArray(list)) return 0;
+  return list.reduce((sum, group) => {
+    const options = Array.isArray(group?.options) ? group.options : [];
+    return (
+      sum +
+      options.reduce((optSum, opt) => {
+        const subs = cleanList(opt?.subOptions);
+        const price = Number(opt?.price);
+        return optSum + (subs.length > 0 && Number.isFinite(price) && price > 0 ? price : 0);
+      }, 0)
+    );
+  }, 0);
+}
+
 function itemLineTotalForPrint(item) {
   const qty = Math.max(0, Number(item?.qty ?? item?.quantity) || 0);
   const unit =
     (Number(item?.price) || 0) +
     customExtrasUnitTotal(item?.customExtras) +
-    choiceGroupsUnitTotal(item?.choiceSelections);
+    choiceGroupsUnitTotal(item?.choiceSelections) +
+    dressingSelectionsUnitTotalForPrint(item?.dressingSelections);
   // Addon nested choice prices are absolute (qty already on each option)
   return (
     unit * qty + choiceGroupsUnitTotal(item?.addonChoiceSelections)
@@ -647,7 +684,10 @@ function writeTicketItem(
   if (item.course) {
     writeWrapped(e, `       Course: ${item.course}`);
   }
-  for (const line of getReceiptModifierLines(item, { includeSubOptions })) {
+  for (const line of getReceiptModifierLines(item, {
+    includeSubOptions,
+    includeDressingOptions: true,
+  })) {
     writeWrapped(e, `       ${line.text}`);
   }
   // KOT/bar: custom extras show name + price (choice options stay name-only)

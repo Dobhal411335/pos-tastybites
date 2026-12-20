@@ -22,13 +22,16 @@ import { filterOfferSelections } from "@/utils/offerDetails";
 import {
   filterProductChoiceSelections,
   filterCustomDataSelections,
+  filterDressingSelections,
   normalizeChoiceOptions,
   normalizeCustomExtras,
   customExtrasUnitTotal,
   choiceSelectionsUnitTotal,
+  dressingSelectionsUnitTotal,
   addonChoiceSelectionsLineTotal,
   validateAddonChoiceSelectionsAgainstLineQty,
   resolveProductChoiceCatalog,
+  resolveVariantDressingCatalog,
 } from "@/utils/productChoices";
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -260,6 +263,7 @@ export async function repricePosCartItems({
     let choiceSelections = [];
     let customDataSelections = [];
     let addonChoiceSelections = [];
+    let dressingSelections = [];
     let customExtras = [];
 
     if (isOffer) {
@@ -377,6 +381,10 @@ export async function repricePosCartItems({
           item.choiceSelections,
           resolveProductChoiceCatalog(product, item.size || sizes?.[0]),
         );
+        dressingSelections = filterDressingSelections(
+          item.dressingSelections,
+          resolveVariantDressingCatalog(product, item.size || sizes?.[0]),
+        );
         customDataSelections = filterCustomDataSelections(
           item.customDataSelections,
           product.customData,
@@ -419,13 +427,17 @@ export async function repricePosCartItems({
         }
       }
 
-      // Product/variant choice $ are per unit; addon nested choice $ are line-absolute.
+      // Product/variant choice & dressing $ are per unit; addon nested choice $ are line-absolute.
       const choiceUnit = choiceSelectionsUnitTotal({ choiceSelections });
+      const dressingUnit = dressingSelectionsUnitTotal({ dressingSelections });
       const addonChoiceLine = addonChoiceSelectionsLineTotal({
         addonChoiceSelections,
       });
       const taxableUnit =
-        unitPrice + customExtrasUnitTotal(customExtras) + choiceUnit;
+        unitPrice +
+        customExtrasUnitTotal(customExtras) +
+        choiceUnit +
+        dressingUnit;
       // Spread absolute addon-choice money across qty for unit tax approximation
       const taxableForTax =
         taxableUnit + (qty > 0 ? addonChoiceLine / qty : addonChoiceLine);
@@ -471,6 +483,7 @@ export async function repricePosCartItems({
       choiceSelections,
       customDataSelections,
       addonChoiceSelections,
+      dressingSelections,
       drinks,
       notes: String(item.notes || "").trim(),
       cartId: item.cartId || String(Date.now() + Math.random()),
@@ -491,7 +504,8 @@ export async function repricePosCartItems({
     subTotal +=
       (unitPrice +
         customExtrasUnitTotal(customExtras) +
-        choiceSelectionsUnitTotal({ choiceSelections })) *
+        choiceSelectionsUnitTotal({ choiceSelections }) +
+        dressingSelectionsUnitTotal({ dressingSelections })) *
         qty +
       addonChoiceSelectionsLineTotal({ addonChoiceSelections });
     taxTotal += unitTax * qty;

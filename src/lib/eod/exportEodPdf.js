@@ -295,14 +295,17 @@ export async function exportEodPdf(report) {
       sectionTitle(doc, "DETAILED LABOR SUMMARY");
       metricGrid(doc, [
         { label: "Total Labor Cost", value: money(dls.totalLaborCost) },
-        { label: "Total Labor Hours", value: money(dls.totalLaborHours) },
+        {
+          label: "Total Labor Hours",
+          value: Number(dls.totalLaborHours || 0).toFixed(2),
+        },
         {
           label: "Labor Cost (% of Net Sales)",
           value: pct(dls.laborCostPctOfNetSales),
         },
         {
           label: "Avg Table Turn (Minutes)",
-          value: money(dls.averageTableTurnTimeMinutes),
+          value: Number(dls.averageTableTurnTimeMinutes || 0).toFixed(2),
         },
         { label: "Total Non-Cash Tips", value: money(dls.totalNonCashTips) },
         { label: "Total Cash Tips", value: money(dls.totalCashTips) },

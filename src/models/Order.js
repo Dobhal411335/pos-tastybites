@@ -49,6 +49,19 @@ const OrderItemSchema = new mongoose.Schema({
       subChoices: { type: [mongoose.Schema.Types.Mixed], default: [] },
     },
   ],
+  /** Variant dressing options: multi-select checkboxes with optional flat sub-section price */
+  dressingSelections: [
+    {
+      name: { type: String, trim: true },
+      options: [
+        {
+          name: { type: String, trim: true },
+          price: { type: Number, default: 0 },
+          subOptions: [{ type: String, trim: true }],
+        },
+      ],
+    },
+  ],
   drinks: [{ type: String }],
   notes: { type: String, default: "" },
   /** Free-text extras from POS (name + unit price × qty not in catalog addons). */

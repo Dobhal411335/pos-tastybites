@@ -18,6 +18,10 @@ import AddonChoiceOptionsEditor, {
   normalizeAddonChoiceOptionsForForm,
   serializeAddonChoiceOptions,
 } from "@/components/menu/AddonChoiceOptionsEditor";
+import DressingOptionsEditor, {
+  normalizeDressingOptionsForForm,
+  serializeDressingOptions,
+} from "@/components/menu/DressingOptionsEditor";
 
 export default function ProductDetailsConfigPage() {
   const { id } = useParams();
@@ -75,6 +79,7 @@ export default function ProductDetailsConfigPage() {
             ...variant,
             ingredients: Array.isArray(variant.ingredients) ? variant.ingredients : [],
             choiceOptions: normalizeAddonChoiceOptionsForForm(variant.choiceOptions),
+            dressingOptions: normalizeDressingOptionsForForm(variant.dressingOptions),
           }))
         );
         setAddons(
@@ -356,6 +361,7 @@ export default function ProductDetailsConfigPage() {
             price: parseFloat(v.price) || 0,
             ingredients: Array.isArray(v.ingredients) ? v.ingredients : [],
             choiceOptions: serializeAddonChoiceOptions(v.choiceOptions),
+            dressingOptions: serializeDressingOptions(v.dressingOptions),
           })),
           addons: addons.filter(a => a.name).map(a => ({
             ...a,
@@ -897,6 +903,18 @@ export default function ProductDetailsConfigPage() {
                               setVariants(newVariants);
                             }}
                           />
+
+                          <DressingOptionsEditor
+                            dressingOptions={variant.dressingOptions || []}
+                            onChange={(dressingOptions) => {
+                              const newVariants = [...variants];
+                              newVariants[index] = { ...newVariants[index], dressingOptions };
+                              setVariants(newVariants);
+                            }}
+                          />
+
+                          
+                          
                         </div>
                       ))}
                       <div className="mt-4 flex justify-end">
@@ -904,7 +922,7 @@ export default function ProductDetailsConfigPage() {
                           type="button"
                           variant="secondary"
                           className="h-9"
-                          onClick={() => setVariants([...variants, { price: "", size: sizesList[0] || "Regular", status: true, ingredients: [], choiceOptions: [] }])}
+                          onClick={() => setVariants([...variants, { price: "", size: sizesList[0] || "Regular", status: true, ingredients: [], choiceOptions: [], dressingOptions: [] }])}
                         >
                           Add More Variants
                         </Button>
@@ -1198,6 +1216,11 @@ export default function ProductDetailsConfigPage() {
                               {serializeAddonChoiceOptions(det.choiceOptions).length > 0 && (
                                 <span className="text-[11px] text-zinc-400 mt-1">
                                   {serializeAddonChoiceOptions(det.choiceOptions).length} choice group(s)
+                                </span>
+                              )}
+                              {serializeDressingOptions(det.dressingOptions).length > 0 && (
+                                <span className="text-[11px] text-zinc-400 mt-0.5">
+                                  {serializeDressingOptions(det.dressingOptions).length} dressing group(s)
                                 </span>
                               )}
                             </div>

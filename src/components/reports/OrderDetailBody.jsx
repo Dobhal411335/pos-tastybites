@@ -192,6 +192,7 @@ function ItemRows({ items, startIndex = 0 }) {
     const extra = isExtraLine(item);
     const modifierLines = getReceiptModifierLines(item, {
       includeSubOptions: true,
+      includeDressingOptions: true,
     });
     const even = (startIndex + index) % 2 === 1;
     return (
@@ -233,7 +234,14 @@ function ItemRows({ items, startIndex = 0 }) {
               {modifierLines.map((line, lineIdx) => (
                 <div
                   key={`${line.kind}-${lineIdx}`}
-                  className={line.kind === "choice-sub-option" ? "pl-3 text-[11px]" : undefined}
+                  className={
+                    line.kind === "choice-sub-option" ||
+                    line.kind === "dressing-sub-option"
+                      ? "pl-4 text-[11px]"
+                      : line.kind === "dressing-option"
+                        ? "pl-2 font-medium not-italic"
+                        : undefined
+                  }
                 >
                   {line.text}
                   {(line.kind === "custom-extra" ||

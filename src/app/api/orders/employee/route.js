@@ -22,6 +22,7 @@ import { freeSessionTables } from "@/lib/orders/sessionTables";
 import { countryCodes } from "@/utils/countryCodes";
 import {
   cartChoiceSelectionsKey,
+  cartDressingSelectionsKey,
   cartCustomDataSelectionsKey,
   cartCustomExtrasKey,
 } from "@/utils/productChoices";
@@ -55,7 +56,9 @@ function orderItemsMatch(existingItem, incomingItem) {
     cartCustomDataSelectionsKey(existingItem.customDataSelections) ===
       cartCustomDataSelectionsKey(incomingItem.customDataSelections) &&
     cartChoiceSelectionsKey(existingItem.addonChoiceSelections) ===
-      cartChoiceSelectionsKey(incomingItem.addonChoiceSelections)
+      cartChoiceSelectionsKey(incomingItem.addonChoiceSelections) &&
+    cartDressingSelectionsKey(existingItem.dressingSelections) ===
+      cartDressingSelectionsKey(incomingItem.dressingSelections)
   );
 }
 

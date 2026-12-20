@@ -6,12 +6,25 @@ const ChoiceOptionSchema = new mongoose.Schema({
   subChoices: { type: [mongoose.Schema.Types.Mixed], default: [] },
 });
 
+const DressingSubSectionSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  price: { type: Number, default: 0 },
+  subOptions: [{ type: String, trim: true }],
+});
+
+const DressingOptionGroupSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  maxSelect: { type: Number, default: 0 },
+  options: { type: [DressingSubSectionSchema], default: [] },
+});
+
 const VariantSchema = new mongoose.Schema({
   size: { type: String, required: true },
   price: { type: Number, required: true },
   status: { type: Boolean, default: true },
   ingredients: { type: [String], default: [] },
   choiceOptions: { type: [ChoiceOptionSchema], default: [] },
+  dressingOptions: { type: [DressingOptionGroupSchema], default: [] },
 });
 
 /** Custom data: group name → flat option strings (radio single-select at order time) */

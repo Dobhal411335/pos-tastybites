@@ -29,8 +29,10 @@ import {
   getItemLineTotal,
   customExtrasUnitTotal,
   choiceSelectionsUnitTotal,
+  dressingSelectionsUnitTotal,
   addonChoiceSelectionsLineTotal,
   cartChoiceSelectionsKey,
+  cartDressingSelectionsKey,
   cartCustomDataSelectionsKey,
   cartCustomExtrasKey,
 } from "@/utils/productChoices";
@@ -78,7 +80,9 @@ function itemsMatchForMerge(a, b) {
     cartCustomDataSelectionsKey(a.customDataSelections) ===
       cartCustomDataSelectionsKey(b.customDataSelections) &&
     cartChoiceSelectionsKey(a.addonChoiceSelections) ===
-      cartChoiceSelectionsKey(b.addonChoiceSelections)
+      cartChoiceSelectionsKey(b.addonChoiceSelections) &&
+    cartDressingSelectionsKey(a.dressingSelections) ===
+      cartDressingSelectionsKey(b.dressingSelections)
   );
 }
 
@@ -139,7 +143,8 @@ async function recalculateOrderTotals(order, restaurantId) {
     const lineBase =
       (((Number(item.price) || 0) +
         customExtrasUnitTotal(item.customExtras) +
-        choiceSelectionsUnitTotal(item)) *
+        choiceSelectionsUnitTotal(item) +
+        dressingSelectionsUnitTotal(item)) *
         qty +
         addonChoiceSelectionsLineTotal(item)) *
       taxableRatio;

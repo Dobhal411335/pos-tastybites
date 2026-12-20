@@ -95,6 +95,7 @@ const DETAIL_SELECT = [
   "items.choiceSelections",
   "items.customDataSelections",
   "items.addonChoiceSelections",
+  "items.dressingSelections",
   "items.inclusions",
   "items.options",
   "items.drinks",
@@ -288,6 +289,9 @@ function shapeOrderItems(items) {
         : [],
       addonChoiceSelections: Array.isArray(item?.addonChoiceSelections)
         ? item.addonChoiceSelections
+        : [],
+      dressingSelections: Array.isArray(item?.dressingSelections)
+        ? item.dressingSelections
         : [],
       inclusions: Array.isArray(item?.inclusions) ? item.inclusions : [],
       options: Array.isArray(item?.options) ? item.options : [],

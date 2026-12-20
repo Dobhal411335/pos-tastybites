@@ -88,7 +88,7 @@ export default function AddonChoiceOptionsEditor({
   return (
     <div className={`space-y-4 pt-4 border-t border-zinc-100 ${className}`}>
       <label className="text-[13px] font-semibold text-zinc-900 block">
-        Choice Optionss
+        Choice Options
       </label>
       {groups.length === 0 && (
         <p className="text-[12px] text-zinc-500">

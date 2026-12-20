@@ -4,6 +4,7 @@ import Tax from "@/models/tax/Tax";
 import {
   customExtrasUnitTotal,
   choiceSelectionsUnitTotal,
+  dressingSelectionsUnitTotal,
   addonChoiceSelectionsLineTotal,
 } from "@/utils/productChoices";
 
@@ -42,7 +43,7 @@ export async function buildTaxBreakdownForOrder(order, restaurantId) {
       rate: Number(tax.value) || 0,
       amount: 0,
     };
-    prev.amount = r2(prev.amount + amount);
+    prev.amount += amount;
     totals.set(key, prev);
   };
 
@@ -113,7 +114,8 @@ export async function buildTaxBreakdownForOrder(order, restaurantId) {
     const lineBase =
       (((Number(item.price) || 0) +
         customExtrasUnitTotal(item.customExtras) +
-        choiceSelectionsUnitTotal(item)) *
+        choiceSelectionsUnitTotal(item) +
+        dressingSelectionsUnitTotal(item)) *
         qty +
         addonChoiceSelectionsLineTotal(item)) *
       taxableRatio;
@@ -168,5 +170,33 @@ export async function buildTaxBreakdownForOrder(order, restaurantId) {
     }
   }
 
-  return [...totals.values()];
+  const result = [...totals.values()].map((entry) => ({
+    ...entry,
+    amount: r2(entry.amount),
+  }));
+
+  const orderTax = r2(order.taxTotal);
+  if (orderTax > 0 && result.length > 0) {
+    const sumAmount = r2(result.reduce((s, e) => s + e.amount, 0));
+    const diff = r2(orderTax - sumAmount);
+    if (Math.abs(diff) >= 0.01) {
+      if (sumAmount > 0) {
+        let allocated = 0;
+        result.forEach((entry, idx) => {
+          const share =
+            idx === result.length - 1
+              ? r2(orderTax - allocated)
+              : r2((orderTax * entry.amount) / sumAmount);
+          allocated = r2(allocated + share);
+          entry.amount = share;
+        });
+      } else {
+        result[result.length - 1].amount = r2(
+          result[result.length - 1].amount + diff
+        );
+      }
+    }
+  }
+
+  return result;
 }

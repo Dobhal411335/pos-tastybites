@@ -102,16 +102,21 @@ import {
 } from "@/utils/offerDetails";
 import {
   productHasChoiceOptions,
+  productHasDressingOptions,
   productHasCustomData,
   normalizeChoiceOptions,
   normalizeChoiceSelections,
+  normalizeDressingOptions,
+  normalizeDressingSelections,
   normalizeCustomData,
   normalizeCustomDataSelections,
   normalizeCustomExtras,
   customExtrasUnitTotal,
   choiceSelectionsUnitTotal,
+  dressingSelectionsUnitTotal,
   addonChoiceSelectionsLineTotal,
   cartChoiceSelectionsKey,
+  cartDressingSelectionsKey,
   cartCustomDataSelectionsKey,
   cartCustomExtrasKey,
   getItemLineTotal,
@@ -251,7 +256,9 @@ function isSameCartLine(a, b) {
     cartCustomDataSelectionsKey(a.customDataSelections) ===
     cartCustomDataSelectionsKey(b.customDataSelections) &&
     cartChoiceSelectionsKey(a.addonChoiceSelections) ===
-    cartChoiceSelectionsKey(b.addonChoiceSelections)
+    cartChoiceSelectionsKey(b.addonChoiceSelections) &&
+    cartDressingSelectionsKey(a.dressingSelections) ===
+    cartDressingSelectionsKey(b.dressingSelections)
   );
 }
 
@@ -332,6 +339,9 @@ function buildCartFromOrderItems(items = []) {
       ),
       addonChoiceSelections: normalizeChoiceSelections(
         item.addonChoiceSelections,
+      ),
+      dressingSelections: normalizeDressingSelections(
+        item.dressingSelections,
       ),
       customExtras: normalizeCustomExtras(item.customExtras),
       modifier: parts.length > 0 ? parts.join(" | ") : undefined,
@@ -452,6 +462,7 @@ function OrderPageContent() {
   const [selectedVariantChoices, setSelectedVariantChoices] = useState({});
   /** { [variantKey]: { [groupIndex]: { [optName]: string } } } */
   const [selectedVariantSubOptions, setSelectedVariantSubOptions] = useState({});
+  const [selectedVariantDressings, setSelectedVariantDressings] = useState({});
   /** { [groupIndex]: string } single-select radio per custom-data group */
   const [selectedCustomData, setSelectedCustomData] = useState({});
   const [customExtraModal, setCustomExtraModal] = useState(null);
@@ -1231,6 +1242,7 @@ function OrderPageContent() {
     setSelectedProductSubOptions({});
     setSelectedVariantChoices({});
     setSelectedVariantSubOptions({});
+    setSelectedVariantDressings({});
     setSelectedCustomData({});
   };
 
@@ -1248,6 +1260,7 @@ function OrderPageContent() {
     setSelectedProductSubOptions({});
     setSelectedVariantChoices({});
     setSelectedVariantSubOptions({});
+    setSelectedVariantDressings({});
     setSelectedCustomData({});
     setIsOptionsModalOpen(true);
   };
@@ -1268,6 +1281,7 @@ function OrderPageContent() {
     setSelectedProductSubOptions({});
     setSelectedVariantChoices({});
     setSelectedVariantSubOptions({});
+    setSelectedVariantDressings({});
     setSelectedCustomData({});
     setIsOptionsModalOpen(true);
   };
@@ -1336,6 +1350,7 @@ function OrderPageContent() {
       setSelectedProductSubOptions({});
       setSelectedVariantChoices({});
       setSelectedVariantSubOptions({});
+      setSelectedVariantDressings({});
       setSelectedCustomData({});
       setIsOptionsModalOpen(true);
       return;
@@ -1391,6 +1406,7 @@ function OrderPageContent() {
       setSelectedProductSubOptions({});
       setSelectedVariantChoices({});
       setSelectedVariantSubOptions({});
+      setSelectedVariantDressings({});
       setSelectedCustomData({});
       setIsOptionsModalOpen(true);
       return;
@@ -1448,6 +1464,10 @@ function OrderPageContent() {
     const nextVariantQty = {};
     const nextVariantChoices = {};
     const nextVariantSubOptions = {};
+    const nextVariantDressings = {};
+    const savedDressingGroups = normalizeDressingSelections(
+      item.dressingSelections,
+    );
     if (
       Array.isArray(catalogEntry.variants) &&
       catalogEntry.variants.length > 0
@@ -1489,11 +1509,44 @@ function OrderPageContent() {
         if (Object.keys(variantSubMap).length > 0) {
           nextVariantSubOptions[variantKey] = variantSubMap;
         }
+
+        const variantDressingMap = {};
+        normalizeDressingOptions(variant.dressingOptions).forEach(
+          (group, groupIndex) => {
+            const savedGroup = savedDressingGroups.find(
+              (g) => g.name.toLowerCase() === group.name.toLowerCase(),
+            );
+            if (!savedGroup) return;
+            const groupOptMap = {};
+            group.options.forEach((opt, optIndex) => {
+              const savedOpt = savedGroup.options.find(
+                (o) => o.name.toLowerCase() === opt.name.toLowerCase(),
+              );
+              if (!savedOpt?.subOptions?.length) return;
+              const allowByLower = new Map(
+                opt.subOptions.map((s) => [s.toLowerCase(), s]),
+              );
+              const matched = savedOpt.subOptions
+                .map((s) => allowByLower.get(String(s).toLowerCase()))
+                .filter(Boolean);
+              if (matched.length > 0) {
+                groupOptMap[optIndex] = matched;
+              }
+            });
+            if (Object.keys(groupOptMap).length > 0) {
+              variantDressingMap[groupIndex] = groupOptMap;
+            }
+          },
+        );
+        if (Object.keys(variantDressingMap).length > 0) {
+          nextVariantDressings[variantKey] = variantDressingMap;
+        }
       }
     }
     setVariantQtyBySize(nextVariantQty);
     setSelectedVariantChoices(nextVariantChoices);
     setSelectedVariantSubOptions(nextVariantSubOptions);
+    setSelectedVariantDressings(nextVariantDressings);
     setIsOptionsModalOpen(true);
   };
 
@@ -1633,6 +1686,58 @@ function OrderPageContent() {
     selectVariantSubChoice(variantKey, groupIndex, optName);
   };
 
+  const toggleVariantDressingSubOption = (
+    variantKey,
+    groupIndex,
+    optIndex,
+    subOption,
+    maxSelect = 0,
+  ) => {
+    const varMap = selectedVariantDressings[variantKey] || {};
+    const groupMap = varMap[groupIndex] || {};
+    const currentList = Array.isArray(groupMap[optIndex])
+      ? groupMap[optIndex]
+      : [];
+    const exists = currentList.includes(subOption);
+
+    if (!exists && maxSelect > 0) {
+      const totalSelected = Object.values(groupMap).reduce(
+        (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+        0,
+      );
+      if (totalSelected >= maxSelect) {
+        toast.error(`You can select up to ${maxSelect} option(s).`);
+        return;
+      }
+    }
+
+    setSelectedVariantDressings((prev) => {
+      const prevVar = prev[variantKey] || {};
+      const prevGroup = prevVar[groupIndex] || {};
+      const prevList = Array.isArray(prevGroup[optIndex])
+        ? prevGroup[optIndex]
+        : [];
+      const nextList = prevList.includes(subOption)
+        ? prevList.filter((s) => s !== subOption)
+        : [...prevList, subOption];
+      const nextGroup = { ...prevGroup };
+      if (nextList.length > 0) nextGroup[optIndex] = nextList;
+      else delete nextGroup[optIndex];
+      return {
+        ...prev,
+        [variantKey]: { ...prevVar, [groupIndex]: nextGroup },
+      };
+    });
+
+    if (!exists) {
+      setVariantQtyBySize((prev) => {
+        const current = Number(prev[variantKey]) || 0;
+        if (current > 0) return prev;
+        return { ...prev, [variantKey]: 1 };
+      });
+    }
+  };
+
   const toggleCustomDataChoice = (groupIndex, value) => {
     setSelectedCustomData((prev) => {
       const current = prev[groupIndex] || "";
@@ -1754,6 +1859,7 @@ function OrderPageContent() {
       hasAddons ||
       hasStyles ||
       productHasChoiceOptions(product) ||
+      productHasDressingOptions(product) ||
       productHasCustomData(product)
     );
   };
@@ -1776,7 +1882,8 @@ function OrderPageContent() {
     const isModifiedRequestOpen = expandedModifiedRequestKeys.has(itemKey);
     const lineTotal = getItemLineTotal(item);
     const choiceUnit =
-      choiceSelectionsUnitTotal(item) * Math.max(0, Number(item.qty) || 0) +
+      (choiceSelectionsUnitTotal(item) + dressingSelectionsUnitTotal(item)) *
+        Math.max(0, Number(item.qty) || 0) +
       addonChoiceSelectionsLineTotal(item);
     return (
       <div
@@ -1875,6 +1982,44 @@ function OrderPageContent() {
                           >
                             {formatChoiceChipLabel(choice)}
                           </span>
+                        ))}
+                      </div>
+                    </div>
+                  ),
+                )}
+              </div>
+            ) : null}
+            {!isOfferItem(item) &&
+              normalizeDressingSelections(item.dressingSelections).length > 0 ? (
+              <div className="mt-1.5 space-y-1.5">
+                {normalizeDressingSelections(item.dressingSelections).map(
+                  (group) => (
+                    <div key={`dressing-${group.name}`}>
+                      <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wide">
+                        {group.name}
+                      </p>
+                      <div className="mt-1 space-y-1">
+                        {group.options.map((opt) => (
+                          <div key={`dressing-${group.name}-${opt.name}`}>
+                            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-zinc-600">
+                              <span>{opt.name}</span>
+                              {Number(opt.price) > 0 ? (
+                                <span className="text-emerald-700 font-bold">
+                                  +${Number(opt.price).toFixed(2)}
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="flex flex-wrap gap-1 mt-0.5">
+                              {opt.subOptions.map((sub) => (
+                                <span
+                                  key={`dressing-${group.name}-${opt.name}-${sub}`}
+                                  className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800"
+                                >
+                                  {sub}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
                         ))}
                       </div>
                     </div>
@@ -2374,6 +2519,28 @@ function OrderPageContent() {
         },
       );
 
+    const buildVariantDressingSelections = (variantKey, variant) =>
+      normalizeDressingOptions(variant?.dressingOptions)
+        .map((group, groupIndex) => {
+          const groupMap = selectedVariantDressings[variantKey]?.[groupIndex] || {};
+          const options = group.options
+            .map((opt, optIndex) => {
+              const picked = Array.isArray(groupMap[optIndex])
+                ? groupMap[optIndex]
+                : [];
+              if (!picked.length) return null;
+              return {
+                name: opt.name,
+                price: Number(opt.price) > 0 ? Number(opt.price) : 0,
+                subOptions: picked,
+              };
+            })
+            .filter(Boolean);
+          if (!options.length) return null;
+          return { name: group.name, options };
+        })
+        .filter(Boolean);
+
     const newLines = [];
 
     if (hasVariants) {
@@ -2398,10 +2565,15 @@ function OrderPageContent() {
           productChoiceSelections,
           buildVariantChoiceSelections(variantKey, variant),
         );
+        const dressingSelections = buildVariantDressingSelections(
+          variantKey,
+          variant,
+        );
         const choiceUnit = choiceSelectionsUnitTotal({ choiceSelections });
+        const dressingUnit = dressingSelectionsUnitTotal({ dressingSelections });
         const unitTax = calculateItemTax(
           selectedProduct,
-          unitPrice + choiceUnit,
+          unitPrice + choiceUnit + dressingUnit,
         );
 
         newLines.push({
@@ -2436,6 +2608,7 @@ function OrderPageContent() {
             selectedProduct.productType === "BAR" ? "BAR" : "KITCHEN",
           modifier: parts.join(" | "),
           choiceSelections,
+          dressingSelections,
           customDataSelections,
           noteWithout: "",
           noteAdd: "",
@@ -2937,7 +3110,7 @@ function OrderPageContent() {
     String(activeOrder?.paymentStatus || "").toUpperCase() === "PARTIAL" ||
     (serverMarkedPaid && hasUnsentCartChanges);
   const canCollectPayment = canPayFromCreateOrder(currentUser?.role);
-  const canPay = hasSentKot && cart.length > 0 && !isPaid && canCollectPayment;
+  const canPay = hasSentKot && cart.length > 0 && !isPaid;
   const unsettledSeatNumbers = getUnsettledSeatNumbers({
     items: activeOrder?.items || cart,
     paymentSplits: activeOrder?.paymentSplits,
@@ -2996,12 +3169,6 @@ function OrderPageContent() {
   const openPaymentModal = () => {
     if (orderStatus === "PAID" || isPaid) return;
 
-    // Only Manager / Master Terminal (and admin) may pay from Create Order
-    if (!canPayFromCreateOrder(currentUser?.role)) {
-      toast.error("Payments must be completed at the main counter.");
-      return;
-    }
-
     if (!hasSentKot) {
       toast.error("Send the order to kitchen (KOT) before taking payment.");
       return;
@@ -3035,10 +3202,6 @@ function OrderPageContent() {
 
   const openSeatPayment = (seatNumber) => {
     if (isPaid) return;
-    if (!canPayFromCreateOrder(currentUser?.role)) {
-      toast.error("Payments must be completed at the main counter.");
-      return;
-    }
     if (!hasSentKot || !activeOrder?._id) {
       toast.error("Send the order to kitchen (KOT) before taking payment.");
       return;
@@ -4257,7 +4420,7 @@ function OrderPageContent() {
                   >
                     <Settings2 className="h-3.5 w-3.5 text-zinc-900" />
                     <span className="hidden sm:inline">Adjust Seats</span>
-                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-black text-zinc-700">
+                    <span className="rounded bg-orange-500 text-white border px-1.5 py-0.5 text-[11px] font-black">
                       {sessionData?.effectiveSeatCount ||
                         currentTableSnapshot?.seats ||
                         sessionData?.guestCount ||
@@ -4678,7 +4841,7 @@ function OrderPageContent() {
                     "Release Table"
                   )}
                 </Button>
-              ) : canCollectPayment ? (
+              ) : (
                 <Button
                   onClick={openPaymentModal}
                   disabled={!canPayBill}
@@ -4694,14 +4857,7 @@ function OrderPageContent() {
                         ).toFixed(2)})`
                       : "Pay Now"}
                 </Button>
-              ) : hasSentKot ? (
-                <Button
-                  onClick={() => router.push("/sales/today")}
-                  className="flex-1 h-14 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm rounded-xl shadow-none"
-                >
-                  Go to Orders
-                </Button>
-              ) : null}
+              )}
             </div>
             {hasSentKot && activeOrder?._id && !isPaid && (
               <Button
@@ -5254,6 +5410,10 @@ function OrderPageContent() {
                                                     normalizeChoiceOptions(
                                                       v?.choiceOptions,
                                                     );
+                                                  const variantDressingGroups =
+                                                    normalizeDressingOptions(
+                                                      v?.dressingOptions,
+                                                    );
                                                   const taxAmount = calculateItemTax(
                                                     selectedProduct,
                                                     discountedPrice,
@@ -5466,6 +5626,134 @@ function OrderPageContent() {
                                                                           </div>
                                                                         );
                                                                       })}
+                                                                    </div>
+                                                                  </div>
+                                                                );
+                                                              },
+                                                            )}
+                                                          </div>
+                                                        );
+                                                      })()}
+                                                      {(() => {
+                                                        if (
+                                                          !variantDressingGroups.length
+                                                        )
+                                                          return null;
+                                                        return (
+                                                          <div className="mt-3 space-y-3 border-t border-zinc-400 pt-3">
+                                                            {variantDressingGroups.map(
+                                                              (group, groupIndex) => {
+                                                                const groupMap =
+                                                                  selectedVariantDressings[
+                                                                    variantKey
+                                                                  ]?.[groupIndex] || {};
+                                                                const totalChecked =
+                                                                  Object.values(groupMap).reduce(
+                                                                    (sum, arr) =>
+                                                                      sum +
+                                                                      (Array.isArray(arr)
+                                                                        ? arr.length
+                                                                        : 0),
+                                                                    0,
+                                                                  );
+                                                                const maxSelect =
+                                                                  Number(group.maxSelect) || 0;
+                                                                return (
+                                                                  <div
+                                                                    key={`variant-${variantKey}-dressing-${groupIndex}`}
+                                                                    className="space-y-2.5"
+                                                                  >
+                                                                    <div className="flex items-center justify-between gap-2">
+                                                                      <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-800">
+                                                                        {group.name}
+                                                                      </div>
+                                                                      {maxSelect > 0 ? (
+                                                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-300">
+                                                                          Max {maxSelect} ({totalChecked}/{maxSelect})
+                                                                        </span>
+                                                                      ) : null}
+                                                                    </div>
+                                                                    <div className="space-y-2.5">
+                                                                      {group.options.map(
+                                                                        (opt, optIndex) => {
+                                                                          const pickedList =
+                                                                            Array.isArray(
+                                                                              groupMap[optIndex],
+                                                                            )
+                                                                              ? groupMap[optIndex]
+                                                                              : [];
+                                                                          const optPrice =
+                                                                            Math.round(
+                                                                              (Number(opt.price) ||
+                                                                                0) * 100,
+                                                                            ) / 100;
+                                                                          return (
+                                                                            <div
+                                                                              key={`variant-${variantKey}-dressing-${groupIndex}-opt-${optIndex}`}
+                                                                              className="space-y-1.5"
+                                                                            >
+                                                                              <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-zinc-800">
+                                                                                <span>{opt.name}</span>
+                                                                                {optPrice > 0 ? (
+                                                                                  <span className="shrink-0 tabular-nums text-emerald-700 text-xs font-bold">
+                                                                                    +${optPrice.toFixed(2)}
+                                                                                  </span>
+                                                                                ) : null}
+                                                                              </div>
+                                                                              <div className="grid gap-1.5 grid-cols-1 sm:grid-cols-2">
+                                                                                {opt.subOptions.map(
+                                                                                  (subOpt) => {
+                                                                                    const isSubChecked =
+                                                                                      pickedList.includes(
+                                                                                        subOpt,
+                                                                                      );
+                                                                                    const isLimitReached =
+                                                                                      !isSubChecked &&
+                                                                                      maxSelect > 0 &&
+                                                                                      totalChecked >=
+                                                                                        maxSelect;
+                                                                                    return (
+                                                                                      <label
+                                                                                        key={`${opt.name}-${subOpt}`}
+                                                                                        className={`flex items-center gap-2.5 rounded-lg border p-2 text-xs font-semibold transition-colors ${
+                                                                                          isSubChecked
+                                                                                            ? "border-emerald-500 bg-emerald-50/40 text-emerald-950 cursor-pointer"
+                                                                                            : isLimitReached
+                                                                                              ? "border-zinc-200 bg-zinc-50 text-zinc-400 cursor-not-allowed"
+                                                                                              : "border-zinc-300 bg-white text-zinc-800 hover:border-emerald-300 cursor-pointer"
+                                                                                        }`}
+                                                                                      >
+                                                                                        <input
+                                                                                          type="checkbox"
+                                                                                          checked={
+                                                                                            isSubChecked
+                                                                                          }
+                                                                                          disabled={
+                                                                                            isLimitReached
+                                                                                          }
+                                                                                          onChange={() =>
+                                                                                            toggleVariantDressingSubOption(
+                                                                                              variantKey,
+                                                                                              groupIndex,
+                                                                                              optIndex,
+                                                                                              subOpt,
+                                                                                              maxSelect,
+                                                                                            )
+                                                                                          }
+                                                                                          className="h-4 w-4 accent-emerald-600 shrink-0 rounded"
+                                                                                        />
+                                                                                        <span className="truncate">
+                                                                                          {subOpt}
+                                                                                        </span>
+                                                                                      </label>
+                                                                                    );
+                                                                                  },
+                                                                                )}
+                                                                              </div>
+                                                                            </div>
+                                                                          );
+                                                                        },
+                                                                      )}
                                                                     </div>
                                                                   </div>
                                                                 );

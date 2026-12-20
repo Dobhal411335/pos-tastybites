@@ -113,6 +113,7 @@ Update every relevant file in this guide (Web Sales, Admin, Mobile, EOD, reports
 | `choiceSelections[]` | `{ name, subChoices: [{ name, price, qty }] }` — product-level **and** per-variant catalog picks (merged; legacy plain strings still normalize) |
 | `customDataSelections[]` | `{ name, subChoices[] }` — **one** selected option string per group (radio; still free / unpriced) |
 | `addonChoiceSelections[]` | Addon breakdown; `{ name, price, qty }` (legacy `"Ranch ×3"` strings still normalize) |
+| `dressingSelections[]` | Variant dressing options: `{ name, options: [{ name, price, subOptions[] }] }` — multi-select checkboxes, optional flat `price` per sub-section (included in subtotal/tax), **KOT-only** display (hidden on customer receipt) |
 | `options`, `preparationStyle`, `notes` | Modifiers / remarks |
 | **`customExtras[]`** | Free-text POS extras (see next section) |
 | `sentQty`, `cartId` | KOT sync / cart merge |
@@ -445,3 +446,20 @@ Parent total: (base + Σ(price×qty)) × item.qty
 ```
 
 Update this section when the contract changes so the next handoff stays accurate.
+
+---
+
+## Last known dressingOptions / dressingSelections contract (reference)
+
+```text
+Catalog (variant): { name, maxSelect, options: [{ name, price, subOptions: string[] }] }
+  - maxSelect: 0/blank = unlimited; > 0 enforces max checked sub-options across the group in POS
+  - price: optional flat price charged once per sub-section when 1+ sub-options are checked
+Persist (order item): { name, options: [{ name, price, subOptions: string[] }] }
+Line math: dressingSelectionsUnitTotal = Σ subSection.price (for subOptions.length > 0)
+           itemLineTotal = (base + customExtras + choiceSelections + dressingSelectionsUnitTotal) × qty
+                         + addonChoiceLineTotal
+Cart/Admin UI: shows group header, sub-section heading (+ optional +$X.XX), checked sub-options
+Receipts: KOT-only (includeDressingOptions: true in KitchenOrderTicket.jsx & ESC/POS KOT).
+          Hidden on CustomerReceipt.jsx / BarReceipt.jsx (still included in totals & tax).
+```

@@ -63,6 +63,9 @@ export function shapeFinancialOrderItems(items) {
       addonChoiceSelections: Array.isArray(item?.addonChoiceSelections)
         ? item.addonChoiceSelections
         : [],
+      dressingSelections: Array.isArray(item?.dressingSelections)
+        ? item.dressingSelections
+        : [],
       inclusions: Array.isArray(item?.inclusions) ? item.inclusions : [],
       options: Array.isArray(item?.options) ? item.options : [],
       drinks: Array.isArray(item?.drinks) ? item.drinks : [],
