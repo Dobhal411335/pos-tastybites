@@ -226,13 +226,12 @@ const KitchenOrderTicket = ({
                             {modifierLines.map((line, lineIdx) => (
                               <div
                                 key={`${line.kind}-${lineIdx}`}
-                                className={`text-[13px] leading-snug font-semibold ${line.kind === "choice-sub-option" ||
-                                    line.kind === "dressing-sub-option"
+                                className={`text-[13px] leading-snug font-semibold ${line.kind === "choice-sub-option"
                                     ? "pl-5 text-[12px] font-medium"
                                     : line.kind === "addon-choice-item" ||
                                       line.kind === "choice-item" ||
                                       line.kind === "custom-data-item" ||
-                                      line.kind === "dressing-option"
+                                      line.kind === "dressing-sub-option"
                                       ? "pl-2.5"
                                       : line.kind === "custom-extra"
                                         ? "not-italic flex justify-between gap-2"

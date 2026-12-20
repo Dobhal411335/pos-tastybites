@@ -485,17 +485,15 @@ function getReceiptModifierLines(
   }
   if (includeDressingOptions && Array.isArray(item?.dressingSelections)) {
     for (const group of item.dressingSelections) {
-      const name = String(group?.name || "").trim();
       const options = Array.isArray(group?.options) ? group.options : [];
       const nonEmpty = options.filter(
         (opt) => String(opt?.name || "").trim() && cleanList(opt?.subOptions).length > 0,
       );
       if (!nonEmpty.length) continue;
-      if (includeGroupNames && name) push(`${name}:`);
       for (const opt of nonEmpty) {
-        push(`  ${String(opt.name).trim()}:`);
+        push(`${String(opt.name).trim()}:`);
         for (const sub of cleanList(opt.subOptions)) {
-          push(`    • ${sub}`);
+          push(`  • ${sub}`);
         }
       }
     }
@@ -1519,18 +1517,34 @@ function buildReceiptTicketInner({
     const slipCardMatch = slipMethod.match(/Card\s*-\s*([^+/]+)/i);
     const slipCardLabel = slipCardMatch
       ? `Card (${slipCardMatch[1].trim()})`
-      : "Card";
-    if (/cash/i.test(slipMethod)) {
-      e.line(formatTwoColumnLine("Cash", money(slipAmount)));
-    } else if (/card/i.test(slipMethod)) {
-      e.line(formatTwoColumnLine(slipCardLabel, money(slipAmount)));
+      : cardLabel;
+    // Prefer explicit tender amounts (they include tip, matching CustomerReceipt.jsx).
+    if (cash > 0 && card > 0) {
+      e.bold(true)
+        .line(formatTwoColumnLine("Cash", money(cash)))
+        .line(formatTwoColumnLine(slipCardLabel, money(card)))
+        .bold(false);
+    } else if (cash > 0) {
+      e.bold(true).line(formatTwoColumnLine("Cash", money(cash))).bold(false);
+    } else if (card > 0) {
+      e.bold(true)
+        .line(formatTwoColumnLine(slipCardLabel, money(card)))
+        .bold(false);
     } else {
-      e.line(
-        formatTwoColumnLine(
-          toPrinterText(slipMethod || "Paid"),
-          money(slipAmount),
-        ),
-      );
+      const fallbackAmt = grandTotal > 0 ? grandTotal : slipAmount;
+      const fallbackLabel =
+        /cash/i.test(slipMethod) && !/card/i.test(slipMethod)
+          ? "Cash"
+          : slipCardMatch
+            ? slipCardLabel
+            : /card/i.test(slipMethod)
+              ? "Card"
+              : /cash/i.test(slipMethod)
+                ? "Cash"
+                : toPrinterText(slipMethod || "Paid");
+      e.bold(true)
+        .line(formatTwoColumnLine(fallbackLabel, money(fallbackAmt)))
+        .bold(false);
     }
   } else if (!hidePayment && hasPaymentSplit) {
     e.line(divider("-"));
@@ -1539,7 +1553,21 @@ function buildReceiptTicketInner({
       e.line(formatTwoColumnLine("Gift Card", money(giftUsed)));
     }
     if (cash > 0) e.line(formatTwoColumnLine("Cash", money(cash)));
-    if (card > 0) e.line(formatTwoColumnLine(cardLabel, money(card)));
+    const cardSplitsForPrint = (
+      Array.isArray(rawOrder.paymentSplits) ? rawOrder.paymentSplits : []
+    ).filter((s) => Number(s?.cardAmount) > 0);
+    if (cardSplitsForPrint.length >= 2) {
+      for (const s of cardSplitsForPrint) {
+        const typeLabel =
+          String(s.cardType || "").trim() ||
+          String(s.method || "").match(/Card\s*-\s*([^+/]+)/i)?.[1]?.trim() ||
+          "";
+        const label = typeLabel ? `Card (${typeLabel})` : "Card";
+        e.line(formatTwoColumnLine(label, money(Number(s.cardAmount) || 0)));
+      }
+    } else if (card > 0) {
+      e.line(formatTwoColumnLine(cardLabel, money(card)));
+    }
     if (giftUsed <= 0 && cash <= 0 && card <= 0 && methodStr) {
       const displayAmount = grandTotal > 0 ? money(grandTotal) : money(orderTotal);
       if (methodStr.includes('+')) {

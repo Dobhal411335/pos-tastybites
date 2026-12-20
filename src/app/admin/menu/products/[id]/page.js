@@ -498,7 +498,7 @@ export default function ProductDetailsConfigPage() {
   return (
     <div className="flex flex-col overflow-hidden" style={{ backgroundColor: PALETTE.canvas, color: PALETTE.ink }}>
       <div className="flex-1 flex overflow-hidden">
-        <main className="flex-1 overflow-y-auto p-8">
+        <main className="flex-1 overflow-y-auto p-4">
           <div className="max-w-300 mx-auto space-y-8">
             {/* Top Header & Back Button */}
             <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
@@ -935,10 +935,10 @@ export default function ProductDetailsConfigPage() {
                           Link Addons
                         </label>
                         {addons.map((addon, index) => (
-                          <div key={index} className="border border-zinc-100 p-4 rounded-md bg-zinc-50/50 space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                            <div className="space-y-2">
-                              <label className="text-[13px] font-semibold text-zinc-900 flex items-center gap-2">
+                          <div key={index} className="border border-zinc-100 p-4 rounded-md bg-zinc-50/50 space-y-4 justify-center">
+                            <div className="flex flex-col md:flex-row gap-4 md:items-end w-full">
+                            <div className="space-y-2 w-full md:w-36 shrink-0">
+                              <label className="text-[13px] font-semibold text-zinc-900 flex items-center gap-2 whitespace-nowrap">
                                 Price Amount ($)
                                 {addon.fromCategory && (
                                   <Badge className="bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-50 text-[10px] uppercase tracking-wide">
@@ -956,12 +956,12 @@ export default function ProductDetailsConfigPage() {
                                   newAddons[index].price = e.target.value;
                                   setAddons(newAddons);
                                 }}
-                                className="h-11 text-[16px] bg-white"
+                                className="h-11 text-[16px] bg-white w-full"
                               />
                             </div>
-                            <div className="space-y-2">
-                              <label className="text-[13px] font-semibold text-zinc-900">Addon Selection</label>
-                              <div className="flex gap-2">
+                            <div className="space-y-2 flex-1 min-w-0">
+                              <label className="text-[13px] font-semibold text-zinc-900 block">Addon Selection</label>
+                              <div className="flex gap-2 w-full">
                                 <Select
                                   value={addon.name || ""}
                                   onValueChange={(val) => {
@@ -971,7 +971,7 @@ export default function ProductDetailsConfigPage() {
                                   }}
                                   disabled={addon.fromCategory}
                                 >
-                                  <SelectTrigger className="h-11 text-[16px] bg-white flex-1">
+                                  <SelectTrigger className="h-11 text-[16px] bg-white flex-1 min-w-0 w-full">
                                     <SelectValue placeholder="Select Addon" />
                                   </SelectTrigger>
                                   <SelectContent className="bg-white max-h-60 overflow-y-auto">

@@ -2109,7 +2109,23 @@ export const POST = withAuth(async (request) => {
         floorName: order.floorName || floorDoc?.name || null,
       };
 
+      const isFullBillMultiCard =
+        Array.isArray(order.paymentSplits) &&
+        order.paymentSplits.length > 0 &&
+        order.paymentSplits.every((s) => {
+          const hasSeat =
+            (Array.isArray(s?.seatNumbers) && s.seatNumbers.length > 0) ||
+            s?.seatNumber != null;
+          const hasItems = Array.isArray(s?.itemRefs) && s.itemRefs.length > 0;
+          return (
+            !hasSeat &&
+            !hasItems &&
+            /^Card\s+\d+\s*\(/i.test(String(s?.name || "").trim())
+          );
+        });
+
       if (
+        !isFullBillMultiCard &&
         Array.isArray(order.paymentSplits) &&
         order.paymentSplits.length >= 1
       ) {

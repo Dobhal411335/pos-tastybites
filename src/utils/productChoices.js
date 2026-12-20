@@ -800,9 +800,6 @@ export function getReceiptModifierLines(
 
   if (includeDressingOptions) {
     for (const group of normalizeDressingSelections(item?.dressingSelections)) {
-      if (includeGroupNames && group.name) {
-        lines.push({ kind: "dressing-group", text: `${group.name}:` });
-      }
       for (const opt of group.options) {
         if (opt.name) {
           lines.push({ kind: "dressing-option", text: `${opt.name}:` });

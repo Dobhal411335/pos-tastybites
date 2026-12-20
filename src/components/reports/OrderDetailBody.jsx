@@ -235,11 +235,10 @@ function ItemRows({ items, startIndex = 0 }) {
                 <div
                   key={`${line.kind}-${lineIdx}`}
                   className={
-                    line.kind === "choice-sub-option" ||
-                    line.kind === "dressing-sub-option"
+                    line.kind === "choice-sub-option"
                       ? "pl-4 text-[11px]"
-                      : line.kind === "dressing-option"
-                        ? "pl-2 font-medium not-italic"
+                      : line.kind === "dressing-sub-option"
+                        ? "pl-2.5 text-[11px]"
                         : undefined
                   }
                 >

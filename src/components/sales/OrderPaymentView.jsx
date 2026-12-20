@@ -101,6 +101,7 @@ function emptySplitRow(overrides = {}) {
     paymentMethod: "Card",
     lockedCashAmount: 0,
     lockedCardAmount: 0,
+    lockedCards: [],
     cardAmountTendered: "",
     amountTendered: "",
     giftUseAmount: 0,
@@ -116,11 +117,22 @@ function syncRowTenders(row) {
     Math.min(Math.max(0, Number(row.giftUseAmount) || 0), dueRaw),
   );
   const due = round2(Math.max(0, dueRaw - giftUse));
-  const lockedCard = round2(Math.max(0, Number(row.lockedCardAmount) || 0));
+  const rowLockedCards = Array.isArray(row.lockedCards)
+    ? row.lockedCards.filter((c) => (Number(c?.amount) || 0) > 0)
+    : [];
+  const lockedCardFromArr = round2(
+    rowLockedCards.reduce((s, c) => s + (Number(c.amount) || 0), 0),
+  );
+  const lockedCard =
+    rowLockedCards.length > 0
+      ? lockedCardFromArr
+      : round2(Math.max(0, Number(row.lockedCardAmount) || 0));
   const lockedCash = round2(Math.max(0, Number(row.lockedCashAmount) || 0));
   const pm = row.paymentMethod || "Card";
 
-  const effectiveCardDue = round2(Math.max(0, due - lockedCash));
+  const effectiveCardDue = round2(
+    Math.max(0, due - lockedCash - (rowLockedCards.length > 0 ? lockedCard : 0)),
+  );
   const effectiveCashDue = round2(Math.max(0, due - lockedCard));
 
   const parsedCard =
@@ -312,12 +324,26 @@ function buildDefaultCustomSplitRows(count = 2) {
   );
 }
 
-function buildDefaultItemSplitRows(count = 2) {
+function buildDefaultItemSplitRows(count = 2, seatNumbers = []) {
+  const uniqueSeats = Array.isArray(seatNumbers)
+    ? [...new Set(seatNumbers.filter((n) => n != null && n >= 1))].sort(
+        (a, b) => a - b,
+      )
+    : [];
+  if (uniqueSeats.length >= 2) {
+    return uniqueSeats.map((seatNum, i) =>
+      emptySplitRow({
+        id: `item-bill-${i + 1}`,
+        name: `Seat ${seatNum}`,
+        itemRefs: [],
+      }),
+    );
+  }
   const n = Math.max(2, Math.floor(Number(count) || 2));
   return Array.from({ length: n }, (_, i) =>
     emptySplitRow({
       id: `item-bill-${i + 1}`,
-      name: `Seat ${i + 1}`,
+      name: `Bill ${i + 1}`,
       itemRefs: [],
     }),
   );
@@ -370,19 +396,26 @@ export default function OrderPaymentView({
     ? getUnsettledSeatNumbers(order)
     : [];
 
-  const defaultSplitSeatCount = useMemo(() => {
-    if (isRemainingPayMode && unsettledSeatNumbers.length >= 2) {
-      return unsettledSeatNumbers.length;
-    }
-    const itemSeatNumbers = (order?.items || [])
+  const orderSeatNumbers = useMemo(() => {
+    const nums = (order?.items || [])
       .map((it) => normalizeSeatNumber(it?.seatNumber ?? it?.seat))
       .filter((n) => n != null && n >= 1);
-    const maxItemSeat = itemSeatNumbers.length
-      ? Math.max(...itemSeatNumbers)
-      : 0;
-    const guestCountNum = Number(order?.guestCount) || 0;
-    return Math.max(2, guestCountNum, maxItemSeat);
-  }, [isRemainingPayMode, unsettledSeatNumbers.length, order?.items, order?.guestCount]);
+    return [...new Set(nums)].sort((a, b) => a - b);
+  }, [order?.items]);
+
+  const activeSplitSeatNumbers = useMemo(() => {
+    if (isRemainingPayMode && unsettledSeatNumbers.length >= 2) {
+      return unsettledSeatNumbers.filter((n) => n != null && n >= 1);
+    }
+    return orderSeatNumbers;
+  }, [isRemainingPayMode, unsettledSeatNumbers, orderSeatNumbers]);
+
+  const defaultSplitSeatCount = useMemo(() => {
+    if (activeSplitSeatNumbers.length >= 2) {
+      return activeSplitSeatNumbers.length;
+    }
+    return 2;
+  }, [activeSplitSeatNumbers]);
 
   const [paymentMethod, setPaymentMethod] = useState("Card");
   const [billMode, setBillMode] = useState("full"); // full | split | partial
@@ -416,6 +449,7 @@ export default function OrderPaymentView({
   const [cardAmountTendered, setCardAmountTendered] = useState("");
   const [amountTendered, setAmountTendered] = useState("");
   const [lockedCardAmount, setLockedCardAmount] = useState(0);
+  const [lockedCards, setLockedCards] = useState([]);
   const [lockedCashAmount, setLockedCashAmount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [staffDiscountEmployee, setStaffDiscountEmployee] = useState(null);
@@ -595,7 +629,13 @@ export default function OrderPaymentView({
   const modalHstLabel =
     modalHstRate != null && modalHstRate > 0 ? `HST (${modalHstRate}%)` : "HST";
 
-  const lockedCard = round2(Math.max(0, lockedCardAmount));
+  const lockedCardsTotal = round2(
+    lockedCards.reduce((s, c) => s + (Number(c?.amount) || 0), 0),
+  );
+  const lockedCard =
+    lockedCards.length > 0
+      ? lockedCardsTotal
+      : round2(Math.max(0, lockedCardAmount));
   const lockedCash = round2(Math.max(0, lockedCashAmount));
   const afterLocks = round2(Math.max(0, total - lockedCard - lockedCash));
 
@@ -725,7 +765,9 @@ export default function OrderPaymentView({
     return true;
   };
 
-  const effectiveCardDue = round2(Math.max(0, total - giftUsed - lockedCash));
+  const effectiveCardDue = round2(
+    Math.max(0, total - giftUsed - lockedCash - (lockedCards.length > 0 ? lockedCard : 0)),
+  );
   const parsedCardAmount =
     cardAmountTendered === "" ? NaN : parseFloat(cardAmountTendered);
   const cardPayAmount = Number.isFinite(parsedCardAmount)
@@ -791,6 +833,7 @@ export default function OrderPaymentView({
     prevIncludeScRef.current = includeServiceCharge;
     if (billMode === "split" && !isSeatPayMode) return;
     setLockedCardAmount(0);
+    setLockedCards([]);
     setLockedCashAmount(0);
     if (paymentMethod === "Card") {
       setCardAmountTendered(effectiveCardDue.toFixed(2));
@@ -813,18 +856,30 @@ export default function OrderPaymentView({
 
   const selectPaymentMethod = (method) => {
     setLockedCardAmount(0);
+    setLockedCards([]);
     setLockedCashAmount(0);
     setPaymentMethod(method);
   };
 
-  const switchForRemainder = (method, { lockCard, lockCash } = {}) => {
-    if (lockCard != null) {
+  const switchForRemainder = (
+    method,
+    { lockCard, lockCardType, lockCash } = {},
+  ) => {
+    if (method === "Card2" && lockCard != null) {
+      const amt = round2(Math.max(0, lockCard));
+      if (amt > 0) {
+        setLockedCards((prev) => [
+          ...prev,
+          { cardType: String(lockCardType || "").trim() || "Card", amount: amt },
+        ]);
+      }
+    } else if (lockCard != null) {
       setLockedCardAmount(round2(Math.max(0, lockCard)));
     }
     if (lockCash != null) {
       setLockedCashAmount(round2(Math.max(0, lockCash)));
     }
-    setPaymentMethod(method);
+    setPaymentMethod(method === "Card2" ? "Card" : method);
   };
 
   const addSplitRow = () => {
@@ -1049,6 +1104,7 @@ export default function OrderPaymentView({
     setCardAmountTendered("");
     setAmountTendered("");
     setLockedCardAmount(0);
+    setLockedCards([]);
     setLockedCashAmount(0);
     setIsSubmitting(false);
     setStaffDiscountEmployee(null);
@@ -1416,38 +1472,96 @@ export default function OrderPaymentView({
           resolvedPaymentMethod = "Gift Card";
           selectedCardForPayload = "";
         } else {
-          splitsPayload = liveActiveSynced.map((row) => {
+          splitsPayload = liveActiveSynced.flatMap((row) => {
             const seatNumbers =
               Array.isArray(row.seatNumbers) && row.seatNumbers.length
                 ? row.seatNumbers
                 : row.seatNumber !== undefined && row.seatNumber !== null
                   ? [row.seatNumber]
                   : null;
-            return {
-              name: String(row.name || "").trim(),
-              amount: round2(parseFloat(row.amount) || 0),
-              method: row.method,
-              cardType:
-                (Number(row.cardAmount) || 0) > 0
-                  ? String(row.cardType || "").trim() || null
-                  : null,
-              seatNumber:
-                row.seatNumber === undefined || row.seatNumber === null
-                  ? seatNumbers?.[0] ?? null
-                  : Number.isFinite(Number(row.seatNumber))
-                    ? Number(row.seatNumber)
-                    : null,
-              seatNumbers,
-              itemRefs:
-                Array.isArray(row.itemRefs) && row.itemRefs.length > 0
-                  ? row.itemRefs
-                  : undefined,
-              cashAmount: round2(Number(row.cashAmount) || 0),
-              cardAmount: round2(Number(row.cardAmount) || 0),
-              giftAmount: round2(Number(row.giftAmount) || 0),
-              tipAmount: round2(Number(row.tipAmount) || 0),
-              tipMethod: row.tipAmount > 0 ? row.tipMethod : null,
-            };
+            const baseSeatNumber =
+              row.seatNumber === undefined || row.seatNumber === null
+                ? seatNumbers?.[0] ?? null
+                : Number.isFinite(Number(row.seatNumber))
+                  ? Number(row.seatNumber)
+                  : null;
+            const baseItemRefs =
+              Array.isArray(row.itemRefs) && row.itemRefs.length > 0
+                ? row.itemRefs
+                : undefined;
+            const rowAmount = round2(parseFloat(row.amount) || 0);
+            const rowLocked = Array.isArray(row.lockedCards)
+              ? row.lockedCards.filter((c) => (Number(c?.amount) || 0) > 0)
+              : [];
+            const rowLockedSum = round2(
+              rowLocked.reduce((s, c) => s + (Number(c.amount) || 0), 0),
+            );
+            const rowTotalCard = round2(Number(row.cardAmount) || 0);
+            const rowCurrentCard = round2(Math.max(0, rowTotalCard - rowLockedSum));
+            const rowCard2Type = String(row.cardType || "").trim();
+            if (rowLocked.length > 0) {
+              const rowName = String(row.name || "").trim() || "Bill";
+              const entries = [];
+              let remainingDue = rowAmount;
+              for (const lc of rowLocked) {
+                const lcAmt = round2(Number(lc.amount) || 0);
+                const lcDue = round2(Math.min(lcAmt, remainingDue));
+                remainingDue = round2(Math.max(0, remainingDue - lcDue));
+                const lcType = String(lc.cardType || "").trim() || null;
+                entries.push({
+                  name: `${rowName} (${lcType || "Card"})`,
+                  amount: lcDue,
+                  method: "Card",
+                  cardType: lcType,
+                  seatNumber: baseSeatNumber,
+                  seatNumbers,
+                  itemRefs: baseItemRefs,
+                  cashAmount: 0,
+                  cardAmount: lcAmt,
+                  giftAmount: 0,
+                  tipAmount: 0,
+                  tipMethod: null,
+                });
+              }
+              if (
+                rowCurrentCard > 0 ||
+                (Number(row.cashAmount) || 0) > 0 ||
+                (Number(row.giftAmount) || 0) > 0
+              ) {
+                entries.push({
+                  name: `${rowName} (${rowCard2Type || row.method || "Card"})`,
+                  amount: remainingDue,
+                  method: row.method,
+                  cardType: rowCurrentCard > 0 ? rowCard2Type || null : null,
+                  seatNumber: baseSeatNumber,
+                  seatNumbers,
+                  itemRefs: baseItemRefs,
+                  cashAmount: round2(Number(row.cashAmount) || 0),
+                  cardAmount: rowCurrentCard,
+                  giftAmount: round2(Number(row.giftAmount) || 0),
+                  tipAmount: round2(Number(row.tipAmount) || 0),
+                  tipMethod: row.tipAmount > 0 ? row.tipMethod : null,
+                });
+              }
+              return entries;
+            }
+            return [
+              {
+                name: String(row.name || "").trim(),
+                amount: rowAmount,
+                method: row.method,
+                cardType:
+                  rowTotalCard > 0 ? rowCard2Type || null : null,
+                seatNumber: baseSeatNumber,
+                seatNumbers,
+                itemRefs: baseItemRefs,
+                cashAmount: round2(Number(row.cashAmount) || 0),
+                cardAmount: rowTotalCard,
+                giftAmount: round2(Number(row.giftAmount) || 0),
+                tipAmount: round2(Number(row.tipAmount) || 0),
+                tipMethod: row.tipAmount > 0 ? row.tipMethod : null,
+              },
+            ];
           });
           const splitGiftTotal = round2(
             splitsPayload.reduce((s, r) => s + (Number(r.giftAmount) || 0), 0),
@@ -1516,15 +1630,56 @@ export default function OrderPaymentView({
           );
           resolvedCardAmount = round2(lockedCard + cardPortion);
           if (resolvedCardAmount > 0) {
-            parts.push(
-              selectedCardType ? `Card - ${selectedCardType}` : "Card",
-            );
+            if (lockedCards.length > 0) {
+              const typeLabels = [
+                ...lockedCards.map((c) => `Card - ${c.cardType}`),
+                ...(cardPortion > 0
+                  ? [selectedCardType ? `Card - ${selectedCardType}` : "Card"]
+                  : []),
+              ];
+              parts.push([...new Set(typeLabels)].join(" + "));
+            } else {
+              parts.push(
+                selectedCardType ? `Card - ${selectedCardType}` : "Card",
+              );
+            }
           }
           if (lockedCash > 0) parts.push("Cash");
           if (tip > 0 && resolvedCardAmount > 0) {
             resolvedCardAmount = round2(resolvedCardAmount + tip);
           } else if (tip > 0 && lockedCash > 0) {
             resolvedCashAmount = round2(lockedCash + tip);
+          }
+          if (!isSeatPayMode && lockedCards.length > 0) {
+            const entries = lockedCards.map((c, idx) => ({
+              name: `Card ${idx + 1} (${c.cardType})`,
+              amount: round2(Number(c.amount) || 0),
+              method: "Card",
+              cardType: c.cardType,
+              cashAmount: 0,
+              cardAmount: round2(Number(c.amount) || 0),
+              giftAmount: 0,
+              tipAmount: 0,
+              tipMethod: null,
+            }));
+            if (cardPortion > 0 || lockedCash > 0) {
+              entries.push({
+                name: `Card ${entries.length + 1} (${selectedCardType || "Card"})`,
+                amount: cardPortion,
+                method: lockedCash > 0 ? "Cash + Card" : "Card",
+                cardType: selectedCardType || null,
+                cashAmount: lockedCash,
+                cardAmount: round2(cardPortion + tip),
+                giftAmount: 0,
+                tipAmount: tip,
+                tipMethod: tip > 0 ? "Card" : null,
+              });
+            }
+            splitsPayload = entries;
+            selectedCardForPayload =
+              selectedCardType ||
+              lockedCards[lockedCards.length - 1]?.cardType ||
+              "";
           }
         } else if (paymentMethod === "Cash") {
           const cashPortion = Number.isFinite(parsedCashAmount)
@@ -2137,6 +2292,28 @@ export default function OrderPaymentView({
     cashAmount: receiptCash,
     cardAmount: receiptCard,
     paymentMethod: previewMethod,
+    paymentSplits:
+      billMode !== "split" && lockedCards.length > 0
+        ? [
+            ...lockedCards.map((c) => ({
+              method: "Card",
+              cardType: c.cardType,
+              cardAmount: round2(Number(c.amount) || 0),
+            })),
+            ...(paymentMethod === "Card" &&
+            Math.min(cardPayAmount, effectiveCardDue) > 0
+              ? [
+                  {
+                    method: "Card",
+                    cardType: selectedCardType || "",
+                    cardAmount: round2(
+                      Math.min(cardPayAmount, effectiveCardDue) + receiptTip,
+                    ),
+                  },
+                ]
+              : []),
+          ]
+        : order.paymentSplits,
     guestName: receiptPartyName || order.guestName,
     partyName: receiptPartyName || order.partyName || order.guestName,
     taxBreakdown: receiptTotals.taxBreakdown || order.taxBreakdown,
@@ -2309,12 +2486,20 @@ export default function OrderPaymentView({
                           tone="green"
                         />
                       )}
-                      {lockedCard > 0 && (
-                        <HistoryLine
-                          label="Locked card"
-                          value={`$${lockedCard.toFixed(2)}`}
-                        />
-                      )}
+                      {lockedCards.length > 0
+                        ? lockedCards.map((c, idx) => (
+                            <HistoryLine
+                              key={`hist-card-${idx}-${c.cardType}`}
+                              label={`Card · ${c.cardType}`}
+                              value={`$${round2(Number(c.amount) || 0).toFixed(2)}`}
+                            />
+                          ))
+                        : lockedCard > 0 && (
+                            <HistoryLine
+                              label="Locked card"
+                              value={`$${lockedCard.toFixed(2)}`}
+                            />
+                          )}
                       {lockedCash > 0 && (
                         <HistoryLine
                           label="Locked cash"
@@ -2593,6 +2778,7 @@ export default function OrderPaymentView({
                           setSplitMode("by_items");
                           const rows = buildDefaultItemSplitRows(
                             defaultSplitSeatCount,
+                            activeSplitSeatNumbers,
                           );
                           setPaymentSplits(rows);
                           setSelectedSplitId(rows[0].id);
@@ -3003,6 +3189,7 @@ export default function OrderPaymentView({
                         setSplitMode("by_items");
                         const rows = buildDefaultItemSplitRows(
                           defaultSplitSeatCount,
+                          activeSplitSeatNumbers,
                         );
                         setPaymentSplits(rows);
                         setSelectedSplitId(rows[0].id);
@@ -3247,6 +3434,40 @@ export default function OrderPaymentView({
                           const cardPortion = round2(
                             Math.min(cardPay, effCard),
                           );
+                          if (method === "Card2") {
+                            const firstType = String(
+                              selectedSplit.cardType || "",
+                            ).trim();
+                            if (!firstType) {
+                              toast.error(
+                                "Select the card type before adding another card.",
+                              );
+                              return;
+                            }
+                            const prevLocked = Array.isArray(
+                              selectedSplit.lockedCards,
+                            )
+                              ? selectedSplit.lockedCards
+                              : [];
+                            const nextLocked = [
+                              ...prevLocked,
+                              { cardType: firstType, amount: cardPortion },
+                            ];
+                            updateSplitRow(selectedSplit.id, {
+                              lockedCards: nextLocked,
+                              lockedCardAmount: round2(
+                                nextLocked.reduce(
+                                  (s, c) => s + (Number(c.amount) || 0),
+                                  0,
+                                ),
+                              ),
+                              cardType: "",
+                              cardAmountTendered: rem.toFixed(2),
+                              paymentMethod: "Card",
+                              method: "Card",
+                            });
+                            return;
+                          }
                           if (method === "Cash") {
                             updateSplitRow(selectedSplit.id, {
                               amountTendered: rem.toFixed(2),
@@ -3343,6 +3564,13 @@ export default function OrderPaymentView({
                   total={total}
                   selectedCardType={selectedCardType}
                   setSelectedCardType={setSelectedCardType}
+                  lockedCards={lockedCards}
+                  onUndoLockedCard={(removeIdx) => {
+                    setLockedCards((prev) =>
+                      prev.filter((_, idx) => idx !== removeIdx),
+                    );
+                    setCardAmountTendered("");
+                  }}
                   cardAmountTendered={cardAmountTendered}
                   setCardAmountTendered={setCardAmountTendered}
                   amountTendered={amountTendered}
@@ -3647,10 +3875,20 @@ function SplitGroupEditor({
     Math.min(Math.max(0, Number(row.giftUseAmount) || 0), dueRaw),
   );
   const due = round2(Math.max(0, dueRaw - giftUse));
-  const lockedCard = round2(Math.max(0, Number(row.lockedCardAmount) || 0));
+  const rowLockedCards = Array.isArray(row.lockedCards)
+    ? row.lockedCards.filter((c) => (Number(c?.amount) || 0) > 0)
+    : [];
+  const lockedCard =
+    rowLockedCards.length > 0
+      ? round2(
+          rowLockedCards.reduce((s, c) => s + (Number(c.amount) || 0), 0),
+        )
+      : round2(Math.max(0, Number(row.lockedCardAmount) || 0));
   const lockedCash = round2(Math.max(0, Number(row.lockedCashAmount) || 0));
   const pm = row.paymentMethod || "Card";
-  const effectiveCardDue = round2(Math.max(0, due - lockedCash));
+  const effectiveCardDue = round2(
+    Math.max(0, due - lockedCash - (rowLockedCards.length > 0 ? lockedCard : 0)),
+  );
   const effectiveCashDue = round2(Math.max(0, due - lockedCard));
   const parsedCard =
     row.cardAmountTendered === "" || row.cardAmountTendered == null
@@ -3733,25 +3971,47 @@ function SplitGroupEditor({
       </div>
 
       {(lockedCard > 0 || lockedCash > 0 || giftUse > 0) && (
-        <div className="space-y-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-600">
-          {giftUse > 0 && (
-            <div className="flex justify-between text-green-700">
-              <span>Gift card</span>
-              <span>−${giftUse.toFixed(2)}</span>
+        <div className="space-y-2">
+          {rowLockedCards.length > 0 ? (
+            <LockedCardBanners
+              cards={rowLockedCards}
+              remaining={effectiveCardDue}
+              onUndoAt={(removeIdx) => {
+                const nextLocked = rowLockedCards.filter(
+                  (_, idx) => idx !== removeIdx,
+                );
+                onUpdate({
+                  lockedCards: nextLocked,
+                  lockedCardAmount: round2(
+                    nextLocked.reduce((s, c) => s + (Number(c.amount) || 0), 0),
+                  ),
+                  cardAmountTendered: "",
+                });
+              }}
+            />
+          ) : null}
+          {giftUse > 0 || lockedCash > 0 || (lockedCard > 0 && rowLockedCards.length === 0) ? (
+            <div className="space-y-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-600">
+              {giftUse > 0 && (
+                <div className="flex justify-between text-green-700">
+                  <span>Gift card</span>
+                  <span>−${giftUse.toFixed(2)}</span>
+                </div>
+              )}
+              {lockedCard > 0 && rowLockedCards.length === 0 && (
+                <div className="flex justify-between">
+                  <span>Locked card</span>
+                  <span>${lockedCard.toFixed(2)}</span>
+                </div>
+              )}
+              {lockedCash > 0 && (
+                <div className="flex justify-between">
+                  <span>Locked cash</span>
+                  <span>${lockedCash.toFixed(2)}</span>
+                </div>
+              )}
             </div>
-          )}
-          {lockedCard > 0 && (
-            <div className="flex justify-between">
-              <span>Locked card</span>
-              <span>${lockedCard.toFixed(2)}</span>
-            </div>
-          )}
-          {lockedCash > 0 && (
-            <div className="flex justify-between">
-              <span>Locked cash</span>
-              <span>${lockedCash.toFixed(2)}</span>
-            </div>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -3787,7 +4047,9 @@ function SplitGroupEditor({
           />
           <div className="space-y-2">
             <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-              Amount on Card
+              {rowLockedCards.length > 0
+                ? `Amount on Card ${rowLockedCards.length + 1}`
+                : "Amount on Card"}
             </label>
             <SplitDollarCentsInput
               value={row.cardAmountTendered}
@@ -3841,6 +4103,7 @@ function SplitGroupEditor({
             <PayRemainingActions
               remaining={cashSplit}
               currentMethod="Card"
+              allowSecondCard
               onSwitch={(method) => onSwitchRemainder(method)}
             />
           )}
@@ -4015,6 +4278,8 @@ function FullPayOptions({
   total,
   selectedCardType,
   setSelectedCardType,
+  lockedCards = [],
+  onUndoLockedCard,
   cardAmountTendered,
   setCardAmountTendered,
   amountTendered,
@@ -4100,15 +4365,29 @@ function FullPayOptions({
           )}
           {(giftCardBalance === null || remainingAfterGift > 0) && (
             <>
+              {lockedCards.length > 0 ? (
+                <LockedCardBanners
+                  cards={lockedCards}
+                  remaining={effectiveCardDue}
+                  onUndoAt={onUndoLockedCard}
+                />
+              ) : null}
               <CardTypePicker
                 selectedCardType={selectedCardType}
                 setSelectedCardType={setSelectedCardType}
+                label={
+                  lockedCards.length > 0
+                    ? `Select Card ${lockedCards.length + 1} Type`
+                    : "Select Card Type"
+                }
               />
               {selectedCardType && (
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                      Amount on Card
+                      {lockedCards.length > 0
+                        ? `Amount on Card ${lockedCards.length + 1}`
+                        : "Amount on Card"}
                     </label>
                     <SplitDollarCentsInput
                       value={cardAmountTendered}
@@ -4133,10 +4412,26 @@ function FullPayOptions({
                     <PayRemainingActions
                       remaining={cashSplitAmount}
                       currentMethod="Card"
+                      allowSecondCard
                       onSwitch={(method) => {
                         const cardPortion = round2(
                           Math.min(cardPayAmount, effectiveCardDue),
                         );
+                        if (method === "Card2") {
+                          if (!selectedCardType) {
+                            toast.error(
+                              "Select the card type before adding another card.",
+                            );
+                            return;
+                          }
+                          setCardAmountTendered(cashSplitAmount.toFixed(2));
+                          switchForRemainder("Card2", {
+                            lockCard: cardPortion,
+                            lockCardType: selectedCardType,
+                          });
+                          setSelectedCardType("");
+                          return;
+                        }
                         if (method === "Cash") {
                           setAmountTendered(cashSplitAmount.toFixed(2));
                         }
@@ -4269,7 +4564,10 @@ function FullPayOptions({
                       min="0"
                       max={Math.min(giftCardBalance, afterLocks)}
                       step="0.01"
-                      value={giftCardUseAmount}
+                      placeholder="0.00"
+                      value={
+                        Number(giftCardUseAmount) > 0 ? giftCardUseAmount : ""
+                      }
                       onChange={(e) =>
                         updateGiftCardUseAmount(e.target.value)
                       }
@@ -4594,11 +4892,84 @@ function GiftCardField({
   );
 }
 
-function CardTypePicker({ selectedCardType, setSelectedCardType }) {
+function LockedCardBanners({ cards = [], remaining = 0, onUndoAt }) {
+  if (!Array.isArray(cards) || cards.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      {cards.map((entry, idx) => {
+        const cardType = String(entry?.cardType || "Card").trim();
+        const cardMeta = CARD_TYPES.find(
+          (c) => String(c.name).toLowerCase() === cardType.toLowerCase(),
+        );
+        const isLast = idx === cards.length - 1;
+        return (
+          <div
+            key={`locked-card-${idx}-${cardType}`}
+            className="overflow-hidden rounded-xl border border-blue-200 bg-blue-50/70 shadow-sm"
+          >
+            <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 bg-white text-blue-600">
+                  <CreditCard className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">
+                      Card {idx + 1} Paid
+                    </span>
+                    <span className="inline-flex items-center rounded-full border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-bold text-zinc-800">
+                      {cardMeta?.image ? (
+                        <img
+                          src={cardMeta.image}
+                          alt={cardType}
+                          className="h-3.5 w-auto object-contain"
+                        />
+                      ) : (
+                        cardType
+                      )}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-lg font-black tabular-nums leading-tight text-zinc-900">
+                    ${Number(entry?.amount || 0).toFixed(2)}
+                  </p>
+                </div>
+              </div>
+              {onUndoAt ? (
+                <button
+                  type="button"
+                  onClick={() => onUndoAt(idx)}
+                  className="shrink-0 rounded-lg border border-red-200 bg-red-500 px-5 py-3 text-xs font-bold text-white transition-colors hover:bg-red-600"
+                >
+                  Undo
+                </button>
+              ) : null}
+            </div>
+            {isLast && remaining > 0 ? (
+              <div className="flex items-center justify-between border-t border-blue-200/70 bg-white/80 px-3.5 py-2 text-xs">
+                <span className="font-semibold text-zinc-600">
+                  Remaining for Card {cards.length + 1}
+                </span>
+                <span className="font-black tabular-nums text-orange-600">
+                  ${Math.max(0, Number(remaining) || 0).toFixed(2)}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function CardTypePicker({
+  selectedCardType,
+  setSelectedCardType,
+  label = "Select Card Type",
+}) {
   return (
     <div className="space-y-2">
       <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-        Select Card Type
+        {label}
       </label>
       <div className="grid grid-cols-3 gap-2">
         {CARD_TYPES.map((card) => (
@@ -4670,7 +5041,8 @@ function GiftUseEditor({
               min="0"
               max={Math.min(giftCardBalance, total)}
               step="0.01"
-              value={giftCardUseAmount}
+              placeholder="0.00"
+              value={Number(giftCardUseAmount) > 0 ? giftCardUseAmount : ""}
               onChange={(e) => onChangeUseAmount(e.target.value)}
               className="h-11 w-full rounded-xl border border-green-200 bg-white pl-9 pr-4 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-green-500"
             />
@@ -4702,16 +5074,18 @@ function splitDollarCents(value) {
   if (!raw) return { dollars: "", cents: "" };
   const dotIdx = raw.indexOf(".");
   if (dotIdx === -1) {
-    return { dollars: raw.replace(/\D/g, ""), cents: "" };
+    const d = raw.replace(/\D/g, "").replace(/^0+/, "");
+    return { dollars: d, cents: "" };
   }
+  const d = raw.slice(0, dotIdx).replace(/\D/g, "").replace(/^0+/, "");
   return {
-    dollars: raw.slice(0, dotIdx).replace(/\D/g, ""),
+    dollars: d,
     cents: raw.slice(dotIdx + 1).replace(/\D/g, "").slice(0, 2),
   };
 }
 
 function combineDollarCents(dollars, cents) {
-  const d = String(dollars ?? "").replace(/\D/g, "");
+  const d = String(dollars ?? "").replace(/\D/g, "").replace(/^0+/, "");
   const c = String(cents ?? "").replace(/\D/g, "").slice(0, 2);
   if (!d && !c) return "";
   if (!c) return d;
@@ -4741,7 +5115,9 @@ function SplitDollarCentsInput({
             inputMode="numeric"
             value={dollars}
             onChange={(e) => {
-              const nextDollars = e.target.value.replace(/\D/g, "");
+              const nextDollars = e.target.value
+                .replace(/\D/g, "")
+                .replace(/^0+/, "");
               onChange(combineDollarCents(nextDollars, cents));
             }}
             onKeyDown={(e) => {
@@ -4792,10 +5168,14 @@ function PayRemainingActions({
   currentMethod,
   onSwitch,
   hideGift = false,
+  allowSecondCard = false,
 }) {
   if (!(remaining > 0)) return null;
 
   const options = [
+    ...(currentMethod === "Card" && allowSecondCard
+      ? [{ key: "Card2", label: "Rest with Another Card", Icon: CreditCard }]
+      : []),
     { key: "Card", label: "Rest with Card", Icon: CreditCard },
     { key: "Cash", label: "Rest with Cash", Icon: Banknote },
     { key: "GiftCard", label: "Rest with Gift Card", Icon: Gift },

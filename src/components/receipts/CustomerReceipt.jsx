@@ -563,7 +563,28 @@ const CustomerReceipt = ({
               <Row label="Gift Card" value={money(giftUsed)} />
             )}
             {cash > 0 && <Row label="Cash" value={money(cash)} />}
-            {card > 0 && <Row label={cardLabel} value={money(card)} />}
+            {(() => {
+              const cardSplits = (
+                Array.isArray(order.paymentSplits) ? order.paymentSplits : []
+              ).filter((s) => Number(s?.cardAmount) > 0);
+              if (cardSplits.length >= 2) {
+                return cardSplits.map((s, idx) => {
+                  const typeLabel =
+                    String(s.cardType || "").trim() ||
+                    String(s.method || "").match(/Card\s*-\s*([^+/]+)/i)?.[1]?.trim() ||
+                    "";
+                  const label = typeLabel ? `Card (${typeLabel})` : "Card";
+                  return (
+                    <Row
+                      key={`card-split-${idx}-${typeLabel}`}
+                      label={label}
+                      value={money(Number(s.cardAmount) || 0)}
+                    />
+                  );
+                });
+              }
+              return card > 0 ? <Row label={cardLabel} value={money(card)} /> : null;
+            })()}
             {giftUsed <= 0 && cash <= 0 && card <= 0 && methodStr && (
               <Row
                 label={

@@ -91,7 +91,7 @@ Update every relevant file in this guide (Web Sales, Admin, Mobile, EOD, reports
   name,           // payer label (prints as Party / Payer on split slips)
   amount,
   method,         // Cash | Card | Cash + Card | Gift Card
-  cardType,
+  cardType,       // e.g. Visa | Mastercard | Debit (multi-card bills emit 1 split per card)
   tipAmount, tipMethod,
   cashAmount, cardAmount,
   paidAt,

@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useSocket } from "@/components/providers/SocketProvider";
 import {
   ArrowLeft,
+  ArrowUpDown,
   Search,
   Plus,
   Minus,
@@ -463,6 +464,7 @@ function OrderPageContent() {
   /** { [variantKey]: { [groupIndex]: { [optName]: string } } } */
   const [selectedVariantSubOptions, setSelectedVariantSubOptions] = useState({});
   const [selectedVariantDressings, setSelectedVariantDressings] = useState({});
+  const [productSortOrder, setProductSortOrder] = useState("default");
   /** { [groupIndex]: string } single-select radio per custom-data group */
   const [selectedCustomData, setSelectedCustomData] = useState({});
   const [customExtraModal, setCustomExtraModal] = useState(null);
@@ -1123,26 +1125,48 @@ function OrderPageContent() {
     };
   }, [socket, fetchOrderOnly]);
 
-  const filteredProducts = menuItems.filter((p) => {
-    if (activeHead === "Offer") return false;
-    let matchesHead = true;
-    if (useHeadsFilter && activeHead !== "All") {
-      const ph = productHeads.find((h) => h.head?.name === activeHead);
-      if (ph) {
-        matchesHead = ph.categories.some((c) => c.products.includes(p._id));
-      } else {
-        matchesHead = false;
+  const filteredProducts = menuItems
+    .filter((p) => {
+      if (activeHead === "Offer") return false;
+      let matchesHead = true;
+      if (useHeadsFilter && activeHead !== "All") {
+        const ph = productHeads.find((h) => h.head?.name === activeHead);
+        if (ph) {
+          matchesHead = ph.categories.some((c) => c.products.includes(p._id));
+        } else {
+          matchesHead = false;
+        }
       }
-    }
-    const matchesCat = useCategoryFilter
-      ? activeCategory === "All" ||
-      (p.category && p.category.name === activeCategory)
-      : true;
-    const matchesSearch = p.name
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
-    return matchesHead && matchesCat && matchesSearch;
-  });
+      const matchesCat = useCategoryFilter
+        ? activeCategory === "All" ||
+        (p.category && p.category.name === activeCategory)
+        : true;
+      const matchesSearch = p.name
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
+      return matchesHead && matchesCat && matchesSearch;
+    })
+    .sort((a, b) => {
+      if (productSortOrder === "asc") {
+        return String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+          numeric: true,
+          sensitivity: "base",
+        });
+      }
+      if (productSortOrder === "desc") {
+        return String(b.name || "").localeCompare(String(a.name || ""), undefined, {
+          numeric: true,
+          sensitivity: "base",
+        });
+      }
+      if (productSortOrder === "newest") {
+        const timeA = a?.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const timeB = b?.createdAt ? new Date(b.createdAt).getTime() : 0;
+        if (timeA || timeB) return timeB - timeA;
+        return String(b?._id || "").localeCompare(String(a?._id || ""));
+      }
+      return 0;
+    });
 
   const filteredOffers = offers.filter((offer) => {
     if (!isOfferActive(offer)) return false;
@@ -1995,13 +2019,10 @@ function OrderPageContent() {
                 {normalizeDressingSelections(item.dressingSelections).map(
                   (group) => (
                     <div key={`dressing-${group.name}`}>
-                      <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wide">
-                        {group.name}
-                      </p>
                       <div className="mt-1 space-y-1">
                         {group.options.map((opt) => (
                           <div key={`dressing-${group.name}-${opt.name}`}>
-                            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-zinc-600">
+                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-500 uppercase tracking-wide">
                               <span>{opt.name}</span>
                               {Number(opt.price) > 0 ? (
                                 <span className="text-emerald-700 font-bold">
@@ -4358,7 +4379,7 @@ function OrderPageContent() {
                 ) : null}
                 <div className="min-w-0">
                   <h2 className="text-[17px] font-black text-zinc-900">
-                    Create Order
+                    Create Order For
                   </h2>
                   <p className="mt-0.5 truncate text-xs font-semibold text-zinc-800">
                     {isTakeAway
@@ -4378,7 +4399,7 @@ function OrderPageContent() {
               <div className="flex items-center gap-2 flex-wrap justify-end">
                 {hasTableSession && tableActiveSessions.length > 1 && (
                   <div
-                    className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5"
+                    className="flex items-center gap-1 rounded-lg border border-zinc-500 bg-zinc-50 p-0.5"
                     role="tablist"
                     aria-label="Orders on this table"
                   >
@@ -4393,10 +4414,10 @@ function OrderPageContent() {
                           onClick={() => {
                             if (!isCurrent) router.push(`/sales/orders/${sess.id}`);
                           }}
-                          className={`rounded-md px-2 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                          className={`rounded-md px-5 border py-2 text-[13px] font-extrabold transition-colors whitespace-nowrap ${
                             isCurrent
-                              ? "bg-orange-500 text-white shadow-xs"
-                              : "text-zinc-700 hover:bg-zinc-200/70"
+                              ? "bg-orange-500 text-white shadow-xs px-5"
+                              : "text-zinc-700 hover:bg-zinc-200/70 px-5"
                           }`}
                           title={
                             sess.orderNumber
@@ -4432,7 +4453,7 @@ function OrderPageContent() {
                   <button
                     type="button"
                     onClick={handleOpenSeatNewCustomerModal}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500 bg-emerald-50 px-2.5 py-2 text-sm font-extrabold text-emerald-800 hover:bg-emerald-100"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500 bg-emerald-500 px-2.5 py-2 text-sm font-extrabold text-white"
                     title="Start a new separate order on empty seat(s) at this table"
                   >
                     <UserPlus className="h-3.5 w-3.5 " />
@@ -4444,7 +4465,7 @@ function OrderPageContent() {
             </div>
           </div>
 
-          {/* Search (+ category dropdown in 2-PANEL) */}
+          {/* Search (+ sort & category dropdown in 2-PANEL) */}
           <div className="flex items-center gap-2 px-3 py-2.5 bg-white border-b border-zinc-200 shrink-0">
             <div className="relative w-full min-w-0">
               <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-black" />
@@ -4455,13 +4476,72 @@ function OrderPageContent() {
                 className="pl-9 pr-3 h-10 bg-zinc-50 border-zinc-300 rounded-lg text-sm font-semibold focus-visible:ring-blue-500"
               />
             </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className={`h-10 w-10 shrink-0 rounded-lg border-zinc-300 ${
+                    productSortOrder !== "default"
+                      ? "bg-orange-50 border-orange-400 text-orange-700"
+                      : "bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
+                  }`}
+                  title="Sort products"
+                  aria-label="Sort products"
+                >
+                  <ArrowUpDown className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 bg-white">
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-zinc-500">
+                  Sort Products
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  onClick={() => setProductSortOrder("default")}
+                  className="flex items-center justify-between font-medium cursor-pointer"
+                >
+                  <span>Default Order</span>
+                  {productSortOrder === "default" ? (
+                    <Check className="h-4 w-4 text-orange-600" />
+                  ) : null}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => setProductSortOrder("newest")}
+                  className="flex items-center justify-between font-medium cursor-pointer"
+                >
+                  <span>Newest First</span>
+                  {productSortOrder === "newest" ? (
+                    <Check className="h-4 w-4 text-orange-600" />
+                  ) : null}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => setProductSortOrder("asc")}
+                  className="flex items-center justify-between font-medium cursor-pointer"
+                >
+                  <span>Ascending (A → Z)</span>
+                  {productSortOrder === "asc" ? (
+                    <Check className="h-4 w-4 text-orange-600" />
+                  ) : null}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => setProductSortOrder("desc")}
+                  className="flex items-center justify-between font-medium cursor-pointer"
+                >
+                  <span>Descending (Z → A)</span>
+                  {productSortOrder === "desc" ? (
+                    <Check className="h-4 w-4 text-orange-600" />
+                  ) : null}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             {useCategoryNav ? (
               <div className="w-56 shrink-0">
                 <Select
                   value={activeCategory}
                   onValueChange={setActiveCategory}
                 >
-                  <SelectTrigger className="w-full h-10 bg-white border-zinc-200 rounded-lg font-bold text-zinc-900 focus:ring-blue-500">
+                  <SelectTrigger className="w-full h-10 border-zinc-200 rounded-lg font-bold text-zinc-900 focus:ring-blue-500">
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                   <SelectContent>

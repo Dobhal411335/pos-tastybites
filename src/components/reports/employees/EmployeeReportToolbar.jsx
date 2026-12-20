@@ -124,8 +124,9 @@ export default function EmployeeReportToolbar({
           </div>
           {filters.preset === "custom" ? (
             <DateRangePicker
-              date={{ from: filters.dateFrom, to: filters.dateTo }}
-              onDateChange={(range) =>
+              dateFrom={filters.dateFrom}
+              dateTo={filters.dateTo}
+              onChange={(range) =>
                 onFiltersChange({
                   dateFrom: range?.from || filters.dateFrom,
                   dateTo: range?.to || range?.from || filters.dateTo,
