@@ -75,6 +75,7 @@ export async function buildEodReport({
     sourceDayRows,
     issuedGiftCards,
     tipEmployees,
+    activeIssuedGiftCards,
   ] = await Promise.all([
       Order.find(
         paidRevenueOrderMatch({
@@ -180,10 +181,26 @@ export async function buildEodReport({
           },
         ],
       })
-        .select("value")
+        .select("value balance paymentMethod cardType status")
         .lean(),
       Employee.find({ restaurant: rid })
         .select("_id tipPercent receiveOwnTips")
+        .lean(),
+      Giftcard.find({
+        restaurant: rid,
+        isIssued: true,
+        status: "Active",
+        $or: [
+          { balance: { $gt: 0 } },
+          {
+            $and: [
+              { $or: [{ balance: null }, { balance: { $exists: false } }] },
+              { value: { $gt: 0 } },
+            ],
+          },
+        ],
+      })
+        .select("value balance")
         .lean(),
     ]);
 
@@ -537,6 +554,54 @@ export async function buildEodReport({
   const issuedGiftCardAmount = r2(
     issuedGiftCards.reduce((s, c) => s + (Number(c.value) || 0), 0)
   );
+  const giftCardRedeemedCount = paidOrders.filter(
+    (o) => r2(o.giftcardUsedAmount) > 0
+  ).length;
+
+  // Option A — Full Separation: break down issued cards by payment mode
+  const gcBreakdown = {
+    cash: { count: 0, total: 0 },
+    mastercard: { count: 0, total: 0 },
+    visa: { count: 0, total: 0 },
+    debit: { count: 0, total: 0 },
+    unspecified: { count: 0, total: 0 },
+  };
+  for (const gc of issuedGiftCards) {
+    const val = Number(gc.value) || 0;
+    const method = String(gc.paymentMethod || "").trim().toLowerCase();
+    const ctype = String(gc.cardType || "").trim().toLowerCase();
+    if (method === "cash") {
+      gcBreakdown.cash.count += 1;
+      gcBreakdown.cash.total = r2(gcBreakdown.cash.total + val);
+    } else if (method === "card" && ctype === "mastercard") {
+      gcBreakdown.mastercard.count += 1;
+      gcBreakdown.mastercard.total = r2(gcBreakdown.mastercard.total + val);
+    } else if (method === "card" && ctype === "visa") {
+      gcBreakdown.visa.count += 1;
+      gcBreakdown.visa.total = r2(gcBreakdown.visa.total + val);
+    } else if (method === "card" && ctype === "debit") {
+      gcBreakdown.debit.count += 1;
+      gcBreakdown.debit.total = r2(gcBreakdown.debit.total + val);
+    } else {
+      gcBreakdown.unspecified.count += 1;
+      gcBreakdown.unspecified.total = r2(gcBreakdown.unspecified.total + val);
+    }
+  }
+
+  const giftCardCashIssued = gcBreakdown.cash.total;
+  const giftCardCardIssued = r2(
+    gcBreakdown.mastercard.total +
+      gcBreakdown.visa.total +
+      gcBreakdown.debit.total
+  );
+  const netGiftCardActivity = r2(issuedGiftCardAmount - totalGiftCardPayments);
+  const outstandingGiftCardCount = activeIssuedGiftCards.length;
+  const outstandingGiftCardLiability = r2(
+    activeIssuedGiftCards.reduce(
+      (s, c) => s + (Number(c.balance != null ? c.balance : c.value) || 0),
+      0
+    )
+  );
 
   const menuItemCost = 0;
   const grossMargin = r2(netSales - totalLaborCost - menuItemCost);
@@ -554,7 +619,7 @@ export async function buildEodReport({
 
   const paymentsMinusNet = r2(totalPayment - netSales);
 
-  const expectedDeposit = totalCash;
+  const expectedDeposit = r2(totalCash + giftCardCashIssued);
   const actualDep =
     actualDeposit != null && actualDeposit !== ""
       ? r2(actualDeposit)
@@ -774,22 +839,70 @@ export async function buildEodReport({
     giftCardSales: {
       rows: [
         {
-          item: "Issued (not POS revenue)",
-          count: issuedGiftCardCount,
-          total: issuedGiftCardAmount,
+          item: "Issued — Cash",
+          count: gcBreakdown.cash.count,
+          total: gcBreakdown.cash.total,
         },
         {
-          item: "Redeemed as payment",
-          count: paidOrders.filter((o) => r2(o.giftcardUsedAmount) > 0).length,
+          item: "Issued — Mastercard",
+          count: gcBreakdown.mastercard.count,
+          total: gcBreakdown.mastercard.total,
+        },
+        {
+          item: "Issued — Visa",
+          count: gcBreakdown.visa.count,
+          total: gcBreakdown.visa.total,
+        },
+        {
+          item: "Issued — Debit",
+          count: gcBreakdown.debit.count,
+          total: gcBreakdown.debit.total,
+        },
+        ...(gcBreakdown.unspecified.count > 0
+          ? [
+              {
+                item: "Issued — Unspecified",
+                count: gcBreakdown.unspecified.count,
+                total: gcBreakdown.unspecified.total,
+              },
+            ]
+          : []),
+        {
+          item: "Issued Total (not POS revenue)",
+          count: issuedGiftCardCount,
+          total: issuedGiftCardAmount,
+          isSubtotal: true,
+        },
+        {
+          item: "Redeemed as payment (tender)",
+          count: giftCardRedeemedCount,
           total: totalGiftCardPayments,
         },
+        {
+          item: "Net GC Activity (Issued − Redeemed)",
+          count: issuedGiftCardCount,
+          total: netGiftCardActivity,
+          isTotal: true,
+        },
       ],
-      total: {
-        item: "ISSUED TOTAL",
-        count: issuedGiftCardCount,
-        total: issuedGiftCardAmount,
+      breakdown: {
+        ...gcBreakdown,
+        giftCardCashIssued,
+        giftCardCardIssued,
+        issuedTotal: issuedGiftCardAmount,
+        issuedCount: issuedGiftCardCount,
+        redeemedTotal: totalGiftCardPayments,
+        redeemedCount: giftCardRedeemedCount,
+        netActivity: netGiftCardActivity,
+        outstandingLiability: outstandingGiftCardLiability,
+        outstandingCount: outstandingGiftCardCount,
       },
-      note: "Issued cards are admin stored-value. Redemptions are tenders, not new gift-card revenue.",
+      total: {
+        item: "NET GC ACTIVITY",
+        count: issuedGiftCardCount,
+        total: netGiftCardActivity,
+      },
+      note: "Issued gift cards are stored-value collected by Cash/Card (not food revenue). Cash issues are added to Expected Cash Deposit. Redemptions are tenders on food orders, not new cash/card.",
     },
     tipsByEmployees: {
       rows: tipsByEmployees,
@@ -868,13 +981,18 @@ export async function buildEodReport({
     },
     cashDeposit: {
       businessDay: businessDate,
+      orderCash: totalCash,
+      giftCardCashIssued,
       expectedDeposit,
       actualDeposit: actualDep ?? 0,
       overShort,
       createdBy: generatedByResolved || "",
       openingCashAvailable: false,
       physicalTillCountAvailable: false,
-      note: "Opening float and physical till count are not recorded. Expected cash is cash tenders from paid orders. Enter an actual deposit to compute over/short.",
+      note:
+        giftCardCashIssued > 0
+          ? `Expected cash includes POS order cash (${totalCash.toFixed(2)}) + Cash gift card issues (${giftCardCashIssued.toFixed(2)}). Opening float and physical till count are not recorded.`
+          : "Opening float and physical till count are not recorded. Expected cash is cash tenders from paid orders plus any cash gift card issues. Enter an actual deposit to compute over/short.",
     },
     taxSummary: {
       rows: taxSummaryRows,
@@ -899,6 +1017,11 @@ export async function buildEodReport({
       otherCard: cardBreakdownMap.get("Other Card")?.amount || 0,
       mostUsedCard: mostUsedCard?.cardType || null,
       giftCard: totalGiftCardPayments,
+      giftCardIssued: issuedGiftCardAmount,
+      giftCardCashIssued,
+      giftCardCardIssued,
+      giftCardNetActivity: netGiftCardActivity,
+      giftCardOutstandingLiability: outstandingGiftCardLiability,
       refunds: totalRefundAmount,
       totalPayment,
     },

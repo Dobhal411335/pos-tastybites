@@ -293,8 +293,28 @@ export default function EodReportPreview({ report }) {
             money(r.total),
           ])}
         />
+        {report.giftCardSales?.breakdown ? (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-700">
+            <span>
+              <strong className="font-semibold text-stone-900">
+                Total Outstanding GC Liability:
+              </strong>{" "}
+              {money(report.giftCardSales.breakdown.outstandingLiability)} (
+              {report.giftCardSales.breakdown.outstandingCount ?? 0} active
+              cards)
+            </span>
+            {report.giftCardSales.breakdown.giftCardCashIssued > 0 ? (
+              <span>
+                Cash GC issued added to Cash Deposit:{" "}
+                <strong className="font-semibold text-stone-900">
+                  {money(report.giftCardSales.breakdown.giftCardCashIssued)}
+                </strong>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         {report.giftCardSales?.note ? (
-          <p className="text-xs text-stone-500">{report.giftCardSales.note}</p>
+          <p className="mt-1 text-xs text-stone-500">{report.giftCardSales.note}</p>
         ) : null}
       </Section>
 

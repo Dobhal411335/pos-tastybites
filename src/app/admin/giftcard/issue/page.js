@@ -1,13 +1,22 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Plus, Gift, CreditCard, User, Mail, Phone, Calendar, ArrowRight, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Gift, CreditCard, User, Mail, Phone, Loader2, CheckCircle2, AlertCircle, Pencil, Banknote } from "lucide-react";
 import { format } from "date-fns";
+import { toast } from "sonner";
 import { DatePicker } from "@/components/ui/date-picker";
 import { countryCodes } from "@/utils/countryCodes";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -15,6 +24,106 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
+const PAYMENT_CARDS = [
+  { key: "Mastercard", label: "Mastercard", image: "/card/mastercard.webp" },
+  { key: "Visa", label: "Visa", image: "/card/visa.png" },
+  { key: "Debit", label: "Debit", image: "/card/Debit.webp" },
+];
+
+function formatPaymentMode(gc) {
+  if (!gc?.paymentMethod) return "—";
+  if (gc.paymentMethod === "Cash") return "Cash";
+  return gc.cardType ? `Card · ${gc.cardType}` : "Card";
+}
+
+function PaymentModeSelector({ paymentMethod, cardType, onChange, compact = false }) {
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2 p-1 bg-gray-100 rounded-lg">
+        <button
+          type="button"
+          onClick={() => onChange({ paymentMethod: "Cash", cardType: "" })}
+          className={`flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-all cursor-pointer ${
+            compact ? "py-2" : "py-2.5"
+          } ${
+            paymentMethod === "Cash"
+              ? "bg-white text-gray-900 shadow-sm ring-1 ring-gray-200"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+        >
+          <Banknote className="h-4 w-4" />
+          Cash
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange({ paymentMethod: "Card", cardType: cardType || "" })}
+          className={`flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-all cursor-pointer ${
+            compact ? "py-2" : "py-2.5"
+          } ${
+            paymentMethod === "Card"
+              ? "bg-white text-gray-900 shadow-sm ring-1 ring-gray-200"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+        >
+          <CreditCard className="h-4 w-4" />
+          Card
+        </button>
+      </div>
+
+      {paymentMethod === "Card" && (
+        <div className="grid grid-cols-3 gap-3">
+          {PAYMENT_CARDS.map((card) => {
+            const isSelected = cardType === card.key;
+            return (
+              <button
+                key={card.key}
+                type="button"
+                onClick={() => onChange({ paymentMethod: "Card", cardType: card.key })}
+                className={`relative flex flex-col items-center justify-center gap-2 rounded-xl border p-3 transition-all cursor-pointer ${
+                  isSelected
+                    ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/20"
+                    : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
+                }`}
+              >
+                {isSelected && (
+                  <CheckCircle2 className="h-4 w-4 text-blue-600 absolute top-2 right-2" />
+                )}
+                <img
+                  src={card.image}
+                  alt={card.label}
+                  className={compact ? "h-8 w-auto object-contain" : "h-10 w-auto object-contain"}
+                />
+                <span className={`text-xs font-semibold ${isSelected ? "text-blue-700" : "text-gray-700"}`}>
+                  {card.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function parsePhoneParts(rawPhone) {
+  const value = String(rawPhone || "").trim();
+  if (!value) {
+    return { countryCode: "+1", phoneNumber: "" };
+  }
+
+  const sortedCodes = [...countryCodes].sort((a, b) => b.code.length - a.code.length);
+  for (const cc of sortedCodes) {
+    if (value.startsWith(cc.code)) {
+      return {
+        countryCode: cc.code,
+        phoneNumber: value.slice(cc.code.length).trim(),
+      };
+    }
+  }
+
+  return { countryCode: "+1", phoneNumber: value };
+}
 
 export default function IssueGiftCardPage() {
   const [formData, setFormData] = useState({
@@ -25,6 +134,8 @@ export default function IssueGiftCardPage() {
     countryCode: "+1",
     phoneNumber: "",
     recipientEmail: "",
+    paymentMethod: "Card",
+    cardType: "",
   });
 
   const [loading, setLoading] = useState(false);
@@ -37,6 +148,20 @@ export default function IssueGiftCardPage() {
     message: "",
     card: null,
   });
+  const [togglingStatusId, setTogglingStatusId] = useState(null);
+  const [editingCard, setEditingCard] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    recipientName: "",
+    countryCode: "+1",
+    phoneNumber: "",
+    recipientEmail: "",
+    issueDate: new Date(),
+    status: "Active",
+    paymentMethod: "",
+    cardType: "",
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState("");
   const lookupTimerRef = useRef(null);
   const lastLookupCodeRef = useRef("");
 
@@ -151,6 +276,18 @@ export default function IssueGiftCardPage() {
       return;
     }
 
+    if (!formData.paymentMethod) {
+      setErrorMsg("Please select a mode of payment (Cash or Card).");
+      setLoading(false);
+      return;
+    }
+
+    if (formData.paymentMethod === "Card" && !formData.cardType) {
+      setErrorMsg("Please select a card type (Mastercard, Visa, or Debit).");
+      setLoading(false);
+      return;
+    }
+
     try {
       const payload = {
         code: formData.code.trim().toUpperCase(),
@@ -160,7 +297,11 @@ export default function IssueGiftCardPage() {
           ? `${formData.countryCode} ${formData.phoneNumber.trim()}`
           : "",
         recipientEmail: formData.recipientEmail,
-        issueDate: formData.issueDate ? formData.issueDate.toISOString() : new Date().toISOString(),
+        issueDate: formData.issueDate
+          ? format(formData.issueDate, "yyyy-MM-dd")
+          : format(new Date(), "yyyy-MM-dd"),
+        paymentMethod: formData.paymentMethod,
+        cardType: formData.paymentMethod === "Card" ? formData.cardType : null,
       };
 
       const res = await fetch("/api/menu/giftcards", {
@@ -188,6 +329,8 @@ export default function IssueGiftCardPage() {
           countryCode: "+1",
           phoneNumber: "",
           recipientEmail: "",
+          paymentMethod: "Card",
+          cardType: "",
         });
         setCodeLookup({ status: "idle", message: "", card: null });
         lastLookupCodeRef.current = "";
@@ -199,6 +342,117 @@ export default function IssueGiftCardPage() {
       setErrorMsg("An unexpected error occurred");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleStatus = async (gc) => {
+    const currentStatus = gc.status || "Active";
+    const newStatus = currentStatus === "Active" ? "Inactive" : "Active";
+
+    setTogglingStatusId(gc._id);
+    try {
+      const res = await fetch("/api/menu/giftcards", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: gc._id, status: newStatus }),
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        setGiftcards((prev) =>
+          prev.map((item) =>
+            item._id === gc._id ? { ...item, status: newStatus } : item,
+          ),
+        );
+        toast.success(`Gift card status set to ${newStatus}`);
+      } else {
+        toast.error(data.message || "Failed to update gift card status");
+      }
+    } catch {
+      toast.error("Failed to update gift card status");
+    } finally {
+      setTogglingStatusId(null);
+    }
+  };
+
+  const handleOpenEdit = (gc) => {
+    const { countryCode, phoneNumber } = parsePhoneParts(gc.recipientPhone);
+    setEditingCard(gc);
+    setEditError("");
+    setEditFormData({
+      recipientName: gc.recipientName || "",
+      countryCode,
+      phoneNumber,
+      recipientEmail: gc.recipientEmail || "",
+      issueDate: gc.issueDate
+        ? new Date(gc.issueDate)
+        : gc.createdAt
+          ? new Date(gc.createdAt)
+          : new Date(),
+      status: gc.status || "Active",
+      paymentMethod: gc.paymentMethod || "",
+      cardType: gc.cardType || "",
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingCard) return;
+
+    const trimmedName = editFormData.recipientName.trim();
+    if (!trimmedName) {
+      setEditError("Recipient name is required.");
+      return;
+    }
+
+    if (editFormData.paymentMethod === "Card" && !editFormData.cardType) {
+      setEditError("Please select a card type (Mastercard, Visa, or Debit).");
+      return;
+    }
+
+    setSavingEdit(true);
+    setEditError("");
+
+    try {
+      const payload = {
+        id: editingCard._id,
+        recipientName: trimmedName,
+        recipientPhone: editFormData.phoneNumber?.trim()
+          ? `${editFormData.countryCode} ${editFormData.phoneNumber.trim()}`
+          : "",
+        recipientEmail: editFormData.recipientEmail.trim(),
+        issueDate: editFormData.issueDate
+          ? format(editFormData.issueDate, "yyyy-MM-dd")
+          : undefined,
+        status: editFormData.status,
+        paymentMethod: editFormData.paymentMethod || null,
+        cardType:
+          editFormData.paymentMethod === "Card" ? editFormData.cardType : null,
+      };
+
+      const res = await fetch("/api/menu/giftcards", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        const updated = data.data;
+        setGiftcards((prev) =>
+          prev.map((item) =>
+            item._id === editingCard._id ? { ...item, ...updated } : item,
+          ),
+        );
+        toast.success("Gift card details updated successfully");
+        setEditingCard(null);
+      } else {
+        setEditError(data.message || "Failed to update gift card");
+      }
+    } catch {
+      setEditError("An unexpected error occurred");
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -384,10 +638,29 @@ export default function IssueGiftCardPage() {
             </div>
           </div>
 
+          {/* Mode of Payment Section */}
+          <div className="space-y-4 pt-2">
+            <h3 className="text-sm font-semibold text-gray-900 border-b pb-2 uppercase tracking-wider">
+              Mode of Payment <span className="text-red-500">*</span>
+            </h3>
+            <PaymentModeSelector
+              paymentMethod={formData.paymentMethod}
+              cardType={formData.cardType}
+              onChange={({ paymentMethod, cardType }) =>
+                setFormData((prev) => ({ ...prev, paymentMethod, cardType }))
+              }
+            />
+          </div>
+
           <div className="pt-4 flex justify-end">
             <Button
               type="submit"
-              disabled={loading || codeLookup.status !== "valid"}
+              disabled={
+                loading ||
+                codeLookup.status !== "valid" ||
+                !formData.paymentMethod ||
+                (formData.paymentMethod === "Card" && !formData.cardType)
+              }
               className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
             >
               {loading ? (
@@ -422,60 +695,297 @@ export default function IssueGiftCardPage() {
                     Amount
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Payment Mode
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Issue Date
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Status
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Actions
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {fetching ? (
                   <tr>
-                    <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
+                    <td colSpan="7" className="px-6 py-8 text-center text-gray-500">
                       <Loader2 className="h-6 w-6 animate-spin mx-auto text-blue-500 mb-2" />
                       Loading records...
                     </td>
                   </tr>
                 ) : giftcards.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
+                    <td colSpan="7" className="px-6 py-8 text-center text-gray-500">
                       No gift cards have been issued yet.
                     </td>
                   </tr>
                 ) : (
-                  giftcards.map((gc) => (
-                    <tr key={gc._id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                        {gc.code}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900 font-medium">
-                          {gc.recipientName || "—"}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {gc.recipientEmail} {gc.recipientEmail && gc.recipientPhone ? "•" : ""} {gc.recipientPhone}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        ${(gc.value || 0).toFixed(2)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {gc.issueDate ? format(new Date(gc.issueDate), "MMM d, yyyy") : format(new Date(gc.createdAt), "MMM d, yyyy")}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${gc.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-                          {gc.status || "Active"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
+                  giftcards.map((gc) => {
+                    const isActive = (gc.status || "Active") === "Active";
+                    const isToggling = togglingStatusId === gc._id;
+                    return (
+                      <tr key={gc._id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                          {gc.code}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900 font-medium">
+                            {gc.recipientName || "—"}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            {gc.recipientEmail} {gc.recipientEmail && gc.recipientPhone ? "•" : ""} {gc.recipientPhone}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          ${(gc.value || 0).toFixed(2)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          {gc.paymentMethod === "Card" && gc.cardType ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              {PAYMENT_CARDS.find((c) => c.key === gc.cardType)?.image && (
+                                <img
+                                  src={PAYMENT_CARDS.find((c) => c.key === gc.cardType).image}
+                                  alt={gc.cardType}
+                                  className="h-4 w-auto object-contain"
+                                />
+                              )}
+                              <span>{gc.cardType}</span>
+                            </span>
+                          ) : (
+                            <span>{formatPaymentMode(gc)}</span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {gc.issueDate ? format(new Date(gc.issueDate), "MMM d, yyyy") : format(new Date(gc.createdAt), "MMM d, yyyy")}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <button
+                            type="button"
+                            disabled={isToggling}
+                            onClick={() => handleToggleStatus(gc)}
+                            title={`Click to mark as ${isActive ? "Inactive" : "Active"}`}
+                            className={`px-2.5 py-0.5 inline-flex items-center gap-1 text-xs leading-5 font-semibold rounded-full cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
+                              isActive
+                                ? "bg-green-100 text-green-800 hover:bg-green-200"
+                                : "bg-gray-100 text-gray-800 hover:bg-gray-200"
+                            }`}
+                          >
+                            {isToggling && <Loader2 className="h-3 w-3 animate-spin" />}
+                            {gc.status || "Active"}
+                          </button>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleOpenEdit(gc)}
+                            className="gap-1.5 h-8 text-xs"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
         </div>
       </div>
+
+      <Dialog
+        open={Boolean(editingCard)}
+        onOpenChange={(open) => {
+          if (!open && !savingEdit) {
+            setEditingCard(null);
+            setEditError("");
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-lg bg-white">
+          <DialogHeader>
+            <DialogTitle>Edit Issued Gift Card</DialogTitle>
+            <DialogDescription>
+              Update recipient details, issue date, or status for{" "}
+              <span className="font-semibold text-gray-900">{editingCard?.code}</span>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            {editError && (
+              <div className="bg-red-50 text-red-700 p-3 rounded-lg flex items-center gap-2 border border-red-100 text-sm">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{editError}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label className="mb-1.5 block">Giftcard Number</Label>
+                <Input
+                  type="text"
+                  value={editingCard?.code || ""}
+                  readOnly
+                  className="bg-gray-50"
+                />
+              </div>
+              <div>
+                <Label className="mb-1.5 block">Amount</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-2.5 text-gray-500 sm:text-sm">$</span>
+                  <Input
+                    type="text"
+                    value={editingCard ? Number(editingCard.value || 0).toFixed(2) : ""}
+                    readOnly
+                    className="pl-7 bg-gray-50"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <Label className="mb-1.5 block">
+                Recipient Name <span className="text-red-500">*</span>
+              </Label>
+              <div className="relative">
+                <User className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                <Input
+                  type="text"
+                  required
+                  value={editFormData.recipientName}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({ ...prev, recipientName: e.target.value }))
+                  }
+                  placeholder="John Doe"
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label className="mb-1.5 block">Phone Number</Label>
+              <div className="flex gap-2">
+                <div className="w-2/5">
+                  <Select
+                    value={editFormData.countryCode}
+                    onValueChange={(val) =>
+                      setEditFormData((prev) => ({ ...prev, countryCode: val }))
+                    }
+                  >
+                    <SelectTrigger className="w-full bg-white">
+                      <SelectValue placeholder="Code" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {countryCodes.map((cc) => (
+                        <SelectItem key={`edit-${cc.code}-${cc.country}`} value={cc.code}>
+                          {cc.country} ({cc.code})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="w-3/5 relative">
+                  <Phone className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                  <Input
+                    type="tel"
+                    value={editFormData.phoneNumber}
+                    onChange={(e) =>
+                      setEditFormData((prev) => ({ ...prev, phoneNumber: e.target.value }))
+                    }
+                    placeholder="1234567890"
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <Label className="mb-1.5 block">Email Address</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                <Input
+                  type="email"
+                  value={editFormData.recipientEmail}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({ ...prev, recipientEmail: e.target.value }))
+                  }
+                  placeholder="john@example.com"
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label className="mb-1.5 block">Issue Date</Label>
+                <DatePicker
+                  value={editFormData.issueDate}
+                  onChange={(date) =>
+                    setEditFormData((prev) => ({ ...prev, issueDate: date || prev.issueDate }))
+                  }
+                />
+              </div>
+              <div>
+                <Label className="mb-1.5 block">Status</Label>
+                <Select
+                  value={editFormData.status}
+                  onValueChange={(val) =>
+                    setEditFormData((prev) => ({ ...prev, status: val }))
+                  }
+                >
+                  <SelectTrigger className="w-full bg-white">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div>
+              <Label className="mb-1.5 block">Mode of Payment</Label>
+              <PaymentModeSelector
+                compact
+                paymentMethod={editFormData.paymentMethod}
+                cardType={editFormData.cardType}
+                onChange={({ paymentMethod, cardType }) =>
+                  setEditFormData((prev) => ({ ...prev, paymentMethod, cardType }))
+                }
+              />
+            </div>
+
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={savingEdit}
+                onClick={() => {
+                  setEditingCard(null);
+                  setEditError("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={savingEdit}
+                className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                {savingEdit && <Loader2 className="h-4 w-4 animate-spin" />}
+                {savingEdit ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

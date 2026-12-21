@@ -170,7 +170,7 @@ export default function GiftcardsConfigPage() {
   return (
     <div className="flex flex-col overflow-hidden min-h-screen" style={{ backgroundColor: PALETTE.canvas, color: PALETTE.ink }}>
 
-      <div className="flex-1 overflow-y-auto p-8">
+      <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-300 mx-auto space-y-8 pb-16 font-sans">
 
           {/* Header */}
@@ -395,7 +395,7 @@ export default function GiftcardsConfigPage() {
                       <TableCell className="px-6 text-center">
                         <button
                           type="button"
-                          onClick={() => router.push(`/admin/promotions/giftcards/print/${g._id}`)}
+                          onClick={() => router.push(`/admin/giftcard/create/print/${g._id}`)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-100 text-zinc-700 hover:bg-zinc-200 rounded-md text-[13px] font-semibold transition-all cursor-pointer"
                         >
                           <Download className="h-4 w-4 text-zinc-500" />

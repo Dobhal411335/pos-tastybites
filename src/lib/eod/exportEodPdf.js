@@ -405,17 +405,18 @@ export async function exportEodPdf(report) {
       );
 
       sectionTitle(doc, "GIFT CARD SALES");
-      dataTable(
-        doc,
-        ["Item", "Count", "Total"],
-        (report.giftCardSales?.rows || []).length
-          ? report.giftCardSales.rows.map((r) => [
-              r.item,
-              r.count,
-              money(r.total),
-            ])
-          : [["—", "0", money(0)]]
-      );
+      const gcBreakdown = report.giftCardSales?.breakdown;
+      const gcPdfRows = (report.giftCardSales?.rows || []).length
+        ? report.giftCardSales.rows.map((r) => [r.item, r.count, money(r.total)])
+        : [["—", "0", money(0)]];
+      if (gcBreakdown) {
+        gcPdfRows.push([
+          "Outstanding GC Liability (Active)",
+          gcBreakdown.outstandingCount ?? 0,
+          money(gcBreakdown.outstandingLiability),
+        ]);
+      }
+      dataTable(doc, ["Item", "Count", "Total"], gcPdfRows);
 
       sectionTitle(doc, "TIPS BY EMPLOYEES");
       dataTable(
@@ -602,13 +603,31 @@ export async function exportEodPdf(report) {
             label: "Business Day",
             value: cd.businessDay || meta.businessDate || "",
           },
-          { label: "Expected Deposit", value: money(cd.expectedDeposit) },
+          {
+            label: "Expected Deposit",
+            value: money(cd.expectedDeposit),
+          },
           { label: "Actual Deposit", value: money(cd.actualDeposit) },
           { label: "Over Short", value: money(cd.overShort) },
           { label: "Created By", value: cd.createdBy || "—" },
         ],
         5
       );
+      if (cd.giftCardCashIssued > 0) {
+        ensureSpace(doc, 18);
+        doc
+          .font("Helvetica")
+          .fontSize(8)
+          .fillColor("#57534e")
+          .text(
+            `Includes POS order cash (${money(cd.orderCash)}) + Cash gift card issues (${money(cd.giftCardCashIssued)}).`,
+            doc.page.margins.left,
+            doc.y,
+            { width: pageWidth(doc) }
+          );
+        doc.y += 10;
+        resetCursor(doc);
+      }
 
       sectionTitle(doc, "TAX SUMMARY");
       dataTable(

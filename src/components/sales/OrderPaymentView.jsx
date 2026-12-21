@@ -23,6 +23,7 @@ import {
   RefreshCw,
   ChevronDown,
   ChevronUp,
+  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useKeyboardAwareInputs } from "@/hooks/useKeyboardAwareInputs";
@@ -1323,9 +1324,11 @@ export default function OrderPaymentView({
     setDiscountCode("");
   };
 
-  const verifyGiftCard = async () => {
-    if (!giftCardCode.trim()) return;
-    const normalizedCode = giftCardCode.trim().toUpperCase();
+  const verifyGiftCard = async (overrideCode) => {
+    const raw =
+      typeof overrideCode === "string" ? overrideCode : giftCardCode;
+    if (!raw || !raw.trim()) return;
+    const normalizedCode = raw.trim().toUpperCase();
     setGiftCardCode(normalizedCode);
     setIsVerifyingGiftCard(true);
     setGiftCardError("");
@@ -4488,7 +4491,7 @@ function SplitGroupEditor({
               onRemoveGift?.();
               onUpdate({ giftUseAmount: 0 });
             }}
-            label="Gift Card Code"
+            label="Apply Gift Card"
           />
           {giftCardBalance !== null && (
             <GiftUseEditor
@@ -4808,7 +4811,7 @@ function FullPayOptions({
             giftCardError={giftCardError}
             onVerify={verifyGiftCard}
             onRemove={handleRemoveGiftCard}
-            label="Gift Card Code"
+            label="Apply Gift Card"
           />
           {giftCardBalance !== null && (
             <div className="space-y-2.5 rounded-xl border border-green-200 bg-green-50 p-4">
@@ -5112,8 +5115,53 @@ function GiftCardField({
   giftCardError,
   onVerify,
   onRemove,
-  label,
+  label = "Apply Gift Card",
 }) {
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [showResults, setShowResults] = useState(false);
+
+  const handleSearch = async () => {
+    const q = String(giftCardCode || "").trim();
+    setIsSearching(true);
+    setSearchError("");
+    setHasSearched(true);
+    setShowResults(true);
+    try {
+      const params = new URLSearchParams({ purpose: "search" });
+      if (q) params.set("q", q);
+      const res = await fetch(`/api/menu/giftcards?${params.toString()}`);
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setSearchResults(json.data?.giftcards || []);
+      } else {
+        setSearchResults([]);
+        setSearchError(json.message || "Could not search gift cards");
+      }
+    } catch {
+      setSearchResults([]);
+      setSearchError("Failed to search gift cards");
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const handleSelectCard = (card) => {
+    setGiftCardCode(card.code);
+    setShowResults(false);
+    onVerify(card.code);
+  };
+
+  const handleClear = () => {
+    setSearchResults([]);
+    setHasSearched(false);
+    setSearchError("");
+    setShowResults(false);
+    onRemove?.();
+  };
+
   return (
     <div className="space-y-2">
       <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
@@ -5121,38 +5169,116 @@ function GiftCardField({
       </label>
       <div className="flex gap-2">
         <div className="relative flex-1">
-          <Tag className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="text"
             value={giftCardCode}
-            onChange={(e) => setGiftCardCode(e.target.value)}
-            placeholder="Enter code..."
+            onChange={(e) => {
+              setGiftCardCode(e.target.value);
+              if (hasSearched) setShowResults(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && giftCardBalance === null) {
+                e.preventDefault();
+                handleSearch();
+              }
+            }}
+            placeholder="Search by code or recipient name..."
             disabled={giftCardBalance !== null}
-            className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-4 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-zinc-50 disabled:text-zinc-500"
+            className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-4 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-zinc-50 disabled:text-zinc-500"
           />
         </div>
         {giftCardBalance !== null ? (
           <Button
             type="button"
-            onClick={onRemove}
+            onClick={handleClear}
             className="h-12 rounded-xl bg-red-600 px-4 font-bold text-white shadow-none hover:bg-red-700"
           >
             Remove
           </Button>
         ) : (
           <Button
-            onClick={onVerify}
-            disabled={!giftCardCode || isVerifyingGiftCard}
-            className="h-12 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
+            type="button"
+            onClick={handleSearch}
+            disabled={isSearching || isVerifyingGiftCard}
+            className="h-12 gap-1.5 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
           >
-            {isVerifyingGiftCard ? (
+            {isSearching || isVerifyingGiftCard ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              "Verify"
+              <Search className="h-4 w-4" />
             )}
+            Search
           </Button>
         )}
       </div>
+
+      {giftCardBalance === null && showResults && (
+        <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between border-b border-zinc-100 bg-zinc-50 px-3 py-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+              {isSearching
+                ? "Searching gift cards..."
+                : `Matching Gift Cards (${searchResults.length})`}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowResults(false)}
+              className="text-zinc-400 hover:text-zinc-700 cursor-pointer"
+              aria-label="Close gift card results"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {isSearching ? (
+            <div className="flex items-center justify-center gap-2 py-5 text-xs font-medium text-zinc-500">
+              <Loader2 className="h-4 w-4 animate-spin text-orange-500" />
+              Looking up active gift cards...
+            </div>
+          ) : searchError ? (
+            <div className="px-3 py-3 text-xs font-bold text-red-500">
+              {searchError}
+            </div>
+          ) : searchResults.length === 0 ? (
+            <div className="px-3 py-4 text-center text-xs font-medium text-zinc-500">
+              No active issued gift cards found. Try another code or name.
+            </div>
+          ) : (
+            <div className="max-h-56 divide-y divide-zinc-100 overflow-y-auto">
+              {searchResults.map((card) => {
+                const bal = Number(card.balance ?? card.value ?? 0);
+                return (
+                  <button
+                    key={card._id || card.code}
+                    type="button"
+                    onClick={() => handleSelectCard(card)}
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-orange-50 cursor-pointer"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-sm font-bold text-zinc-900">
+                        {card.code}
+                      </p>
+                      <p className="truncate text-xs text-zinc-500">
+                        {card.recipientName || "No recipient name"}
+                        {card.name ? ` · ${card.name}` : ""}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-black text-emerald-700">
+                        ${bal.toFixed(2)}
+                      </p>
+                      <p className="text-[11px] font-semibold text-orange-600">
+                        Apply
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {giftCardError && (
         <p className="text-xs font-bold text-red-500">{giftCardError}</p>
       )}

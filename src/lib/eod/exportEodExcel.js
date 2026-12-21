@@ -255,8 +255,19 @@ export async function exportEodExcel(report) {
     sheet.addRow(["", "", ""]);
   } else {
     for (const row of gcRows) {
-      sheet.addRow([row.item, row.count, money(row.total)]);
+      const added = sheet.addRow([row.item, row.count, money(row.total)]);
+      if (row.isTotal || row.isSubtotal) {
+        styleTotalRow(added);
+      }
     }
+  }
+  const gcBd = report.giftCardSales?.breakdown;
+  if (gcBd) {
+    sheet.addRow([
+      "Outstanding GC Liability (Active)",
+      gcBd.outstandingCount ?? 0,
+      money(gcBd.outstandingLiability),
+    ]);
   }
   addBlank(sheet);
 

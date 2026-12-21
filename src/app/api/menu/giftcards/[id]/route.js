@@ -3,15 +3,14 @@ import Giftcard from "@/models/menu/Giftcard";
 import { sendSuccess } from "@/utils/apiResponse";
 import { sendError } from "@/utils/errorHandler";
 import { logger } from "@/utils/logger";
+import { randomBytes } from "crypto";
 
 const generateCode = () => {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  let code = "GIFT-";
-  for (let i = 0; i < 8; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-    if (i === 3) code += "-";
-  }
-  return code;
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Removed O, I, 0, 1
+  const buf = randomBytes(5);
+  let out = "";
+  for (let i = 0; i < 5; i++) out += chars[buf[i] % chars.length];
+  return `TB-${out}`;
 };
 
 // GET - Retrieve all giftcards in a batch

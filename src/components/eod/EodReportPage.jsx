@@ -351,7 +351,7 @@ export default function EodReportPage({
               ["Service Charges", money(summary.serviceCharges)],
               ["Cash", money(summary.cash)],
               ["Card", money(summary.card)],
-              ["Gift Card", money(summary.giftCard)],
+              ["GC Redeemed", money(summary.giftCard)],
             ].map(([label, value]) => (
               <Card key={label}>
                 <CardHeader className="py-3 px-4 pb-1">

@@ -10,14 +10,15 @@ export default function TablesModuleLayout({ children }) {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
-  // Check if we are in the  plan editor
-  const isEditor = pathname?.includes("/admin/floor-plan/floor/") && pathname !== "/admin/floor-plan/floor";
+  // Check if we are on the gift card print page
+  const isPrintPage = pathname?.includes("/print/");
 
   const sidebarGroups = [
     {
       title: "Gift Card",
       color: "bg-[#1e40af]",
       items: [
+        { label: "Create Gift Card", href: "/admin/giftcard/create" },
         { label: "Issue Gift Card", href: "/admin/giftcard/issue" },
         { label: "Gift Card Details", href: "/admin/giftcard/details" },
       ],
@@ -25,16 +26,16 @@ export default function TablesModuleLayout({ children }) {
   ];
 
   return (
-    <div className={`${isEditor ? "h-screen overflow-hidden" : "min-h-screen"} bg-[#FAF9F6] flex flex-col antialiased text-[#1F2937] font-sans`}>
+    <div className={`${isPrintPage ? "h-screen overflow-hidden" : "min-h-screen"} bg-[#FAF9F6] flex flex-col antialiased text-[#1F2937] font-sans`}>
 
-      {!isEditor && (
+      {!isPrintPage && (
         <TopNavbar
           onMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
         />
       )}
 
       <div className="flex-1 flex overflow-hidden relative">
-        {!isEditor && (
+        {!isPrintPage && (
           <div className="hidden md:block">
             <ModuleSidebar groups={sidebarGroups} />
           </div>
@@ -49,19 +50,19 @@ export default function TablesModuleLayout({ children }) {
           </div>
         )}
 
-        {isEditor ? (
-          <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {isPrintPage ? (
+          <main className="flex-1 flex flex-col min-w-0 overflow-y-auto bg-gray-200">
             {children}
           </main>
         ) : (
-          <main className="flex-1 overflow-y-auto p-6">
-            <div className="mx-auto max-w-5xl bg-white border border-zinc-200 p-6 sm:p-10 rounded-xl shadow-xs">
+          <main className="flex-1 overflow-y-auto p-4">
+            <div className="mx-auto max-w-5xl bg-white border border-zinc-200 p-6 rounded-xl shadow-xs">
               {children}
             </div>
           </main>
         )}
       </div>
-      {!isEditor && (
+      {!isPrintPage && (
         <FooterBar />
       )}
       

@@ -3,10 +3,10 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-export default function FloorPlanRedirectPage() {
+export default function GiftCardRedirectPage() {
   const router = useRouter();
   useEffect(() => {
-    router.replace("/admin/giftcard/issue");
+    router.replace("/admin/giftcard/create");
   }, [router]);
   return null;
 }

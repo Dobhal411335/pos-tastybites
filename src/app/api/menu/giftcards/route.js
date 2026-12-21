@@ -71,7 +71,7 @@ async function historyWithOrderNumbers(history, restaurantId) {
   });
 }
 
-// Helper to generate a random code
+// Helper to generate a short, easy-to-type random code (e.g. TB-K4M9R)
 const generateGiftCardCode = () => {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Removed O, I, 0, 1
 
@@ -82,10 +82,48 @@ const generateGiftCardCode = () => {
     return out;
   };
 
-  return `TB-GC-${randomPart(4)}-${randomPart(4)}`;
+  return `TB-${randomPart(5)}`;
 };
 
-// GET - Lookup by code (POS) or list/batch views (admin)
+const VALID_PAYMENT_METHODS = ["Cash", "Card"];
+const VALID_CARD_TYPES = ["Mastercard", "Visa", "Debit"];
+
+function normalizePaymentFields(rawMethod, rawCardType) {
+  if (rawMethod === undefined || rawMethod === null || rawMethod === "") {
+    return { error: "Payment mode (Cash or Card) is required" };
+  }
+  const paymentMethod = String(rawMethod).trim();
+  if (!VALID_PAYMENT_METHODS.includes(paymentMethod)) {
+    return { error: "Payment mode must be Cash or Card" };
+  }
+  if (paymentMethod === "Cash") {
+    return { paymentMethod: "Cash", cardType: null };
+  }
+  const cardType = rawCardType ? String(rawCardType).trim() : "";
+  if (!VALID_CARD_TYPES.includes(cardType)) {
+    return { error: "Card type must be Mastercard, Visa, or Debit" };
+  }
+  return { paymentMethod: "Card", cardType };
+}
+
+/**
+ * Parse a YYYY-MM-DD calendar date as 12:00 UTC so it lands on the exact
+ * same business day in both restaurant timezone (e.g. America/Toronto)
+ * and admin browser timezones (e.g. Asia/Kolkata).
+ */
+function parseIssueDate(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (match) {
+    const [, y, m, d] = match.map(Number);
+    return new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  }
+  const parsed = new Date(s);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+// GET - Lookup by code (POS), search active issued cards (POS), or list/batch views (admin)
 export const GET = withAuth(async (request) => {
   try {
     const { searchParams } = new URL(request.url);
@@ -93,6 +131,78 @@ export const GET = withAuth(async (request) => {
     const limit = parseInt(searchParams.get("limit")) || 10;
     const view = searchParams.get("view"); // 'flat' for all giftcards without batch grouping
     const code = searchParams.get("code");
+    const purpose = searchParams.get("purpose") || "redeem";
+
+    // POS search for active, issued, non-expired gift cards with remaining balance
+    if (purpose === "search") {
+      const ip = clientIpFromRequest(request);
+      const limited = checkRateLimit({
+        key: `giftcard-search:${request.restaurant}:${ip}`,
+        limit: 60,
+        windowMs: 60_000,
+      });
+      if (!limited.ok) {
+        return rateLimitResponse(limited.retryAfterSec, "Too many gift card searches");
+      }
+
+      const q = String(searchParams.get("q") || searchParams.get("search") || "").trim();
+      const now = new Date();
+      const andClauses = [
+        {
+          $or: [
+            { validFrom: null },
+            { validFrom: { $exists: false } },
+            { validFrom: { $lte: now } },
+          ],
+        },
+        {
+          $or: [
+            { validUntil: null },
+            { validUntil: { $exists: false } },
+            { validUntil: { $gte: now } },
+          ],
+        },
+        {
+          $or: [
+            { balance: { $gt: 0 } },
+            {
+              $and: [
+                { $or: [{ balance: null }, { balance: { $exists: false } }] },
+                { value: { $gt: 0 } },
+              ],
+            },
+          ],
+        },
+      ];
+
+      if (q) {
+        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        andClauses.push({
+          $or: [
+            { code: { $regex: escaped, $options: "i" } },
+            { recipientName: { $regex: escaped, $options: "i" } },
+          ],
+        });
+      }
+
+      const cards = await Giftcard.find({
+        restaurant: request.restaurant,
+        isIssued: true,
+        status: "Active",
+        $and: andClauses,
+      })
+        .select("_id code name value balance recipientName recipientEmail recipientPhone issueDate validFrom validUntil status")
+        .sort({ issueDate: -1, createdAt: -1 })
+        .limit(20)
+        .lean();
+
+      const normalized = cards.map((gc) => ({
+        ...gc,
+        balance: gc.balance != null ? gc.balance : gc.value,
+      }));
+
+      return sendSuccess({ giftcards: normalized }, "Gift cards retrieved successfully");
+    }
 
     if (code) {
       const ip = clientIpFromRequest(request);
@@ -329,10 +439,19 @@ export const GET = withAuth(async (request) => {
 export const POST = withAuth(async (request) => {
   try {
     const data = await request.json();
-    const { name, discountType, value, validFrom, validUntil, count = 1, recipientName, recipientPhone, recipientEmail, issueDate, code } = data;
+    const { name, discountType, value, validFrom, validUntil, count = 1, recipientName, recipientPhone, recipientEmail, issueDate, code, paymentMethod, cardType } = data;
 
     if (!discountType || !value) {
       return sendError(new Error("Missing fields"), "Discount type and value are required", 400);
+    }
+
+    let normalizedPayment = { paymentMethod: null, cardType: null };
+    if (paymentMethod !== undefined && paymentMethod !== null && paymentMethod !== "") {
+      const check = normalizePaymentFields(paymentMethod, cardType);
+      if (check.error) {
+        return sendError(new Error("Validation Error"), check.error, 400);
+      }
+      normalizedPayment = check;
     }
 
     const numToGenerate = parseInt(count);
@@ -353,6 +472,8 @@ export const POST = withAuth(async (request) => {
         recipientEmail,
         issueDate: issueDate || new Date(),
         isIssued: !!recipientName || !!recipientEmail,
+        paymentMethod: normalizedPayment.paymentMethod,
+        cardType: normalizedPayment.cardType,
         discountType,
         value,
         balance: value,
@@ -376,14 +497,89 @@ export const POST = withAuth(async (request) => {
   }
 }, ["ADMIN", "MANAGER"]);
 
-// PATCH - Issue an existing giftcard to a recipient
+// PATCH - Issue an existing giftcard or update an issued giftcard's details/status
 export const PATCH = withAuth(async (request) => {
   try {
     const data = await request.json();
-    const { code, value, recipientName, recipientPhone, recipientEmail, issueDate } = data;
+
+    // Update an individual giftcard (details and/or status) when `id` is provided
+    if (data.id) {
+      if (!mongoose.Types.ObjectId.isValid(data.id)) {
+        return sendError(new Error("Invalid ID"), "Invalid gift card ID", 400);
+      }
+
+      const giftcard = await Giftcard.findOne({
+        _id: data.id,
+        restaurant: request.restaurant,
+      });
+
+      if (!giftcard) {
+        return sendError(new Error("Not Found"), "Gift card not found", 404);
+      }
+
+      if (data.recipientName !== undefined) {
+        const trimmedName = String(data.recipientName).trim();
+        if (!trimmedName) {
+          return sendError(new Error("Validation Error"), "Recipient name is required", 400);
+        }
+        giftcard.recipientName = trimmedName;
+      }
+
+      if (data.recipientPhone !== undefined) {
+        giftcard.recipientPhone = String(data.recipientPhone || "").trim();
+      }
+
+      if (data.recipientEmail !== undefined) {
+        giftcard.recipientEmail = String(data.recipientEmail || "").trim();
+      }
+
+      if (data.issueDate !== undefined) {
+        const parsedDate = data.issueDate ? parseIssueDate(data.issueDate) : null;
+        if (data.issueDate && !parsedDate) {
+          return sendError(new Error("Validation Error"), "Invalid issue date", 400);
+        }
+        if (parsedDate) {
+          giftcard.issueDate = parsedDate;
+        }
+      }
+
+      if (data.status !== undefined) {
+        if (!["Active", "Inactive"].includes(data.status)) {
+          return sendError(new Error("Validation Error"), "Status must be Active or Inactive", 400);
+        }
+        giftcard.status = data.status;
+      }
+
+      if (data.paymentMethod !== undefined) {
+        if (data.paymentMethod === null || data.paymentMethod === "") {
+          giftcard.paymentMethod = null;
+          giftcard.cardType = null;
+        } else {
+          const check = normalizePaymentFields(data.paymentMethod, data.cardType);
+          if (check.error) {
+            return sendError(new Error("Validation Error"), check.error, 400);
+          }
+          giftcard.paymentMethod = check.paymentMethod;
+          giftcard.cardType = check.cardType;
+        }
+      }
+
+      giftcard.updatedBy = request.user.id;
+      await giftcard.save();
+
+      logger.info(`Updated giftcard ${giftcard.code}`);
+      return sendSuccess(giftcard, "Gift card updated successfully");
+    }
+
+    const { code, value, recipientName, recipientPhone, recipientEmail, issueDate, paymentMethod, cardType } = data;
 
     if (!code || !recipientName) {
       return sendError(new Error("Missing fields"), "Giftcard code and recipient name are required", 400);
+    }
+
+    const paymentCheck = normalizePaymentFields(paymentMethod, cardType);
+    if (paymentCheck.error) {
+      return sendError(new Error("Validation Error"), paymentCheck.error, 400);
     }
 
     const normalizedCode = String(code).trim().toUpperCase();
@@ -407,7 +603,9 @@ export const PATCH = withAuth(async (request) => {
     giftcard.recipientName = recipientName;
     giftcard.recipientPhone = recipientPhone;
     giftcard.recipientEmail = recipientEmail?.trim() || "";
-    giftcard.issueDate = issueDate || new Date();
+    giftcard.issueDate = parseIssueDate(issueDate) || new Date();
+    giftcard.paymentMethod = paymentCheck.paymentMethod;
+    giftcard.cardType = paymentCheck.cardType;
     giftcard.isIssued = true;
     if (giftcard.balance == null) {
       giftcard.balance = giftcard.value;

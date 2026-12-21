@@ -174,7 +174,7 @@ const QUICK_ACTION_LINKS = [
     icon: ClipboardList,
   },
   {
-    href: "/admin/promotions/giftcards",
+    href: "/admin/giftcard/create",
     label: "Create Gift Card",
     icon: Gift,
   },
@@ -211,7 +211,7 @@ const DASHBOARD_QUICK_LINKS = [
   { href: "/admin/floor-plan", label: "Floor Management", icon: LayoutGrid },
   { href: "/admin/employee", label: "Staff Portal", icon: Users },
   { href: "/admin/promotions", label: "Season Promotions", icon: Gift },
-  { href: "/admin/giftcard", label: "Issue GiftCard", icon: Gift },
+  { href: "/admin/giftcard", label: "Create/Issue Giftcard", icon: Gift },
   { href: "/admin/tax", label: "Configure Tax And Fees", icon: Percent },
   { href: "/admin/users", label: "Master Admin Users", icon: UserPlus },
   { href: "/admin/settings", label: "System Settings", icon: Settings },
@@ -756,7 +756,7 @@ export default function AdminDashboardPage() {
                       href="/admin/giftcard"
                       icon={Gift}
                       color="rose"
-                      title="Issue GiftCard"
+                      title="Create/Issue Giftcard"
                       stat="Offer"
                       desc="Issue or sell gift cards, track balances, and manage redemptions."
                     />

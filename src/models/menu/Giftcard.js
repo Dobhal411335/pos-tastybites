@@ -11,6 +11,8 @@ const GiftcardSchema = new mongoose.Schema(
     recipientEmail: { type: String, trim: true },
     issueDate: { type: Date },
     isIssued: { type: Boolean, default: false },
+    paymentMethod: { type: String, enum: ['Cash', 'Card', null], default: null },
+    cardType: { type: String, enum: ['Mastercard', 'Visa', 'Debit', null], default: null },
     discountType: { type: String, enum: ['amount', 'percent'], required: true },
     value: { type: Number, required: true },
     balance: { type: Number },

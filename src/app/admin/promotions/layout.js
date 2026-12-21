@@ -22,11 +22,10 @@ export default function MenuModuleLayout({ children }) {
             ],
         },
         {
-            title: "Festive / Gift Card",
+            title: "Festive Offer",
             bgColorClass: "bg-blue-850",
             items: [
                 { label: "Create Festive Offer", href: "/admin/promotions/offers" },
-                { label: "Create Gift Card", href: "/admin/promotions/giftcards" },
             ],
         },
     ];
