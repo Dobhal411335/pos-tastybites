@@ -667,16 +667,31 @@ export const PUT = withAuth(async (request) => {
     if (action === "RELEASE_SEAT") {
       const orderId = data.orderId;
       const seatRaw = data.seatNumber;
+      const seatsRawArray = Array.isArray(data.seatNumbers)
+        ? data.seatNumbers
+        : null;
       if (!orderId) {
         return sendError(new Error("Missing ID"), "orderId is required", 400);
       }
-      const seatTarget =
-        seatRaw === "table" ||
-        seatRaw === "" ||
-        seatRaw === undefined ||
-        seatRaw === null
-          ? null
-          : normalizeSeatNumber(seatRaw);
+
+      const targets = seatsRawArray && seatsRawArray.length > 0
+        ? [
+            ...new Set(
+              seatsRawArray.map((s) =>
+                s === "table" || s === "" || s === undefined || s === null
+                  ? null
+                  : normalizeSeatNumber(s),
+              ),
+            ),
+          ]
+        : [
+            seatRaw === "table" ||
+            seatRaw === "" ||
+            seatRaw === undefined ||
+            seatRaw === null
+              ? null
+              : normalizeSeatNumber(seatRaw),
+          ];
 
       const order = await Order.findOne({
         _id: orderId,
@@ -694,35 +709,58 @@ export const PUT = withAuth(async (request) => {
           404,
         );
       }
-      if (!isSeatSettled(order.paymentSplits, seatTarget, order)) {
-        return sendError(
-          new Error("Unpaid Seat"),
-          `${formatSeatLabel(seatTarget)} must be paid before it can be released`,
-          400,
-        );
-      }
-      if (isSeatReleased(order.releasedSeats, seatTarget)) {
-        return sendSuccess(
-          { orderId: order._id, seatNumber: seatTarget, alreadyReleased: true },
-          `${formatSeatLabel(seatTarget)} is already released`,
-        );
+
+      for (const seatTarget of targets) {
+        if (!isSeatSettled(order.paymentSplits, seatTarget, order)) {
+          return sendError(
+            new Error("Unpaid Seat"),
+            `${formatSeatLabel(seatTarget)} must be paid before it can be released`,
+            400,
+          );
+        }
       }
 
       const next = Array.isArray(order.releasedSeats)
         ? [...order.releasedSeats]
         : [];
-      next.push(seatTarget);
+      const newlyReleased = [];
+      for (const seatTarget of targets) {
+        if (!isSeatReleased(next, seatTarget)) {
+          next.push(seatTarget);
+          newlyReleased.push(seatTarget);
+        }
+      }
+
+      const labelText =
+        targets.length > 1
+          ? targets.map((s) => formatSeatLabel(s)).join(", ")
+          : formatSeatLabel(targets[0]);
+
+      if (newlyReleased.length === 0) {
+        return sendSuccess(
+          {
+            orderId: order._id,
+            seatNumber: targets[0],
+            seatNumbers: targets,
+            releasedSeats: order.releasedSeats,
+            alreadyReleased: true,
+          },
+          `${labelText} ${targets.length > 1 ? "are" : "is"} already released`,
+        );
+      }
+
       order.releasedSeats = next;
       await order.save();
 
       logger.info(
-        `Seat ${seatTarget == null ? "table" : seatTarget} released on order ${order.orderNumber} by ${request.user.id}`,
+        `Seat(s) ${targets.map((s) => (s == null ? "table" : s)).join(",")} released on order ${order.orderNumber} by ${request.user.id}`,
       );
 
       emitFloorTableEvent("table:updated", request.restaurant, session.floor, {
         sessionId: session._id,
         orderId: order._id,
-        releasedSeat: seatTarget == null ? "table" : seatTarget,
+        releasedSeat: targets[0] == null ? "table" : targets[0],
+        releasedSeats: targets.map((s) => (s == null ? "table" : s)),
       });
 
       const io = getSocketServer();
@@ -735,10 +773,11 @@ export const PUT = withAuth(async (request) => {
       return sendSuccess(
         {
           orderId: order._id,
-          seatNumber: seatTarget,
+          seatNumber: targets[0],
+          seatNumbers: targets,
           releasedSeats: order.releasedSeats,
         },
-        `${formatSeatLabel(seatTarget)} released`,
+        `${labelText} released`,
       );
     }
 

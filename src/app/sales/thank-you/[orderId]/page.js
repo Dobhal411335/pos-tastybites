@@ -51,10 +51,13 @@ export default function SalesPaymentThankYouPage() {
   const sessionIdParam = searchParams?.get("sessionId") || null;
   const returnTo = searchParams?.get("returnTo") || null;
   const tabParam = searchParams?.get("tab") || null;
+  const seatsParam = searchParams?.get("seats") || "";
   const seatParam = searchParams?.get("seat");
   const seatMode =
     seatParam === null || seatParam === undefined || seatParam === ""
-      ? null
+      ? seatsParam
+        ? seatsParam.split(",")[0]
+        : null
       : seatParam === "table"
         ? "table"
         : seatParam;
@@ -77,22 +80,53 @@ export default function SalesPaymentThankYouPage() {
     return raw;
   }, [sessionIdParam, order?.tableSession]);
 
+  const paymentSplits = useMemo(
+    () => (Array.isArray(order?.paymentSplits) ? order.paymentSplits : []),
+    [order?.paymentSplits],
+  );
+
   const seatPayNumber =
     seatMode === "table" || seatMode === "TABLE"
       ? null
       : seatMode != null
         ? normalizeSeatNumber(seatMode)
         : null;
+
+  const seatPayNumbers = useMemo(() => {
+    // 1. Explicit merged seats from query param (?seats=3,4)
+    if (seatsParam) {
+      const parsed = [
+        ...new Set(
+          seatsParam
+            .split(",")
+            .map((s) => normalizeSeatNumber(s))
+            .filter((n) => n != null && n >= 1),
+        ),
+      ].sort((a, b) => a - b);
+      if (parsed.length > 0) return parsed;
+    }
+    // 2. Fallback: if a single seat was passed, check if it was paid inside a merged split
+    if (seatPayNumber != null && paymentSplits.length > 0) {
+      for (let i = paymentSplits.length - 1; i >= 0; i -= 1) {
+        const splitSeats = seatsFromSplit(paymentSplits[i]);
+        if (splitSeats.length > 1 && splitSeats.includes(seatPayNumber)) {
+          return [...new Set(splitSeats)].sort((a, b) => a - b);
+        }
+      }
+      return [seatPayNumber];
+    }
+    return seatPayNumber != null ? [seatPayNumber] : [];
+  }, [seatsParam, seatPayNumber, paymentSplits]);
+
   const seatPayLabel =
-    seatMode != null ? formatSeatLabel(seatPayNumber) : null;
+    seatMode != null
+      ? seatPayNumbers.length > 1
+        ? formatMergedSeatLabel(seatPayNumbers)
+        : formatSeatLabel(seatPayNumber)
+      : null;
 
   const isPartial =
     String(order?.paymentStatus || "").toUpperCase() === "PARTIAL";
-
-  const paymentSplits = useMemo(
-    () => (Array.isArray(order?.paymentSplits) ? order.paymentSplits : []),
-    [order?.paymentSplits],
-  );
 
   const seatRows = useMemo(() => {
     if (!paymentSplits.length) return [];
@@ -251,18 +285,27 @@ export default function SalesPaymentThankYouPage() {
     }
   };
 
-  const releaseSeat = async ({ sid, oid, seat }) => {
+  const releaseSeat = async ({ sid, oid, seat, seats }) => {
     if (!sid || !oid) return false;
     try {
+      const body =
+        Array.isArray(seats) && seats.length > 1
+          ? {
+              sessionId: sid,
+              action: "RELEASE_SEAT",
+              orderId: oid,
+              seatNumbers: seats,
+            }
+          : {
+              sessionId: sid,
+              action: "RELEASE_SEAT",
+              orderId: oid,
+              seatNumber: seat == null ? "table" : seat,
+            };
       const res = await fetch("/api/sales/sessions", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sessionId: sid,
-          action: "RELEASE_SEAT",
-          orderId: oid,
-          seatNumber: seat == null ? "table" : seat,
-        }),
+        body: JSON.stringify(body),
       });
       const json = await res.json();
       if (!json.success) {
@@ -314,6 +357,7 @@ export default function SalesPaymentThankYouPage() {
       sid: resolvedSessionId,
       oid: order?._id || orderId,
       seat: seatPayNumber,
+      seats: seatPayNumbers,
     });
     setIsReleasing(false);
     if (ok) {
@@ -909,6 +953,7 @@ export default function SalesPaymentThankYouPage() {
                     sid: resolvedSessionId,
                     oid: order?._id || orderId,
                     seat: seatPayNumber,
+                    seats: seatPayNumbers,
                   });
                   setIsReleasing(false);
                   setIsSeatReleaseOpen(false);

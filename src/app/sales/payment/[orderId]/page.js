@@ -177,7 +177,15 @@ export default function SalesPaymentPage() {
     if (returnTo) q.set("returnTo", returnTo);
     const effectiveSeat =
       meta?.seatNumber !== undefined ? meta.seatNumber : seatMode;
-    if (effectiveSeat != null) {
+    const effectiveSeats = Array.isArray(meta?.seatNumbers)
+      ? meta.seatNumbers
+          .map((s) => normalizeSeatNumber(s))
+          .filter((n) => n != null && n >= 1)
+      : [];
+    if (effectiveSeats.length > 1) {
+      q.set("seats", [...new Set(effectiveSeats)].sort((a, b) => a - b).join(","));
+      q.set("seat", String(effectiveSeats[0]));
+    } else if (effectiveSeat != null) {
       q.set(
         "seat",
         effectiveSeat === "table" || effectiveSeat === "TABLE"

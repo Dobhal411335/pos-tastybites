@@ -416,7 +416,13 @@ function OrderPageContent() {
   const { openSalesNav } = useSalesNav();
   const router = useRouter();
   const { socket } = useSocket();
-  const sessionId = params.sessionId;
+  const routeSessionId = params.sessionId;
+  const [sessionId, setSessionId] = useState(routeSessionId);
+  const [isSwitchingSession, setIsSwitchingSession] = useState(false);
+
+  useEffect(() => {
+    setSessionId(routeSessionId);
+  }, [routeSessionId]);
   const isTakeAway = sessionId === "takeaway";
   const isStaffOrder = sessionId === "staff";
   const isDirectOrder = isTakeAway || isStaffOrder;
@@ -825,7 +831,7 @@ function OrderPageContent() {
         // Fetch session and existing order data for table orders
         if (hasTableSession) {
           const sessionRes = await fetch(
-            `/api/sales/sessions?sessionId=${sessionId}`,
+            `/api/sales/sessions?sessionId=${routeSessionId}`,
           );
           const sessionJson = await sessionRes.json();
           if (sessionJson.success && sessionJson.data) {
@@ -854,7 +860,7 @@ function OrderPageContent() {
 
           // Fetch existing order for this session
           const orderRes = await fetch(
-            `/api/orders/employee?sessionId=${sessionId}`,
+            `/api/orders/employee?sessionId=${routeSessionId}`,
           );
           const orderJson = await orderRes.json();
           if (orderJson.success && orderJson.data) {
@@ -973,7 +979,7 @@ function OrderPageContent() {
     };
     fetchData();
   }, [
-    sessionId,
+    routeSessionId,
     isDirectOrder,
     isFreshDirect,
     isTakeAway,
@@ -1913,7 +1919,7 @@ function OrderPageContent() {
     const lineTotal = getItemLineTotal(item);
     const choiceUnit =
       (choiceSelectionsUnitTotal(item) + dressingSelectionsUnitTotal(item)) *
-        Math.max(0, Number(item.qty) || 0) +
+      Math.max(0, Number(item.qty) || 0) +
       addonChoiceSelectionsLineTotal(item);
     return (
       <div
@@ -3371,6 +3377,105 @@ function OrderPageContent() {
     }
   };
 
+  const handleSwitchTableSession = useCallback(
+    async (targetSessionId) => {
+      const nextId = String(targetSessionId || "").trim();
+      if (!nextId || nextId === String(sessionId)) return;
+
+      setIsSwitchingSession(true);
+      setSessionId(nextId);
+      if (typeof window !== "undefined") {
+        window.history.replaceState(null, "", `/sales/orders/${nextId}`);
+      }
+
+      try {
+        const [sessionRes, orderRes] = await Promise.all([
+          fetch(`/api/sales/sessions?sessionId=${encodeURIComponent(nextId)}`),
+          fetch(`/api/orders/employee?sessionId=${encodeURIComponent(nextId)}`),
+        ]);
+        const [sessionJson, orderJson] = await Promise.all([
+          sessionRes.json(),
+          orderRes.json(),
+        ]);
+
+        if (sessionJson.success && sessionJson.data) {
+          const currentSession = sessionJson.data;
+          const tableNumber =
+            currentSession.tableNumber ||
+            currentSession.tableNumbers ||
+            currentSession.primaryTable?.tableNumber ||
+            null;
+          const floorName =
+            currentSession.floor?.name || currentSession.floorName || null;
+          const sessionFloorId = persistSalesFloorId(
+            currentSession.floorId ||
+              currentSession.floor?._id ||
+              currentSession.floor,
+          );
+          if (sessionFloorId) sessionFloorIdRef.current = sessionFloorId;
+          setSessionData({
+            ...currentSession,
+            tableNumber,
+            floorName,
+            floorId: sessionFloorId,
+          });
+          if (tableNumber) setGuestTable(tableNumber);
+        }
+
+        seatAccordionInitRef.current = false;
+
+        if (orderJson.success && orderJson.data) {
+          const existingOrder = orderJson.data;
+          setActiveOrder(existingOrder);
+          const orderFloorId = persistSalesFloorId(
+            existingOrder.floorId || existingOrder.floor,
+          );
+          if (orderFloorId && !sessionFloorIdRef.current) {
+            sessionFloorIdRef.current = orderFloorId;
+          }
+          setOrderStatus(existingOrder.status);
+          setOrderNote(existingOrder.specialNote || "");
+          setGuestName(existingOrder.partyName || existingOrder.guestName || "");
+          setGuestPhone(existingOrder.contactNumber || "");
+          if (existingOrder.guestCountryCode) {
+            setGuestCountryCode(existingOrder.guestCountryCode);
+          }
+          setGuestEmail(existingOrder.guestEmail || "");
+
+          const restoredCart = buildCartFromOrderItems(existingOrder.items);
+          syncCartIdSeqFromItems(cartIdSeq, restoredCart);
+          setCart(restoredCart);
+          setKotCartFingerprint(getCartFingerprint(restoredCart));
+
+          if (existingOrder.discountCode) {
+            setAppliedDiscount({
+              code: existingOrder.discountCode,
+              value: existingOrder.discountTotal,
+              type: "$",
+            });
+          } else {
+            setAppliedDiscount(null);
+          }
+        } else {
+          setActiveOrder(null);
+          setOrderStatus("Draft");
+          setOrderNote("");
+          setGuestName("");
+          setGuestPhone("");
+          setGuestEmail("");
+          setCart([]);
+          setKotCartFingerprint(null);
+          setAppliedDiscount(null);
+        }
+      } catch {
+        toast.error("Failed to switch order");
+      } finally {
+        setIsSwitchingSession(false);
+      }
+    },
+    [sessionId],
+  );
+
   const handleConfirmShiftItem = async () => {
     if (!shiftTargetItem) return;
     const item = shiftTargetItem;
@@ -3472,13 +3577,23 @@ function OrderPageContent() {
         setKotCartFingerprint(getCartFingerprint(syncedCart));
       }
 
-      if (shiftLinkOverflow) {
-        // Refresh sessionData so new guestCount / linkedTables appear
-        const sessRes = await employeeFetch(`/api/sales/sessions?sessionId=${sessionId}`);
-        const sessJson = await sessRes.json();
-        if (sessJson.success && sessJson.data) {
-          setSessionData(sessJson.data);
+      // Always refresh sessionData so seat counts, releasedSeats, and activeOrders stay up to date
+      if (sessionId) {
+        try {
+          const sessRes = await employeeFetch(
+            `/api/sales/sessions?sessionId=${sessionId}`,
+          );
+          const sessJson = await sessRes.json();
+          if (sessJson.success && sessJson.data) {
+            setSessionData(sessJson.data);
+          }
+        } catch {
+          /* ignore background refresh failure */
         }
+      }
+
+      if (shiftTab === "OTHER_TABLE" || shiftLinkOverflow) {
+        loadFloorSnapshot({ silent: true });
       }
 
       toast.success(json.message || "Item shifted successfully");
@@ -3494,9 +3609,9 @@ function OrderPageContent() {
     const currentEffective = Math.max(
       1,
       Number(sessionData?.effectiveSeatCount) ||
-        Number(currentTableSnapshot?.seats) ||
-        Number(sessionData?.guestCount) ||
-        1,
+      Number(currentTableSnapshot?.seats) ||
+      Number(sessionData?.guestCount) ||
+      1,
     );
     const currentGuests = Math.max(1, Number(sessionData?.guestCount) || 1);
     setAdjustTableSeats(currentEffective);
@@ -3517,9 +3632,9 @@ function OrderPageContent() {
     const currentEffective = Math.max(
       1,
       Number(sessionData?.effectiveSeatCount) ||
-        Number(currentTableSnapshot?.seats) ||
-        Number(sessionData?.guestCount) ||
-        1,
+      Number(currentTableSnapshot?.seats) ||
+      Number(sessionData?.guestCount) ||
+      1,
     );
     const currentGuests = Math.max(1, Number(sessionData?.guestCount) || 1);
     const nextEffective = Math.max(1, Math.floor(Number(adjustTableSeats) || 1));
@@ -3860,11 +3975,10 @@ function OrderPageContent() {
         </DropdownMenuLabel>
         <DropdownMenuItem
           onClick={() => setPanelLayoutMode("2")}
-          className={`font-semibold ${
-            panelLayout === "2"
-              ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
-              : ""
-          }`}
+          className={`font-semibold ${panelLayout === "2"
+            ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
+            : ""
+            }`}
         >
           <Columns2
             className={`h-4 w-4 ${panelLayout === "2" ? "text-white" : ""}`}
@@ -3876,11 +3990,10 @@ function OrderPageContent() {
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => setPanelLayoutMode("3")}
-          className={`font-semibold ${
-            panelLayout === "3"
-              ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
-              : ""
-          }`}
+          className={`font-semibold ${panelLayout === "3"
+            ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
+            : ""
+            }`}
         >
           <Columns3
             className={`h-4 w-4 ${panelLayout === "3" ? "text-white" : ""}`}
@@ -3899,11 +4012,10 @@ function OrderPageContent() {
           <DropdownMenuItem
             key={n}
             onClick={() => setGridCols(n)}
-            className={`font-semibold ${
-              gridCols === n
-                ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
-                : ""
-            }`}
+            className={`font-semibold ${gridCols === n
+              ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
+              : ""
+              }`}
           >
             {n} columns
             {gridCols === n ? (
@@ -3918,11 +4030,10 @@ function OrderPageContent() {
         </DropdownMenuLabel>
         <DropdownMenuItem
           onClick={() => setHideProductImages((prev) => !prev)}
-          className={`font-semibold ${
-            !hideProductImages
-              ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
-              : ""
-          }`}
+          className={`font-semibold ${!hideProductImages
+            ? "bg-orange-600 text-white focus:bg-orange-600 focus:text-white"
+            : ""
+            }`}
         >
           {hideProductImages ? (
             <ImageIcon className="h-4 w-4" />
@@ -4052,8 +4163,8 @@ function OrderPageContent() {
           type="button"
           onClick={() => setActiveHead(DAY_DISCOUNT_HEAD)}
           className={`flex flex-col items-center justify-center min-w-[72px] rounded-lg transition-all border px-1 py-1.5 ${activeHead === DAY_DISCOUNT_HEAD
-              ? "border-emerald-600 shadow-sm ring-2 ring-emerald-600 bg-emerald-50 text-emerald-800"
-              : "border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300"
+            ? "border-emerald-600 shadow-sm ring-2 ring-emerald-600 bg-emerald-50 text-emerald-800"
+            : "border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300"
             }`}
         >
           <span className="flex items-center justify-center w-[64px] h-[40px] shrink-0">
@@ -4069,8 +4180,8 @@ function OrderPageContent() {
           type="button"
           onClick={() => setActiveHead(TODAY_SPECIAL_HEAD)}
           className={`flex flex-col items-center justify-center min-w-[72px] rounded-lg transition-all border px-1 py-1.5 ${activeHead === TODAY_SPECIAL_HEAD
-              ? "border-rose-600 shadow-sm ring-2 ring-rose-600 bg-rose-50 text-rose-800"
-              : "border-rose-200 bg-rose-50/60 text-rose-800 hover:bg-rose-100 hover:border-rose-300"
+            ? "border-rose-600 shadow-sm ring-2 ring-rose-600 bg-rose-50 text-rose-800"
+            : "border-rose-200 bg-rose-50/60 text-rose-800 hover:bg-rose-100 hover:border-rose-300"
             }`}
         >
           <span className="flex items-center justify-center w-[64px] h-[40px] shrink-0">
@@ -4418,13 +4529,12 @@ function OrderPageContent() {
                           role="tab"
                           aria-selected={isCurrent}
                           onClick={() => {
-                            if (!isCurrent) router.push(`/sales/orders/${sess.id}`);
+                            if (!isCurrent) handleSwitchTableSession(sess.id);
                           }}
-                          className={`rounded-md px-5 border py-2 text-[13px] font-extrabold transition-colors whitespace-nowrap ${
-                            isCurrent
-                              ? "bg-orange-500 text-white shadow-xs px-5"
-                              : "text-zinc-700 hover:bg-zinc-200/70 px-5"
-                          }`}
+                          className={`rounded-md px-5 border py-2 text-[13px] font-extrabold transition-colors whitespace-nowrap ${isCurrent
+                            ? "bg-orange-500 text-white shadow-xs px-5"
+                            : "text-zinc-700 hover:bg-zinc-200/70 px-5"
+                            }`}
                           title={
                             sess.orderNumber
                               ? `Switch to Party ${idx + 1} (#${sess.orderNumber})`
@@ -4488,11 +4598,10 @@ function OrderPageContent() {
                   type="button"
                   variant="outline"
                   size="icon"
-                  className={`h-10 w-10 shrink-0 rounded-lg border-zinc-300 ${
-                    productSortOrder !== "default"
-                      ? "bg-orange-50 border-orange-400 text-orange-700"
-                      : "bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
-                  }`}
+                  className={`h-10 w-10 shrink-0 rounded-lg border-zinc-300 ${productSortOrder !== "default"
+                    ? "bg-orange-50 border-orange-400 text-orange-700"
+                    : "bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
+                    }`}
                   title="Sort products"
                   aria-label="Sort products"
                 >
@@ -4590,6 +4699,9 @@ function OrderPageContent() {
                 Order{" "}
                 {activeOrder?.orderNumber ? `#${activeOrder.orderNumber}` : ""}
               </h2>
+              {isSwitchingSession && (
+                <Loader2 className="h-4 w-4 animate-spin text-orange-500" />
+              )}
               {isPaid && (
                 <span className="ml-1.5 px-2 py-0.5 text-[11px] font-black rounded-md bg-emerald-100 text-emerald-800 tracking-wide">
                   PAID
@@ -4893,7 +5005,7 @@ function OrderPageContent() {
                       {Math.max(
                         0,
                         (hasSentKot ? billingTotal : total) -
-                          getOrderPaidAmount(activeOrder?.paymentSplits),
+                        getOrderPaidAmount(activeOrder?.paymentSplits),
                       ).toFixed(2)}
                     </span>
                   </div>
@@ -4937,10 +5049,10 @@ function OrderPageContent() {
                     ? "Paid"
                     : isPartialPay
                       ? `Pay Remaining ($${Math.max(
-                          0,
-                          (hasSentKot ? billingTotal : total) -
-                            getOrderPaidAmount(activeOrder?.paymentSplits),
-                        ).toFixed(2)})`
+                        0,
+                        (hasSentKot ? billingTotal : total) -
+                        getOrderPaidAmount(activeOrder?.paymentSplits),
+                      ).toFixed(2)})`
                       : "Pay Now"}
                 </Button>
               )}
@@ -5731,7 +5843,7 @@ function OrderPageContent() {
                                                               (group, groupIndex) => {
                                                                 const groupMap =
                                                                   selectedVariantDressings[
-                                                                    variantKey
+                                                                  variantKey
                                                                   ]?.[groupIndex] || {};
                                                                 const totalChecked =
                                                                   Object.values(groupMap).reduce(
@@ -5797,17 +5909,16 @@ function OrderPageContent() {
                                                                                       !isSubChecked &&
                                                                                       maxSelect > 0 &&
                                                                                       totalChecked >=
-                                                                                        maxSelect;
+                                                                                      maxSelect;
                                                                                     return (
                                                                                       <label
                                                                                         key={`${opt.name}-${subOpt}`}
-                                                                                        className={`flex items-center gap-2.5 rounded-lg border p-2 text-xs font-semibold transition-colors ${
-                                                                                          isSubChecked
-                                                                                            ? "border-emerald-500 bg-emerald-50/40 text-emerald-950 cursor-pointer"
-                                                                                            : isLimitReached
-                                                                                              ? "border-zinc-200 bg-zinc-50 text-zinc-400 cursor-not-allowed"
-                                                                                              : "border-zinc-300 bg-white text-zinc-800 hover:border-emerald-300 cursor-pointer"
-                                                                                        }`}
+                                                                                        className={`flex items-center gap-2.5 rounded-lg border p-2 text-xs font-semibold transition-colors ${isSubChecked
+                                                                                          ? "border-emerald-500 bg-emerald-50/40 text-emerald-950 cursor-pointer"
+                                                                                          : isLimitReached
+                                                                                            ? "border-zinc-200 bg-zinc-50 text-zinc-400 cursor-not-allowed"
+                                                                                            : "border-zinc-300 bg-white text-zinc-800 hover:border-emerald-300 cursor-pointer"
+                                                                                          }`}
                                                                                       >
                                                                                         <input
                                                                                           type="checkbox"
@@ -6734,11 +6845,10 @@ function OrderPageContent() {
                   setShiftTargetTableId("");
                   setShiftTargetSessionId("");
                 }}
-                className={`py-4 rounded-xl text-sm font-extrabold border ${
-                  shiftTab === "SAME_TABLE"
-                    ? "bg-orange-500 text-white border-orange-600"
-                    : "bg-zinc-50 text-zinc-700 border-zinc-200"
-                }`}
+                className={`py-4 rounded-xl text-sm font-extrabold border ${shiftTab === "SAME_TABLE"
+                  ? "bg-orange-500 text-white border-orange-600"
+                  : "bg-zinc-50 text-zinc-700 border-zinc-200"
+                  }`}
               >
                 Same Table Seat
               </button>
@@ -6748,11 +6858,10 @@ function OrderPageContent() {
                   setShiftTab("OTHER_TABLE");
                   if (!floorSnapshot.tables.length) loadFloorSnapshot();
                 }}
-                className={`py-4 rounded-lg text-xs font-extrabold border ${
-                  shiftTab === "OTHER_TABLE"
-                    ? "bg-orange-500 text-white border-orange-600"
-                    : "bg-zinc-50 text-zinc-700 border-zinc-200"
-                }`}
+                className={`py-4 rounded-lg text-xs font-extrabold border ${shiftTab === "OTHER_TABLE"
+                  ? "bg-orange-500 text-white border-orange-600"
+                  : "bg-zinc-50 text-zinc-700 border-zinc-200"
+                  }`}
               >
                 Another Table / Party
               </button>
@@ -6777,13 +6886,12 @@ function OrderPageContent() {
                         type="button"
                         disabled={disabled}
                         onClick={() => setShiftTargetSeat(seatNo)}
-                        className={`px-5 py-3 rounded-lg text-[14px] font-bold border transition-colors ${
-                          disabled
-                            ? "bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed"
-                            : selected
-                              ? "bg-indigo-600 text-white border-indigo-700"
-                              : "bg-white text-zinc-800 border-zinc-300 hover:bg-zinc-50"
-                        }`}
+                        className={`px-5 py-3 rounded-lg text-[14px] font-bold border transition-colors ${disabled
+                          ? "bg-zinc-100 text-zinc-400 border-zinc-200 cursor-not-allowed"
+                          : selected
+                            ? "bg-indigo-600 text-white border-indigo-700"
+                            : "bg-white text-zinc-800 border-zinc-300 hover:bg-zinc-50"
+                          }`}
                       >
                         {formatSeatAccordionLabel(seatNo)}
                         {isCurrent ? " (Current)" : isSettledOrReleased ? " (Paid)" : ""}
@@ -6830,22 +6938,20 @@ function OrderPageContent() {
                                   freeSeats[0] ?? (otherSess?.occupiedSeats?.[0] ?? 1),
                                 );
                               }}
-                              className={`p-3 rounded-lg border-2 text-left transition-colors ${
-                                isSelected
-                                  ? "border-indigo-600 bg-indigo-50"
-                                  : "border-zinc-200 bg-white hover:bg-zinc-50"
-                              }`}
+                              className={`p-3 rounded-lg border-2 text-left transition-colors ${isSelected
+                                ? "border-indigo-600 bg-indigo-50"
+                                : "border-zinc-200 bg-white hover:bg-zinc-50"
+                                }`}
                             >
                               <div className="flex items-center justify-between">
                                 <span className="text-xs font-black text-zinc-900">
                                   {t.tableNumber}
                                 </span>
                                 <span
-                                  className={`text-[11px] font-bold px-1.5 py-1 rounded ${
-                                    tblSessions.length > 0
-                                      ? "bg-orange-100 text-orange-800"
-                                      : "bg-emerald-100 text-emerald-800"
-                                  }`}
+                                  className={`text-[11px] font-bold px-1.5 py-1 rounded ${tblSessions.length > 0
+                                    ? "bg-orange-100 text-orange-800"
+                                    : "bg-emerald-100 text-emerald-800"
+                                    }`}
                                 >
                                   {tblSessions.length > 0
                                     ? `${tblSessions.length} Open`
@@ -6884,18 +6990,18 @@ function OrderPageContent() {
                               chosenSess.occupiedSeats.length > 0
                               ? [null, ...chosenSess.occupiedSeats]
                               : [
-                                  null,
-                                  ...Array.from(
-                                    { length: Math.max(1, chosenSess.guestCount || 1) },
-                                    (_, i) => i + 1,
-                                  ),
-                                ]
+                                null,
+                                ...Array.from(
+                                  { length: Math.max(1, chosenSess.guestCount || 1) },
+                                  (_, i) => i + 1,
+                                ),
+                              ]
                             : freeSeats.length > 0
                               ? freeSeats
                               : Array.from(
-                                  { length: Math.max(1, tbl?.seats || 1) },
-                                  (_, i) => i + 1,
-                                );
+                                { length: Math.max(1, tbl?.seats || 1) },
+                                (_, i) => i + 1,
+                              );
 
                           return (
                             <>
@@ -6913,11 +7019,10 @@ function OrderPageContent() {
                                           setShiftTargetSessionId(String(s.id));
                                           setShiftLinkOverflow(false);
                                         }}
-                                        className={`px-5 py-2 rounded text-[13px] font-bold border ${
-                                          shiftTargetSessionId === String(s.id)
-                                            ? "bg-indigo-600 text-white border-indigo-700"
-                                            : "bg-white text-zinc-800 border-zinc-300"
-                                        }`}
+                                        className={`px-5 py-2 rounded text-[13px] font-bold border ${shiftTargetSessionId === String(s.id)
+                                          ? "bg-indigo-600 text-white border-indigo-700"
+                                          : "bg-white text-zinc-800 border-zinc-300"
+                                          }`}
                                       >
                                         Party {idx + 1} {s.orderNumber ? `#${s.orderNumber}` : ""}
                                       </button>
@@ -6930,11 +7035,10 @@ function OrderPageContent() {
                                           setShiftLinkOverflow(false);
                                           setShiftTargetSeat(freeSeats[0]);
                                         }}
-                                        className={`px-5 py-2 rounded text-[11px] font-bold border ${
-                                          !shiftTargetSessionId && !shiftLinkOverflow
-                                            ? "bg-emerald-600 text-white border-emerald-700"
-                                            : "bg-white text-emerald-800 border-emerald-300"
-                                        }`}
+                                        className={`px-5 py-2 rounded text-[11px] font-bold border ${!shiftTargetSessionId && !shiftLinkOverflow
+                                          ? "bg-emerald-600 text-white border-emerald-700"
+                                          : "bg-white text-emerald-800 border-emerald-300"
+                                          }`}
                                       >
                                         + New Order (Empty Seat)
                                       </button>
@@ -6978,11 +7082,10 @@ function OrderPageContent() {
                                         key={sNo == null ? "table" : sNo}
                                         type="button"
                                         onClick={() => setShiftTargetSeat(sNo)}
-                                        className={`px-5 py-2 rounded text-sm font-bold border ${
-                                          shiftTargetSeat === sNo
-                                            ? "bg-indigo-600 text-white border-indigo-700"
-                                            : "bg-white text-zinc-800 border-zinc-300"
-                                        }`}
+                                        className={`px-5 py-2 rounded text-sm font-bold border ${shiftTargetSeat === sNo
+                                          ? "bg-indigo-600 text-white border-indigo-700"
+                                          : "bg-white text-zinc-800 border-zinc-300"
+                                          }`}
                                       >
                                         {formatSeatAccordionLabel(sNo)}
                                       </button>
@@ -7336,22 +7439,20 @@ function OrderPageContent() {
                             freeSeats[0] ?? (otherSess?.occupiedSeats?.[0] ?? 1),
                           );
                         }}
-                        className={`p-2.5 rounded-lg border text-left transition-colors ${
-                          isSelected
-                            ? "border-indigo-600 bg-indigo-50"
-                            : "border-zinc-200 bg-white hover:bg-zinc-50"
-                        }`}
+                        className={`p-2.5 rounded-lg border text-left transition-colors ${isSelected
+                          ? "border-indigo-600 bg-indigo-50"
+                          : "border-zinc-200 bg-white hover:bg-zinc-50"
+                          }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-[13px] font-black text-zinc-900">
                             {t.tableNumber}
                           </span>
                           <span
-                            className={`text-[11px] font-bold px-1.5 py-1 rounded ${
-                              tblSessions.length > 0
-                                ? "bg-orange-100 text-orange-800"
-                                : "bg-emerald-100 text-emerald-800"
-                            }`}
+                            className={`text-[11px] font-bold px-1.5 py-1 rounded ${tblSessions.length > 0
+                              ? "bg-orange-100 text-orange-800"
+                              : "bg-emerald-100 text-emerald-800"
+                              }`}
                           >
                             {tblSessions.length > 0
                               ? `${tblSessions.length} Open`
@@ -7387,18 +7488,18 @@ function OrderPageContent() {
                       chosenSess.occupiedSeats.length > 0
                       ? [null, ...chosenSess.occupiedSeats]
                       : [
-                          null,
-                          ...Array.from(
-                            { length: Math.max(1, chosenSess.guestCount || 1) },
-                            (_, i) => i + 1,
-                          ),
-                        ]
+                        null,
+                        ...Array.from(
+                          { length: Math.max(1, chosenSess.guestCount || 1) },
+                          (_, i) => i + 1,
+                        ),
+                      ]
                     : freeSeats.length > 0
                       ? freeSeats
                       : Array.from(
-                          { length: Math.max(1, tbl?.seats || 1) },
-                          (_, i) => i + 1,
-                        );
+                        { length: Math.max(1, tbl?.seats || 1) },
+                        (_, i) => i + 1,
+                      );
 
                   return (
                     <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
@@ -7416,11 +7517,10 @@ function OrderPageContent() {
                                   setMoveTargetSessionId(String(s.id));
                                   setMoveTargetSeat(s.occupiedSeats?.[0] ?? null);
                                 }}
-                                className={`px-4 py-2 rounded-lg text-[12px] font-bold border ${
-                                  moveTargetSessionId === String(s.id)
-                                    ? "bg-orange-600 text-white border-orange-700"
-                                    : "bg-white text-zinc-800 border-zinc-300"
-                                }`}
+                                className={`px-4 py-2 rounded-lg text-[12px] font-bold border ${moveTargetSessionId === String(s.id)
+                                  ? "bg-orange-600 text-white border-orange-700"
+                                  : "bg-white text-zinc-800 border-zinc-300"
+                                  }`}
                               >
                                 Party {idx + 1}
                                 {s.orderNumber ? ` (#${s.orderNumber})` : ""}
@@ -7433,11 +7533,10 @@ function OrderPageContent() {
                                   setMoveTargetSessionId("");
                                   setMoveTargetSeat(freeSeats[0]);
                                 }}
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
-                                  !moveTargetSessionId
-                                    ? "bg-orange-600 text-white border-orange-700"
-                                    : "bg-white text-black border-2 border-gray-500"
-                                }`}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${!moveTargetSessionId
+                                  ? "bg-orange-600 text-white border-orange-700"
+                                  : "bg-white text-black border-2 border-gray-500"
+                                  }`}
                               >
                                 New Order (Free Seat)
                               </button>
@@ -7456,11 +7555,10 @@ function OrderPageContent() {
                               key={sNo == null ? "table" : sNo}
                               type="button"
                               onClick={() => setMoveTargetSeat(sNo)}
-                              className={`px-3 py-2 rounded-lg text-[12px] font-bold border ${
-                                moveTargetSeat === sNo
-                                  ? "bg-orange-600 text-white border-orange-700"
-                                  : "bg-white text-zinc-800 border-zinc-300"
-                              }`}
+                              className={`px-3 py-2 rounded-lg text-[12px] font-bold border ${moveTargetSeat === sNo
+                                ? "bg-orange-600 text-white border-orange-700"
+                                : "bg-white text-zinc-800 border-zinc-300"
+                                }`}
                             >
                               {formatSeatAccordionLabel(sNo)}
                             </button>

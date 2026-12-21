@@ -1560,6 +1560,11 @@ export default function OrderPaymentView({
             },
             {
               seatNumber: selectedBySeatGroup.seatNumber,
+              seatNumbers: Array.isArray(selectedBySeatGroup.seatNumbers)
+                ? selectedBySeatGroup.seatNumbers
+                : selectedBySeatGroup.seatNumber != null
+                  ? [selectedBySeatGroup.seatNumber]
+                  : undefined,
               fromTab: "by_seat",
             },
           );
