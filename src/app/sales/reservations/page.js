@@ -17,6 +17,8 @@ import {
   Armchair,
   ShoppingBag,
   ArrowRight,
+  CreditCard,
+  DoorOpen,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -32,7 +34,10 @@ import {
 import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 import { useSocket } from "@/components/providers/SocketProvider";
 import { employeeFetch } from "@/lib/employeeFetch";
-import { todayRestaurantISO } from "@/lib/restaurantTime";
+import {
+  formatTimeInRestaurantTz,
+  todayRestaurantISO,
+} from "@/lib/restaurantTime";
 
 const FILTERS = [
   { id: "PENDING", label: "Pending" },
@@ -98,6 +103,41 @@ export default function SalesReservationsPage() {
   const [seatDialogReservation, setSeatDialogReservation] = useState(null);
   const [selectedTableId, setSelectedTableId] = useState("");
   const [seatingBusy, setSeatingBusy] = useState(false);
+  const [releasingSessionId, setReleasingSessionId] = useState(null);
+
+  const handleReleaseTableFromReservation = async (r) => {
+    const sid = r?.tableSessionId;
+    if (!sid) return;
+    setReleasingSessionId(sid);
+    try {
+      const res = await employeeFetch("/api/sales/sessions", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: sid, action: "RELEASE" }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || "Could not release table");
+        return;
+      }
+      toast.success(`Table ${r.assignedTableNo || ""} released`);
+      fetchRows({ silent: true });
+      fetchTables();
+    } catch {
+      toast.error("Could not release table");
+    } finally {
+      setReleasingSessionId(null);
+    }
+  };
+
+  const handlePayOrderFromReservation = (r) => {
+    const oid = r?.order?._id;
+    if (!oid) return;
+    const q = new URLSearchParams();
+    if (r.tableSessionId) q.set("sessionId", String(r.tableSessionId));
+    q.set("returnTo", "/sales/reservations");
+    router.push(`/sales/payment/${oid}?${q.toString()}`);
+  };
 
   const fetchRows = useCallback(async ({ silent = false } = {}) => {
     if (silent) setRefreshing(true);
@@ -541,25 +581,111 @@ export default function SalesReservationsPage() {
                         </>
                       ) : null}
 
-                      {r.status === "SEATED" ? (
-                        <>
-                          <Button
-                            onClick={() => handleMakeOrder(r)}
-                            className="h-15 bg-orange-600 font-bold text-white hover:bg-orange-700 shadow-sm"
-                          >
-                            <ShoppingBag className="mr-1.5 h-4 w-4" /> Make Order
-                          </Button>
-                          <div className="flex items-center justify-between rounded-lg border border-sky-200 bg-sky-50 px-3 py-5 text-xs font-semibold text-sky-800">
-                            <span className="flex items-center gap-1.5">
-                              <Armchair className="h-4 w-4 text-sky-600" />
-                              Table {r.assignedTableNo || "—"}
-                            </span>
-                            <span className="text-[11px] font-bold text-sky-700">
-                              {r.guests} seats
-                            </span>
-                          </div>
-                        </>
-                      ) : null}
+                      {r.status === "SEATED" ? (() => {
+                        const ord = r.order || null;
+                        const ordTotal = ord
+                          ? Number(ord.totalAmount || 0) + Number(ord.tipAmount || 0)
+                          : 0;
+                        const isOrderPaid = ord?.paymentStatus === "PAID";
+                        const canPayOrder =
+                          Boolean(ord?._id) &&
+                          ord?.hasKot &&
+                          !isOrderPaid &&
+                          ord?.status !== "WAIVED";
+                        const isReleased = Boolean(r.isTableReleased);
+                        const timeLabel = ord?.paidAt
+                          ? `Paid ${formatTimeInRestaurantTz(ord.paidAt)}`
+                          : ord?.createdAt
+                            ? `Order ${formatTimeInRestaurantTz(ord.createdAt)}`
+                            : null;
+                        return (
+                          <>
+                            {ord ? (
+                              <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold text-zinc-700">
+                                    #{ord.orderNumber || "Order"}
+                                  </span>
+                                  <span
+                                    className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                                      isOrderPaid
+                                        ? "bg-emerald-100 text-emerald-700"
+                                        : ord.paymentStatus === "PARTIAL"
+                                          ? "bg-amber-100 text-amber-800"
+                                          : "bg-red-100 text-red-700"
+                                    }`}
+                                  >
+                                    {ord.paymentStatus || "UNPAID"}
+                                  </span>
+                                </div>
+                                <div className="mt-1 flex items-center justify-between gap-2">
+                                  <span className="text-sm font-black tabular-nums text-zinc-900">
+                                    ${ordTotal.toFixed(2)}
+                                  </span>
+                                  {timeLabel ? (
+                                    <span className="text-[10px] font-semibold text-zinc-500">
+                                      {timeLabel}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </div>
+                            ) : null}
+
+                            {!isReleased ? (
+                              <Button
+                                onClick={() => handleMakeOrder(r)}
+                                className="h-11 bg-orange-600 font-bold text-white hover:bg-orange-700 shadow-sm"
+                              >
+                                <ShoppingBag className="mr-1.5 h-4 w-4" /> Make Order
+                              </Button>
+                            ) : null}
+
+                            {canPayOrder ? (
+                              <Button
+                                onClick={() => handlePayOrderFromReservation(r)}
+                                className="h-11 bg-red-600 font-bold text-white hover:bg-red-700 shadow-sm"
+                              >
+                                <CreditCard className="mr-1.5 h-4 w-4" /> Pay ${ordTotal.toFixed(2)}
+                              </Button>
+                            ) : null}
+
+                            {!isReleased && r.tableSessionId ? (
+                              <Button
+                                disabled={releasingSessionId === r.tableSessionId}
+                                onClick={() => handleReleaseTableFromReservation(r)}
+                                className="h-11 bg-emerald-600 font-bold text-white hover:bg-emerald-700 shadow-sm"
+                              >
+                                {releasingSessionId === r.tableSessionId ? (
+                                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                                ) : (
+                                  <DoorOpen className="mr-1.5 h-4 w-4" />
+                                )}
+                                Table Release
+                              </Button>
+                            ) : (
+                              <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">
+                                <span className="flex items-center gap-1.5">
+                                  <Check className="h-4 w-4" />
+                                  Table Released
+                                </span>
+                                {r.assignedTableNo ? (
+                                  <span>{r.assignedTableNo}</span>
+                                ) : null}
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs font-semibold text-sky-800">
+                              <span className="flex items-center gap-1.5">
+                                <Armchair className="h-4 w-4 text-sky-600" />
+                                Table {r.assignedTableNo || "—"}
+                              </span>
+                              <span className="text-[11px] font-bold text-sky-700">
+                                {r.guests} seats
+                              </span>
+                            </div>
+                          </>
+                        );
+                      })() : null}
                     </div>
                   </div>
                 </li>

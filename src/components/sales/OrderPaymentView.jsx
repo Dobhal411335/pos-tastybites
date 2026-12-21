@@ -268,7 +268,15 @@ function isRowReady(row) {
     Math.min(Math.max(0, Number(row.giftUseAmount) || 0), dueRaw),
   );
   const due = round2(Math.max(0, dueRaw - giftUse));
-  const lockedCard = round2(Math.max(0, Number(row.lockedCardAmount) || 0));
+  const rowLockedCards = Array.isArray(row.lockedCards)
+    ? row.lockedCards.filter((c) => (Number(c?.amount) || 0) > 0)
+    : [];
+  const lockedCard =
+    rowLockedCards.length > 0
+      ? round2(
+          rowLockedCards.reduce((s, c) => s + (Number(c.amount) || 0), 0),
+        )
+      : round2(Math.max(0, Number(row.lockedCardAmount) || 0));
   const lockedCash = round2(Math.max(0, Number(row.lockedCashAmount) || 0));
   const remainingToEnter = round2(
     Math.max(0, due - lockedCard - lockedCash),
@@ -1427,16 +1435,65 @@ export default function OrderPaymentView({
           String(liveSeatRow.name || "").trim() ||
           String(guestName || "").trim() ||
           selectedBySeatGroup.label;
+        const seatLockedCards = Array.isArray(bySeatRow.lockedCards)
+          ? bySeatRow.lockedCards.filter((c) => (Number(c?.amount) || 0) > 0)
+          : [];
+        const seatLockedSum = round2(
+          seatLockedCards.reduce((s, c) => s + (Number(c.amount) || 0), 0),
+        );
+        const seatCurrentCard = round2(Math.max(0, seatCardAmt - seatLockedSum));
+        const seatFinalCardType = String(liveSeatRow.cardType || "").trim();
+        const seatCardTypes = [
+          ...seatLockedCards.map((c) => String(c.cardType || "").trim()).filter(Boolean),
+          ...(seatCurrentCard > 0 && seatFinalCardType ? [seatFinalCardType] : []),
+        ];
+        const uniqueSeatCardTypes = [...new Set(seatCardTypes)];
         const seatCardType =
-          seatCardAmt > 0 ? String(liveSeatRow.cardType || "").trim() || null : null;
+          seatCardAmt > 0
+            ? uniqueSeatCardTypes.join(" + ") || null
+            : null;
+        const seatMethodLabel = (() => {
+          if (seatLockedCards.length === 0) {
+            return seatCardAmt > 0 && seatCardType && liveSeatRow.method === "Card"
+              ? `Card - ${seatCardType}`
+              : liveSeatRow.method;
+          }
+          const parts = [];
+          if (seatGiftUsed > 0) parts.push("Gift Card");
+          if (seatCashAmt > 0) parts.push("Cash");
+          if (uniqueSeatCardTypes.length > 0) {
+            parts.push(...uniqueSeatCardTypes.map((t) => `Card - ${t}`));
+          } else if (seatCardAmt > 0) {
+            parts.push("Card");
+          }
+          return parts.join(" + ") || liveSeatRow.method;
+        })();
+
+        const seatCardBreakdown =
+          seatLockedCards.length > 0
+            ? [
+                ...seatLockedCards.map((c) => ({
+                  cardType: String(c.cardType || "Card").trim() || "Card",
+                  amount: round2(Number(c.amount) || 0),
+                })),
+                ...(seatCurrentCard > 0
+                  ? [
+                      {
+                        cardType: seatFinalCardType || "Card",
+                        amount: seatCurrentCard,
+                      },
+                    ]
+                  : []),
+              ]
+            : [];
 
         const seatPayload = {
           orderId: order._id,
           amount: selectedBySeatGroup.due,
-          method:
-            seatCardAmt > 0 && seatCardType && liveSeatRow.method === "Card"
-              ? `Card - ${seatCardType}`
-              : liveSeatRow.method,
+          method: seatMethodLabel,
+          ...(seatCardBreakdown.length >= 2
+            ? { cardBreakdown: seatCardBreakdown }
+            : {}),
           sessionId: resolvedSessionId || undefined,
           seatPayment: true,
           seatNumber:
@@ -2382,6 +2439,37 @@ export default function OrderPaymentView({
     taxBreakdown: receiptTotals.taxBreakdown || order.taxBreakdown,
   };
 
+  const buildPreviewCardBreakdown = (rowObj, syncedObj) => {
+    const locked = Array.isArray(rowObj?.lockedCards)
+      ? rowObj.lockedCards.filter((c) => (Number(c?.amount) || 0) > 0)
+      : [];
+    if (locked.length === 0) return [];
+    const lockedSum = round2(
+      locked.reduce((s, c) => s + (Number(c.amount) || 0), 0),
+    );
+    const totalCard = round2(Number(syncedObj?.cardAmount) || 0);
+    const currentCard = round2(Math.max(0, totalCard - lockedSum));
+    const finalType = String(rowObj?.cardType || "").trim() || "Card";
+    return [
+      ...locked.map((c) => ({
+        cardType: String(c.cardType || "Card").trim() || "Card",
+        amount: round2(Number(c.amount) || 0),
+      })),
+      ...(currentCard > 0 ? [{ cardType: finalType, amount: currentCard }] : []),
+    ];
+  };
+
+  const previewCardBreakdown = isSeatPayMode
+    ? buildPreviewCardBreakdown(
+        { lockedCards, cardType: selectedCardType },
+        { cardAmount: receiptCard },
+      )
+    : isBySeatSelected
+      ? buildPreviewCardBreakdown(bySeatEffectiveRow, bySeatSyncedRow)
+      : billMode === "split" && selectedSplit
+        ? buildPreviewCardBreakdown(selectedSplit, selectedSynced)
+        : [];
+
   const receiptJobMetadata = showItemFilteredReceipt
     ? {
         isSplitReceipt: true,
@@ -2396,6 +2484,9 @@ export default function OrderPaymentView({
         cardAmount: receiptCard,
         tipAmount: receiptTip,
         giftcardUsedAmount: receiptGift,
+        ...(previewCardBreakdown.length >= 2
+          ? { cardBreakdown: previewCardBreakdown }
+          : {}),
       }
     : showSeatFilteredReceipt
     ? {
@@ -2417,6 +2508,9 @@ export default function OrderPaymentView({
         cardAmount: receiptCard,
         tipAmount: receiptTip,
         giftcardUsedAmount: receiptGift,
+        ...(previewCardBreakdown.length >= 2
+          ? { cardBreakdown: previewCardBreakdown }
+          : {}),
       }
     : null;
 
@@ -3140,19 +3234,42 @@ export default function OrderPaymentView({
                           ),
                         );
                         const due = round2(Math.max(0, dueRaw - giftUse));
-                        const lockedCardR = round2(
-                          Math.max(
+                        const seatLockedArr = Array.isArray(
+                          bySeatEffectiveRow.lockedCards,
+                        )
+                          ? bySeatEffectiveRow.lockedCards.filter(
+                              (c) => (Number(c?.amount) || 0) > 0,
+                            )
+                          : [];
+                        const seatLockedCardSum = round2(
+                          seatLockedArr.reduce(
+                            (s, c) => s + (Number(c.amount) || 0),
                             0,
-                            Number(bySeatEffectiveRow.lockedCardAmount) || 0,
                           ),
                         );
+                        const lockedCardR =
+                          seatLockedArr.length > 0
+                            ? seatLockedCardSum
+                            : round2(
+                                Math.max(
+                                  0,
+                                  Number(bySeatEffectiveRow.lockedCardAmount) || 0,
+                                ),
+                              );
                         const lockedCashR = round2(
                           Math.max(
                             0,
                             Number(bySeatEffectiveRow.lockedCashAmount) || 0,
                           ),
                         );
-                        const effCard = round2(Math.max(0, due - lockedCashR));
+                        const effCard = round2(
+                          Math.max(
+                            0,
+                            due -
+                              lockedCashR -
+                              (seatLockedArr.length > 0 ? lockedCardR : 0),
+                          ),
+                        );
                         const effCash = round2(Math.max(0, due - lockedCardR));
                         const parsedCard =
                           bySeatEffectiveRow.cardAmountTendered === "" ||
@@ -3178,10 +3295,43 @@ export default function OrderPaymentView({
                           const cardPortion = round2(
                             Math.min(cardPay, effCard),
                           );
+                          if (method === "Card2") {
+                            const firstType = String(
+                              bySeatEffectiveRow.cardType || "",
+                            ).trim();
+                            if (!firstType) {
+                              toast.error(
+                                "Select the card type before adding another card.",
+                              );
+                              return;
+                            }
+                            const nextLocked = [
+                              ...seatLockedArr,
+                              { cardType: firstType, amount: cardPortion },
+                            ];
+                            setBySeatRow((prev) => ({
+                              ...prev,
+                              lockedCards: nextLocked,
+                              lockedCardAmount: round2(
+                                nextLocked.reduce(
+                                  (s, c) => s + (Number(c.amount) || 0),
+                                  0,
+                                ),
+                              ),
+                              cardType: "",
+                              cardAmountTendered: rem.toFixed(2),
+                              paymentMethod: "Card",
+                              method: "Card",
+                            }));
+                            return;
+                          }
                           setBySeatRow((prev) => ({
                             ...prev,
-                            lockedCardAmount: cardPortion,
-                            paymentMethod: method === "Card2" ? "Card" : method,
+                            lockedCardAmount: round2(
+                              (seatLockedArr.length > 0 ? seatLockedCardSum : 0) +
+                                cardPortion,
+                            ),
+                            paymentMethod: method,
                             method:
                               method === "Cash"
                                 ? "Cash"
@@ -3500,12 +3650,28 @@ export default function OrderPaymentView({
                           ),
                         );
                         const due = round2(Math.max(0, dueRaw - giftUse));
-                        const lockedCardR = round2(
-                          Math.max(
+                        const rowLockedArr = Array.isArray(
+                          selectedSplit.lockedCards,
+                        )
+                          ? selectedSplit.lockedCards.filter(
+                              (c) => (Number(c?.amount) || 0) > 0,
+                            )
+                          : [];
+                        const rowLockedCardSum = round2(
+                          rowLockedArr.reduce(
+                            (s, c) => s + (Number(c.amount) || 0),
                             0,
-                            Number(selectedSplit.lockedCardAmount) || 0,
                           ),
                         );
+                        const lockedCardR =
+                          rowLockedArr.length > 0
+                            ? rowLockedCardSum
+                            : round2(
+                                Math.max(
+                                  0,
+                                  Number(selectedSplit.lockedCardAmount) || 0,
+                                ),
+                              );
                         const lockedCashR = round2(
                           Math.max(
                             0,
@@ -3513,7 +3679,12 @@ export default function OrderPaymentView({
                           ),
                         );
                         const effCard = round2(
-                          Math.max(0, due - lockedCashR),
+                          Math.max(
+                            0,
+                            due -
+                              lockedCashR -
+                              (rowLockedArr.length > 0 ? lockedCardR : 0),
+                          ),
                         );
                         const effCash = round2(
                           Math.max(0, due - lockedCardR),
@@ -3931,7 +4102,7 @@ export default function OrderPaymentView({
                 ? `Pay ${selectedBySeatGroup.label} ($${selectedBySeatGroup.due.toFixed(2)})`
                 : "All Seats Paid"
             ) : (
-              "Complete Payment"
+              `Complete Payment ($${total.toFixed(2)})`
             )}
           </Button>
         </footer>
@@ -4093,48 +4264,26 @@ function SplitGroupEditor({
         </div>
       </div>
 
-      {(lockedCard > 0 || lockedCash > 0 || giftUse > 0) && (
-        <div className="space-y-2">
-          {rowLockedCards.length > 0 ? (
-            <LockedCardBanners
-              cards={rowLockedCards}
-              remaining={effectiveCardDue}
-              onUndoAt={(removeIdx) => {
-                const nextLocked = rowLockedCards.filter(
-                  (_, idx) => idx !== removeIdx,
-                );
-                onUpdate({
-                  lockedCards: nextLocked,
-                  lockedCardAmount: round2(
-                    nextLocked.reduce((s, c) => s + (Number(c.amount) || 0), 0),
-                  ),
-                  cardAmountTendered: "",
-                });
-              }}
-            />
-          ) : null}
-          {giftUse > 0 || lockedCash > 0 || (lockedCard > 0 && rowLockedCards.length === 0) ? (
-            <div className="space-y-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-600">
-              {giftUse > 0 && (
-                <div className="flex justify-between text-green-700">
-                  <span>Gift card</span>
-                  <span>−${giftUse.toFixed(2)}</span>
-                </div>
-              )}
-              {lockedCard > 0 && rowLockedCards.length === 0 && (
-                <div className="flex justify-between">
-                  <span>Locked card</span>
-                  <span>${lockedCard.toFixed(2)}</span>
-                </div>
-              )}
-              {lockedCash > 0 && (
-                <div className="flex justify-between">
-                  <span>Locked cash</span>
-                  <span>${lockedCash.toFixed(2)}</span>
-                </div>
-              )}
+      {(lockedCash > 0 || giftUse > 0 || (lockedCard > 0 && rowLockedCards.length === 0)) && (
+        <div className="space-y-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-600">
+          {giftUse > 0 && (
+            <div className="flex justify-between text-green-700">
+              <span>Gift card</span>
+              <span>−${giftUse.toFixed(2)}</span>
             </div>
-          ) : null}
+          )}
+          {lockedCard > 0 && rowLockedCards.length === 0 && (
+            <div className="flex justify-between">
+              <span>Locked card</span>
+              <span>${lockedCard.toFixed(2)}</span>
+            </div>
+          )}
+          {lockedCash > 0 && (
+            <div className="flex justify-between">
+              <span>Locked cash</span>
+              <span>${lockedCash.toFixed(2)}</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -4164,9 +4313,32 @@ function SplitGroupEditor({
 
       {pm === "Card" && (
         <div className="space-y-3">
+          {rowLockedCards.length > 0 ? (
+            <LockedCardBanners
+              cards={rowLockedCards}
+              remaining={effectiveCardDue}
+              onUndoAt={(removeIdx) => {
+                const nextLocked = rowLockedCards.filter(
+                  (_, idx) => idx !== removeIdx,
+                );
+                onUpdate({
+                  lockedCards: nextLocked,
+                  lockedCardAmount: round2(
+                    nextLocked.reduce((s, c) => s + (Number(c.amount) || 0), 0),
+                  ),
+                  cardAmountTendered: "",
+                });
+              }}
+            />
+          ) : null}
           <CardTypePicker
             selectedCardType={row.cardType || ""}
             setSelectedCardType={(v) => onUpdate({ cardType: v })}
+            label={
+              rowLockedCards.length > 0
+                ? `Select Card ${rowLockedCards.length + 1} Type`
+                : "Select Card Type"
+            }
           />
           <div className="space-y-2">
             <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">

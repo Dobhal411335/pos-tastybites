@@ -7,6 +7,7 @@ import Restaurant from "@/models/Restaurant";
 import Floor from "@/models/floor/Floor";
 import Table from "@/models/floor/Table";
 import TableSession from "@/models/floor/TableSession";
+import Order from "@/models/Order";
 import { findOpenSessionForTable } from "@/lib/orders/sessionTables";
 import { serializeReservation } from "@/lib/public/createTableReservation";
 import { getSocketServer } from "@/lib/socketServer";
@@ -179,29 +180,113 @@ export const GET = withAuth(async (request) => {
       .limit(200)
       .lean();
 
-    const seatedTableIds = rows
-      .filter((r) => r.status === "SEATED" && r.assignedTableId && !r.tableSessionId)
+    const seatedRows = rows.filter((r) => r.status === "SEATED");
+    const seatedTableIds = seatedRows
+      .filter((r) => r.assignedTableId && !r.tableSessionId)
       .map((r) => r.assignedTableId);
+    const seatedSessionIds = seatedRows
+      .map((r) => r.tableSessionId)
+      .filter(Boolean);
 
-    let sessionMap = new Map();
-    if (seatedTableIds.length > 0) {
-      const openSessions = await TableSession.find({
+    const openSessionByTable = new Map();
+    const sessionById = new Map();
+
+    if (seatedTableIds.length > 0 || seatedSessionIds.length > 0) {
+      const orClauses = [];
+      if (seatedSessionIds.length > 0) {
+        orClauses.push({ _id: { $in: seatedSessionIds } });
+      }
+      if (seatedTableIds.length > 0) {
+        orClauses.push({
+          isSessionOpen: true,
+          primaryTable: { $in: seatedTableIds },
+        });
+      }
+      const sessions = await TableSession.find({
         restaurant: restaurantId,
-        isSessionOpen: true,
-        primaryTable: { $in: seatedTableIds },
+        $or: orClauses,
       })
-        .select("_id primaryTable")
+        .select("_id primaryTable status isSessionOpen closedAt activeOrders")
         .lean();
-      for (const s of openSessions) {
-        sessionMap.set(String(s.primaryTable), String(s._id));
+      for (const s of sessions) {
+        sessionById.set(String(s._id), s);
+        if (s.isSessionOpen && s.primaryTable) {
+          openSessionByTable.set(String(s.primaryTable), s);
+        }
+      }
+    }
+
+    const allSessionIds = [...sessionById.keys()];
+    const ordersBySession = new Map();
+    if (allSessionIds.length > 0) {
+      const orders = await Order.find({
+        restaurantId,
+        isActive: { $ne: false },
+        tableSession: { $in: allSessionIds },
+        status: { $ne: "CANCELLED" },
+      })
+        .select(
+          "_id orderNumber status paymentStatus totalAmount tipAmount tableSession items createdAt updatedAt kotSentAt paidAt",
+        )
+        .sort({ createdAt: -1 })
+        .lean();
+      for (const o of orders) {
+        const sid = String(o.tableSession);
+        if (!ordersBySession.has(sid)) {
+          ordersBySession.set(sid, o);
+        }
       }
     }
 
     const serialized = rows.map((r) => {
       const data = serializeReservation(r);
-      if (!data.tableSessionId && r.assignedTableId && sessionMap.has(String(r.assignedTableId))) {
-        data.tableSessionId = sessionMap.get(String(r.assignedTableId));
+      let sess = null;
+      if (data.tableSessionId) {
+        sess = sessionById.get(String(data.tableSessionId)) || null;
       }
+      if (!sess && r.assignedTableId) {
+        sess = openSessionByTable.get(String(r.assignedTableId)) || null;
+        if (sess) data.tableSessionId = String(sess._id);
+      }
+
+      if (r.status === "SEATED") {
+        data.isTableReleased = sess
+          ? !sess.isSessionOpen || sess.status === "RELEASED"
+          : true;
+        data.sessionStatus = sess?.status || null;
+        data.sessionClosedAt = sess?.closedAt || null;
+
+        const linkedOrder = sess
+          ? ordersBySession.get(String(sess._id)) || null
+          : null;
+        if (linkedOrder) {
+          const orderStatus = String(linkedOrder.status || "").toUpperCase();
+          const paymentStatus = String(
+            linkedOrder.paymentStatus || "UNPAID",
+          ).toUpperCase();
+          const hasKot =
+            Boolean(linkedOrder.kotSentAt) ||
+            ["KOT", "IN_KITCHEN", "CONFIRMED", "READY", "SERVED", "PAID"].includes(
+              orderStatus,
+            ) ||
+            (Array.isArray(linkedOrder.items) && linkedOrder.items.length > 0);
+          data.order = {
+            _id: String(linkedOrder._id),
+            orderNumber: linkedOrder.orderNumber || null,
+            status: orderStatus,
+            paymentStatus,
+            totalAmount: Number(linkedOrder.totalAmount) || 0,
+            tipAmount: Number(linkedOrder.tipAmount) || 0,
+            hasKot,
+            createdAt: linkedOrder.createdAt || null,
+            updatedAt: linkedOrder.updatedAt || null,
+            paidAt: linkedOrder.paidAt || null,
+          };
+        } else {
+          data.order = null;
+        }
+      }
+
       return data;
     });
 
@@ -302,15 +387,14 @@ export const PATCH = withAuth(async (request) => {
 
       let session = null;
       if (targetTable) {
-        // Update the table seats to the reservation guest count
-        if (reservation.guests && Number(reservation.guests) > 0) {
-          targetTable.seats = Number(reservation.guests);
-        }
+        // Keep the physical table's default seat count intact (never overwrite targetTable.seats).
+        const originalTableSeats = Number(targetTable.seats) || 4;
         targetTable.status = "Occupied";
         await targetTable.save();
 
         session = await findOpenSessionForTable(restaurantId, targetTable._id);
         if (!session) {
+          const requestedGuests = Number(reservation.guests) || originalTableSeats;
           session = await TableSession.create({
             sessionId: `TS-${uuidv4().split("-")[0].toUpperCase()}-${Date.now().toString().slice(-4)}`,
             restaurant: restaurantId,
@@ -318,9 +402,9 @@ export const PATCH = withAuth(async (request) => {
             primaryTable: targetTable._id,
             assignedEmployee: employeeId,
             openedBy: employeeId,
-            guestCount: Number(reservation.guests) || Number(targetTable.seats) || 1,
-            originalSeatCount: Number(targetTable.seats) || 1,
-            effectiveSeatCount: Number(reservation.guests) || Number(targetTable.seats) || 1,
+            guestCount: requestedGuests,
+            originalSeatCount: originalTableSeats,
+            effectiveSeatCount: requestedGuests,
             notes: `Booking: ${reservation.guestName} (${reservation.guests} guests)${reservation.reasonForVisit ? ` · ${reservation.reasonForVisit}` : ""}${reservation.specialRequest ? ` · ${reservation.specialRequest}` : ""}`,
             status: "ACTIVE",
             isSessionOpen: true,
@@ -329,6 +413,9 @@ export const PATCH = withAuth(async (request) => {
           if (reservation.guests) {
             session.guestCount = Number(reservation.guests);
             session.effectiveSeatCount = Number(reservation.guests);
+            if (!session.originalSeatCount) {
+              session.originalSeatCount = originalTableSeats;
+            }
             await session.save();
           }
         }

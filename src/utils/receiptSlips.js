@@ -112,6 +112,14 @@ export function buildPaymentSplitReceiptSlips(order) {
       taxBreakdown: totals.taxBreakdown || order.taxBreakdown,
     };
 
+    const cardBreakdown = Array.isArray(split.cardBreakdown)
+      ? split.cardBreakdown
+          .map((c) => ({
+            cardType: String(c?.cardType || "Card").trim() || "Card",
+            amount: Number(c?.amount) || 0,
+          }))
+          .filter((c) => c.amount > 0)
+      : [];
     const jobMetadata = {
       isSplitReceipt: true,
       filterReceiptBySeat: !itemRefs && seats.length > 0,
@@ -121,6 +129,7 @@ export function buildPaymentSplitReceiptSlips(order) {
             splitItemRefs: itemRefs,
           }
         : {}),
+      ...(cardBreakdown.length >= 2 ? { cardBreakdown } : {}),
       splitIndex: index + 1,
       splitTotal: paymentSplits.length,
       splitSeatNumber: seats.length === 1 ? seats[0] : null,

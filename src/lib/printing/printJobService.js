@@ -557,6 +557,14 @@ export async function createSplitReceiptPrintJobs({
       jobs.push(existing);
       continue;
     }
+    const splitCardBreakdown = Array.isArray(split.cardBreakdown)
+      ? split.cardBreakdown
+          .map((c) => ({
+            cardType: String(c?.cardType || "Card").trim() || "Card",
+            amount: Number(c?.amount) || 0,
+          }))
+          .filter((c) => c.amount > 0)
+      : [];
     const { job } = await createPrintJob({
       restaurantId: order.restaurantId,
       orderId: order._id,
@@ -582,6 +590,9 @@ export async function createSplitReceiptPrintJobs({
         splitAmount: amount,
         splitMethod,
         splitCardType: cardType,
+        ...(splitCardBreakdown.length >= 2
+          ? { cardBreakdown: splitCardBreakdown }
+          : {}),
         // Each slip’s Party line uses this payer’s name
         guestName: splitName,
         partyName: splitName,

@@ -128,6 +128,17 @@ const OrderSchema = new mongoose.Schema(
         amount: { type: Number, required: true },
         method: { type: String, required: true }, // Cash | Card | Cash + Card | Gift Card
         cardType: { type: String, default: null },
+        /** Per-card breakdown when one payer/seat splits across multiple cards */
+        cardBreakdown: {
+          type: [
+            {
+              _id: false,
+              cardType: { type: String, required: true },
+              amount: { type: Number, required: true },
+            },
+          ],
+          default: undefined,
+        },
         tipAmount: { type: Number, default: 0 },
         tipMethod: { type: String, default: null }, // Cash | Card
         cashAmount: { type: Number, default: null },

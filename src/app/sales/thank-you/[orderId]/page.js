@@ -131,6 +131,9 @@ export default function SalesPaymentThankYouPage() {
         cash,
         card,
         gift,
+        cardBreakdown: Array.isArray(split.cardBreakdown)
+          ? split.cardBreakdown.filter((c) => Number(c?.amount) > 0)
+          : [],
       };
     });
   }, [paymentSplits, order?.items]);
@@ -567,18 +570,71 @@ export default function SalesPaymentThankYouPage() {
                             {row.seatsLabel}
                           </p>
                         ) : null}
-                        <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">
-                          {row.method}
-                          {row.cash > 0 ? ` · Cash ${money(row.cash)}` : ""}
-                          {row.card > 0 ? ` · Card ${money(row.card)}` : ""}
-                          {row.gift > 0 ? ` · Gift ${money(row.gift)}` : ""}
-                          {row.tip > 0 ? ` · Tip ${money(row.tip)}` : ""}
-                        </p>
+                        {row.cardBreakdown?.length >= 2 ||
+                        (row.cash > 0 && row.card > 0) ||
+                        row.gift > 0 ? null : (
+                          <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">
+                            {row.method}
+                            {row.cash > 0 ? ` · Cash ${money(row.cash)}` : ""}
+                            {row.card > 0 ? ` · Card ${money(row.card)}` : ""}
+                            {row.tip > 0 ? ` · Tip ${money(row.tip)}` : ""}
+                          </p>
+                        )}
                       </div>
                       <p className="shrink-0 text-sm font-black tabular-nums text-zinc-900">
                         {money(row.amount + row.tip)}
                       </p>
                     </div>
+                    {row.cardBreakdown?.length >= 2 ||
+                    (row.cash > 0 && row.card > 0) ||
+                    row.gift > 0 ? (
+                      <div className="border-t border-zinc-200/70 pt-2 space-y-1">
+                        {row.gift > 0 ? (
+                          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-zinc-600">
+                            <span>Gift Card</span>
+                            <span className="tabular-nums text-zinc-800">
+                              {money(row.gift)}
+                            </span>
+                          </div>
+                        ) : null}
+                        {row.cash > 0 ? (
+                          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-zinc-600">
+                            <span>Cash</span>
+                            <span className="tabular-nums text-zinc-800">
+                              {money(row.cash)}
+                            </span>
+                          </div>
+                        ) : null}
+                        {row.cardBreakdown?.length >= 2 ? (
+                          row.cardBreakdown.map((c, cIdx) => (
+                            <div
+                              key={`${row.id}-card-${cIdx}-${c.cardType}`}
+                              className="flex items-center justify-between gap-2 text-xs font-semibold text-zinc-600"
+                            >
+                              <span>Card ({c.cardType || "Card"})</span>
+                              <span className="tabular-nums text-zinc-800">
+                                {money(c.amount)}
+                              </span>
+                            </div>
+                          ))
+                        ) : row.card > 0 ? (
+                          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-zinc-600">
+                            <span>Card</span>
+                            <span className="tabular-nums text-zinc-800">
+                              {money(row.card)}
+                            </span>
+                          </div>
+                        ) : null}
+                        {row.tip > 0 ? (
+                          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-orange-600">
+                            <span>Tip</span>
+                            <span className="tabular-nums">
+                              {money(row.tip)}
+                            </span>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
                     {row.assignedItems?.length > 0 ? (
                       <ul className="border-t border-zinc-200/70 pt-2 space-y-1">
                         {row.assignedItems.map((it, itIdx) => {

@@ -72,6 +72,7 @@ export const POST = withAuth(async (request) => {
       tipAmount,
       tipMethod,
       cardType,
+      cardBreakdown: cardBreakdownRaw,
       giftCardCode,
       giftCardUsedAmount,
       splitAmount,
@@ -349,11 +350,22 @@ export const POST = withAuth(async (request) => {
           ? "Cash"
           : "Card";
       const seatName = seatInfo.name || formatSeatLabel(seatTarget);
+      const seatCardBreakdown = Array.isArray(cardBreakdownRaw)
+        ? cardBreakdownRaw
+            .map((entry) => ({
+              cardType: String(entry?.cardType || "Card").trim() || "Card",
+              amount: r2(Number(entry?.amount) || 0),
+            }))
+            .filter((entry) => entry.amount > 0)
+        : [];
       const newSplit = {
         name: (partyName || guestName || seatName || "").trim() || seatName,
         amount: seatDue,
         method: splitMethod,
         cardType: card > 0 ? String(cardType).trim() : null,
+        ...(seatCardBreakdown.length >= 2
+          ? { cardBreakdown: seatCardBreakdown }
+          : {}),
         tipAmount: tip,
         tipMethod: tip > 0 ? tipMethod || (cash > 0 && card <= 0 ? "Cash" : "Card") : null,
         cashAmount: cash,

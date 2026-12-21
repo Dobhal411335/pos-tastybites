@@ -524,32 +524,60 @@ const CustomerReceipt = ({
           <div className="mb-2 space-y-1 text-[11px]">
             {/* Prefer explicit tender amounts — method strings like "Card + Cash"
                 must not force a Cash label when cashAmount was stripped. */}
-            {cash > 0 && card > 0 ? (
-              <>
-                <Row label="Cash" value={money(cash)} bold />
-                <Row label={cardLabel} value={money(card)} bold />
-              </>
-            ) : cash > 0 ? (
-              <Row label="Cash" value={money(cash)} bold />
-            ) : card > 0 ? (
-              <Row label={cardLabel} value={money(card)} bold />
-            ) : (
-              <Row
-                label={
-                  /cash/i.test(splitMethod) && !/card/i.test(splitMethod)
-                    ? "Cash"
-                    : cardLabelMatch
-                      ? cardLabel
-                      : /card/i.test(splitMethod)
-                        ? "Card"
-                        : /cash/i.test(splitMethod)
-                          ? "Cash"
-                          : splitMethod || "Paid"
-                }
-                value={money(splitAmount || cash || card)}
-                bold
-              />
-            )}
+            {(() => {
+              const splitCardBreakdown = Array.isArray(meta.cardBreakdown)
+                ? meta.cardBreakdown.filter((c) => Number(c?.amount) > 0)
+                : [];
+              const renderCardRows = () =>
+                splitCardBreakdown.length >= 2 ? (
+                  splitCardBreakdown.map((c, idx) => {
+                    const typeLabel = String(c?.cardType || "").trim();
+                    const label = typeLabel ? `Card (${typeLabel})` : "Card";
+                    return (
+                      <Row
+                        key={`split-card-${idx}-${typeLabel}`}
+                        label={label}
+                        value={money(Number(c.amount) || 0)}
+                        bold
+                      />
+                    );
+                  })
+                ) : card > 0 ? (
+                  <Row label={cardLabel} value={money(card)} bold />
+                ) : null;
+
+              if (cash > 0 && (card > 0 || splitCardBreakdown.length >= 2)) {
+                return (
+                  <>
+                    <Row label="Cash" value={money(cash)} bold />
+                    {renderCardRows()}
+                  </>
+                );
+              }
+              if (cash > 0) {
+                return <Row label="Cash" value={money(cash)} bold />;
+              }
+              if (card > 0 || splitCardBreakdown.length >= 2) {
+                return renderCardRows();
+              }
+              return (
+                <Row
+                  label={
+                    /cash/i.test(splitMethod) && !/card/i.test(splitMethod)
+                      ? "Cash"
+                      : cardLabelMatch
+                        ? cardLabel
+                        : /card/i.test(splitMethod)
+                          ? "Card"
+                          : /cash/i.test(splitMethod)
+                            ? "Cash"
+                            : splitMethod || "Paid"
+                  }
+                  value={money(splitAmount || cash || card)}
+                  bold
+                />
+              );
+            })()}
           </div>
         </>
       ) : !hidePayment && hasPaymentSplit ? (

@@ -6,7 +6,7 @@ import {
   Search, Clock, ChevronRight, X,
   Receipt, ShoppingBag, Loader2, ArrowLeft, RefreshCw,
   DollarSign, Wallet, CreditCard, Banknote, Gift, User, Users, UtensilsCrossed, Printer, Pencil,
-  ArrowRight
+  ArrowRight, ArrowRightLeft
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import SalesNavMenuButton from "@/components/employee/SalesNavMenuButton";
 import PrintPreviewModal from "@/components/receipts/PrintPreviewModal";
 import SplitPrintBillModal from "@/components/sales/SplitPrintBillModal";
 import OrderDetailsSidebar from "@/components/sales/OrderDetailsSidebar";
+import ShiftOrderSidebar from "@/components/sales/ShiftOrderSidebar";
 import {
   getOrderLocationLabel,
   getOrderTypeLabel,
@@ -256,6 +257,18 @@ function TodayOrdersPageContent() {
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [isShiftSidebarOpen, setIsShiftSidebarOpen] = useState(false);
+
+  const canShiftOrder = Boolean(
+    selectedOrder?._id &&
+      selectedOrder?.tableSession &&
+      Array.isArray(selectedOrder?.items) &&
+      selectedOrder.items.length > 0 &&
+      !["PAID", "CANCELLED", "WAIVED"].includes(
+        String(selectedOrder?.status || "").toUpperCase(),
+      ) &&
+      String(selectedOrder?.paymentStatus || "").toUpperCase() !== "PAID",
+  );
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -1189,6 +1202,13 @@ function TodayOrdersPageContent() {
             className:
               "border-slate-400 bg-slate-700 text-white hover:bg-slate-800 hover:text-white",
           },
+          canShiftOrder && {
+            key: "shift-order",
+            label: "Shift Order",
+            icon: ArrowRightLeft,
+            onClick: () => setIsShiftSidebarOpen(true),
+            className: "bg-indigo-600 hover:bg-indigo-700 text-white",
+          },
           canReleaseTable && {
             key: "release-table",
             label: "Release Table",
@@ -1200,6 +1220,18 @@ function TodayOrdersPageContent() {
             className: "bg-orange-500 hover:bg-orange-600 text-white",
           },
         ]}
+      />
+
+      <ShiftOrderSidebar
+        order={selectedOrder}
+        open={isShiftSidebarOpen}
+        onClose={() => setIsShiftSidebarOpen(false)}
+        onOrderUpdated={(updatedSource) => {
+          if (updatedSource) {
+            setSelectedOrder((prev) => ({ ...(prev || {}), ...updatedSource }));
+          }
+          fetchOrders({ silent: true });
+        }}
       />
 
       <SplitPrintBillModal

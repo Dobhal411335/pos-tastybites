@@ -138,7 +138,6 @@ export default function OrderDetailsSidebar({
           key: "pay-by-seat",
           label: `Pay by Seat (${seatNumbersLabel})`,
           icon: Users,
-          fullWidth: true,
           onClick: handlePayBySeat,
           className:
             "h-10 rounded-xl border border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700 font-bold shadow-none",
@@ -163,7 +162,6 @@ export default function OrderDetailsSidebar({
         key: "close",
         label: "Close",
         onClick: onClose,
-        fullWidth: true,
         className:
           "h-10 rounded-xl border border-zinc-500 bg-orange-500 text-white hover:bg-orange-600 font-bold shadow-none",
       },

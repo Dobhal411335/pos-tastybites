@@ -47,6 +47,19 @@ export async function freeSessionTables(session) {
       { _id: { $in: stillOpenIds } },
       { $set: { status: "Available" } },
     );
+    const primaryId = resolveDocumentId(session.primaryTable);
+    const origSeats = Number(session.originalSeatCount);
+    if (
+      primaryId &&
+      stillOpenIds.includes(primaryId) &&
+      Number.isFinite(origSeats) &&
+      origSeats > 0
+    ) {
+      await Table.updateOne(
+        { _id: primaryId },
+        { $set: { seats: origSeats } },
+      );
+    }
   }
   return stillOpenIds;
 }
