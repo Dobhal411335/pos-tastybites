@@ -48,6 +48,7 @@ const ProductSchema = new mongoose.Schema(
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
     name: { type: String, required: true, trim: true },
     productCode: { type: String, trim: true, default: '' },
+    displayOrder: { type: Number, default: 0 },
     productType: {
       type: String,
       enum: ['KITCHEN', 'BAR'],
@@ -83,5 +84,6 @@ const ProductSchema = new mongoose.Schema(
 ProductSchema.index({ restaurant: 1, status: 1, category: 1 });
 ProductSchema.index({ restaurant: 1, category: 1 });
 ProductSchema.index({ restaurant: 1, name: 1 });
+ProductSchema.index({ restaurant: 1, displayOrder: 1 });
 
 export default mongoose.models.Product || mongoose.model('Product', ProductSchema);

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
@@ -56,8 +56,6 @@ import {
   getSeatRemainingDue,
   getOrderPaidAmount,
   getUnsettledSeatNumbers,
-  getPaidItemQtyByIndex,
-  getRemainingUnpaidItems,
   isSeatSettled,
   normalizeSeatNumber,
   seatKey,
@@ -319,7 +317,7 @@ function buildDefaultCustomSplitRows(count = 2) {
   return Array.from({ length: n }, (_, i) =>
     emptySplitRow({
       id: `split-${i + 1}`,
-      name: i < 26 ? `Guest ${String.fromCharCode(65 + i)}` : `Guest ${i + 1}`,
+      name: i < 26 ? `Seat ${String.fromCharCode(65 + i)}` : `Seat ${i + 1}`,
     }),
   );
 }
@@ -380,6 +378,7 @@ export default function OrderPaymentView({
   onCancel,
   backLabel = "Back",
   seatMode = null,
+  initialTab = null,
   restaurantDetails = null,
 }) {
   useKeyboardAwareInputs();
@@ -417,14 +416,14 @@ export default function OrderPaymentView({
     return 2;
   }, [activeSplitSeatNumbers]);
 
+  const resolvedInitialBillMode =
+    !isSeatPayMode && initialTab === "by_seat" ? "by_seat" : "full";
   const [paymentMethod, setPaymentMethod] = useState("Card");
-  const [billMode, setBillMode] = useState("full"); // full | split | partial
-  const [splitMode, setSplitMode] = useState("custom"); // custom | by_seat | by_items
-  const [partialSubMode, setPartialSubMode] = useState("by_items"); // by_items | custom
-  const [partialSelectedRefs, setPartialSelectedRefs] = useState([]);
-  const [partialCustomAmount, setPartialCustomAmount] = useState("");
-  const [partialRow, setPartialRow] = useState(() =>
-    emptySplitRow({ id: "partial-1", name: "Guest 1" }),
+  const [billMode, setBillMode] = useState(resolvedInitialBillMode); // full | by_seat | split
+  const [splitMode, setSplitMode] = useState("custom"); // custom | by_items
+  const [selectedSeatKey, setSelectedSeatKey] = useState(null);
+  const [bySeatRow, setBySeatRow] = useState(() =>
+    emptySplitRow({ id: "by-seat-active", name: "Seat 1" }),
   );
   const [paymentSplits, setPaymentSplits] = useState(() =>
     buildDefaultCustomSplitRows(defaultSplitSeatCount),
@@ -558,13 +557,16 @@ export default function OrderPaymentView({
         seatPayNumber,
       )
     : null;
-  const priorPaidAmount = isRemainingPayMode
-    ? getOrderPaidAmount(order?.paymentSplits)
-    : 0;
+  const priorPaidAmount = useMemo(
+    () => getOrderPaidAmount(order?.paymentSplits),
+    [order?.paymentSplits],
+  );
+  const hasPriorPayments =
+    isRemainingPayMode || priorPaidAmount > 0.009;
   /** Payable amount for current UI (full bill, remaining seats, or one seat). */
   const total = isSeatPayMode
     ? Math.max(0, round2(seatRemainingInfo?.due || 0))
-    : isRemainingPayMode
+    : hasPriorPayments
       ? Math.max(0, round2(orderBillTotal - priorPaidAmount))
       : orderBillTotal;
   const seatPayLabel = isSeatPayMode
@@ -885,7 +887,7 @@ export default function OrderPaymentView({
   const addSplitRow = () => {
     const row = emptySplitRow({
       id: `split-${Date.now()}-${paymentSplits.length + 1}`,
-      name: `Guest ${String.fromCharCode(65 + paymentSplits.length)}`,
+      name: `Seat ${String.fromCharCode(65 + paymentSplits.length)}`,
     });
     setPaymentSplits((prev) => [...prev, row]);
     setSelectedSplitId(row.id);
@@ -961,7 +963,7 @@ export default function OrderPaymentView({
     const next = Array.from({ length: n }, (_, i) =>
       emptySplitRow({
         id: `split-${Date.now()}-${i}`,
-        name: paymentSplits[i]?.name || `Guest ${String.fromCharCode(65 + i)}`,
+        name: paymentSplits[i]?.name || `Seat ${String.fromCharCode(65 + i)}`,
         amount: (i === n - 1 ? last : each).toFixed(2),
         method: paymentSplits[i]?.method || "Card",
         cardType: paymentSplits[i]?.cardType || "",
@@ -1079,17 +1081,10 @@ export default function OrderPaymentView({
     if (!order) return;
 
     setPaymentMethod("Card");
-    setBillMode("full");
+    setBillMode(!isSeatPayMode && initialTab === "by_seat" ? "by_seat" : "full");
     setSplitMode("custom");
-    setPartialSubMode("by_items");
-    setPartialSelectedRefs([]);
-    setPartialCustomAmount("");
-    setPartialRow(
-      emptySplitRow({
-        id: "partial-1",
-        name: `Guest ${Array.isArray(order?.paymentSplits) ? order.paymentSplits.length + 1 : 1}`,
-      }),
-    );
+    setSelectedSeatKey(null);
+    setBySeatRow(emptySplitRow({ id: "by-seat-active", name: "Seat 1" }));
     setPaymentSplits(buildDefaultCustomSplitRows(defaultSplitSeatCount));
     setSelectedSplitId(null);
     setMergeSelectedIds([]);
@@ -1162,6 +1157,116 @@ export default function OrderPaymentView({
         : null,
     );
   }, [order?._id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const priorPaidSplits = Array.isArray(order?.paymentSplits)
+    ? order.paymentSplits
+    : [];
+
+  const bySeatGroups = useMemo(() => {
+    const rawGroups = groupItemsBySeat(order?.items || []);
+    const baseForSeats = {
+      items: order?.items || [],
+      totalAmount: orderBillTotal,
+      taxTotal: totalTax,
+      serviceChargeTotal,
+      discountTotal: discountAmount,
+      giftcardUsedAmount: 0,
+      paymentSplits: Array.isArray(order?.paymentSplits)
+        ? order.paymentSplits
+        : [],
+    };
+    return rawGroups.map((g) => {
+      const info = getSeatRemainingDue(baseForSeats, g.seatNumber);
+      const due = round2(Math.max(0, info?.due || 0));
+      const share = round2(Math.max(0, info?.share || 0));
+      const paid = isSeatSettled(
+        baseForSeats.paymentSplits,
+        g.seatNumber,
+        baseForSeats,
+      );
+      return {
+        seatNumber: g.seatNumber,
+        key: seatKey(g.seatNumber),
+        label: formatSeatLabel(g.seatNumber),
+        displayTitle:
+          g.seatNumber == null
+            ? "Table"
+            : `Seat ${String(g.seatNumber).padStart(2, "0")}`,
+        items: g.items,
+        due,
+        share,
+        paid,
+      };
+    });
+  }, [
+    order?.items,
+    order?.paymentSplits,
+    orderBillTotal,
+    totalTax,
+    serviceChargeTotal,
+    discountAmount,
+  ]);
+
+  const bySeatGroupsKey = bySeatGroups
+    .map((g) => `${g.key}:${g.paid ? "1" : "0"}:${g.due.toFixed(2)}`)
+    .join("|");
+
+  // Auto-select the first unpaid seat when entering By Seat mode
+  useEffect(() => {
+    if (isSeatPayMode || billMode !== "by_seat") return;
+    if (!bySeatGroups.length) {
+      setSelectedSeatKey(null);
+      return;
+    }
+    const current = bySeatGroups.find((g) => g.key === selectedSeatKey);
+    if (current && !current.paid) return;
+    const firstUnpaid = bySeatGroups.find((g) => !g.paid) || null;
+    if (firstUnpaid) {
+      setSelectedSeatKey(firstUnpaid.key);
+      setBySeatRow(
+        emptySplitRow({
+          id: `by-seat-${firstUnpaid.key}`,
+          name: firstUnpaid.label,
+          amount: firstUnpaid.due.toFixed(2),
+          seatNumber: firstUnpaid.seatNumber,
+          seatNumbers: [firstUnpaid.seatNumber],
+        }),
+      );
+    } else {
+      setSelectedSeatKey(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [billMode, isSeatPayMode, bySeatGroupsKey]);
+
+  const selectedBySeatGroup =
+    bySeatGroups.find((g) => g.key === selectedSeatKey) || null;
+
+  const selectBySeatGroup = (group) => {
+    if (!group || group.paid) return;
+    setSelectedSeatKey(group.key);
+    setOpenReceiptSeatKey(group.key);
+    setBySeatRow(
+      emptySplitRow({
+        id: `by-seat-${group.key}`,
+        name: group.label,
+        amount: group.due.toFixed(2),
+        seatNumber: group.seatNumber,
+        seatNumbers: [group.seatNumber],
+      }),
+    );
+  };
+
+  const bySeatEffectiveRow = selectedBySeatGroup
+    ? {
+        ...bySeatRow,
+        name: String(bySeatRow.name || "").trim() || selectedBySeatGroup.label,
+        amount: selectedBySeatGroup.due.toFixed(2),
+        seatNumber: selectedBySeatGroup.seatNumber,
+        seatNumbers: [selectedBySeatGroup.seatNumber],
+      }
+    : bySeatRow;
+
+  const bySeatSyncedRow = syncRowTenders(bySeatEffectiveRow);
 
   if (!order) return null;
 
@@ -1284,80 +1389,86 @@ export default function OrderPaymentView({
         }
       }
 
-      if (!isSeatPayMode && billMode === "partial") {
-        if (!(partialDue > 0.009)) {
-          toast.error("Select items or enter an amount for this partial payment.");
+      if (!isSeatPayMode && billMode === "by_seat") {
+        if (!selectedBySeatGroup) {
+          toast.error("Select an unpaid seat to pay.");
           return;
         }
-        if (partialDue > total + 0.01) {
-          toast.error(`Partial payment cannot exceed remaining due ($${total.toFixed(2)}).`);
+        if (selectedBySeatGroup.paid || selectedBySeatGroup.due < 0.01) {
+          toast.error(`${selectedBySeatGroup.label} has already been paid.`);
           return;
         }
-        const livePartialRow = syncRowTenders({
-          ...partialRow,
+        const liveSeatRow = syncRowTenders({
+          ...bySeatRow,
           name:
-            String(partialRow.name || "").trim() ||
-            `Guest ${priorPaidSplits.length + 1}`,
-          amount: partialDue.toFixed(2),
-          itemRefs:
-            partialSubMode === "by_items" ? partialSelectedRefs : [],
+            String(bySeatRow.name || "").trim() || selectedBySeatGroup.label,
+          amount: selectedBySeatGroup.due.toFixed(2),
+          seatNumber: selectedBySeatGroup.seatNumber,
+          seatNumbers: [selectedBySeatGroup.seatNumber],
         });
-        if (!isRowReady(livePartialRow)) {
-          toast.error("Complete the payment method and amount for this bill.");
+        if (!isRowReady(liveSeatRow)) {
+          toast.error(
+            `Complete the payment method and amount for ${selectedBySeatGroup.label}.`,
+          );
           return;
         }
-        if (
-          includeServiceCharge &&
-          (Number(livePartialRow.tipAmount) || 0) > 0
-        ) {
+        if (includeServiceCharge && (Number(liveSeatRow.tipAmount) || 0) > 0) {
           toast.error(SERVICE_CHARGE_NO_TIP_MESSAGE);
           return;
         }
 
         setIsSubmitting(true);
-        const partialSplitPayload = {
-          name: String(livePartialRow.name || "").trim(),
-          amount: round2(parseFloat(livePartialRow.amount) || 0),
-          method: livePartialRow.method,
-          cardType:
-            (Number(livePartialRow.cardAmount) || 0) > 0
-              ? String(livePartialRow.cardType || "").trim() || null
-              : null,
-          itemRefs:
-            partialSubMode === "by_items" && partialSelectedRefs.length > 0
-              ? partialSelectedRefs
-              : undefined,
-          cashAmount: round2(Number(livePartialRow.cashAmount) || 0),
-          cardAmount: round2(Number(livePartialRow.cardAmount) || 0),
-          giftAmount: round2(Number(livePartialRow.giftAmount) || 0),
-          tipAmount: round2(Number(livePartialRow.tipAmount) || 0),
-          tipMethod:
-            livePartialRow.tipAmount > 0 ? livePartialRow.tipMethod : null,
-        };
+        const seatGiftUsed = round2(Number(liveSeatRow.giftAmount) || 0);
+        const seatCashAmt = round2(Number(liveSeatRow.cashAmount) || 0);
+        const seatCardAmt = round2(Number(liveSeatRow.cardAmount) || 0);
+        const seatTip = round2(Number(liveSeatRow.tipAmount) || 0);
+        const seatTipMethod = seatTip > 0 ? liveSeatRow.tipMethod : null;
+        const seatParty =
+          String(liveSeatRow.name || "").trim() ||
+          String(guestName || "").trim() ||
+          selectedBySeatGroup.label;
+        const seatCardType =
+          seatCardAmt > 0 ? String(liveSeatRow.cardType || "").trim() || null : null;
 
-        const partialPayload = {
+        const seatPayload = {
           orderId: order._id,
-          amount: partialSplitPayload.amount,
-          method: partialSplitPayload.method,
+          amount: selectedBySeatGroup.due,
+          method:
+            seatCardAmt > 0 && seatCardType && liveSeatRow.method === "Card"
+              ? `Card - ${seatCardType}`
+              : liveSeatRow.method,
           sessionId: resolvedSessionId || undefined,
-          partialPayment: true,
-          paymentSplits: [partialSplitPayload],
-          tipAmount: partialSplitPayload.tipAmount,
-          tipMethod: partialSplitPayload.tipMethod,
+          seatPayment: true,
+          seatNumber:
+            selectedBySeatGroup.seatNumber == null
+              ? "table"
+              : selectedBySeatGroup.seatNumber,
+          tipAmount: seatTip,
+          tipMethod: seatTipMethod,
           discountTotal: discountAmount,
           discountCode: appliedDiscount ? appliedDiscount.code : null,
-          guestName: guestName.trim() || null,
-          partyName: guestName.trim() || null,
+          discountPercent:
+            appliedDiscount?.type === "%"
+              ? Number(appliedDiscount.value)
+              : subtotal > 0 && discountAmount > 0
+                ? Math.round((discountAmount / subtotal) * 1000) / 10
+                : null,
+          guestName: seatParty,
+          partyName: seatParty,
           guestCount: order.guestCount ?? null,
-          cashAmount: partialSplitPayload.cashAmount,
-          cardAmount: partialSplitPayload.cardAmount,
+          cashAmount: seatCashAmt,
+          cardAmount: seatCardAmt,
           applyServiceCharge: Boolean(includeServiceCharge),
           serviceChargeTotal: includeServiceCharge ? serviceChargeTotal : 0,
           serviceChargeName: includeServiceCharge ? serviceChargeName : null,
-          ...(partialSplitPayload.giftAmount > 0 && giftCardCode
+          ...(seatCardType ? { cardType: seatCardType } : {}),
+          ...(seatGiftUsed > 0 && giftCardCode
             ? {
                 giftCardCode: giftCardCode.trim().toUpperCase(),
-                giftCardUsedAmount: partialSplitPayload.giftAmount,
+                giftCardUsedAmount: seatGiftUsed,
+                splitAmount: round2(
+                  Math.max(0, selectedBySeatGroup.due - seatGiftUsed),
+                ),
               }
             : {}),
         };
@@ -1365,7 +1476,7 @@ export default function OrderPaymentView({
         const res = await fetch("/api/sales/payments", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(partialPayload),
+          body: JSON.stringify(seatPayload),
         });
         const json = await res.json();
         if (json.success) {
@@ -1374,21 +1485,26 @@ export default function OrderPaymentView({
             String(paidOrder.paymentStatus || "").toUpperCase() === "PAID";
           toast.success(
             settled
-              ? "Final payment completed! Receipt queued."
-              : `Partial payment ($${partialSplitPayload.amount.toFixed(2)}) recorded · 1 receipt queued`,
+              ? `Final payment (${selectedBySeatGroup.label}) completed!`
+              : `${selectedBySeatGroup.label} paid ($${selectedBySeatGroup.due.toFixed(2)}) · receipt queued`,
           );
-          onPaid?.({
-            ...order,
-            ...paidOrder,
-            paymentStatus: paidOrder.paymentStatus || (settled ? "PAID" : "PARTIAL"),
-            status: paidOrder.status || order.status,
-            paymentSplits: paidOrder.paymentSplits || [
-              ...priorPaidSplits,
-              partialSplitPayload,
-            ],
-          });
+          onPaid?.(
+            {
+              ...order,
+              ...paidOrder,
+              paymentStatus:
+                paidOrder.paymentStatus || (settled ? "PAID" : "PARTIAL"),
+              status: paidOrder.status || order.status,
+              partyName: seatParty,
+              guestName: seatParty,
+            },
+            {
+              seatNumber: selectedBySeatGroup.seatNumber,
+              fromTab: "by_seat",
+            },
+          );
         } else {
-          toast.error(json.message || "Partial payment failed");
+          toast.error(json.message || "Seat payment failed");
         }
         return;
       }
@@ -1932,77 +2048,12 @@ export default function OrderPaymentView({
     totalAmount: orderBillTotal,
   };
 
-  const priorPaidSplits = Array.isArray(order?.paymentSplits)
-    ? order.paymentSplits
-    : [];
-  const paidItemQtyMap = useMemo(
-    () => getPaidItemQtyByIndex(order?.items || [], priorPaidSplits),
-    [order?.items, priorPaidSplits],
-  );
-  const remainingUnpaidItems = useMemo(
-    () => getRemainingUnpaidItems(order?.items || [], priorPaidSplits),
-    [order?.items, priorPaidSplits],
-  );
-
-  const partialSelectedTotals = useMemo(() => {
-    if (partialSubMode !== "by_items" || !partialSelectedRefs.length) {
-      return { subTotal: 0, taxTotal: 0, discountTotal: 0, serviceChargeTotal: 0, totalAmount: 0 };
-    }
-    const items = filterItemsBySplitRefs(order?.items || [], partialSelectedRefs);
-    const prop = proportionalOrderTotalsForItems(totalsBaseOrder, items);
-    const remainingUnits = remainingUnpaidItems.reduce(
-      (s, it) => s + Math.max(0, Number(it?.qty ?? it?.quantity) || 0),
-      0,
-    );
-    const selectedUnits = partialSelectedRefs.reduce(
-      (s, r) => s + Math.max(0, Math.floor(Number(r?.qty) || 0)),
-      0,
-    );
-    if (remainingUnits > 0 && selectedUnits >= remainingUnits) {
-      return { ...prop, totalAmount: round2(total) };
-    }
-    return {
-      ...prop,
-      totalAmount: round2(Math.min(total, Number(prop.totalAmount || 0))),
-    };
-  }, [
-    partialSubMode,
-    partialSelectedRefs,
-    order?.items,
-    totalsBaseOrder,
-    remainingUnpaidItems,
-    total,
-  ]);
-
-  const partialDue =
-    partialSubMode === "by_items"
-      ? round2(partialSelectedTotals.totalAmount || 0)
-      : round2(
-          Math.min(total, Math.max(0, parseFloat(partialCustomAmount) || 0)),
-        );
-
-  const partialEffectiveRow = useMemo(
-    () => ({
-      ...partialRow,
-      name:
-        String(partialRow.name || "").trim() ||
-        `Guest ${priorPaidSplits.length + 1}`,
-      amount: partialDue.toFixed(2),
-      itemRefs: partialSubMode === "by_items" ? partialSelectedRefs : [],
-    }),
-    [partialRow, priorPaidSplits.length, partialDue, partialSubMode, partialSelectedRefs],
-  );
-
-  const partialSyncedRow = useMemo(
-    () => syncRowTenders(partialEffectiveRow),
-    [partialEffectiveRow],
-  );
-
-  const partialValid =
-    billMode === "partial" &&
-    partialDue > 0.009 &&
-    partialDue <= total + 0.01 &&
-    isRowReady(partialEffectiveRow);
+  const bySeatValid =
+    billMode === "by_seat" &&
+    Boolean(selectedBySeatGroup) &&
+    !selectedBySeatGroup.paid &&
+    selectedBySeatGroup.due > 0.009 &&
+    isRowReady(bySeatEffectiveRow);
 
   const completeDisabled =
     isSubmitting ||
@@ -2018,10 +2069,10 @@ export default function OrderPaymentView({
         (paymentMethod === "Card" &&
           currentCardContribution > 0 &&
           !selectedCardType)
-      : billMode === "partial"
-        ? !partialValid ||
+      : billMode === "by_seat"
+        ? !bySeatValid ||
           (includeServiceCharge &&
-            (Number(partialSyncedRow?.tipAmount) || 0) > 0)
+            (Number(bySeatSyncedRow?.tipAmount) || 0) > 0)
         : billMode === "split"
         ? !splitsValid ||
           (includeServiceCharge &&
@@ -2037,25 +2088,30 @@ export default function OrderPaymentView({
             !selectedCardType));
 
   // Receipt display (right column) — CustomerReceipt preview
+  const isBySeatSelected =
+    !isSeatPayMode && billMode === "by_seat" && Boolean(selectedBySeatGroup);
+
   const selectedSeatNumbers = isSeatPayMode
     ? [seatPayNumber]
-    : billMode === "split" &&
-        selectedSplit &&
-        Array.isArray(selectedSplit.seatNumbers) &&
-        selectedSplit.seatNumbers.length
-      ? selectedSplit.seatNumbers
+    : isBySeatSelected
+      ? [selectedBySeatGroup.seatNumber]
       : billMode === "split" &&
           selectedSplit &&
-          selectedSplit.seatNumber !== undefined &&
-          selectedSplit.seatNumber !== null
-        ? [selectedSplit.seatNumber]
-        : isRemainingPayMode && openReceiptSeatKey != null
-          ? [
-              unsettledSeatNumbers.find(
-                (n) => seatKey(n) === openReceiptSeatKey,
-              ) ?? unsettledSeatNumbers[0],
-            ]
-          : null;
+          Array.isArray(selectedSplit.seatNumbers) &&
+          selectedSplit.seatNumbers.length
+        ? selectedSplit.seatNumbers
+        : billMode === "split" &&
+            selectedSplit &&
+            selectedSplit.seatNumber !== undefined &&
+            selectedSplit.seatNumber !== null
+          ? [selectedSplit.seatNumber]
+          : isRemainingPayMode && openReceiptSeatKey != null
+            ? [
+                unsettledSeatNumbers.find(
+                  (n) => seatKey(n) === openReceiptSeatKey,
+                ) ?? unsettledSeatNumbers[0],
+              ]
+            : null;
 
   const showItemFilteredReceipt =
     !isSeatPayMode &&
@@ -2067,10 +2123,13 @@ export default function OrderPaymentView({
 
   const showSeatFilteredReceipt =
     isSeatPayMode ||
+    isBySeatSelected ||
     (Array.isArray(selectedSeatNumbers) && selectedSeatNumbers.length > 0);
 
   const showRemainingSeatAccordions =
-    isRemainingPayMode && remainingSeatDueRows.length > 0;
+    isRemainingPayMode &&
+    billMode !== "by_seat" &&
+    remainingSeatDueRows.length > 0;
 
   const buildSeatReceiptPreview = (seatNum, splitRow = null) => {
     const items = filterItemsBySeat(order?.items || [], seatNum);
@@ -2174,15 +2233,7 @@ export default function OrderPaymentView({
       })
     : [];
 
-  const showPartialItemReceipt =
-    !isSeatPayMode &&
-    billMode === "partial" &&
-    partialSubMode === "by_items" &&
-    partialSelectedRefs.length > 0;
-
-  const receiptItems = showPartialItemReceipt
-    ? filterItemsBySplitRefs(order.items || [], partialSelectedRefs)
-    : showItemFilteredReceipt
+  const receiptItems = showItemFilteredReceipt
     ? filterItemsBySplitRefs(order.items || [], selectedSplit.itemRefs)
     : showSeatFilteredReceipt
       ? selectedSeatNumbers.length > 1
@@ -2191,55 +2242,59 @@ export default function OrderPaymentView({
       : order.items || [];
 
   const receiptTotals =
-    showPartialItemReceipt
-      ? partialSelectedTotals
-      : showItemFilteredReceipt || showSeatFilteredReceipt
+    showItemFilteredReceipt || showSeatFilteredReceipt
       ? proportionalOrderTotalsForItems(totalsBaseOrder, receiptItems)
       : {
-        subTotal: subtotal,
-        discountTotal: discountAmount,
-        taxTotal: totalTax,
-        serviceChargeTotal,
-        totalAmount: orderBillTotal,
-      };
+          subTotal: subtotal,
+          discountTotal: discountAmount,
+          taxTotal: totalTax,
+          serviceChargeTotal,
+          totalAmount: orderBillTotal,
+        };
 
   const receiptGift = isSeatPayMode
     ? giftUsed
-    : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
-      ? round2(
-          giftUsed *
-            (subtotal > 0 ? receiptTotals.subTotal / subtotal : 1),
-        )
-      : giftUsed;
+    : isBySeatSelected
+      ? round2(Number(bySeatSyncedRow?.giftAmount) || 0)
+      : (showItemFilteredReceipt || showSeatFilteredReceipt) &&
+          billMode === "split"
+        ? round2(
+            giftUsed *
+              (subtotal > 0 ? receiptTotals.subTotal / subtotal : 1),
+          )
+        : giftUsed;
 
   const receiptTip = isSeatPayMode
     ? autoTip
-    : billMode === "partial"
-      ? round2(Number(partialSyncedRow?.tipAmount) || 0)
-      : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
-      ? round2(Number(selectedSynced?.tipAmount) || 0)
-      : billMode === "full"
-        ? autoTip
-        : round2(
-            syncedSplits.reduce((s, r) => s + (Number(r.tipAmount) || 0), 0),
-          );
+    : isBySeatSelected
+      ? round2(Number(bySeatSyncedRow?.tipAmount) || 0)
+      : (showItemFilteredReceipt || showSeatFilteredReceipt) &&
+          billMode === "split"
+        ? round2(Number(selectedSynced?.tipAmount) || 0)
+        : billMode === "full"
+          ? autoTip
+          : round2(
+              syncedSplits.reduce((s, r) => s + (Number(r.tipAmount) || 0), 0),
+            );
 
   const receiptCash = isSeatPayMode
     ? currentCashContribution +
       (paymentMethod === "Cash" && autoTip > 0 ? autoTip : 0)
-    : billMode === "partial"
-      ? Number(partialSyncedRow?.cashAmount) || 0
-      : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
-      ? Number(selectedSynced?.cashAmount) || 0
-      : currentCashContribution;
+    : isBySeatSelected
+      ? Number(bySeatSyncedRow?.cashAmount) || 0
+      : (showItemFilteredReceipt || showSeatFilteredReceipt) &&
+          billMode === "split"
+        ? Number(selectedSynced?.cashAmount) || 0
+        : currentCashContribution;
   const receiptCard = isSeatPayMode
     ? currentCardContribution +
       (paymentMethod === "Card" && autoTip > 0 ? autoTip : 0)
-    : billMode === "partial"
-      ? Number(partialSyncedRow?.cardAmount) || 0
-      : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
-      ? Number(selectedSynced?.cardAmount) || 0
-      : currentCardContribution;
+    : isBySeatSelected
+      ? Number(bySeatSyncedRow?.cardAmount) || 0
+      : (showItemFilteredReceipt || showSeatFilteredReceipt) &&
+          billMode === "split"
+        ? Number(selectedSynced?.cardAmount) || 0
+        : currentCardContribution;
 
   const previewMethod = isSeatPayMode
     ? paymentMethod === "Card" && selectedCardType
@@ -2247,15 +2302,21 @@ export default function OrderPaymentView({
       : paymentMethod === "GiftCard"
         ? "Gift Card"
         : paymentMethod
-    : billMode === "partial"
-      ? partialSyncedRow?.method || "Card"
-      : (showItemFilteredReceipt || showSeatFilteredReceipt) && billMode === "split"
-      ? selectedSynced?.method || "Card"
-      : paymentMethod === "Card" && selectedCardType
-        ? `Card - ${selectedCardType}`
-        : paymentMethod;
+    : isBySeatSelected
+      ? bySeatSyncedRow?.method === "Card" && bySeatSyncedRow?.cardType
+        ? `Card - ${bySeatSyncedRow.cardType}`
+        : bySeatSyncedRow?.method || "Card"
+      : (showItemFilteredReceipt || showSeatFilteredReceipt) &&
+          billMode === "split"
+        ? selectedSynced?.method || "Card"
+        : paymentMethod === "Card" && selectedCardType
+          ? `Card - ${selectedCardType}`
+          : paymentMethod;
 
   const currentBillPartyName = (() => {
+    if (isBySeatSelected) {
+      return String(bySeatRow.name || "").trim();
+    }
     if (billMode === "split" && selectedSplit) {
       return String(selectedSplit.name || "").trim();
     }
@@ -2264,10 +2325,12 @@ export default function OrderPaymentView({
 
   const currentBillPartyFallback = isSeatPayMode
     ? seatPayLabel
-    : billMode === "split"
-      ? seatsLabelForRow(selectedSplit) ||
-        String(selectedSplit?.name || "").trim()
-      : order.partyName || order.guestName || "";
+    : isBySeatSelected
+      ? selectedBySeatGroup.label
+      : billMode === "split"
+        ? seatsLabelForRow(selectedSplit) ||
+          String(selectedSplit?.name || "").trim()
+        : order.partyName || order.guestName || "";
 
   const receiptPartyName =
     currentBillPartyName || currentBillPartyFallback || "";
@@ -2283,8 +2346,8 @@ export default function OrderPaymentView({
     serviceChargeName,
     totalAmount: isSeatPayMode
       ? total
-      : billMode === "partial"
-        ? partialDue
+      : isBySeatSelected
+        ? selectedBySeatGroup.due
         : Number(receiptTotals.totalAmount || 0),
     tipAmount: receiptTip,
     tipMethod: receiptTip > 0 ? tipMethod : null,
@@ -2345,7 +2408,9 @@ export default function OrderPaymentView({
         splitName: receiptPartyName,
         splitAmount: isSeatPayMode
           ? total
-          : round2(parseFloat(selectedSplit?.amount) || 0),
+          : isBySeatSelected
+            ? selectedBySeatGroup.due
+            : round2(parseFloat(selectedSplit?.amount) || 0),
         splitMethod: previewMethod,
         paymentMethod: previewMethod,
         cashAmount: receiptCash,
@@ -2388,7 +2453,11 @@ export default function OrderPaymentView({
             ) : isRemainingPayMode ? (
               <p className="text-[11px] font-bold text-zinc-500 truncate">
                 Remaining seats ·{" "}
-                {billMode === "split" ? "Split by seat" : "Combined or split"}
+                {billMode === "by_seat"
+                  ? "By seat"
+                  : billMode === "split"
+                    ? "Equal split"
+                    : "Pay remaining"}
               </p>
             ) : null}
           </div>
@@ -2409,22 +2478,107 @@ export default function OrderPaymentView({
           <aside className="flex max-h-[34vh] w-full shrink-0 flex-col border-b border-zinc-200 bg-white lg:max-h-none lg:w-[300px] lg:border-b-0 lg:border-r xl:w-[320px]">
             <div className="shrink-0 border-b border-zinc-100 px-4 py-3">
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
-                {billMode === "split"
-                  ? "Payment groups"
-                  : isRemainingPayMode
-                    ? "Remaining seats"
-                    : "Payment history"}
+                {billMode === "by_seat"
+                  ? "Seat payments"
+                  : billMode === "split"
+                    ? "Payment groups"
+                    : isRemainingPayMode
+                      ? "Remaining seats"
+                      : "Payment history"}
               </p>
               <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">
-                {billMode === "split"
-                  ? "Select a seat/group to configure tender"
-                  : isRemainingPayMode
-                    ? "Tap a seat to preview its receipt"
-                    : "Live tender breakdown"}
+                {billMode === "by_seat"
+                  ? "Select an unpaid seat to pay"
+                  : billMode === "split"
+                    ? "Select a seat/group to configure tender"
+                    : isRemainingPayMode
+                      ? "Tap a seat to preview its receipt"
+                      : "Live tender breakdown"}
               </p>
             </div>
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3 custom-scrollbar">
-              {billMode === "full" ? (
+              {billMode === "by_seat" ? (
+                <>
+                  {bySeatGroups.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-4 text-center text-xs font-semibold text-zinc-500">
+                      No seats assigned to this order.
+                    </div>
+                  ) : (
+                    bySeatGroups.map((group) => {
+                      const isSelected = selectedSeatKey === group.key && !group.paid;
+                      return (
+                        <button
+                          key={group.key}
+                          type="button"
+                          disabled={group.paid}
+                          onClick={() => selectBySeatGroup(group)}
+                          className={`w-full rounded-xl border p-3 text-left transition-all ${
+                            group.paid
+                              ? "cursor-not-allowed border-emerald-200 bg-emerald-50/60 opacity-80"
+                              : isSelected
+                                ? "border-orange-400 bg-orange-50/70 ring-1 ring-orange-300"
+                                : "border-zinc-200 bg-white hover:border-orange-300"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p
+                              className={`text-sm font-extrabold ${
+                                group.paid ? "text-emerald-900" : "text-zinc-900"
+                              }`}
+                            >
+                              {group.displayTitle}
+                            </p>
+                            <span
+                              className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${
+                                group.paid
+                                  ? "bg-emerald-100 text-emerald-700"
+                                  : isSelected
+                                    ? "bg-orange-100 text-orange-700"
+                                    : "bg-amber-100 text-amber-800"
+                              }`}
+                            >
+                              {group.paid ? "Paid" : isSelected ? "Paying" : "Due"}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-semibold">
+                            <span className="text-zinc-500">
+                              {group.items.length}{" "}
+                              {group.items.length === 1 ? "item" : "items"}
+                            </span>
+                            <span
+                              className={`tabular-nums font-bold ${
+                                group.paid
+                                  ? "text-emerald-700 line-through"
+                                  : "text-zinc-800"
+                              }`}
+                            >
+                              ${(group.paid ? group.share : group.due).toFixed(2)}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                  <div className="mt-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs font-bold space-y-1">
+                    <div className="flex justify-between text-zinc-600">
+                      <span>Already paid</span>
+                      <span className="tabular-nums text-emerald-700">
+                        ${priorPaidAmount.toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-zinc-600">
+                      <span>Remaining</span>
+                      <span
+                        className={`tabular-nums ${
+                          total < 0.01 ? "text-emerald-600" : "text-orange-600"
+                        }`}
+                      >
+                        ${total.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                </>
+              ) : billMode === "full" ? (
                 <>
                   {isRemainingPayMode ? (
                     <>
@@ -2751,47 +2905,45 @@ export default function OrderPaymentView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setBillMode("partial")}
-                      className={`min-h-[48px] rounded-xl border-2 px-2 text-xs sm:text-sm font-black uppercase tracking-wide transition-all ${
-                        billMode === "partial"
+                      disabled={bySeatGroups.length === 0}
+                      onClick={() => {
+                        if (bySeatGroups.length === 0) {
+                          toast.error("No seats found on this order.");
+                          return;
+                        }
+                        setBillMode("by_seat");
+                        const firstUnpaid = bySeatGroups.find((g) => !g.paid);
+                        if (firstUnpaid) selectBySeatGroup(firstUnpaid);
+                      }}
+                      className={`min-h-[48px] rounded-xl border-2 px-2 text-xs sm:text-sm font-black uppercase tracking-wide transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
+                        billMode === "by_seat"
                           ? "border-orange-500 bg-orange-50 text-orange-700"
                           : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
                       }`}
                     >
-                      Partial Payment
+                      By Seat
                     </button>
                     <button
                       type="button"
-                      disabled={isRemainingPayMode && !canSplitBySeat}
                       onClick={() => {
-                        if (isRemainingPayMode && !canSplitBySeat) {
-                          toast.error(
-                            "Need at least 2 unpaid seats with items to split.",
-                          );
-                          return;
-                        }
                         setBillMode("split");
-                        if (canSplitBySeat) {
-                          setSplitMode("by_seat");
-                          applySeatSplitRows(splitDue);
-                        } else {
-                          setSplitMode("by_items");
-                          const rows = buildDefaultItemSplitRows(
+                        if (splitMode !== "custom" && splitMode !== "by_items") {
+                          setSplitMode("custom");
+                          const rows = buildDefaultCustomSplitRows(
                             defaultSplitSeatCount,
-                            activeSplitSeatNumbers,
                           );
                           setPaymentSplits(rows);
-                          setSelectedSplitId(rows[0].id);
+                          setSelectedSplitId(rows[0]?.id || null);
                           setMergeSelectedIds([]);
                         }
                       }}
-                      className={`min-h-[48px] rounded-xl border-2 px-2 text-xs sm:text-sm font-black uppercase tracking-wide transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
+                      className={`min-h-[48px] rounded-xl border-2 px-2 text-xs sm:text-sm font-black uppercase tracking-wide transition-all ${
                         billMode === "split"
                           ? "border-orange-500 bg-orange-50 text-orange-700"
                           : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
                       }`}
                     >
-                      {isRemainingPayMode ? "Split by seat" : "Split bill"}
+                      Equal Split
                     </button>
                   </div>
                 </div>
@@ -2806,287 +2958,140 @@ export default function OrderPaymentView({
                 </div>
               )}
 
-              {!isSeatPayMode && billMode === "partial" ? (
+              {!isSeatPayMode && billMode === "by_seat" ? (
                 <div className="space-y-4">
                   {/* Paid vs Unpaid Summary */}
                   <div className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm">
                     <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-lg bg-zinc-50 px-2 py-2">
+                      <div className="rounded-lg bg-zinc-50 px-2 py-2.5">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                           Order Total
                         </p>
-                        <p className="mt-0.5 text-sm font-black tabular-nums text-zinc-900">
+                        <p className="mt-0.5 text-base font-black tabular-nums text-zinc-900">
                           ${orderBillTotal.toFixed(2)}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-emerald-50 px-2 py-2">
+                      <div className="rounded-lg bg-emerald-50 px-2 py-2.5">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
                           Already Paid
                         </p>
-                        <p className="mt-0.5 text-sm font-black tabular-nums text-emerald-700">
+                        <p className="mt-0.5 text-base font-black tabular-nums text-emerald-700">
                           ${priorPaidAmount.toFixed(2)}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-orange-50 px-2 py-2">
+                      <div className="rounded-lg bg-orange-50 px-2 py-2.5">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-orange-700">
                           Unpaid Left
                         </p>
-                        <p className="mt-0.5 text-sm font-black tabular-nums text-orange-700">
+                        <p className="mt-0.5 text-base font-black tabular-nums text-orange-700">
                           ${total.toFixed(2)}
                         </p>
                       </div>
                     </div>
-                    {priorPaidSplits.length > 0 ? (
-                      <div className="mt-3 space-y-1.5 border-t border-zinc-100 pt-2.5">
-                        <p className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700">
-                          Paid receipts ({priorPaidSplits.length})
-                        </p>
-                        {priorPaidSplits.map((sp, idx) => (
-                          <div
-                            key={idx}
-                            className="flex items-center justify-between rounded-lg bg-emerald-50/70 px-2.5 py-1.5 text-xs font-semibold text-emerald-900"
-                          >
-                            <span className="truncate">
-                              {sp.name || `Guest ${idx + 1}`} · {sp.method || "Paid"}
-                            </span>
-                            <span className="shrink-0 font-black tabular-nums">
-                              ${Number(sp.amount || 0).toFixed(2)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
                   </div>
 
-                  {/* Partial sub-mode switcher */}
-                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-100 p-1">
-                    <button
-                      type="button"
-                      onClick={() => setPartialSubMode("by_items")}
-                      className={`h-10 rounded-lg text-xs font-black uppercase tracking-wide ${
-                        partialSubMode === "by_items"
-                          ? "bg-white text-zinc-900 shadow-sm"
-                          : "text-zinc-500"
-                      }`}
-                    >
-                      Select Items
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPartialSubMode("custom")}
-                      className={`h-10 rounded-lg text-xs font-black uppercase tracking-wide ${
-                        partialSubMode === "custom"
-                          ? "bg-white text-zinc-900 shadow-sm"
-                          : "text-zinc-500"
-                      }`}
-                    >
-                      Custom Amount
-                    </button>
-                  </div>
+                  {/* Seat Cards Grid */}
+                  <div className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
+                        Select a seat to checkout
+                      </p>
+                      <span className="text-[11px] font-bold text-zinc-500">
+                        {bySeatGroups.filter((g) => g.paid).length}/
+                        {bySeatGroups.length} Paid
+                      </span>
+                    </div>
 
-                  {partialSubMode === "by_items" ? (
-                    <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-extrabold uppercase tracking-wider text-zinc-500">
-                          Select items for this customer
-                        </p>
-                        <div className="flex gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const allRefs = remainingUnpaidItems.map((it) => ({
-                                itemId: it._id || it.cartId || undefined,
-                                itemIndex: it._origIndex,
-                                qty: Math.max(1, Number(it.qty ?? it.quantity) || 1),
-                              }));
-                              setPartialSelectedRefs(allRefs);
-                            }}
-                            className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100"
-                          >
-                            All unpaid
-                          </button>
-                          {partialSelectedRefs.length > 0 ? (
-                            <button
-                              type="button"
-                              onClick={() => setPartialSelectedRefs([])}
-                              className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-bold text-zinc-500 hover:bg-zinc-50"
-                            >
-                              Clear
-                            </button>
-                          ) : null}
-                        </div>
+                    {bySeatGroups.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-6 text-center text-sm font-semibold text-zinc-500">
+                        No seat assignments found on this order.
                       </div>
-                      <div className="space-y-2">
-                        {(order?.items || []).map((item, idx) => {
-                          const totalQty = Math.max(
-                            1,
-                            Number(item?.qty ?? item?.quantity) || 1,
-                          );
-                          const paidQty = paidItemQtyMap.get(idx) || 0;
-                          const unpaidQty = Math.max(0, totalQty - paidQty);
-                          const existingRef = partialSelectedRefs.find((r) =>
-                            item?._id && r.itemId
-                              ? String(r.itemId) === String(item._id)
-                              : item?.cartId && r.itemId
-                                ? String(r.itemId) === String(item.cartId)
-                                : Number(r.itemIndex) === idx,
-                          );
-                          const selectedQty = Number(existingRef?.qty || 0);
-                          const unitPrice = Number(item?.price || 0);
-
-                          const setItemSelectedQty = (nextQty) => {
-                            const clamped = Math.max(
-                              0,
-                              Math.min(unpaidQty, Math.floor(nextQty)),
-                            );
-                            setPartialSelectedRefs((prev) => {
-                              const filtered = prev.filter((r) =>
-                                item?._id && r.itemId
-                                  ? String(r.itemId) !== String(item._id)
-                                  : item?.cartId && r.itemId
-                                    ? String(r.itemId) !== String(item.cartId)
-                                    : Number(r.itemIndex) !== idx,
-                              );
-                              if (clamped <= 0) return filtered;
-                              return [
-                                ...filtered,
-                                {
-                                  itemId: item._id || item.cartId || undefined,
-                                  itemIndex: idx,
-                                  qty: clamped,
-                                },
-                              ];
-                            });
-                          };
-
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        {bySeatGroups.map((group) => {
+                          const isSelected =
+                            selectedSeatKey === group.key && !group.paid;
                           return (
-                            <div
-                              key={item._id || item.cartId || idx}
-                              className={`flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors ${
-                                unpaidQty === 0
-                                  ? "border-emerald-200 bg-emerald-50/50 opacity-75"
-                                  : selectedQty > 0
-                                    ? "border-orange-400 bg-orange-50/50"
-                                    : "border-zinc-200 bg-white"
+                            <button
+                              key={group.key}
+                              type="button"
+                              disabled={group.paid}
+                              onClick={() => selectBySeatGroup(group)}
+                              className={`group relative flex flex-col justify-between rounded-xl border-2 p-3 text-left transition-all ${
+                                group.paid
+                                  ? "cursor-not-allowed border-emerald-200 bg-emerald-50/70 opacity-85"
+                                  : isSelected
+                                    ? "border-orange-500 bg-orange-50 shadow-sm ring-1 ring-orange-200"
+                                    : "border-zinc-200 bg-white hover:border-orange-300 hover:bg-orange-50/30"
                               }`}
                             >
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
-                                  <p className="truncate text-sm font-bold text-zinc-900">
-                                    {item.name}
-                                  </p>
-                                  {unpaidQty === 0 ? (
-                                    <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-emerald-700">
-                                      Paid
-                                    </span>
-                                  ) : paidQty > 0 ? (
-                                    <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-amber-800">
-                                      {paidQty}/{totalQty} Paid
-                                    </span>
-                                  ) : null}
-                                </div>
-                                <p className="text-xs font-semibold text-zinc-500">
-                                  ${unitPrice.toFixed(2)} each · {unpaidQty} unpaid
-                                </p>
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                                    group.paid
+                                      ? "text-emerald-700"
+                                      : isSelected
+                                        ? "text-orange-700"
+                                        : "text-zinc-500"
+                                  }`}
+                                >
+                                  {group.paid
+                                    ? "Paid"
+                                    : isSelected
+                                      ? "Paying now"
+                                      : "Due"}
+                                </span>
+                                {group.paid ? (
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                                ) : isSelected ? (
+                                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-orange-500" />
+                                ) : null}
                               </div>
-                              {unpaidQty > 0 ? (
-                                unpaidQty === 1 ? (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setItemSelectedQty(selectedQty > 0 ? 0 : 1)
-                                    }
-                                    className={`h-9 rounded-lg px-3 text-xs font-extrabold uppercase tracking-wide ${
-                                      selectedQty > 0
-                                        ? "bg-orange-500 text-white"
-                                        : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
-                                    }`}
-                                  >
-                                    {selectedQty > 0 ? "Selected" : "Select"}
-                                  </button>
-                                ) : (
-                                  <div className="flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setItemSelectedQty(selectedQty - 1)
-                                      }
-                                      disabled={selectedQty <= 0}
-                                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white font-bold text-zinc-700 disabled:opacity-40"
-                                    >
-                                      −
-                                    </button>
-                                    <span className="w-6 text-center text-sm font-black tabular-nums">
-                                      {selectedQty}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setItemSelectedQty(selectedQty + 1)
-                                      }
-                                      disabled={selectedQty >= unpaidQty}
-                                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white font-bold text-zinc-700 disabled:opacity-40"
-                                    >
-                                      +
-                                    </button>
-                                  </div>
-                                )
-                              ) : null}
-                            </div>
+
+                              <div className="mt-2 flex items-baseline justify-between gap-1.5">
+                                <span
+                                  className={`text-sm font-black ${
+                                    group.paid
+                                      ? "text-emerald-900"
+                                      : "text-zinc-900"
+                                  }`}
+                                >
+                                  {group.displayTitle}
+                                </span>
+                                <span
+                                  className={`text-sm font-black tabular-nums ${
+                                    group.paid
+                                      ? "text-emerald-700 line-through"
+                                      : isSelected
+                                        ? "text-orange-700"
+                                        : "text-zinc-900"
+                                  }`}
+                                >
+                                  $
+                                  {(group.paid ? group.share : group.due).toFixed(
+                                    2,
+                                  )}
+                                </span>
+                              </div>
+
+                              <p className="mt-1 text-[11px] font-semibold text-zinc-500">
+                                {group.items.length}{" "}
+                                {group.items.length === 1 ? "item" : "items"}
+                                {group.paid ? " · Paid" : ""}
+                              </p>
+                            </button>
                           );
                         })}
                       </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                          Amount for this customer
-                        </label>
-                        <div className="flex gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPartialCustomAmount(round2(total / 2).toFixed(2))
-                            }
-                            className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100"
-                          >
-                            Half (${round2(total / 2).toFixed(2)})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPartialCustomAmount(total.toFixed(2))
-                            }
-                            className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-bold text-zinc-700 hover:bg-zinc-100"
-                          >
-                            Rest (${total.toFixed(2)})
-                          </button>
-                        </div>
-                      </div>
-                      <div className="relative">
-                        <DollarSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-                        <input
-                          type="number"
-                          min="0"
-                          max={total}
-                          step="0.01"
-                          value={partialCustomAmount}
-                          onChange={(e) =>
-                            setPartialCustomAmount(e.target.value)
-                          }
-                          placeholder={total.toFixed(2)}
-                          className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                      </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
 
-                  {partialDue > 0.009 ? (
+                  {/* Selected Seat Payment Editor */}
+                  {selectedBySeatGroup && !selectedBySeatGroup.paid ? (
                     <SplitGroupEditor
-                      row={partialEffectiveRow}
-                      synced={partialSyncedRow}
-                      splitMode="by_items"
+                      row={bySeatEffectiveRow}
+                      synced={bySeatSyncedRow}
+                      splitMode="by_seat"
                       includeServiceCharge={includeServiceCharge}
                       giftCardCode={giftCardCode}
                       setGiftCardCode={setGiftCardCode}
@@ -3096,14 +3101,15 @@ export default function OrderPaymentView({
                       onVerifyGift={verifyGiftCard}
                       onRemoveGift={handleRemoveGiftCard}
                       onUpdate={(patch) =>
-                        setPartialRow((prev) => ({ ...prev, ...patch }))
+                        setBySeatRow((prev) => ({ ...prev, ...patch }))
                       }
                       onSelectMethod={(m) =>
-                        setPartialRow((prev) => ({
+                        setBySeatRow((prev) => ({
                           ...prev,
                           paymentMethod: m,
                           lockedCardAmount: 0,
                           lockedCashAmount: 0,
+                          lockedCards: [],
                           cardAmountTendered: "",
                           amountTendered: "",
                           method:
@@ -3112,23 +3118,149 @@ export default function OrderPaymentView({
                               : m === "GiftCard"
                                 ? "Gift Card"
                                 : "Card",
-                          cardType: m === "Cash" || m === "GiftCard" ? "" : prev.cardType,
+                          cardType:
+                            m === "Cash" || m === "GiftCard"
+                              ? ""
+                              : prev.cardType,
                           ...(m !== "GiftCard" ? { giftUseAmount: 0 } : {}),
                         }))
                       }
-                      onSwitchRemainder={(method) =>
-                        setPartialRow((prev) => ({
-                          ...prev,
-                          paymentMethod: method,
-                          method:
-                            method === "Cash"
-                              ? "Cash"
+                      onSwitchRemainder={(method) => {
+                        const pm = bySeatEffectiveRow.paymentMethod || "Card";
+                        const dueRaw = round2(
+                          parseFloat(bySeatEffectiveRow.amount) || 0,
+                        );
+                        const giftUse = round2(
+                          Math.min(
+                            Math.max(
+                              0,
+                              Number(bySeatEffectiveRow.giftUseAmount) || 0,
+                            ),
+                            dueRaw,
+                          ),
+                        );
+                        const due = round2(Math.max(0, dueRaw - giftUse));
+                        const lockedCardR = round2(
+                          Math.max(
+                            0,
+                            Number(bySeatEffectiveRow.lockedCardAmount) || 0,
+                          ),
+                        );
+                        const lockedCashR = round2(
+                          Math.max(
+                            0,
+                            Number(bySeatEffectiveRow.lockedCashAmount) || 0,
+                          ),
+                        );
+                        const effCard = round2(Math.max(0, due - lockedCashR));
+                        const effCash = round2(Math.max(0, due - lockedCardR));
+                        const parsedCard =
+                          bySeatEffectiveRow.cardAmountTendered === "" ||
+                          bySeatEffectiveRow.cardAmountTendered == null
+                            ? NaN
+                            : parseFloat(bySeatEffectiveRow.cardAmountTendered);
+                        const parsedCash =
+                          bySeatEffectiveRow.amountTendered === "" ||
+                          bySeatEffectiveRow.amountTendered == null
+                            ? NaN
+                            : parseFloat(bySeatEffectiveRow.amountTendered);
+                        const cardPay = Number.isFinite(parsedCard)
+                          ? Math.max(0, parsedCard)
+                          : effCard;
+                        const cashPay = Number.isFinite(parsedCash)
+                          ? Math.max(0, parsedCash)
+                          : effCash;
+
+                        if (pm === "Card") {
+                          const rem = round2(
+                            Math.max(0, effCard - Math.min(cardPay, effCard)),
+                          );
+                          const cardPortion = round2(
+                            Math.min(cardPay, effCard),
+                          );
+                          setBySeatRow((prev) => ({
+                            ...prev,
+                            lockedCardAmount: cardPortion,
+                            paymentMethod: method === "Card2" ? "Card" : method,
+                            method:
+                              method === "Cash"
+                                ? "Cash"
+                                : method === "GiftCard"
+                                  ? "Gift Card"
+                                  : "Card",
+                            ...(method === "Cash"
+                              ? { amountTendered: rem.toFixed(2) }
                               : method === "GiftCard"
-                                ? "Gift Card"
-                                : "Card",
-                        }))
-                      }
+                                ? {
+                                    giftUseAmount: round2(giftUse + rem),
+                                    cardAmountTendered: "",
+                                    amountTendered: "",
+                                  }
+                                : { cardAmountTendered: rem.toFixed(2) }),
+                          }));
+                        } else if (pm === "Cash") {
+                          const rem = round2(
+                            Math.max(0, effCash - Math.min(cashPay, effCash)),
+                          );
+                          const cashPortion = round2(
+                            Math.min(cashPay, effCash),
+                          );
+                          setBySeatRow((prev) => ({
+                            ...prev,
+                            lockedCashAmount: cashPortion,
+                            paymentMethod: method,
+                            method:
+                              method === "Cash"
+                                ? "Cash"
+                                : method === "GiftCard"
+                                  ? "Gift Card"
+                                  : "Card",
+                            ...(method === "Card"
+                              ? {
+                                  cardAmountTendered: rem.toFixed(2),
+                                  cardType: "",
+                                }
+                              : method === "GiftCard"
+                                ? {
+                                    giftUseAmount: round2(giftUse + rem),
+                                    cardAmountTendered: "",
+                                    amountTendered: "",
+                                  }
+                                : {}),
+                          }));
+                        } else if (pm === "GiftCard") {
+                          setBySeatRow((prev) => ({
+                            ...prev,
+                            paymentMethod: method,
+                            method:
+                              method === "Cash"
+                                ? "Cash"
+                                : method === "GiftCard"
+                                  ? "Gift Card"
+                                  : "Card",
+                            ...(method === "Card"
+                              ? {
+                                  cardAmountTendered: due.toFixed(2),
+                                  cardType: "",
+                                }
+                              : method === "Cash"
+                                ? { amountTendered: due.toFixed(2) }
+                                : {}),
+                          }));
+                        }
+                      }}
                     />
+                  ) : bySeatGroups.length > 0 &&
+                    bySeatGroups.every((g) => g.paid) ? (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
+                      <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-600" />
+                      <p className="mt-2 text-sm font-black text-emerald-900">
+                        All seats have been paid
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-emerald-700">
+                        No remaining balance due on this order.
+                      </p>
+                    </div>
                   ) : null}
                 </div>
               ) : !isSeatPayMode && billMode === "split" ? (
@@ -3142,7 +3274,7 @@ export default function OrderPaymentView({
                       </p>
                     </div>
                   ) : (
-                  <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-zinc-100 p-1">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-100 p-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -3161,27 +3293,6 @@ export default function OrderPaymentView({
                       }`}
                     >
                       Custom
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!canSplitBySeat}
-                      onClick={() => {
-                        if (!canSplitBySeat) {
-                          toast.error(
-                            "Need items on at least two seats (or a seat + Table) to split by seat.",
-                          );
-                          return;
-                        }
-                        setSplitMode("by_seat");
-                        applySeatSplitRows(splitDue);
-                      }}
-                      className={`h-10 rounded-lg text-xs font-black uppercase tracking-wide disabled:opacity-40 ${
-                        splitMode === "by_seat"
-                          ? "bg-white text-zinc-900 shadow-sm"
-                          : "text-zinc-500"
-                      }`}
-                    >
-                      By seat
                     </button>
                     <button
                       type="button"
@@ -3624,9 +3735,11 @@ export default function OrderPaymentView({
                     : "Per-seat receipt preview — select a group to edit"
                   : isSeatPayMode
                     ? `${seatPayLabel} receipt`
-                    : showSeatFilteredReceipt
-                      ? seatsLabelForRow(selectedSplit) || "Selected seats"
-                      : "Customer receipt preview"}
+                    : isBySeatSelected
+                      ? `${selectedBySeatGroup.label} receipt`
+                      : showSeatFilteredReceipt
+                        ? seatsLabelForRow(selectedSplit) || "Selected seats"
+                        : "Customer receipt preview"}
               </p>
             </div>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 custom-scrollbar">
@@ -3635,6 +3748,7 @@ export default function OrderPaymentView({
                   <User className="h-3.5 w-3.5" />
                   Party name
                   {isSeatPayMode ||
+                  isBySeatSelected ||
                   (billMode === "split" && selectedSplit) ? (
                     <span className="font-bold normal-case tracking-normal text-zinc-400">
                       · this bill
@@ -3644,27 +3758,36 @@ export default function OrderPaymentView({
                 <Input
                   placeholder="Customer name for this receipt"
                   value={
-                    billMode === "split" && selectedSplit
-                      ? String(selectedSplit.name || "")
-                      : guestName
+                    isBySeatSelected
+                      ? String(bySeatRow.name || "")
+                      : billMode === "split" && selectedSplit
+                        ? String(selectedSplit.name || "")
+                        : guestName
                   }
                   onChange={(e) => {
                     const next = e.target.value;
-                    if (billMode === "split" && selectedSplit) {
+                    if (isBySeatSelected) {
+                      setBySeatRow((prev) => ({ ...prev, name: next }));
+                    } else if (billMode === "split" && selectedSplit) {
                       updateSplitRow(selectedSplit.id, { name: next });
                     } else {
                       setGuestName(next);
                     }
                   }}
-                  disabled={billMode === "split" && !selectedSplit}
+                  disabled={
+                    (billMode === "by_seat" && !selectedBySeatGroup) ||
+                    (billMode === "split" && !selectedSplit)
+                  }
                   className="h-10 rounded-xl border-zinc-200 bg-white text-sm font-semibold focus-visible:ring-orange-500 disabled:bg-zinc-100 disabled:text-zinc-400"
                 />
                 <p className="text-[11px] font-medium text-zinc-500">
-                  {billMode === "split" && !selectedSplit
-                    ? "Select a seat/group on the left to set its party name."
-                    : isSeatPayMode || billMode === "split"
-                      ? "Prints as Party on this seat/group receipt only."
-                      : "Prints as Party on the customer receipt."}
+                  {billMode === "by_seat" && !selectedBySeatGroup
+                    ? "Select an unpaid seat to set its party name."
+                    : billMode === "split" && !selectedSplit
+                      ? "Select a seat/group on the left to set its party name."
+                      : isSeatPayMode || isBySeatSelected || billMode === "split"
+                        ? "Prints as Party on this seat/group receipt only."
+                        : "Prints as Party on the customer receipt."}
                 </p>
               </div>
               {showRemainingSeatAccordions ? (
@@ -3803,10 +3926,10 @@ export default function OrderPaymentView({
           >
             {isSubmitting ? (
               <Loader2 className="h-5 w-5 animate-spin" />
-            ) : billMode === "partial" ? (
-              partialDue > 0.009 && partialDue + 0.01 >= total
-                ? `Complete Final Payment ($${partialDue.toFixed(2)})`
-                : `Pay & Print This Bill ($${partialDue.toFixed(2)})`
+            ) : billMode === "by_seat" ? (
+              selectedBySeatGroup && !selectedBySeatGroup.paid
+                ? `Pay ${selectedBySeatGroup.label} ($${selectedBySeatGroup.due.toFixed(2)})`
+                : "All Seats Paid"
             ) : (
               "Complete Payment"
             )}
@@ -4124,54 +4247,40 @@ function SplitGroupEditor({
             <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
               Cash amount
             </label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <DollarSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-                <input
-                  type="number"
-                  min="0"
-                  value={row.amountTendered}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    const syncCustomAmount =
-                      splitMode === "custom" &&
-                      lockedCard === 0 &&
-                      lockedCash === 0 &&
-                      giftUse === 0 &&
-                      (String(row.amount || "") === "" ||
-                        String(row.amount || "") ===
-                          String(row.amountTendered || ""));
-                    onUpdate({
-                      amountTendered: val,
-                      ...(syncCustomAmount ? { amount: val } : {}),
-                    });
-                  }}
-                  placeholder={(
-                    dueRaw === 0 && splitMode === "custom"
-                      ? remainingForRow
-                      : effectiveCashDue
-                  ).toFixed(2)}
-                  className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-              <Button
-                type="button"
-                onClick={() => {
-                  const useRem =
-                    splitMode === "custom" && dueRaw === 0 && remainingForRow > 0;
-                  const exactVal = (
-                    useRem ? remainingForRow : effectiveCashDue
-                  ).toFixed(2);
-                  onUpdate({
-                    ...(useRem ? { amount: exactVal } : {}),
-                    amountTendered: exactVal,
-                  });
-                }}
-                className="h-12 shrink-0 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
-              >
-                Exact
-              </Button>
-            </div>
+            <SplitDollarCentsInput
+              value={row.amountTendered}
+              onChange={(val) => {
+                const syncCustomAmount =
+                  splitMode === "custom" &&
+                  lockedCard === 0 &&
+                  lockedCash === 0 &&
+                  giftUse === 0 &&
+                  (String(row.amount || "") === "" ||
+                    String(row.amount || "") ===
+                      String(row.amountTendered || ""));
+                onUpdate({
+                  amountTendered: val,
+                  ...(syncCustomAmount ? { amount: val } : {}),
+                });
+              }}
+              onExact={() => {
+                const useRem =
+                  splitMode === "custom" && dueRaw === 0 && remainingForRow > 0;
+                const exactVal = (
+                  useRem ? remainingForRow : effectiveCashDue
+                ).toFixed(2);
+                onUpdate({
+                  ...(useRem ? { amount: exactVal } : {}),
+                  amountTendered: exactVal,
+                });
+              }}
+              placeholder={(
+                dueRaw === 0 && splitMode === "custom"
+                  ? remainingForRow
+                  : effectiveCashDue
+              ).toFixed(2)}
+              heightClass="h-12"
+            />
             <p className="text-[11px] font-medium text-zinc-500">
               Enter less than due to pay the rest with Card / Gift.
             </p>
@@ -4475,28 +4584,15 @@ function FullPayOptions({
                 <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                   Cash Amount
                 </label>
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <DollarSign className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      type="number"
-                      min="0"
-                      value={amountTendered}
-                      onChange={(e) => setAmountTendered(e.target.value)}
-                      placeholder={effectiveCashDue.toFixed(2)}
-                      className="h-14 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      setAmountTendered(effectiveCashDue.toFixed(2))
-                    }
-                    className="h-14 shrink-0 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
-                  >
-                    Exact
-                  </Button>
-                </div>
+                <SplitDollarCentsInput
+                  value={amountTendered}
+                  onChange={(val) => setAmountTendered(val)}
+                  onExact={() =>
+                    setAmountTendered(effectiveCashDue.toFixed(2))
+                  }
+                  placeholder={effectiveCashDue.toFixed(2)}
+                  heightClass="h-14"
+                />
               </div>
               {cashOverpay > 0 &&
                 (includeServiceCharge ? (

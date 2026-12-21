@@ -1165,6 +1165,12 @@ function OrderPageContent() {
         if (timeA || timeB) return timeB - timeA;
         return String(b?._id || "").localeCompare(String(a?._id || ""));
       }
+      // Default: sort by admin product displayOrder (positive numbers first, ascending)
+      const orderA = Number(a?.displayOrder) || 0;
+      const orderB = Number(b?.displayOrder) || 0;
+      if (orderA > 0 && orderB > 0) return orderA - orderB;
+      if (orderA > 0) return -1;
+      if (orderB > 0) return 1;
       return 0;
     });
 

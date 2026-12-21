@@ -411,12 +411,14 @@ export default function PrintJobDetailPage() {
                   <div className="flex justify-between items-start gap-3">
                     <dt className="text-zinc-500 shrink-0">Split Slip</dt>
                     <dd className="font-medium text-zinc-900 text-right">
-                      {job.metadata?.isSplitReceipt
+                      {job.metadata?.splitIndex && job.metadata?.splitTotal
                         ? `${job.metadata.splitIndex}/${job.metadata.splitTotal}`
-                        : seatFilter.seatNumber != null
-                          ? `Seat ${seatFilter.seatNumber}`
-                          : "Table"}
-                      {job.metadata?.splitName
+                        : job.metadata?.isSplitReceipt && job.metadata?.splitName
+                          ? job.metadata.splitName
+                          : seatFilter.seatNumber != null
+                            ? `Seat ${seatFilter.seatNumber}`
+                            : "Split Bill"}
+                      {job.metadata?.splitIndex && job.metadata?.splitTotal && job.metadata?.splitName
                         ? ` · ${job.metadata.splitName}`
                         : seatFilter.filter && !job.metadata?.splitName
                           ? seatFilter.seatNumber != null
@@ -439,7 +441,9 @@ export default function PrintJobDetailPage() {
                   <dt className="text-zinc-500">Print Type</dt>
                   <dd className="font-medium text-zinc-800">
                     {job.metadata?.isSplitReceipt
-                      ? `Split Receipt (${job.metadata.splitIndex}/${job.metadata.splitTotal})`
+                      ? job.metadata.splitIndex && job.metadata.splitTotal
+                        ? `Split Receipt (${job.metadata.splitIndex}/${job.metadata.splitTotal})`
+                        : "Split Receipt"
                       : PRINT_TYPE_LABELS[job.printType] || job.printType}
                   </dd>
                 </div>

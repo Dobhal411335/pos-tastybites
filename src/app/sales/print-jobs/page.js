@@ -920,7 +920,11 @@ export default function PrintJobsPage() {
                                 variant="outline"
                                 className="text-[9px] px-1.5 py-0 h-4 border-violet-200 text-violet-700 bg-violet-50 font-medium"
                               >
-                                Split {job.metadata.splitIndex}/{job.metadata.splitTotal}
+                                {job.metadata.splitIndex && job.metadata.splitTotal
+                                  ? `Split ${job.metadata.splitIndex}/${job.metadata.splitTotal}`
+                                  : job.metadata.splitName
+                                    ? `Split · ${job.metadata.splitName}`
+                                    : "Split"}
                               </Badge>
                             )}
                             {isReprintChild && (

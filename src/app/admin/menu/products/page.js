@@ -51,6 +51,8 @@ export default function ProductsPage() {
 
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState(null);
+  const [orderDrafts, setOrderDrafts] = useState({});
+  const [savingOrderId, setSavingOrderId] = useState(null);
 
   const fetchInitialData = async () => {
     try {
@@ -208,14 +210,71 @@ export default function ProductsPage() {
     }
   };
 
-  const filteredProducts = products.filter(p => {
-    const term = searchQuery.toLowerCase();
-    const catName = p.category?.name?.toLowerCase() || "";
-    const matchesSearch = p.name.toLowerCase().includes(term) || catName.includes(term);
-    
-    if (filterCategory === "all") return matchesSearch;
-    return matchesSearch && p.category?._id === filterCategory;
-  });
+  const handleSaveDisplayOrder = async (product) => {
+    const rawDraft = orderDrafts[product._id];
+    if (rawDraft === undefined) return;
+    const parsed = Math.floor(Number(rawDraft) || 0);
+    const nextOrder = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    const currentOrder = Number(product.displayOrder) || 0;
+    if (nextOrder === currentOrder) {
+      setOrderDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[product._id];
+        return copy;
+      });
+      return;
+    }
+
+    try {
+      setSavingOrderId(product._id);
+      const res = await fetch(`/api/menu/products/${product._id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayOrder: nextOrder }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setProducts((prev) =>
+          prev.map((item) =>
+            item._id === product._id
+              ? { ...item, displayOrder: nextOrder }
+              : item,
+          ),
+        );
+        setOrderDrafts((prev) => {
+          const copy = { ...prev };
+          delete copy[product._id];
+          return copy;
+        });
+        toast.success(`Order updated for ${product.name}`);
+      } else {
+        toast.error(json.message || "Failed to update order.");
+      }
+    } catch {
+      toast.error("An error occurred while updating order.");
+    } finally {
+      setSavingOrderId(null);
+    }
+  };
+
+  const filteredProducts = products
+    .filter((p) => {
+      const term = searchQuery.toLowerCase();
+      const catName = p.category?.name?.toLowerCase() || "";
+      const matchesSearch =
+        p.name.toLowerCase().includes(term) || catName.includes(term);
+
+      if (filterCategory === "all") return matchesSearch;
+      return matchesSearch && p.category?._id === filterCategory;
+    })
+    .sort((a, b) => {
+      const orderA = Number(a.displayOrder) || 0;
+      const orderB = Number(b.displayOrder) || 0;
+      if (orderA > 0 && orderB > 0) return orderA - orderB;
+      if (orderA > 0) return -1;
+      if (orderB > 0) return 1;
+      return 0;
+    });
 
   return (
     <div className="flex flex-col overflow-hidden" style={{ backgroundColor: PALETTE.canvas, color: PALETTE.ink }}>
@@ -410,8 +469,11 @@ export default function ProductsPage() {
                 <Table>
                   <TableHeader className="bg-zinc-50 sticky top-0 z-10 border-b border-zinc-200">
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="w-[50%] text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                      <TableHead className="w-[45%] text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
                         Product / Category <ArrowUpDown className="inline w-3 h-3 ml-1" />
+                      </TableHead>
+                      <TableHead className="w-28 text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-4">
+                        Order
                       </TableHead>
                       <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
                         Status
@@ -433,6 +495,9 @@ export default function ProductsPage() {
                                 <div className="h-3 w-24 bg-zinc-200 rounded animate-pulse" />
                               </div>
                             </div>
+                          </TableCell>
+                          <TableCell className="px-4">
+                            <div className="h-9 w-20 bg-zinc-200 rounded animate-pulse" />
                           </TableCell>
                           <TableCell className="px-6">
                             <div className="h-6 w-16 bg-zinc-200 rounded-full animate-pulse" />
@@ -456,6 +521,41 @@ export default function ProductsPage() {
                                 {p.category?.name || "Uncategorized"} 
                                 {p.productCode ? ` • ${p.productCode}` : ""}
                               </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-4 py-3">
+                            <div className="flex items-center gap-1.5">
+                              <Input
+                                type="number"
+                                min="0"
+                                step="1"
+                                placeholder="0"
+                                value={
+                                  orderDrafts[p._id] !== undefined
+                                    ? orderDrafts[p._id]
+                                    : Number(p.displayOrder) > 0
+                                      ? String(p.displayOrder)
+                                      : ""
+                                }
+                                onChange={(e) =>
+                                  setOrderDrafts((prev) => ({
+                                    ...prev,
+                                    [p._id]: e.target.value,
+                                  }))
+                                }
+                                onBlur={() => handleSaveDisplayOrder(p)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.currentTarget.blur();
+                                  }
+                                }}
+                                disabled={savingOrderId === p._id}
+                                className="h-9 w-20 bg-white border-zinc-200 text-[14px] font-semibold text-center tabular-nums"
+                                aria-label={`Display order for ${p.name}`}
+                              />
+                              {savingOrderId === p._id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400 shrink-0" />
+                              ) : null}
                             </div>
                           </TableCell>
                           <TableCell className="px-6">
@@ -500,7 +600,7 @@ export default function ProductsPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={3} className="h-32 text-center text-zinc-500 text-[15px]">
+                        <TableCell colSpan={4} className="h-32 text-center text-zinc-500 text-[15px]">
                           No products found matching &quot;{searchQuery}&quot;
                         </TableCell>
                       </TableRow>

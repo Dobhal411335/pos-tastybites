@@ -50,6 +50,7 @@ export default function SalesPaymentThankYouPage() {
   const orderId = params?.orderId;
   const sessionIdParam = searchParams?.get("sessionId") || null;
   const returnTo = searchParams?.get("returnTo") || null;
+  const tabParam = searchParams?.get("tab") || null;
   const seatParam = searchParams?.get("seat");
   const seatMode =
     seatParam === null || seatParam === undefined || seatParam === ""
@@ -66,6 +67,7 @@ export default function SalesPaymentThankYouPage() {
   const [isNewOrderReleaseOpen, setIsNewOrderReleaseOpen] = useState(false);
   const [isReleasing, setIsReleasing] = useState(false);
   const [tableReleased, setTableReleased] = useState(false);
+  const [seatReleased, setSeatReleased] = useState(false);
 
   const resolvedSessionId = useMemo(() => {
     if (sessionIdParam) return sessionIdParam;
@@ -302,9 +304,36 @@ export default function SalesPaymentThankYouPage() {
     return false;
   };
 
+  const handleReleaseCurrentSeat = async () => {
+    if (!resolvedSessionId || !(order?._id || orderId)) return false;
+    setIsReleasing(true);
+    const ok = await releaseSeat({
+      sid: resolvedSessionId,
+      oid: order?._id || orderId,
+      seat: seatPayNumber,
+    });
+    setIsReleasing(false);
+    if (ok) {
+      setSeatReleased(true);
+      toast.success(`${seatPayLabel || "Seat"} released`);
+      return true;
+    }
+    return false;
+  };
+
+  const goToPaymentPage = useCallback(() => {
+    const id = order?._id || orderId;
+    if (!id) return;
+    const q = new URLSearchParams();
+    if (resolvedSessionId) q.set("sessionId", String(resolvedSessionId));
+    if (returnTo) q.set("returnTo", returnTo);
+    q.set("tab", tabParam || "by_seat");
+    router.push(`/sales/payment/${id}?${q.toString()}`);
+  }, [order?._id, orderId, resolvedSessionId, returnTo, tabParam, router]);
+
   const handleDone = () => {
-    // Seat-only pays still offer seat release; table release is its own button.
-    if (seatMode != null && resolvedSessionId && !tableReleased) {
+    // Seat-only pays offer seat release on the button itself; avoid double prompt if already released.
+    if (seatMode != null && resolvedSessionId && !tableReleased && !seatReleased) {
       setIsSeatReleaseOpen(true);
       return;
     }
@@ -667,6 +696,16 @@ export default function SalesPaymentThankYouPage() {
           ) : null}
 
           <div className="space-y-2">
+            {isPartial ? (
+              <Button
+                type="button"
+                onClick={goToPaymentPage}
+                className="h-14 w-full rounded-xl bg-indigo-600 text-base font-bold text-white shadow-none hover:bg-indigo-700 sm:text-lg"
+              >
+                <CreditCard className="mr-2 h-5 w-5" />
+                Return to Payment (Remaining Seats)
+              </Button>
+            ) : null}
             <Button
               type="button"
               onClick={handleNewOrder}
@@ -696,17 +735,43 @@ export default function SalesPaymentThankYouPage() {
                 </span>
               </Button>
               {isTableSession && !tableReleased ? (
-                <Button
-                  type="button"
-                  onClick={() => handleReleaseTable({ thenGoFloor: true })}
-                  disabled={isReleasing}
-                  className="h-14 rounded-xl bg-emerald-700 px-2 text-sm font-bold text-white shadow-none hover:bg-emerald-800 sm:text-base"
-                >
-                  <DoorOpen className="mr-1.5 h-5 w-5 shrink-0 sm:mr-2" />
-                  <span className="truncate">
-                    {isReleasing ? "Releasing..." : "Release table"}
-                  </span>
-                </Button>
+                isPartial && seatMode != null ? (
+                  <Button
+                    type="button"
+                    onClick={handleReleaseCurrentSeat}
+                    disabled={isReleasing || seatReleased}
+                    className={`h-14 rounded-xl px-2 text-sm font-bold text-white shadow-none sm:text-base ${
+                      seatReleased
+                        ? "bg-emerald-600/80 cursor-default"
+                        : "bg-emerald-700 hover:bg-emerald-800"
+                    }`}
+                  >
+                    {seatReleased ? (
+                      <Check className="mr-1.5 h-5 w-5 shrink-0 sm:mr-2" />
+                    ) : (
+                      <DoorOpen className="mr-1.5 h-5 w-5 shrink-0 sm:mr-2" />
+                    )}
+                    <span className="truncate">
+                      {isReleasing
+                        ? "Releasing..."
+                        : seatReleased
+                          ? `${seatPayLabel || "Seat"} released`
+                          : `Release ${seatPayLabel || "seat"}`}
+                    </span>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={() => handleReleaseTable({ thenGoFloor: true })}
+                    disabled={isReleasing}
+                    className="h-14 rounded-xl bg-emerald-700 px-2 text-sm font-bold text-white shadow-none hover:bg-emerald-800 sm:text-base"
+                  >
+                    <DoorOpen className="mr-1.5 h-5 w-5 shrink-0 sm:mr-2" />
+                    <span className="truncate">
+                      {isReleasing ? "Releasing..." : "Release table"}
+                    </span>
+                  </Button>
+                )
               ) : null}
               <Button
                 type="button"
@@ -722,6 +787,10 @@ export default function SalesPaymentThankYouPage() {
           {tableReleased ? (
             <p className="text-center text-[11px] font-bold text-emerald-700">
               Table released — start a new sitting from the floor.
+            </p>
+          ) : seatReleased ? (
+            <p className="text-center text-[11px] font-bold text-emerald-700">
+              {seatPayLabel || "Seat"} released — return to payment to settle the remaining seats.
             </p>
           ) : (
             <p className="text-center text-[11px] font-medium text-zinc-400">

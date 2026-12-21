@@ -145,6 +145,7 @@ function normalizeProduct(raw) {
     id: toId(raw._id ?? raw.id),
     name: String(raw.name ?? ''),
     productCode: raw.productCode ? String(raw.productCode) : undefined,
+    displayOrder: Number(raw.displayOrder) || 0,
     productType:
       String(raw.productType || 'KITCHEN').toUpperCase() === 'BAR'
         ? 'BAR'

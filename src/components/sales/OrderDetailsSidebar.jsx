@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Loader2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Loader2, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -86,24 +87,88 @@ export default function OrderDetailsSidebar({
   actions = [],
   showBackdrop = false,
 }) {
+  const router = useRouter();
   const isOpen = open !== undefined ? Boolean(open) : Boolean(order);
   const orderStatusUpper = String(order?.status || "").toUpperCase();
+  const paymentStatusUpper = String(order?.paymentStatus || "").toUpperCase();
   const isOnlineOrder = order?.source === "ONLINE";
+
+  const seatGroupsForPay = groupItemsBySeat(order?.items || []);
+  const hasAssignedSeats = seatGroupsForPay.some(
+    (g) => normalizeSeatNumber(g.seatNumber) != null,
+  );
+  const canPayBySeat =
+    Boolean(order?._id) &&
+    hasAssignedSeats &&
+    orderStatusUpper !== "WAIVED" &&
+    orderStatusUpper !== "CANCELLED" &&
+    orderStatusUpper !== "PAID" &&
+    paymentStatusUpper !== "PAID";
+
+  const seatNumbersLabel = seatGroupsForPay
+    .map((g) => {
+      const n = normalizeSeatNumber(g.seatNumber);
+      return n == null ? "Table" : String(n);
+    })
+    .join(", ");
+
+  const handlePayBySeat = () => {
+    if (!order?._id) return;
+    const rawSession = order?.tableSession;
+    const sid =
+      rawSession && typeof rawSession === "object"
+        ? rawSession._id || rawSession.id || null
+        : rawSession || null;
+    const q = new URLSearchParams();
+    if (sid) q.set("sessionId", String(sid));
+    if (typeof window !== "undefined") {
+      q.set("returnTo", window.location.pathname + window.location.search);
+    }
+    q.set("tab", "by_seat");
+    onClose?.();
+    router.push(`/sales/payment/${order._id}?${q.toString()}`);
+  };
 
   const visibleActions = (Array.isArray(actions) ? actions : []).filter(Boolean);
   const hasCloseAction = visibleActions.some((a) => a.key === "close");
-  const allActions = hasCloseAction
-    ? visibleActions
-    : [
-        ...visibleActions,
-        {
-          key: "close",
-          label: "Close",
-          onClick: onClose,
+  const hasPayBySeatAction = visibleActions.some((a) => a.key === "pay-by-seat");
+  const payBySeatAction =
+    canPayBySeat && !hasPayBySeatAction
+      ? {
+          key: "pay-by-seat",
+          label: `Pay by Seat (${seatNumbersLabel})`,
+          icon: Users,
+          fullWidth: true,
+          onClick: handlePayBySeat,
           className:
-            "h-10 rounded-xl border border-zinc-500 bg-orange-500 text-white hover:bg-orange-600 font-bold shadow-none",
-        },
-      ];
+            "h-10 rounded-xl border border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700 font-bold shadow-none",
+        }
+      : null;
+
+  let allActions;
+  if (hasCloseAction) {
+    const closeIdx = visibleActions.findIndex((a) => a.key === "close");
+    allActions = payBySeatAction
+      ? [
+          ...visibleActions.slice(0, closeIdx),
+          payBySeatAction,
+          ...visibleActions.slice(closeIdx),
+        ]
+      : visibleActions;
+  } else {
+    allActions = [
+      ...visibleActions,
+      ...(payBySeatAction ? [payBySeatAction] : []),
+      {
+        key: "close",
+        label: "Close",
+        onClick: onClose,
+        fullWidth: true,
+        className:
+          "h-10 rounded-xl border border-zinc-500 bg-orange-500 text-white hover:bg-orange-600 font-bold shadow-none",
+      },
+    ];
+  }
 
   return (
     <>

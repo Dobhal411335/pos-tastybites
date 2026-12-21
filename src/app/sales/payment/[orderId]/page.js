@@ -15,6 +15,7 @@ export default function SalesPaymentPage() {
   const orderId = params?.orderId;
   const sessionIdParam = searchParams?.get("sessionId") || null;
   const returnTo = searchParams?.get("returnTo") || null;
+  const tabParam = searchParams?.get("tab") || null;
   const seatParam = searchParams?.get("seat");
   const seatMode =
     seatParam === null || seatParam === undefined || seatParam === ""
@@ -125,7 +126,7 @@ export default function SalesPaymentPage() {
     };
   }, [orderId, reloadKey]);
 
-  const handlePaid = (updatedOrder) => {
+  const handlePaid = (updatedOrder, meta = {}) => {
     const paid = updatedOrder || order;
     if (!paid) return;
 
@@ -174,13 +175,22 @@ export default function SalesPaymentPage() {
     const q = new URLSearchParams();
     if (resolvedSessionId) q.set("sessionId", String(resolvedSessionId));
     if (returnTo) q.set("returnTo", returnTo);
-    if (seatMode != null) {
+    const effectiveSeat =
+      meta?.seatNumber !== undefined ? meta.seatNumber : seatMode;
+    if (effectiveSeat != null) {
       q.set(
         "seat",
-        seatMode === "table" || seatMode === "TABLE"
+        effectiveSeat === "table" || effectiveSeat === "TABLE"
           ? "table"
-          : String(normalizeSeatNumber(seatMode) ?? seatMode),
+          : String(normalizeSeatNumber(effectiveSeat) ?? effectiveSeat),
       );
+    } else if (meta?.fromTab === "by_seat") {
+      q.set("seat", "table");
+    }
+    if (meta?.fromTab) {
+      q.set("tab", String(meta.fromTab));
+    } else if (tabParam) {
+      q.set("tab", String(tabParam));
     }
     const qs = q.toString();
     router.push(
@@ -245,6 +255,7 @@ export default function SalesPaymentPage() {
         onPaid={handlePaid}
         redeemNote="POS Payment"
         seatMode={seatMode}
+        initialTab={tabParam}
         restaurantDetails={restaurantDetails}
       />
     </div>

@@ -69,6 +69,7 @@ export const PUT = withAuth(async (request, { params }) => {
       name,
       category,
       productCode,
+      displayOrder,
       productType,
       description,
       taxes,
@@ -103,6 +104,11 @@ export const PUT = withAuth(async (request, { params }) => {
       }
     }
     if (productCode !== undefined) updateData.productCode = productCode;
+    if (displayOrder !== undefined) {
+      const parsedOrder = Math.floor(Number(displayOrder) || 0);
+      updateData.displayOrder = Number.isFinite(parsedOrder) && parsedOrder >= 0 ? parsedOrder : 0;
+      updateData.updatedAt = new Date();
+    }
     if (description !== undefined) updateData.description = description;
     if (taxes !== undefined) {
       updateData.taxes = taxes;

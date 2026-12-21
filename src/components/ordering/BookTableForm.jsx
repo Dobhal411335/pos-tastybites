@@ -27,6 +27,9 @@ import {
 } from "@/lib/restaurantTime";
 import { countryCodes } from "@/utils/countryCodes";
 import { REASON_FOR_VISIT_OPTIONS } from "@/lib/public/reservationOptions";
+import TurnstileWidget, {
+  isTurnstileClientEnabled,
+} from "@/components/common/TurnstileWidget";
 import Image from "next/image"
 function formatDateLabel(iso) {
   try {
@@ -117,6 +120,9 @@ export default function BookTableForm() {
   const [otpSent, setOtpSent] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
   const [otp, setOtp] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileRequired = isTurnstileClientEnabled();
   const [form, setForm] = useState(() => emptyForm(today));
   /** Bump to remount the form DOM after a successful booking (clears autofill too). */
   const [formKey, setFormKey] = useState(0);
@@ -126,6 +132,8 @@ export default function BookTableForm() {
     setOtp("");
     setOtpSent(false);
     setEmailVerified(false);
+    setTurnstileToken("");
+    setTurnstileResetKey((k) => k + 1);
     setFormKey((k) => k + 1);
   };
 
@@ -182,6 +190,10 @@ export default function BookTableForm() {
       toast.error("Enter a valid email first.");
       return;
     }
+    if (turnstileRequired && !turnstileToken) {
+      toast.error('Please complete the "I am not a robot" check first.');
+      return;
+    }
     setSendingOtp(true);
     try {
       const res = await fetch(`${publicApiBase(slug)}/reservations/send-otp`, {
@@ -190,6 +202,7 @@ export default function BookTableForm() {
         body: JSON.stringify({
           email: form.email.trim(),
           name: fullNameFromForm(form),
+          turnstileToken: turnstileToken || undefined,
         }),
       });
       const json = await res.json();
@@ -208,6 +221,10 @@ export default function BookTableForm() {
       toast.error(err.message || "Could not send verification code");
     } finally {
       setSendingOtp(false);
+      if (turnstileRequired) {
+        setTurnstileToken("");
+        setTurnstileResetKey((k) => k + 1);
+      }
     }
   };
 
@@ -428,6 +445,13 @@ export default function BookTableForm() {
                             : "Verify email"}
                     </Button>
                   </div>
+                  {!emailVerified ? (
+                    <TurnstileWidget
+                      onVerify={setTurnstileToken}
+                      resetKey={turnstileResetKey}
+                      className="justify-start pt-1"
+                    />
+                  ) : null}
                 </div>
 
                 {otpSent && !emailVerified ? (

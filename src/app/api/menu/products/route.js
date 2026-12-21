@@ -32,6 +32,7 @@ export const GET = withAuth(async (request) => {
       .populate("category", "name status")
       .populate("discount")
       .populate("taxes")
+      .sort({ displayOrder: 1, createdAt: 1 })
       .lean();
 
     return sendSuccess(products, "Products retrieved successfully");

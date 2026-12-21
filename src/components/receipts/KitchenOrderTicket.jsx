@@ -251,8 +251,8 @@ const KitchenOrderTicket = ({
                           </div>
                         )}
                         {(item.notes || item.specialInstructions) && (
-                          <div className="pl-6 mt-1.5 text-[13px] leading-snug italic receipt-bold text-zinc-900">
-                            Note: {item.notes || item.specialInstructions}
+                          <div className="pl-6 mt-1.5 text-[13px] leading-snug italic receipt-bold text-zinc-900 whitespace-pre-line">
+                            {item.notes || item.specialInstructions}
                           </div>
                         )}
                       </div>

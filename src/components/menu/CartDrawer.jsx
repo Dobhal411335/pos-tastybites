@@ -41,6 +41,9 @@ import {
   todayRestaurantISO,
 } from "@/lib/restaurantTime";
 import { getTodayRestaurantHours } from "@/lib/public/restaurantHours";
+import TurnstileWidget, {
+  isTurnstileClientEnabled,
+} from "@/components/common/TurnstileWidget";
 
 function toDateOnly(value) {
   if (!value) return null;
@@ -324,6 +327,7 @@ export default function CartDrawer({ open = false, onOpenChange, mode = "drawer"
         body: JSON.stringify({
           email: data.email,
           fullName: data.fullName,
+          turnstileToken: data.turnstileToken || undefined,
         }),
       });
       const json = await res.json();
@@ -337,8 +341,10 @@ export default function CartDrawer({ open = false, onOpenChange, mode = "drawer"
       } else {
         toast.success("Verification code sent to your email");
       }
+      return true;
     } catch (err) {
       toast.error(err.message || "Could not send verification code");
+      return false;
     } finally {
       setSendingOtp(false);
     }
@@ -947,6 +953,9 @@ function CheckoutFlowModal({
   const [digits, setDigits] = useState(["", "", "", ""]);
   const inputsRef = useRef([]);
   const [seconds, setSeconds] = useState(42);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileRequired = isTurnstileClientEnabled();
   const watchedOfferDate = watch("offerFulfillmentDate");
   const watchedPickupTime = watch("pickupTime");
 
@@ -1008,6 +1017,8 @@ function CheckoutFlowModal({
       });
       setDigits(["", "", "", ""]);
       setSeconds(42);
+      setTurnstileToken("");
+      setTurnstileResetKey((k) => k + 1);
       return;
     }
     if (step === 1 && guest) {
@@ -1099,7 +1110,23 @@ function CheckoutFlowModal({
                 transition={{ duration: 0.22 }}
               >
             <form
-              onSubmit={handleSubmit(onSubmitDetails)}
+              onSubmit={handleSubmit(async (data) => {
+                if (turnstileRequired && !turnstileToken) {
+                  toast.error('Please complete the "I am not a robot" check first.');
+                  return;
+                }
+                try {
+                  await onSubmitDetails({
+                    ...data,
+                    turnstileToken: turnstileToken || undefined,
+                  });
+                } finally {
+                  if (turnstileRequired) {
+                    setTurnstileToken("");
+                    setTurnstileResetKey((k) => k + 1);
+                  }
+                }
+              })}
               className="grid grid-cols-1 gap-6 p-4 lg:grid-cols-12"
             >
               <div className="space-y-3 lg:col-span-7">
@@ -1380,13 +1407,19 @@ function CheckoutFlowModal({
                 </div>
 
                 <div className="space-y-2 pt-2">
+                  <TurnstileWidget
+                    onVerify={setTurnstileToken}
+                    resetKey={turnstileResetKey}
+                    className="pb-1"
+                  />
                   <button
                     type="submit"
                     disabled={
                       submitting ||
                       activeSlots.length === 0 ||
                       quoting ||
-                      !totals.totalAmount
+                      !totals.totalAmount ||
+                      (turnstileRequired && !turnstileToken)
                     }
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold text-white shadow-lg hover:bg-primary-hover disabled:opacity-60"
                   >
