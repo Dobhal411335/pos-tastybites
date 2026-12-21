@@ -73,6 +73,12 @@ function getOrderGrandTotal(order) {
   return Number(order?.totalAmount || 0) + Number(order?.tipAmount || 0);
 }
 
+function getOrderSortRank(order) {
+  const status = String(order?.status || "").toUpperCase();
+  if (status === "COMPLETED" && !isOrderPaid(order)) return 1;
+  return STATUS_RANK[status] ?? 9;
+}
+
 function isOrderPaid(order) {
   return order?.paymentStatus === "PAID" || order?.status === "PAID";
 }
@@ -513,8 +519,8 @@ function TodayOrdersPageContent() {
       return matchesTab && matchesSearch;
     })
     .sort((a, b) => {
-      const rankA = STATUS_RANK[a.status?.toUpperCase()] ?? 9;
-      const rankB = STATUS_RANK[b.status?.toUpperCase()] ?? 9;
+      const rankA = getOrderSortRank(a);
+      const rankB = getOrderSortRank(b);
       if (rankA !== rankB) return rankA - rankB;
       return new Date(b.createdAt) - new Date(a.createdAt);
     });
@@ -706,12 +712,17 @@ function TodayOrdersPageContent() {
     Boolean(selectedOrder?.onlineKotSentAt) &&
     !["CANCELLED", "WAIVED"].includes(orderStatusUpper);
 
-  const canWaive =
-    selectedOrder &&
+  const canPayRegular =
+    Boolean(selectedOrder) &&
     !isOnlineOrder &&
     !isOrderPaid(selectedOrder) &&
     ["PENDING", "CONFIRMED"].includes(orderStatusUpper);
-  const showPayNow = canWaive || canPayOnline;
+  const canWaive =
+    Boolean(selectedOrder) &&
+    !isOrderPaid(selectedOrder) &&
+    (["PENDING", "CONFIRMED"].includes(orderStatusUpper) ||
+      (isOnlineOrder && orderStatusUpper === "COMPLETED"));
+  const showPayNow = canPayRegular || canPayOnline;
   const canPrintPrePaymentBill =
     Boolean(selectedOrder?._id) &&
     !isOrderPaid(selectedOrder) &&

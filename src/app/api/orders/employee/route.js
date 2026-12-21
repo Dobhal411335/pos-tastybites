@@ -1314,8 +1314,15 @@ export const PATCH = withAuth(async (request) => {
       return sendError(new Error("Already Closed"), `Order is already ${order.status}`, 400);
     }
 
-    if (!["PENDING", "CONFIRMED"].includes(order.status)) {
-      return sendError(new Error("Invalid Status"), "Only pending or confirmed orders can be waived", 400);
+    const canWaiveStatus =
+      ["PENDING", "CONFIRMED"].includes(order.status) ||
+      (order.source === "ONLINE" && order.status === "COMPLETED");
+    if (!canWaiveStatus) {
+      return sendError(
+        new Error("Invalid Status"),
+        "Only pending, confirmed, or unpaid completed online orders can be waived",
+        400
+      );
     }
 
     order.status = "WAIVED";
