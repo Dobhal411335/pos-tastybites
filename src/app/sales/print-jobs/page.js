@@ -700,6 +700,7 @@ export default function PrintJobsPage() {
                 <SelectItem value="KOT" className="text-xs">KOT</SelectItem>
                 <SelectItem value="BAR_RECEIPT" className="text-xs">Bar Receipt</SelectItem>
                 <SelectItem value="STAFF_PERFORMANCE" className="text-xs">Staff Report</SelectItem>
+                <SelectItem value="GIFT_CARD_RECEIPT" className="text-xs">Gift Card</SelectItem>
               </SelectContent>
             </Select>
 

@@ -1047,6 +1047,17 @@ function buildKotTicketInner({
   guestCount,
   isReprint = false,
 }) {
+  if (
+    String(job?.printType || "").toUpperCase() === "GIFT_CARD_RECEIPT" ||
+    job?.metadata?.giftcardId
+  ) {
+    return buildGiftCardReceiptTicket({
+      job,
+      restaurantName,
+      serverName,
+      isReprint,
+    });
+  }
 
   const e = encoder();
   e.init();
@@ -1849,8 +1860,8 @@ export function buildTicketFromJob({
       : Boolean(job?.parentPrintJobId || job?.metadata?.isReprint) ||
         (Number(job?.attemptCount) || 0) > 1;
 
-  const printType = job?.printType || "KOT";
-  if (printType === "GIFT_CARD_RECEIPT") {
+  const printType = String(job?.printType || "KOT").trim().toUpperCase();
+  if (printType === "GIFT_CARD_RECEIPT" || job?.metadata?.giftcardId) {
     return buildGiftCardReceiptTicket({
       job,
       restaurantName,
@@ -1938,7 +1949,7 @@ export function buildGiftCardReceiptTicket({
         ? cardType
           ? `Card (${cardType})`
           : "Card"
-        : paymentMethod || "—";
+        : paymentMethod || "-";
 
     const cardName = String(meta.cardName || "Gift Card").trim();
     const recipientName = String(meta.recipientName || "").trim();

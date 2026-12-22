@@ -26,6 +26,7 @@ export {
 export {
   buildTestTicket,
   buildStaffPerformanceTicket,
+  buildGiftCardReceiptTicket,
   buildKotTicket,
   buildBarTicket,
   buildReceiptTicket,
