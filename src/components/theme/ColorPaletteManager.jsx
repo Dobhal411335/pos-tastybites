@@ -275,12 +275,15 @@ export default function ColorPaletteManager({ mode = "admin" }) {
       {/* PRESET PALETTES */}
       <Card className="border-border bg-surface">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base text-foreground">
-            Quick Preset Themes
+          <CardTitle className="flex items-center justify-between text-base text-foreground">
+            <span>Quick Preset Themes</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              {COLOR_PALETTE_PRESETS.length} presets
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid max-h-[460px] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {COLOR_PALETTE_PRESETS.map((preset) => {
               const isSelected =
                 selectedPresetId === preset.id ||

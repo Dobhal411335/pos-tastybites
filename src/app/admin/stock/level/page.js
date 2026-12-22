@@ -51,7 +51,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { PALETTE } from "@/utils/paletteeColor";
 import { useRouter } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -225,7 +225,6 @@ export default function StockLevelPage() {
       className="flex flex-col overflow-hidden min-h-screen"
       style={{ backgroundColor: PALETTE.canvas, color: PALETTE.ink }}
     >
-      <Toaster position="top-right" richColors />
 
       <StockLevelEmailDialog
         open={emailOpen}

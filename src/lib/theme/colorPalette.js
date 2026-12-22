@@ -29,6 +29,93 @@ export const DEFAULT_COLOR_PALETTE = {
 
 export const PALETTE_TOKEN_KEYS = Object.keys(DEFAULT_COLOR_PALETTE);
 
+function adjustHexBrightness(hex, factor = 0.84) {
+  const clean = String(hex || "#000000").trim().replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return "#000000";
+  const r = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(0, 2), 16) * factor)));
+  const g = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
+  const b = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
+  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function mixHex(hexA, hexB, weightB = 0.5) {
+  const a = String(hexA || "#ffffff").trim().replace("#", "");
+  const b = String(hexB || "#000000").trim().replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(a) || !/^[0-9a-fA-F]{6}$/.test(b)) return "#e4e4e7";
+  const ch = (i) =>
+    Math.max(
+      0,
+      Math.min(
+        255,
+        Math.round(
+          parseInt(a.slice(i, i + 2), 16) * (1 - weightB) +
+            parseInt(b.slice(i, i + 2), 16) * weightB
+        )
+      )
+    )
+      .toString(16)
+      .padStart(2, "0");
+  return `#${ch(0)}${ch(2)}${ch(4)}`;
+}
+
+function contrastText(hex) {
+  const clean = String(hex || "#000000").trim().replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return "#ffffff";
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.68 ? "#1f2937" : "#ffffff";
+}
+
+function createPreset({
+  id,
+  name,
+  description,
+  primary,
+  secondary,
+  accent,
+  background,
+  surface = "#ffffff",
+  foreground,
+  destructive = "#dc2626",
+  success = "#059669",
+  warning = "#d97706",
+}) {
+  const p = primary.toLowerCase();
+  const s = secondary.toLowerCase();
+  const bg = background.toLowerCase();
+  const surf = surface.toLowerCase();
+  const fg = foreground.toLowerCase();
+  const acc = (accent || background).toLowerCase();
+  return {
+    id,
+    name,
+    description,
+    palette: {
+      primary: p,
+      primaryHover: adjustHexBrightness(p, 0.82),
+      primaryForeground: contrastText(p),
+      secondary: s,
+      secondaryHover: adjustHexBrightness(s, 0.82),
+      secondaryForeground: contrastText(s),
+      destructive: destructive.toLowerCase(),
+      destructiveHover: adjustHexBrightness(destructive, 0.82),
+      destructiveForeground: "#ffffff",
+      success: success.toLowerCase(),
+      warning: warning.toLowerCase(),
+      background: bg,
+      surface: surf,
+      surfaceMuted: mixHex(bg, acc, 0.35),
+      headerBg: mixHex(bg, surf, 0.35),
+      sidebarBg: surf,
+      foreground: fg,
+      mutedForeground: mixHex(fg, bg, 0.48),
+      border: mixHex(bg, fg, 0.14),
+    },
+  };
+}
+
 export const COLOR_PALETTE_PRESETS = [
   {
     id: "tasty-bites-classic",
@@ -166,6 +253,230 @@ export const COLOR_PALETTE_PRESETS = [
       border: "#e6ddda",
     },
   },
+
+  // ── Luxury Light Themes (Extracted from Image 1) ──
+  createPreset({
+    id: "champagne-luxury",
+    name: "Champagne Luxury",
+    description: "Warm ivory & gold with dark espresso primary.",
+    primary: "#4A3B32",
+    secondary: "#C5A059",
+    accent: "#E8D3A7",
+    background: "#FAF6EE",
+    surface: "#FFFFFF",
+    foreground: "#2D231C",
+  }),
+  createPreset({
+    id: "rosewood-brass",
+    name: "Rosewood & Brass",
+    description: "Rich burgundy & brass on blush alabaster.",
+    primary: "#581C26",
+    secondary: "#B58D53",
+    accent: "#E9D2B5",
+    background: "#FBF6F3",
+    surface: "#FFFFFF",
+    foreground: "#2C1318",
+  }),
+  createPreset({
+    id: "sage-cashmere",
+    name: "Sage & Cashmere",
+    description: "Quiet luxury sage with soft olive & warm cashmere.",
+    primary: "#2E4534",
+    secondary: "#8F9E82",
+    accent: "#DCD8C5",
+    background: "#F6F8F3",
+    surface: "#FFFFFF",
+    foreground: "#1E2820",
+  }),
+  createPreset({
+    id: "parisian-silk",
+    name: "Parisian Silk",
+    description: "French blue & cream with slate blue accents.",
+    primary: "#1E3A54",
+    secondary: "#7F9DB7",
+    accent: "#E2C9B3",
+    background: "#F4F6F9",
+    surface: "#FFFFFF",
+    foreground: "#142232",
+  }),
+  createPreset({
+    id: "artisan-ochre",
+    name: "Artisan Ochre",
+    description: "Terracotta & linen with warm ochre highlights.",
+    primary: "#7E3E26",
+    secondary: "#C48E58",
+    accent: "#EBD2B8",
+    background: "#FAF5F0",
+    surface: "#FFFFFF",
+    foreground: "#3A2118",
+  }),
+  createPreset({
+    id: "imperial-jade",
+    name: "Imperial Jade",
+    description: "Emerald & gilded gold on mist pearl.",
+    primary: "#123E2E",
+    secondary: "#A38C52",
+    accent: "#DDD0A3",
+    background: "#F4F7F4",
+    surface: "#FFFFFF",
+    foreground: "#10241D",
+  }),
+  createPreset({
+    id: "truffle-pearl",
+    name: "Truffle & Pearl",
+    description: "Warm taupe & oyster with rich truffle primary.",
+    primary: "#453630",
+    secondary: "#A89083",
+    accent: "#DFD3C3",
+    background: "#F7F5F2",
+    surface: "#FFFFFF",
+    foreground: "#231C1A",
+  }),
+  createPreset({
+    id: "royal-plum",
+    name: "Royal Plum",
+    description: "Deep aubergine & gold on pale lavender cream.",
+    primary: "#3C1C35",
+    secondary: "#967086",
+    accent: "#E9D2BA",
+    background: "#F9F4F6",
+    surface: "#FFFFFF",
+    foreground: "#22101E",
+  }),
+  createPreset({
+    id: "desert-alabaster",
+    name: "Desert Alabaster",
+    description: "Warm clay & sand with soft apricot cream.",
+    primary: "#6E3B29",
+    secondary: "#BF8D6E",
+    accent: "#EED1B6",
+    background: "#FAF6F2",
+    surface: "#FFFFFF",
+    foreground: "#331C13",
+  }),
+  createPreset({
+    id: "midnight-sapphire",
+    name: "Midnight Sapphire",
+    description: "Rich indigo & champagne on ice cream blue.",
+    primary: "#14213D",
+    secondary: "#A28258",
+    accent: "#E5D5C1",
+    background: "#F3F5F9",
+    surface: "#FFFFFF",
+    foreground: "#101827",
+  }),
+
+  // ── POS 6-Color System Themes (Extracted from Images 2 & 3) ──
+  createPreset({
+    id: "royal-classic",
+    name: "Royal Classic",
+    description: "Deep navy with classic gold secondary.",
+    primary: "#172B50",
+    secondary: "#D6A63C",
+    accent: "#F5E7CE",
+    background: "#F8F6F0",
+    surface: "#FFFFFF",
+    foreground: "#263348",
+  }),
+  createPreset({
+    id: "ocean-breeze",
+    name: "Ocean Breeze",
+    description: "Teal cyan primary with vibrant coral secondary.",
+    primary: "#087E83",
+    secondary: "#F16B50",
+    accent: "#9EDBCB",
+    background: "#F5F8F6",
+    surface: "#FFFFFF",
+    foreground: "#263B3B",
+  }),
+  createPreset({
+    id: "golden-luxe",
+    name: "Golden Luxe",
+    description: "Warm gold primary with roasted brown accents.",
+    primary: "#C58B25",
+    secondary: "#8A4E27",
+    accent: "#F3D29B",
+    background: "#FBF7EF",
+    surface: "#FFFFFF",
+    foreground: "#493725",
+  }),
+  createPreset({
+    id: "forest-elegance",
+    name: "Forest Elegance",
+    description: "Olive green primary with muted sage highlights.",
+    primary: "#526B3C",
+    secondary: "#A5B982",
+    accent: "#E7D9B5",
+    background: "#F7F8F2",
+    surface: "#FFFFFF",
+    foreground: "#303C2B",
+  }),
+  createPreset({
+    id: "lavender-charm",
+    name: "Lavender Charm",
+    description: "Deep amethyst primary with soft lavender & blush.",
+    primary: "#76518F",
+    secondary: "#BCA5D7",
+    accent: "#EFA5B5",
+    background: "#F8F5FA",
+    surface: "#FFFFFF",
+    foreground: "#393044",
+  }),
+  createPreset({
+    id: "sunset-delight",
+    name: "Sunset Delight",
+    description: "Deep vermilion with warm tangerine secondary.",
+    primary: "#C94B27",
+    secondary: "#F07842",
+    accent: "#F5C18B",
+    background: "#FCF6F0",
+    surface: "#FFFFFF",
+    foreground: "#49342A",
+  }),
+  createPreset({
+    id: "sky-serenity",
+    name: "Sky Serenity",
+    description: "Sky blue primary with airy aqua accents.",
+    primary: "#397DB5",
+    secondary: "#8DC7E9",
+    accent: "#A6D9D2",
+    background: "#F4F8FB",
+    surface: "#FFFFFF",
+    foreground: "#293B4C",
+  }),
+  createPreset({
+    id: "blush-delight",
+    name: "Blush Delight",
+    description: "Dusty rose primary with warm peach cream.",
+    primary: "#D66D75",
+    secondary: "#F3A5A8",
+    accent: "#F5D3B7",
+    background: "#FBF6F4",
+    surface: "#FFFFFF",
+    foreground: "#49343B",
+  }),
+  createPreset({
+    id: "emerald-grace",
+    name: "Emerald Grace",
+    description: "Deep emerald primary with mint & soft gold.",
+    primary: "#08745F",
+    secondary: "#70B9A1",
+    accent: "#D8B56A",
+    background: "#F3F8F5",
+    surface: "#FFFFFF",
+    foreground: "#263C35",
+  }),
+  createPreset({
+    id: "modern-charcoal",
+    name: "Modern Charcoal",
+    description: "Charcoal slate primary with cool gray & amber gold.",
+    primary: "#34383B",
+    secondary: "#A6A8A9",
+    accent: "#D8A33B",
+    background: "#F5F5F3",
+    surface: "#FFFFFF",
+    foreground: "#292929",
+  }),
 ];
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;

@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { PALETTE } from "@/utils/paletteeColor";
 import {
   DropdownMenu,
@@ -462,7 +462,6 @@ export default function StockInPage() {
       className="flex flex-col overflow-hidden min-h-screen"
       style={{ backgroundColor: PALETTE.canvas, color: PALETTE.ink }}
     >
-      <Toaster position="top-right" richColors />
 
       <DeleteDialog
         isOpen={deleteOpen}

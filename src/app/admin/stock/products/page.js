@@ -54,7 +54,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { PALETTE } from "@/utils/paletteeColor";
 import DeleteDialog from "@/components/common/DeleteDialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -325,7 +325,6 @@ export default function StockProductsPage() {
       className="flex flex-col overflow-hidden min-h-screen"
       style={{ backgroundColor: PALETTE.canvas, color: PALETTE.ink }}
     >
-      <Toaster position="top-right" richColors />
 
       <DeleteDialog
         isOpen={deleteOpen}

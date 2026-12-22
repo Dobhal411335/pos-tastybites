@@ -252,7 +252,25 @@ export default function GiftcardDetailsPage() {
                             View
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-175 bg-surface">
+                        <DialogContent
+                          className="sm:max-w-175 bg-surface"
+                          onPointerDownOutside={(e) => {
+                            if (receiptOpen) e.preventDefault();
+                          }}
+                          onInteractOutside={(e) => {
+                            if (receiptOpen) e.preventDefault();
+                          }}
+                          onFocusOutside={(e) => {
+                            if (receiptOpen) e.preventDefault();
+                          }}
+                          onEscapeKeyDown={(e) => {
+                            if (receiptOpen) {
+                              e.preventDefault();
+                              setReceiptOpen(false);
+                              setReceiptOrder(null);
+                            }
+                          }}
+                        >
                           <DialogHeader>
                             <DialogTitle className="flex items-center gap-2 text-xl">
                               <Gift className="h-5 w-5 text-secondary" />

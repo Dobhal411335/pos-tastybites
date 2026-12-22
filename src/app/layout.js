@@ -1,5 +1,5 @@
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { Toaster } from "sonner";
+import ToastGate from "@/components/common/ToastGate";
 import { CartProvider } from "@/context/CartContext";
 import { RestaurantPublicProvider } from "@/context/RestaurantPublicContext";
 import { MenuPublicProvider } from "@/context/MenuPublicContext";
@@ -57,7 +57,7 @@ export default function RootLayout({ children }) {
       style={{ ["--font-display"]: "var(--font-body)" }}
     >
       <body className="flex min-h-full flex-col font-sans">
-        <Toaster position="top-right" richColors />
+        <ToastGate position="top-right" richColors />
         <RestaurantPublicProvider>
           <MenuPublicProvider>
             <CartProvider>{children}</CartProvider>

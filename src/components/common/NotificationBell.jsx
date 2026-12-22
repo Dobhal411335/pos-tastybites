@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
   Search,
@@ -16,6 +16,8 @@ import {
   CheckCheck,
   Volume2,
   VolumeX,
+  MessageSquare,
+  MessageSquareOff,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,12 @@ import {
   installNotificationAudioUnlockOnGesture,
 } from "@/lib/notifications/notificationSound";
 import { showSystemNotification } from "@/lib/notifications/systemNotifications";
+import {
+  getToastScopeFromPathname,
+  getToastsEnabled,
+  setToastsEnabled,
+  subscribeToastsEnabled,
+} from "@/lib/notifications/toastPreferences";
 import { formatDateInRestaurantTz } from "@/lib/restaurantTime";
 
 const TYPE_ICONS = {
@@ -82,6 +90,8 @@ export default function NotificationBell({
   suppressAlertTypes = [],
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const toastScope = getToastScopeFromPathname(pathname);
   const { socket } = useSocket();
   const { user } = useAuth();
   const currentUserId = String(user?._id || user?.id || "");
@@ -96,6 +106,7 @@ export default function NotificationBell({
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("All");
   const [soundOn, setSoundOn] = useState(() => getNotificationSoundEnabled());
+  const [toastsOn, setToastsOn] = useState(() => getToastsEnabled(toastScope));
   const [audioUnlocked, setAudioUnlocked] = useState(() => isNotificationAudioUnlocked());
   const seenIdsRef = useRef(new Set());
 
@@ -107,6 +118,17 @@ export default function NotificationBell({
       cleanupGesture();
     };
   }, []);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      setToastsOn(getToastsEnabled(toastScope));
+    });
+    const unsub = subscribeToastsEnabled(toastScope, setToastsOn);
+    return () => {
+      cancelAnimationFrame(frame);
+      unsub();
+    };
+  }, [toastScope]);
 
   const mergeIncoming = useCallback((incoming, { playSound = true } = {}) => {
     const id = String(incoming.id || incoming._id);
@@ -144,14 +166,15 @@ export default function NotificationBell({
       showSystemNotification(incoming);
       // Toast for high-priority ops alerts, and for employee clock-in so staff notice
       if (
-        incoming.priority === "high" ||
-        incoming.playSound ||
-        incoming.type === "EMPLOYEE_LOGIN"
+        getToastsEnabled(toastScope) &&
+        (incoming.priority === "high" ||
+          incoming.playSound ||
+          incoming.type === "EMPLOYEE_LOGIN")
       ) {
         toast.message(incoming.title, { description: incoming.message });
       }
     }
-  }, [currentUserId, suppressAlertSet]);
+  }, [currentUserId, suppressAlertSet, toastScope]);
 
   const fetchNotifications = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
@@ -267,6 +290,24 @@ export default function NotificationBell({
     if (href) router.push(href);
   };
 
+  const toggleToasts = () => {
+    const next = !toastsOn;
+    setToastsOn(next);
+    setToastsEnabled(toastScope, next);
+    if (!next) {
+      toast.dismiss();
+    } else {
+      // Wait one tick so ToastGate remounts <Toaster /> before showing confirmation
+      setTimeout(() => {
+        toast.success(
+          toastScope === "admin"
+            ? "Admin pop-up toasts turned on"
+            : "Sales pop-up toasts turned on"
+        );
+      }, 50);
+    }
+  };
+
   const toggleSound = async () => {
     const next = !soundOn;
     setSoundOn(next);
@@ -329,7 +370,7 @@ export default function NotificationBell({
 
       <PopoverContent
         align="end"
-        className="w-[min(100vw-1.5rem,400px)] max-h-[520px] p-0 rounded-2xl border-stone-200 shadow-md bg-white flex flex-col overflow-hidden"
+        className="w-[min(100vw-1.5rem,500px)] max-h-[520px] p-0 rounded-2xl border-stone-200 shadow-md bg-white flex flex-col overflow-hidden"
       >
         <div className="flex items-center justify-between px-3 py-2.5">
           <div className="flex items-center gap-2 min-w-0">
@@ -344,8 +385,32 @@ export default function NotificationBell({
             <Button
               variant="ghost"
               size="sm"
+              onClick={toggleToasts}
+              className={`h-8 px-2 text-xs ${
+                toastsOn
+                  ? "text-foreground hover:bg-surface-muted"
+                  : "bg-destructive-soft text-destructive hover:bg-destructive-soft/80"
+              }`}
+              title={
+                toastsOn
+                  ? `Click to mute all ${toastScope === "admin" ? "Admin" : "Sales"} pop-up toasts`
+                  : `All ${toastScope === "admin" ? "Admin" : "Sales"} pop-up toasts are muted — click to enable`
+              }
+            >
+              {toastsOn ? (
+                <MessageSquare className="h-3.5 w-3.5" />
+              ) : (
+                <MessageSquareOff className="h-3.5 w-3.5" />
+              )}
+              <span className="ml-1 hidden sm:inline">
+                {toastsOn ? "Toasts" : "Muted"}
+              </span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={toggleSound}
-              className="h-8 px-2 text-xs text-black hover:text-white"
+              className="h-8 px-2 text-xs text-foreground hover:bg-surface-muted"
               title={
                 soundOn
                   ? audioUnlocked
