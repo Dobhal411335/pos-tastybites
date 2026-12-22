@@ -279,6 +279,15 @@ export function normalizeDressingOptions(list) {
     .filter(Boolean);
 }
 
+/**
+ * Dressing sub-options like "With Butter" are default/implicit in the kitchen:
+ * omitted when sending to order/KOT and hidden from KOT output so only the
+ * option name (e.g. "White Toast:") prints. Options like "No Butter" remain visible.
+ */
+export function isHiddenKotDressingSubOption(subOption) {
+  return /^with\s+butter$/i.test(String(subOption || "").trim());
+}
+
 export function normalizeDressingSelections(list) {
   if (!Array.isArray(list)) return [];
   return list
@@ -289,7 +298,7 @@ export function normalizeDressingSelections(list) {
           const optName = String(opt?.name || "").trim();
           const price = roundMoney(opt?.price);
           const subOptions = normalizeSubOptions(opt?.subOptions);
-          if (!optName || subOptions.length === 0) return null;
+          if (!optName) return null;
           return {
             name: optName,
             price: price > 0 ? price : 0,
@@ -394,6 +403,13 @@ export function filterDressingSelections(selected, allowed) {
             price: optMatch.price > 0 ? roundMoney(optMatch.price) : 0,
             subOptions: picked,
           });
+        } else if (selOpt.subOptions.length === 0) {
+          options.push({
+            name: optMatch.name,
+            price: optMatch.price > 0 ? roundMoney(optMatch.price) : 0,
+            subOptions: [],
+          });
+          remaining -= 1;
         }
       }
 
@@ -407,11 +423,7 @@ export function dressingSelectionsUnitTotal(item) {
   return normalizeDressingSelections(item?.dressingSelections).reduce(
     (sum, group) =>
       sum +
-      group.options.reduce(
-        (optSum, opt) =>
-          optSum + (opt.subOptions.length > 0 ? roundMoney(opt.price) : 0),
-        0,
-      ),
+      group.options.reduce((optSum, opt) => optSum + roundMoney(opt.price), 0),
     0,
   );
 }
@@ -842,15 +854,19 @@ export function getReceiptModifierLines(
     for (const group of normalizeDressingSelections(item?.dressingSelections)) {
       for (const opt of group.options) {
         if (paidOnly && !(Number(opt.price) > 0)) continue;
+        const visibleSubs = opt.subOptions.filter(
+          (sub) => !isHiddenKotDressingSubOption(sub),
+        );
         if (opt.name) {
+          const text =
+            visibleSubs.length > 0
+              ? `${opt.name} (${visibleSubs.join(", ")})`
+              : opt.name;
           lines.push({
             kind: "dressing-option",
-            text: `${opt.name}:`,
+            text,
             ...(Number(opt.price) > 0 ? { price: Number(opt.price) } : {}),
           });
-        }
-        for (const sub of opt.subOptions) {
-          lines.push({ kind: "dressing-sub-option", text: `• ${sub}` });
         }
       }
     }

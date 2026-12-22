@@ -496,18 +496,19 @@ function getReceiptModifierLines(
       const nonEmpty = options.filter(
         (opt) =>
           String(opt?.name || "").trim() &&
-          cleanList(opt?.subOptions).length > 0 &&
           (!paidOnly || Number(opt?.price) > 0),
       );
       if (!nonEmpty.length) continue;
       for (const opt of nonEmpty) {
-        push(
-          `${String(opt.name).trim()}:`,
-          Number(opt.price) > 0 ? Number(opt.price) : 0,
+        const visibleSubs = cleanList(opt.subOptions).filter(
+          (sub) => !/^with\s+butter$/i.test(String(sub || "").trim()),
         );
-        for (const sub of cleanList(opt.subOptions)) {
-          push(`  • ${sub}`);
-        }
+        const optName = String(opt.name).trim();
+        const label =
+          visibleSubs.length > 0
+            ? `${optName} (${visibleSubs.join(", ")})`
+            : optName;
+        push(label, Number(opt.price) > 0 ? Number(opt.price) : 0);
       }
     }
   }
@@ -564,9 +565,8 @@ function dressingSelectionsUnitTotalForPrint(list) {
     return (
       sum +
       options.reduce((optSum, opt) => {
-        const subs = cleanList(opt?.subOptions);
         const price = Number(opt?.price);
-        return optSum + (subs.length > 0 && Number.isFinite(price) && price > 0 ? price : 0);
+        return optSum + (String(opt?.name || "").trim() && Number.isFinite(price) && price > 0 ? price : 0);
       }, 0)
     );
   }, 0);

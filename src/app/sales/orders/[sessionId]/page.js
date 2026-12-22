@@ -111,6 +111,7 @@ import {
   normalizeChoiceSelections,
   normalizeDressingOptions,
   normalizeDressingSelections,
+  isHiddenKotDressingSubOption,
   normalizeCustomData,
   normalizeCustomDataSelections,
   normalizeCustomExtras,
@@ -1576,15 +1577,22 @@ function OrderPageContent() {
               const savedOpt = savedGroup.options.find(
                 (o) => o.name.toLowerCase() === opt.name.toLowerCase(),
               );
-              if (!savedOpt?.subOptions?.length) return;
+              if (!savedOpt) return;
               const allowByLower = new Map(
                 opt.subOptions.map((s) => [s.toLowerCase(), s]),
               );
-              const matched = savedOpt.subOptions
+              const matched = (savedOpt.subOptions || [])
                 .map((s) => allowByLower.get(String(s).toLowerCase()))
                 .filter(Boolean);
               if (matched.length > 0) {
                 groupOptMap[optIndex] = matched;
+              } else {
+                const defaultSub = opt.subOptions.find((s) =>
+                  isHiddenKotDressingSubOption(s),
+                );
+                if (defaultSub) {
+                  groupOptMap[optIndex] = [defaultSub];
+                }
               }
             });
             if (Object.keys(groupOptMap).length > 0) {
@@ -1614,11 +1622,20 @@ function OrderPageContent() {
           const savedOpt = savedGroup.options.find(
             (o) => o.name.toLowerCase() === opt.name.toLowerCase(),
           );
-          if (savedOpt && Array.isArray(savedOpt.subOptions)) {
-            const matched = savedOpt.subOptions.filter((s) =>
+          if (savedOpt) {
+            const matched = (savedOpt.subOptions || []).filter((s) =>
               opt.subOptions.some((a) => a.toLowerCase() === s.toLowerCase()),
             );
-            if (matched.length > 0) groupOptMap[optIndex] = matched;
+            if (matched.length > 0) {
+              groupOptMap[optIndex] = matched;
+            } else {
+              const defaultSub = opt.subOptions.find((s) =>
+                isHiddenKotDressingSubOption(s),
+              );
+              if (defaultSub) {
+                groupOptMap[optIndex] = [defaultSub];
+              }
+            }
           }
         });
         if (Object.keys(groupOptMap).length > 0) {
@@ -2132,28 +2149,27 @@ function OrderPageContent() {
 
           {dressingGroups.map((grp) => (
             <div key={`g-dressing-${grp.name}`} className="space-y-0.5">
-              {grp.options.map((opt) => (
-                <div key={`dressing-${grp.name}-${opt.name}`}>
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wide">
-                    <span>{opt.name}</span>
-                    {Number(opt.price) > 0 ? (
-                      <span className="text-emerald-700 font-bold">
-                        +${Number(opt.price).toFixed(2)}
+              {grp.options.map((opt) => {
+                const visibleSubs = (opt.subOptions || []).filter(
+                  (sub) => !isHiddenKotDressingSubOption(sub),
+                );
+                return (
+                  <div key={`dressing-${grp.name}-${opt.name}`}>
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wide">
+                      <span>
+                        {visibleSubs.length > 0
+                          ? `${opt.name} (${visibleSubs.join(", ")})`
+                          : opt.name}
                       </span>
-                    ) : null}
+                      {Number(opt.price) > 0 ? (
+                        <span className="text-emerald-700 font-bold">
+                          +${Number(opt.price).toFixed(2)}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-1 mt-0.5">
-                    {opt.subOptions.map((sub) => (
-                      <span
-                        key={`dressing-${grp.name}-${opt.name}-${sub}`}
-                        className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800"
-                      >
-                        {sub}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ))}
 
@@ -2657,28 +2673,27 @@ function OrderPageContent() {
                   (group) => (
                     <div key={`dressing-${group.name}`}>
                       <div className="mt-1 space-y-1">
-                        {group.options.map((opt) => (
-                          <div key={`dressing-${group.name}-${opt.name}`}>
-                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wide">
-                              <span>{opt.name}</span>
-                              {Number(opt.price) > 0 ? (
-                                <span className="text-emerald-700 font-bold">
-                                  +${Number(opt.price).toFixed(2)}
+                        {group.options.map((opt) => {
+                          const visibleSubs = (opt.subOptions || []).filter(
+                            (sub) => !isHiddenKotDressingSubOption(sub),
+                          );
+                          return (
+                            <div key={`dressing-${group.name}-${opt.name}`}>
+                              <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wide">
+                                <span>
+                                  {visibleSubs.length > 0
+                                    ? `${opt.name} (${visibleSubs.join(", ")})`
+                                    : opt.name}
                                 </span>
-                              ) : null}
+                                {Number(opt.price) > 0 ? (
+                                  <span className="text-emerald-700 font-bold">
+                                    +${Number(opt.price).toFixed(2)}
+                                  </span>
+                                ) : null}
+                              </div>
                             </div>
-                            <div className="flex flex-wrap gap-1 mt-0.5">
-                              {opt.subOptions.map((sub) => (
-                                <span
-                                  key={`dressing-${group.name}-${opt.name}-${sub}`}
-                                  className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800"
-                                >
-                                  {sub}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   ),
@@ -3191,7 +3206,9 @@ function OrderPageContent() {
             return {
               name: opt.name,
               price: Number(opt.price) > 0 ? Number(opt.price) : 0,
-              subOptions: picked,
+              subOptions: picked.filter(
+                (sub) => !isHiddenKotDressingSubOption(sub),
+              ),
             };
           })
           .filter(Boolean);
@@ -3213,7 +3230,9 @@ function OrderPageContent() {
               return {
                 name: opt.name,
                 price: Number(opt.price) > 0 ? Number(opt.price) : 0,
-                subOptions: picked,
+                subOptions: picked.filter(
+                  (sub) => !isHiddenKotDressingSubOption(sub),
+                ),
               };
             })
             .filter(Boolean);
