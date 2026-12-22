@@ -5,7 +5,10 @@ import {
   joinTableNumbers,
   getOrderTypeLabel,
 } from "@/utils/orderDisplay";
-import { getReceiptModifierLines } from "@/utils/productChoices";
+import {
+  getReceiptModifierLines,
+  groupOrderItemsForDisplay,
+} from "@/utils/productChoices";
 import { formatReceiptDateTimeInRestaurantTz } from "@/lib/restaurantTime";
 
 /**
@@ -132,8 +135,93 @@ const BarReceipt = ({
       <div className="receipt-bold uppercase text-xs mb-2">Drinks</div>
 
       <div className="text-sm space-y-3 mb-2">
-        {items.map((item, itemIdx) => {
-          const modifierLines = getReceiptModifierLines(item);
+        {groupOrderItemsForDisplay(items).map((entry, entryIdx) => {
+          if (entry.type === "group") {
+            return (
+              <div key={entry.key || entryIdx}>
+                <div className="text-xs receipt-bold leading-tight">
+                  {entry.displayCode ? `${entry.displayCode} ` : ""}
+                  {entry.displayName}
+                </div>
+                <div className="pl-3 mt-1 space-y-1.5 border-l border-black/40">
+                  {[...entry.mainItems, ...entry.extraItems].map((it, subIdx) => {
+                    const isExtra = subIdx >= entry.mainItems.length;
+                    const modifierLines = getReceiptModifierLines(it, {
+                      includeDressingOptions: true,
+                      paidOnly: true,
+                    });
+                    const seatBits = [];
+                    if (it.seat != null && it.seat !== "") seatBits.push(it.seat);
+                    else if (it.seatNumber != null && it.seatNumber !== "") {
+                      seatBits.push(it.seatNumber);
+                    }
+                    if (Array.isArray(it.seats)) {
+                      it.seats.filter(Boolean).forEach((s) => seatBits.push(s));
+                    }
+                    return (
+                      <div key={it.cartId || `sub-${subIdx}`}>
+                        <div className="flex items-start text-xs">
+                          <span className="receipt-bold mr-1.5 whitespace-nowrap">
+                            {isExtra ? `+ ${it.qty} x` : `${it.qty} x`}
+                          </span>
+                          <span className="receipt-bold leading-tight">
+                            {isExtra
+                              ? it.name || it.productName || "Extra"
+                              : it.size && it.size !== "Standard"
+                                ? it.size
+                                : it.name || it.productName || "Item"}
+                            {seatBits.length > 0
+                              ? ` (${seatBits.map((s) => `S${String(s).replace(/^S/i, "")}`).join(", ")})`
+                              : ""}
+                          </span>
+                        </div>
+                        {modifierLines.length > 0 && (
+                          <div className="pl-5 mt-0.5 space-y-0.5">
+                            {modifierLines.map((line, lineIdx) => (
+                              <div
+                                key={`${line.kind}-${lineIdx}`}
+                                className={`text-[11px] font-semibold ${line.kind === "addon-choice-item" ||
+                                    line.kind === "choice-item" ||
+                                    line.kind === "custom-data-item"
+                                    ? Number(line.price) > 0
+                                      ? "pl-2 flex justify-between gap-2 not-italic"
+                                      : "pl-2"
+                                    : line.kind === "custom-extra"
+                                      ? "flex justify-between gap-2 not-italic"
+                                      : "italic"
+                                  }`}
+                              >
+                                <span>{line.text}</span>
+                                {(line.kind === "custom-extra" ||
+                                  line.kind === "choice-item" ||
+                                  line.kind === "addon-choice-item") &&
+                                  Number(line.price) > 0 ? (
+                                  <span className="shrink-0">
+                                    +${Number(line.price).toFixed(2)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {(it.notes || it.specialInstructions) && (
+                          <div className="pl-5 mt-0.5 text-[10px] italic receipt-bold text-zinc-800">
+                            Note: {it.notes || it.specialInstructions}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          }
+
+          const item = entry.item;
+          const modifierLines = getReceiptModifierLines(item, {
+            includeDressingOptions: true,
+            paidOnly: true,
+          });
           const seatBits = [];
           if (item.seat != null && item.seat !== "") seatBits.push(item.seat);
           else if (item.seatNumber != null && item.seatNumber !== "") {
@@ -144,7 +232,7 @@ const BarReceipt = ({
           }
 
           return (
-            <div key={itemIdx}>
+            <div key={entry.key || entryIdx}>
               <div className="flex items-start text-xs">
                 <span className="receipt-bold mr-2 whitespace-nowrap">
                   {item.qty} x
@@ -170,23 +258,22 @@ const BarReceipt = ({
                   {modifierLines.map((line, lineIdx) => (
                     <div
                       key={`${line.kind}-${lineIdx}`}
-                      className={`text-[11px] font-semibold ${
-                        line.kind === "addon-choice-item" ||
-                        line.kind === "choice-item" ||
-                        line.kind === "custom-data-item"
+                      className={`text-[11px] font-semibold ${line.kind === "addon-choice-item" ||
+                          line.kind === "choice-item" ||
+                          line.kind === "custom-data-item"
                           ? Number(line.price) > 0
                             ? "pl-2 flex justify-between gap-2 not-italic"
                             : "pl-2"
                           : line.kind === "custom-extra"
                             ? "flex justify-between gap-2 not-italic"
                             : "italic"
-                      }`}
+                        }`}
                     >
                       <span>{line.text}</span>
                       {(line.kind === "custom-extra" ||
                         line.kind === "choice-item" ||
                         line.kind === "addon-choice-item") &&
-                      Number(line.price) > 0 ? (
+                        Number(line.price) > 0 ? (
                         <span className="shrink-0">
                           +${Number(line.price).toFixed(2)}
                         </span>

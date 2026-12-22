@@ -31,7 +31,7 @@ import {
   addonChoiceSelectionsLineTotal,
   validateAddonChoiceSelectionsAgainstLineQty,
   resolveProductChoiceCatalog,
-  resolveVariantDressingCatalog,
+  resolveProductDressingCatalog,
 } from "@/utils/productChoices";
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -383,7 +383,7 @@ export async function repricePosCartItems({
         );
         dressingSelections = filterDressingSelections(
           item.dressingSelections,
-          resolveVariantDressingCatalog(product, item.size || sizes?.[0]),
+          resolveProductDressingCatalog(product, item.size || sizes?.[0]),
         );
         customDataSelections = filterCustomDataSelections(
           item.customDataSelections,

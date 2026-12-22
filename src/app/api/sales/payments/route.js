@@ -309,29 +309,37 @@ export const POST = withAuth(async (request) => {
       }
 
       let giftDebit = 0;
+      let giftTipDebit = 0;
+      const allowGiftTip =
+        tip > 0 &&
+        /gift/i.test(String(tipMethod || "")) &&
+        !(Number(serviceChargeTotal) > 0);
       if (giftCardCode) {
         const requested =
           giftCardUsedAmount != null && giftCardUsedAmount !== ""
             ? r2(giftCardUsedAmount)
             : seatDue;
-        giftDebit = r2(Math.min(Math.max(0, requested), seatDue));
+        const maxGiftAllowed = allowGiftTip ? r2(seatDue + tip) : seatDue;
+        giftDebit = r2(Math.min(Math.max(0, requested), maxGiftAllowed));
+        giftTipDebit = r2(Math.max(0, giftDebit - seatDue));
       }
       const tenderTowardSeat = r2(Math.max(0, seatDue - giftDebit));
+      const tenderTip = r2(Math.max(0, tip - giftTipDebit));
       let cash = cashAmount != null && cashAmount !== "" ? r2(cashAmount) : 0;
       let card = cardAmount != null && cardAmount !== "" ? r2(cardAmount) : 0;
       const methodLabel = String(method || "Card");
       if (cash <= 0 && card <= 0 && tenderTowardSeat > 0) {
         if (/cash/i.test(methodLabel) && !/card/i.test(methodLabel)) {
-          cash = r2(tenderTowardSeat + tip);
+          cash = r2(tenderTowardSeat + tenderTip);
         } else {
-          card = r2(tenderTowardSeat + tip);
+          card = r2(tenderTowardSeat + tenderTip);
         }
       }
       const tenderSum = r2(cash + card);
-      if (Math.abs(tenderSum - r2(tenderTowardSeat + tip)) > 0.02) {
+      if (Math.abs(tenderSum - r2(tenderTowardSeat + tenderTip)) > 0.02) {
         return sendError(
           new Error("Invalid Tenders"),
-          `Cash+card must equal seat due plus tip ($${r2(tenderTowardSeat + tip).toFixed(2)})`,
+          `Cash+card must equal seat due plus tip ($${r2(tenderTowardSeat + tenderTip).toFixed(2)})`,
           400,
         );
       }
@@ -1747,8 +1755,17 @@ export const POST = withAuth(async (request) => {
       const tip = r2(tipAmount);
       const cash = cashAmount != null && cashAmount !== "" ? r2(cashAmount) : 0;
       const card = cardAmount != null && cardAmount !== "" ? r2(cardAmount) : 0;
-      const nonGcTowardOrder = r2(Math.max(0, cash + card - tip));
-      const impliedFromTenders = r2(Math.max(0, due - nonGcTowardOrder));
+      const allowGiftTip =
+        tip > 0 &&
+        /gift/i.test(String(tipMethod || "")) &&
+        !(Number(workingServiceCharge) > 0);
+      const maxGiftAllowed = allowGiftTip ? r2(due + tip) : due;
+      const nonGcTowardOrder = allowGiftTip
+        ? r2(Math.max(0, cash + card))
+        : r2(Math.max(0, cash + card - tip));
+      const impliedFromTenders = r2(
+        Math.max(0, maxGiftAllowed - nonGcTowardOrder),
+      );
 
       let requested = null;
       if (giftCardUsedAmount != null && giftCardUsedAmount !== "") {
@@ -1763,9 +1780,11 @@ export const POST = withAuth(async (request) => {
         requested = due;
       }
 
-      // Never charge more than due; when cash/card were sent, also cap to what tenders imply
-      // so a small client/server total drift cannot request more than the card balance path allows.
-      giftCardDebitAmount = r2(Math.min(Math.max(0, requested), due));
+      // Allow charging up to due + tip when tip is paid by gift card (and no service charge).
+      // When cash/card were sent, also cap to what tenders imply.
+      giftCardDebitAmount = r2(
+        Math.min(Math.max(0, requested), maxGiftAllowed),
+      );
       if (
         (cashAmount != null && cashAmount !== "") ||
         (cardAmount != null && cardAmount !== "")

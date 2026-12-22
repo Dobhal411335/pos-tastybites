@@ -45,16 +45,48 @@ export const PUT = withAuth(async (request, { params }) => {
     if (data.name !== undefined) updateData.name = data.name;
     if (data.validFrom !== undefined) updateData.validFrom = data.validFrom;
     if (data.validUntil !== undefined) updateData.validUntil = data.validUntil;
-    if (data.value !== undefined) updateData.value = data.value;
     if (data.discountType !== undefined) updateData.discountType = data.discountType;
 
-    const updatedGiftcard = await Giftcard.updateMany(
-      { batchId: id, restaurant: request.restaurant },
-      { $set: updateData }
-    );
+    if (data.value !== undefined) {
+      const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+      const newValue = r2(data.value);
+      updateData.value = newValue;
 
-    if (updatedGiftcard.matchedCount === 0) {
-      return sendError(new Error("Not Found"), "Giftcard batch not found", 404);
+      const batchCards = await Giftcard.find({
+        batchId: id,
+        restaurant: request.restaurant,
+      }).select("_id value balance history");
+
+      if (batchCards.length === 0) {
+        return sendError(new Error("Not Found"), "Giftcard batch not found", 404);
+      }
+
+      const bulkOps = batchCards.map((card) => {
+        const history = Array.isArray(card.history) ? card.history : [];
+        const totalUsed = history.reduce(
+          (sum, h) => sum + (Number(h?.amountUsed) || 0),
+          0
+        );
+        const nextBalance = r2(Math.max(0, newValue - totalUsed));
+
+        return {
+          updateOne: {
+            filter: { _id: card._id, restaurant: request.restaurant },
+            update: { $set: { ...updateData, balance: nextBalance } },
+          },
+        };
+      });
+
+      await Giftcard.bulkWrite(bulkOps);
+    } else {
+      const updatedGiftcard = await Giftcard.updateMany(
+        { batchId: id, restaurant: request.restaurant },
+        { $set: updateData }
+      );
+
+      if (updatedGiftcard.matchedCount === 0) {
+        return sendError(new Error("Not Found"), "Giftcard batch not found", 404);
+      }
     }
 
     // Handle generating new cards or deleting extra ones based on requested total count
@@ -69,13 +101,15 @@ export const PUT = withAuth(async (request, { params }) => {
         const giftcardsToInsert = [];
         
         for (let i = 0; i < numToGenerate; i++) {
+          const cardValue = updateData.value ?? baseCard.value;
           giftcardsToInsert.push({
             restaurant: request.restaurant,
             batchId: id,
             code: generateCode(),
             name: updateData.name || baseCard.name,
             discountType: updateData.discountType || baseCard.discountType,
-            value: updateData.value || baseCard.value,
+            value: cardValue,
+            balance: cardValue,
             validFrom: updateData.validFrom !== undefined ? updateData.validFrom : baseCard.validFrom,
             validUntil: updateData.validUntil !== undefined ? updateData.validUntil : baseCard.validUntil,
             status: updateData.status || baseCard.status,

@@ -82,6 +82,7 @@ export const PUT = withAuth(async (request, { params }) => {
       preparationStyles,
       customData,
       choiceOptions,
+      dressingOptions,
     } = data;
 
     const updateData = { updatedBy: request.user.id };
@@ -149,6 +150,9 @@ export const PUT = withAuth(async (request, { params }) => {
     }
     if (choiceOptions !== undefined) {
       updateData.choiceOptions = sanitizeChoiceOptions(choiceOptions);
+    }
+    if (dressingOptions !== undefined) {
+      updateData.dressingOptions = normalizeDressingOptions(dressingOptions);
     }
 
     const updateObj = { $set: updateData };

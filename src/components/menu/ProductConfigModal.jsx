@@ -15,8 +15,11 @@ import { toast } from "sonner";
 import {
   normalizeChoiceOptions,
   normalizeCustomData,
+  normalizeDressingOptions,
   cartChoiceSelectionsKey,
   cartCustomDataSelectionsKey,
+  cartDressingSelectionsKey,
+  dressingSelectionsUnitTotal,
   normalizeAddonChoiceQtyMap,
   sumAddonChoiceQtyMap,
   buildAddonChoiceSelectionsFromQtyMaps,
@@ -102,6 +105,10 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
     () => (Array.isArray(product?.addons) ? product.addons : []),
     [product],
   );
+  const dressingGroups = useMemo(
+    () => normalizeDressingOptions(product?.dressingOptions),
+    [product],
+  );
   const customDataGroups = useMemo(
     () => normalizeCustomData(product?.customData),
     [product],
@@ -117,6 +124,8 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
 
   const [variantQtyBySize, setVariantQtyBySize] = useState({});
   const [addonQtyById, setAddonQtyById] = useState({});
+  /** { [groupIndex]: { [optIndex]: string[] } } multi-select checkboxes with optional maxSelect */
+  const [dressingSelections, setDressingSelections] = useState({});
   /** { [groupName]: string } single-select radio per custom-data group */
   const [customDataSelections, setCustomDataSelections] = useState({});
   const [choiceSelections, setChoiceSelections] = useState({});
@@ -138,6 +147,7 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
     setConfiguredProductId(productId);
     setVariantQtyBySize(initialVariantQty);
     setAddonQtyById({});
+    setDressingSelections({});
     setCustomDataSelections({});
     setChoiceSelections({});
     setProductSubOptions({});
@@ -425,6 +435,68 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
     );
   };
 
+  const productDressingPayload = dressingGroups
+    .map((group, groupIndex) => {
+      const groupMap = dressingSelections[groupIndex] || {};
+      const options = group.options
+        .map((opt, optIndex) => {
+          const picked = Array.isArray(groupMap[optIndex])
+            ? groupMap[optIndex]
+            : [];
+          if (!picked.length) return null;
+          return {
+            name: opt.name,
+            price: Number(opt.price) > 0 ? Number(opt.price) : 0,
+            subOptions: picked,
+          };
+        })
+        .filter(Boolean);
+      if (!options.length) return null;
+      return { name: group.name, options };
+    })
+    .filter(Boolean);
+
+  const toggleDressingSubOption = (
+    groupIndex,
+    optIndex,
+    subOption,
+    maxSelect = 0,
+  ) => {
+    const groupMap = dressingSelections[groupIndex] || {};
+    const currentList = Array.isArray(groupMap[optIndex])
+      ? groupMap[optIndex]
+      : [];
+    const exists = currentList.includes(subOption);
+
+    if (!exists && maxSelect > 0) {
+      const totalSelected = Object.values(groupMap).reduce(
+        (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+        0,
+      );
+      if (totalSelected >= maxSelect) {
+        toast.error(`You can select up to ${maxSelect} option(s).`);
+        return;
+      }
+    }
+
+    setDressingSelections((prev) => {
+      const prevGroup = prev[groupIndex] || {};
+      const prevList = Array.isArray(prevGroup[optIndex])
+        ? prevGroup[optIndex]
+        : [];
+      const nextList = prevList.includes(subOption)
+        ? prevList.filter((s) => s !== subOption)
+        : [...prevList, subOption];
+      const nextGroup = { ...prevGroup };
+      if (nextList.length > 0) nextGroup[optIndex] = nextList;
+      else delete nextGroup[optIndex];
+      return {
+        ...prev,
+        [groupIndex]: nextGroup,
+      };
+    });
+  };
+
   const toggleCustomDataChoice = (groupName, choice) => {
     setCustomDataSelections((prev) => {
       const current = prev[groupName] || "";
@@ -497,6 +569,7 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
     }
 
     const customDataKey = cartCustomDataSelectionsKey(productCustomDataPayload);
+    const dressingKey = cartDressingSelectionsKey(productDressingPayload);
     const prep = preparationStyle || "";
 
     variantEntries.forEach(([key, qty]) => {
@@ -512,6 +585,7 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
         product.id,
         sizeName,
         choiceKey,
+        dressingKey,
         customDataKey,
         prep,
       ]);
@@ -530,6 +604,7 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
           selectedAddons: [],
           options: prep ? [prep] : [],
           choiceSelections: lineChoiceSelections,
+          dressingSelections: productDressingPayload,
           customDataSelections: productCustomDataPayload,
           addonChoiceSelections: [],
           preparationStyle: prep || null,
@@ -656,6 +731,9 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
           {(() => {
             const sectionIds = [
               ...(variants.length > 0 ? ["variants"] : []),
+              ...dressingGroups.map(
+                (group, i) => `dressing-${i}-${group.name}`,
+              ),
               ...customDataGroups.map(
                 (group, i) => `custom-${i}-${group.name}`,
               ),
@@ -854,6 +932,100 @@ export default function ProductConfigModal({ isOpen, onClose, product }) {
                     </AccordionContent>
                   </AccordionItem>
                 ) : null}
+
+                {dressingGroups.map((group, groupIndex) => {
+                  const value = `dressing-${groupIndex}-${group.name}`;
+                  const groupMap = dressingSelections[groupIndex] || {};
+                  const totalChecked = Object.values(groupMap).reduce(
+                    (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+                    0,
+                  );
+                  const maxSelect = Number(group.maxSelect) || 0;
+                  return (
+                    <AccordionItem
+                      key={value}
+                      value={value}
+                      className={accordionItemClass}
+                    >
+                      <AccordionTrigger className={accordionTriggerClass}>
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span className="truncate">{group.name}</span>
+                          {maxSelect > 0 ? (
+                            <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-300">
+                              Max {maxSelect} ({totalChecked}/{maxSelect})
+                            </span>
+                          ) : null}
+                        </span>
+                      </AccordionTrigger>
+                      <AccordionContent className={accordionContentClass}>
+                        <div className="space-y-3">
+                          {group.options.map((opt, optIndex) => {
+                            const pickedList = Array.isArray(groupMap[optIndex])
+                              ? groupMap[optIndex]
+                              : [];
+                            const optPrice =
+                              Math.round((Number(opt.price) || 0) * 100) / 100;
+                            return (
+                              <div
+                                key={`modal-dressing-${groupIndex}-opt-${optIndex}`}
+                                className="space-y-1.5"
+                              >
+                                <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-zinc-800">
+                                  <span>{opt.name}</span>
+                                  {optPrice > 0 ? (
+                                    <span className="shrink-0 tabular-nums text-emerald-700 text-xs font-bold">
+                                      +${optPrice.toFixed(2)}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <div className="grid gap-1.5 grid-cols-1 sm:grid-cols-2">
+                                  {opt.subOptions.map((subOpt) => {
+                                    const isSubChecked =
+                                      pickedList.includes(subOpt);
+                                    const isLimitReached =
+                                      !isSubChecked &&
+                                      maxSelect > 0 &&
+                                      totalChecked >= maxSelect;
+                                    return (
+                                      <label
+                                        key={`${opt.name}-${subOpt}`}
+                                        className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-xs font-semibold transition-colors ${
+                                          isSubChecked
+                                            ? "border-emerald-500 bg-emerald-50/40 text-emerald-950 cursor-pointer"
+                                            : isLimitReached
+                                              ? "border-zinc-200 bg-zinc-50 text-zinc-400 cursor-not-allowed"
+                                              : "border-zinc-300 bg-white text-zinc-800 hover:border-emerald-300 cursor-pointer"
+                                        }`}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={isSubChecked}
+                                          disabled={isLimitReached}
+                                          onChange={() =>
+                                            toggleDressingSubOption(
+                                              groupIndex,
+                                              optIndex,
+                                              subOpt,
+                                              maxSelect,
+                                            )
+                                          }
+                                          className="h-4 w-4 accent-emerald-600 shrink-0 rounded"
+                                        />
+                                        <span className="truncate">
+                                          {subOpt}
+                                        </span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  );
+                })}
 
                 {customDataGroups.map((group, groupIndex) => {
                   const value = `custom-${groupIndex}-${group.name}`;

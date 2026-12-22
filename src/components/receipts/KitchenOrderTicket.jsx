@@ -1,7 +1,10 @@
 import React from "react";
 import "./print.css";
 import { isOfferItem } from "@/utils/offerDetails";
-import { getReceiptModifierLines } from "@/utils/productChoices";
+import {
+  getReceiptModifierLines,
+  groupOrderItemsForDisplay,
+} from "@/utils/productChoices";
 import {
   isDirectSaleOrder,
   joinTableNumbers,
@@ -101,6 +104,36 @@ const KitchenOrderTicket = ({
     return null;
   };
 
+  const renderModifierLines = (modifierLines, indentClass = "pl-6") =>
+    modifierLines.length > 0 ? (
+      <div className={`${indentClass} mt-1.5 space-y-1.5`}>
+        {modifierLines.map((line, lineIdx) => (
+          <div
+            key={`${line.kind}-${lineIdx}`}
+            className={`text-[13px] leading-snug font-semibold ${line.kind === "choice-sub-option"
+                ? "pl-5 text-[12px] font-medium"
+                : line.kind === "addon-choice-item" ||
+                  line.kind === "choice-item" ||
+                  line.kind === "custom-data-item" ||
+                  line.kind === "dressing-sub-option"
+                  ? "pl-2.5"
+                  : line.kind === "custom-extra"
+                    ? "not-italic flex justify-between gap-2"
+                    : "italic"
+              }`}
+          >
+            {/* KOT: modifiers name-only; custom extras also show price */}
+            <span>{line.text}</span>
+            {line.kind === "custom-extra" && Number(line.price) > 0 ? (
+              <span className="shrink-0 tabular-nums">
+                +${Number(line.price).toFixed(2)}
+              </span>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    ) : null;
+
   const showSeatHeaders = items.some((it) => normalizeSeat(it) != null);
   const seatGroups = (() => {
     const map = new Map();
@@ -111,13 +144,10 @@ const KitchenOrderTicket = ({
         map.set(key, {
           seat,
           label: seat == null ? "TABLE" : `SEAT ${seat}`,
-          byCategory: {},
+          items: [],
         });
       }
-      const g = map.get(key);
-      const cat = isOfferItem(item) ? "Offers" : item.category || "ITEMS";
-      if (!g.byCategory[cat]) g.byCategory[cat] = [];
-      g.byCategory[cat].push(item);
+      map.get(key).items.push(item);
     }
     const numbered = [...map.values()]
       .filter((g) => g.seat != null)
@@ -193,74 +223,113 @@ const KitchenOrderTicket = ({
                 </div>
               </div>
             ) : null}
-            {Object.entries(seatGroup.byCategory).map(([group, groupItems], idx) => (
-              <div key={`${seatGroup.label}-${group}-${idx}`} className="mb-4">
-                <div className="space-y-4 mt-2">
-                  {groupItems.map((item, itemIdx) => {
-                    const modifierLines = getReceiptModifierLines(item, {
-                      includeSubOptions: true,
-                      includeDressingOptions: true,
-                    });
-
-                    return (
-                      <div key={itemIdx}>
-                        <div className="flex items-start leading-snug">
-                          <span className="receipt-bold mr-2 text-[15px] whitespace-nowrap">
-                            {item.qty} ×
-                          </span>
-                          <span className="receipt-bold text-[15px] leading-snug">
-                            {item.productCode ? `${item.productCode} ` : ""}
-                            {item.name || item.productName || "Item"}
-                            {item.size && item.size !== "Standard"
-                              ? ` (${item.size})`
-                              : ""}
-                          </span>
-                        </div>
-                        {item.course && (
-                          <div className="pl-6 mt-1 text-xs italic">
-                            Course: {item.course}
-                          </div>
-                        )}
-                        {modifierLines.length > 0 && (
-                          <div className="pl-6 mt-1.5 space-y-1.5">
-                            {modifierLines.map((line, lineIdx) => (
-                              <div
-                                key={`${line.kind}-${lineIdx}`}
-                                className={`text-[13px] leading-snug font-semibold ${line.kind === "choice-sub-option"
-                                    ? "pl-5 text-[12px] font-medium"
-                                    : line.kind === "addon-choice-item" ||
-                                      line.kind === "choice-item" ||
-                                      line.kind === "custom-data-item" ||
-                                      line.kind === "dressing-sub-option"
-                                      ? "pl-2.5"
-                                      : line.kind === "custom-extra"
-                                        ? "not-italic flex justify-between gap-2"
-                                        : "italic"
-                                  }`}
-                              >
-                                {/* KOT: modifiers name-only; custom extras also show price */}
-                                <span>{line.text}</span>
-                                {line.kind === "custom-extra" &&
-                                  Number(line.price) > 0 ? (
-                                  <span className="shrink-0 tabular-nums">
-                                    +${Number(line.price).toFixed(2)}
-                                  </span>
-                                ) : null}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                        {(item.notes || item.specialInstructions) && (
-                          <div className="pl-6 mt-1.5 text-[13px] leading-snug italic receipt-bold text-zinc-900 whitespace-pre-line">
-                            {item.notes || item.specialInstructions}
-                          </div>
-                        )}
+            <div className="space-y-4 mt-2 mb-4">
+              {groupOrderItemsForDisplay(seatGroup.items, {
+                includeSeatInKey: false,
+              }).map((entry, entryIdx) => {
+                if (entry.type === "group") {
+                  return (
+                    <div key={entry.key || entryIdx}>
+                      <div className="leading-snug receipt-bold text-[15px]">
+                        {entry.displayCode ? `${entry.displayCode} ` : ""}
+                        {entry.displayName}
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+                      <div className="pl-3 mt-1.5 space-y-2.5 border-l-2 border-black/40">
+                        {entry.mainItems.map((it, mIdx) => {
+                          const modifierLines = getReceiptModifierLines(it, {
+                            includeSubOptions: true,
+                            includeDressingOptions: true,
+                          });
+                          return (
+                            <div key={it.cartId || `m-${mIdx}`}>
+                              <div className="flex items-start leading-snug">
+                                <span className="receipt-bold mr-1.5 text-[14px] whitespace-nowrap">
+                                  {it.qty} ×
+                                </span>
+                                <span className="receipt-bold text-[14px] leading-snug">
+                                  {it.size && it.size !== "Standard"
+                                    ? it.size
+                                    : it.name || it.productName || "Item"}
+                                </span>
+                              </div>
+                              {it.course && (
+                                <div className="pl-5 mt-0.5 text-xs italic">
+                                  Course: {it.course}
+                                </div>
+                              )}
+                              {renderModifierLines(modifierLines, "pl-5")}
+                              {(it.notes || it.specialInstructions) && (
+                                <div className="pl-5 mt-1 text-[13px] leading-snug italic receipt-bold text-zinc-900 whitespace-pre-line">
+                                  {it.notes || it.specialInstructions}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {entry.extraItems.map((it, eIdx) => {
+                          const modifierLines = getReceiptModifierLines(it, {
+                            includeSubOptions: true,
+                            includeDressingOptions: true,
+                          });
+                          return (
+                            <div key={it.cartId || `e-${eIdx}`}>
+                              <div className="flex items-start leading-snug">
+                                <span className="receipt-bold mr-1.5 text-[14px] whitespace-nowrap">
+                                  + {it.qty} ×
+                                </span>
+                                <span className="receipt-bold text-[14px] leading-snug">
+                                  {it.name || it.productName || "Extra"}
+                                </span>
+                              </div>
+                              {renderModifierLines(modifierLines, "pl-5")}
+                              {(it.notes || it.specialInstructions) && (
+                                <div className="pl-5 mt-1 text-[13px] leading-snug italic receipt-bold text-zinc-900 whitespace-pre-line">
+                                  {it.notes || it.specialInstructions}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                }
+
+                const item = entry.item;
+                const modifierLines = getReceiptModifierLines(item, {
+                  includeSubOptions: true,
+                  includeDressingOptions: true,
+                });
+
+                return (
+                  <div key={entry.key || entryIdx}>
+                    <div className="flex items-start leading-snug">
+                      <span className="receipt-bold mr-2 text-[15px] whitespace-nowrap">
+                        {item.qty} ×
+                      </span>
+                      <span className="receipt-bold text-[15px] leading-snug">
+                        {item.productCode ? `${item.productCode} ` : ""}
+                        {item.name || item.productName || "Item"}
+                        {item.size && item.size !== "Standard"
+                          ? ` (${item.size})`
+                          : ""}
+                      </span>
+                    </div>
+                    {item.course && (
+                      <div className="pl-6 mt-1 text-xs italic">
+                        Course: {item.course}
+                      </div>
+                    )}
+                    {renderModifierLines(modifierLines, "pl-6")}
+                    {(item.notes || item.specialInstructions) && (
+                      <div className="pl-6 mt-1.5 text-[13px] leading-snug italic receipt-bold text-zinc-900 whitespace-pre-line">
+                        {item.notes || item.specialInstructions}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         ))}
       </div>

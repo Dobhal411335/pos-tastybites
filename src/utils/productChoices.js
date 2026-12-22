@@ -304,6 +304,7 @@ export function normalizeDressingSelections(list) {
 }
 
 export function productHasDressingOptions(product) {
+  if (normalizeDressingOptions(product?.dressingOptions).length > 0) return true;
   const variants = Array.isArray(product?.variants) ? product.variants : [];
   return variants.some((v) => normalizeDressingOptions(v?.dressingOptions).length > 0);
 }
@@ -316,6 +317,37 @@ export function resolveVariantDressingCatalog(product, size) {
     (v) => String(v?.size || "").trim().toLowerCase() === sizeKey,
   );
   return normalizeDressingOptions(matched?.dressingOptions);
+}
+
+/**
+ * Product-level dressingOptions ∪ matching variant dressingOptions (by size).
+ * On group-name clash, variant groups win.
+ */
+export function resolveProductDressingCatalog(product, size) {
+  const productGroups = normalizeDressingOptions(product?.dressingOptions);
+  const variantGroups = resolveVariantDressingCatalog(product, size);
+  if (!variantGroups.length) return productGroups;
+  if (!productGroups.length) return variantGroups;
+
+  const byName = new Map();
+  for (const group of productGroups) {
+    byName.set(group.name.toLowerCase(), group);
+  }
+  for (const group of variantGroups) {
+    byName.set(group.name.toLowerCase(), group);
+  }
+  return [...byName.values()];
+}
+
+/** Merge dressing selection arrays; later entries win on group-name clash. */
+export function mergeDressingSelections(...lists) {
+  const byName = new Map();
+  for (const list of lists) {
+    for (const group of normalizeDressingSelections(list)) {
+      byName.set(group.name.toLowerCase(), group);
+    }
+  }
+  return [...byName.values()];
 }
 
 /**
@@ -732,6 +764,7 @@ export function getReceiptModifierLines(
     includeSubOptions = false,
     includeGroupNames = true,
     includeDressingOptions = false,
+    paidOnly = false,
   } = {},
 ) {
   const lines = [];
@@ -739,7 +772,7 @@ export function getReceiptModifierLines(
   // never repeat prep style / duplicate addon labels underneath.
   const isExtra = isStandaloneExtraLine(item);
   const style = String(item?.preparationStyle || "").trim();
-  if (style && !isExtra) {
+  if (style && !isExtra && !paidOnly) {
     lines.push({ kind: "style", text: `+ ${style}` });
   }
 
@@ -753,41 +786,48 @@ export function getReceiptModifierLines(
     return lines;
   }
 
-  for (const group of normalizeCustomDataSelections(item?.customDataSelections)) {
-    if (includeGroupNames && group.name) {
-      lines.push({ kind: "custom-data", text: `${group.name}:` });
-    }
-    for (const choice of group.subChoices) {
-      lines.push({ kind: "custom-data-item", text: `• ${choice}` });
+  if (!paidOnly) {
+    for (const group of normalizeCustomDataSelections(item?.customDataSelections)) {
+      if (includeGroupNames && group.name) {
+        lines.push({ kind: "custom-data", text: `${group.name}:` });
+      }
+      for (const choice of group.subChoices) {
+        lines.push({ kind: "custom-data-item", text: `• ${choice}` });
+      }
     }
   }
 
   for (const group of normalizeChoiceSelections(item?.choiceSelections)) {
+    const subs = paidOnly
+      ? group.subChoices.filter((sub) => roundMoney(sub.price * sub.qty) > 0)
+      : group.subChoices;
+    if (!subs.length) continue;
     if (includeGroupNames && group.name) {
       lines.push({ kind: "choice", text: `${group.name}:` });
     }
-    for (const sub of group.subChoices) {
-      const label = formatChoiceLabelWithQty(sub.name, sub.qty);
+    for (const sub of subs) {
+      const baseLabel = formatChoiceLabelWithQty(sub.name, sub.qty);
+      const label = sub.subOption
+        ? `${baseLabel} (${sub.subOption})`
+        : baseLabel;
       const linePrice = roundMoney(sub.price * sub.qty);
       lines.push({
         kind: "choice-item",
         text: `• ${label}`,
         ...(linePrice > 0 ? { price: linePrice, qty: sub.qty } : {}),
       });
-      if (includeSubOptions && sub.subOption) {
-        lines.push({
-          kind: "choice-sub-option",
-          text: `◦ ${sub.subOption}`,
-        });
-      }
     }
   }
 
   for (const group of normalizeChoiceSelections(item?.addonChoiceSelections)) {
+    const subs = paidOnly
+      ? group.subChoices.filter((sub) => roundMoney(sub.price * sub.qty) > 0)
+      : group.subChoices;
+    if (!subs.length) continue;
     if (includeGroupNames && group.name) {
       lines.push({ kind: "addon-choice", text: `${group.name}:` });
     }
-    for (const sub of group.subChoices) {
+    for (const sub of subs) {
       const label = formatChoiceLabelWithQty(sub.name, sub.qty);
       const linePrice = roundMoney(sub.price * sub.qty);
       lines.push({
@@ -801,8 +841,13 @@ export function getReceiptModifierLines(
   if (includeDressingOptions) {
     for (const group of normalizeDressingSelections(item?.dressingSelections)) {
       for (const opt of group.options) {
+        if (paidOnly && !(Number(opt.price) > 0)) continue;
         if (opt.name) {
-          lines.push({ kind: "dressing-option", text: `${opt.name}:` });
+          lines.push({
+            kind: "dressing-option",
+            text: `${opt.name}:`,
+            ...(Number(opt.price) > 0 ? { price: Number(opt.price) } : {}),
+          });
         }
         for (const sub of opt.subOptions) {
           lines.push({ kind: "dressing-sub-option", text: `• ${sub}` });
@@ -970,4 +1015,96 @@ export function formatReceiptModifierPriceSuffix(line) {
     return ` (+$${Number(line.price).toFixed(2)})`;
   }
   return "";
+}
+
+/**
+ * Group non-offer order/cart lines that belong to the same product (and seat)
+ * into a single visual card/block while keeping all underlying items untouched
+ * for pricing, tax, and backend persistence.
+ *
+ * Each returned entry is either:
+ *   { type: "single", key, item, idx }
+ *   { type: "group", key, productId, items, mainItems, extraItems, displayName, displayCode, idx }
+ */
+export function groupOrderItemsForDisplay(
+  items = [],
+  { includeSeatInKey = true } = {},
+) {
+  const groups = [];
+  const byKey = new Map();
+
+  (Array.isArray(items) ? items : []).forEach((item, idx) => {
+    const isOffer =
+      Boolean(item?.isOffer) || /^offers?$/i.test(String(item?.category || ""));
+    const productId = String(item?.menuItemId || item?.id || "").trim();
+    if (isOffer || !productId) {
+      groups.push({
+        type: "single",
+        key: item?.cartId || `${productId || "item"}-${idx}`,
+        item,
+        idx,
+      });
+      return;
+    }
+
+    const rawSeat = item?.seatNumber ?? item?.seat;
+    const seatNum =
+      rawSeat != null &&
+      rawSeat !== "" &&
+      rawSeat !== "table" &&
+      !/^table$/i.test(String(rawSeat))
+        ? Number(rawSeat)
+        : NaN;
+    const seatKey =
+      includeSeatInKey && Number.isFinite(seatNum) && seatNum >= 1
+        ? String(Math.floor(seatNum))
+        : "table";
+    const groupKey = includeSeatInKey
+      ? `grp:${seatKey}:${productId}`
+      : `grp:${productId}`;
+
+    const existing = byKey.get(groupKey);
+    if (existing) {
+      existing.items.push(item);
+    } else {
+      const entry = {
+        type: "group",
+        key: groupKey,
+        productId,
+        items: [item],
+        idx,
+      };
+      byKey.set(groupKey, entry);
+      groups.push(entry);
+    }
+  });
+
+  const out = [];
+  for (const entry of groups) {
+    if (entry.type !== "group") {
+      out.push(entry);
+      continue;
+    }
+    const mainItems = entry.items.filter((it) => !isStandaloneExtraLine(it));
+    const extraItems = entry.items.filter((it) => isStandaloneExtraLine(it));
+    if (entry.items.length === 1 || mainItems.length === 0) {
+      entry.items.forEach((it, subIdx) => {
+        out.push({
+          type: "single",
+          key: it?.cartId || `${entry.productId}-${entry.idx}-${subIdx}`,
+          item: it,
+          idx: entry.idx + subIdx,
+        });
+      });
+      continue;
+    }
+    out.push({
+      ...entry,
+      mainItems,
+      extraItems,
+      displayName: mainItems[0]?.name || mainItems[0]?.productName || "Item",
+      displayCode: mainItems[0]?.productCode || "",
+    });
+  }
+  return out;
 }

@@ -650,13 +650,22 @@ export default function OrderPaymentView({
   const lockedCash = round2(Math.max(0, lockedCashAmount));
   const afterLocks = round2(Math.max(0, total - lockedCard - lockedCash));
 
+  const giftCardEnteredClamped =
+    giftCardBalance !== null
+      ? round2(
+          Math.min(
+            Math.max(0, Number(giftCardUseAmount) || 0),
+            giftCardBalance,
+          ),
+        )
+      : 0;
   const giftCardUsedPreview =
     giftCardBalance !== null
-      ? Math.min(
-          Math.max(0, Number(giftCardUseAmount) || 0),
-          giftCardBalance,
-          afterLocks,
-        )
+      ? Math.min(giftCardEnteredClamped, afterLocks)
+      : 0;
+  const giftCardTipPreview =
+    giftCardBalance !== null && !includeServiceCharge
+      ? round2(Math.max(0, giftCardEnteredClamped - afterLocks))
       : 0;
   const remainingAfterGift =
     giftCardBalance !== null
@@ -852,6 +861,12 @@ export default function OrderPaymentView({
     } else if (paymentMethod === "Cash") {
       setAmountTendered(effectiveCashDue.toFixed(2));
       setCardAmountTendered("");
+    } else if (giftCardBalance !== null) {
+      setGiftCardUseAmount(
+        round2(Math.min(giftCardBalance, Math.max(0, total))),
+      );
+      setCardAmountTendered("");
+      setAmountTendered("");
     } else {
       setCardAmountTendered("");
       setAmountTendered("");
@@ -863,6 +878,8 @@ export default function OrderPaymentView({
     paymentMethod,
     effectiveCardDue,
     effectiveCashDue,
+    giftCardBalance,
+    total,
   ]);
 
   const selectPaymentMethod = (method) => {
@@ -1281,13 +1298,16 @@ export default function OrderPaymentView({
 
   const updateGiftCardUseAmount = (raw) => {
     if (giftCardBalance === null) return;
-    const maxUse = Math.min(giftCardBalance, afterLocks);
     if (raw === "" || raw === null || raw === undefined) {
       setGiftCardUseAmount(0);
       return;
     }
     const n = parseFloat(raw);
     if (!Number.isFinite(n)) return;
+    // Allow extra over bill for tip only when service charge is not applied
+    const maxUse = includeServiceCharge
+      ? Math.min(giftCardBalance, afterLocks)
+      : giftCardBalance;
     setGiftCardUseAmount(round2(Math.min(Math.max(0, n), maxUse)));
   };
 
@@ -1633,7 +1653,12 @@ export default function OrderPaymentView({
       setIsSubmitting(true);
 
       let giftCardUsedAmount =
-        giftCardBalance !== null ? round2(giftCardUsedPreview) : 0;
+        giftCardBalance !== null
+          ? round2(
+              giftCardUsedPreview +
+                (!includeServiceCharge ? giftCardTipPreview : 0),
+            )
+          : 0;
       const partyName = guestName.trim() || null;
 
       let tip = 0;
@@ -1930,8 +1955,18 @@ export default function OrderPaymentView({
         amount: total,
         method: resolvedPaymentMethod,
         sessionId: resolvedSessionId || undefined,
-        tipAmount: tip,
-        tipMethod: tip > 0 ? tipMethodResolved : null,
+        tipAmount:
+          !splitsPayload && giftCardTipPreview > 0 && !includeServiceCharge
+            ? round2(tip + giftCardTipPreview)
+            : tip,
+        tipMethod:
+          !splitsPayload && giftCardTipPreview > 0 && !includeServiceCharge
+            ? tip > 0
+              ? tipMethodResolved
+              : "Gift Card"
+            : tip > 0
+              ? tipMethodResolved
+              : null,
         discountTotal: discountAmount,
         discountCode: appliedDiscount ? appliedDiscount.code : null,
         discountPercent:
@@ -1968,7 +2003,7 @@ export default function OrderPaymentView({
         paymentPayload.giftCardCode = giftCardCode.trim().toUpperCase();
         paymentPayload.giftCardUsedAmount = giftCardUsedAmount;
         paymentPayload.splitAmount = round2(
-          Math.max(0, total - giftCardUsedAmount),
+          Math.max(0, total - giftCardUsedPreview),
         );
       }
 
@@ -2127,6 +2162,9 @@ export default function OrderPaymentView({
       ? total < 0.01 ||
         fullPayNeedsExplicitTender ||
         (includeServiceCharge && autoTip > 0) ||
+        (includeServiceCharge &&
+          giftCardBalance !== null &&
+          Number(giftCardUseAmount) > afterLocks + 0.009) ||
         (paymentMethod === "GiftCard" && giftCardBalance === null) ||
         (paymentMethod === "GiftCard" && remainingAfterGift > 0) ||
         (paymentMethod === "Cash" && cardSplitFromCash > 0) ||
@@ -2144,6 +2182,9 @@ export default function OrderPaymentView({
             activeSyncedSplits.some((r) => (Number(r.tipAmount) || 0) > 0))
         : fullPayNeedsExplicitTender ||
           (includeServiceCharge && autoTip > 0) ||
+          (includeServiceCharge &&
+            giftCardBalance !== null &&
+            Number(giftCardUseAmount) > afterLocks + 0.009) ||
           (paymentMethod === "GiftCard" && giftCardBalance === null) ||
           (paymentMethod === "GiftCard" && remainingAfterGift > 0) ||
           (paymentMethod === "Cash" && cardSplitFromCash > 0) ||
@@ -2318,7 +2359,7 @@ export default function OrderPaymentView({
         };
 
   const receiptGift = isSeatPayMode
-    ? giftUsed
+    ? round2(giftUsed + giftCardTipPreview)
     : isBySeatSelected
       ? round2(Number(bySeatSyncedRow?.giftAmount) || 0)
       : (showItemFilteredReceipt || showSeatFilteredReceipt) &&
@@ -2327,20 +2368,27 @@ export default function OrderPaymentView({
             giftUsed *
               (subtotal > 0 ? receiptTotals.subTotal / subtotal : 1),
           )
-        : giftUsed;
+        : round2(giftUsed + giftCardTipPreview);
 
   const receiptTip = isSeatPayMode
-    ? autoTip
+    ? round2(autoTip + giftCardTipPreview)
     : isBySeatSelected
       ? round2(Number(bySeatSyncedRow?.tipAmount) || 0)
       : (showItemFilteredReceipt || showSeatFilteredReceipt) &&
           billMode === "split"
         ? round2(Number(selectedSynced?.tipAmount) || 0)
         : billMode === "full"
-          ? autoTip
+          ? round2(autoTip + giftCardTipPreview)
           : round2(
               syncedSplits.reduce((s, r) => s + (Number(r.tipAmount) || 0), 0),
             );
+
+  const receiptTipMethod =
+    receiptTip > 0
+      ? giftCardTipPreview > 0 && autoTip <= 0 && (isSeatPayMode || billMode === "full")
+        ? "Gift Card"
+        : tipMethod
+      : null;
 
   const receiptCash = isSeatPayMode
     ? currentCashContribution +
@@ -2415,7 +2463,7 @@ export default function OrderPaymentView({
         ? selectedBySeatGroup.due
         : Number(receiptTotals.totalAmount || 0),
     tipAmount: receiptTip,
-    tipMethod: receiptTip > 0 ? tipMethod : null,
+    tipMethod: receiptTipMethod,
     giftcardUsedAmount: receiptGift,
     cashAmount: receiptCash,
     cardAmount: receiptCard,
@@ -2790,6 +2838,13 @@ export default function OrderPaymentView({
                           label={`Tip (${tipMethod || "—"})`}
                           value={`$${autoTip.toFixed(2)}`}
                           tone="orange"
+                        />
+                      )}
+                      {giftCardTipPreview > 0 && (
+                        <HistoryLine
+                          label="Tip (Gift Card)"
+                          value={`$${giftCardTipPreview.toFixed(2)}`}
+                          tone="green"
                         />
                       )}
                       <HistoryLine
@@ -4110,7 +4165,17 @@ export default function OrderPaymentView({
                 ? `Pay ${selectedBySeatGroup.label} ($${selectedBySeatGroup.due.toFixed(2)})`
                 : "All Seats Paid"
             ) : (
-              `Complete Payment ($${total.toFixed(2)})`
+              `Complete Payment ($${(
+                isSeatPayMode || billMode === "full"
+                  ? round2(total + autoTip + giftCardTipPreview)
+                  : round2(
+                      total +
+                        syncedSplits.reduce(
+                          (s, r) => s + (Number(r.tipAmount) || 0),
+                          0,
+                        ),
+                    )
+              ).toFixed(2)})`
             )}
           </Button>
         </footer>
@@ -4505,9 +4570,12 @@ function SplitGroupEditor({
               total={dueRaw}
               remainingAfterGift={due}
               remainingLabel="Remaining on this group"
+              includeServiceCharge={includeServiceCharge}
               onChangeUseAmount={(raw) => {
                 const n = parseFloat(raw);
-                const maxUse = Math.min(giftCardBalance, dueRaw);
+                const maxUse = includeServiceCharge
+                  ? Math.min(giftCardBalance, dueRaw)
+                  : giftCardBalance;
                 onUpdate({
                   giftUseAmount: Number.isFinite(n)
                     ? round2(Math.min(Math.max(0, n), maxUse))
@@ -4644,6 +4712,7 @@ function FullPayOptions({
               total={afterLocks}
               remainingAfterGift={remainingAfterGift}
               remainingLabel="Remaining Due (Card / Cash)"
+              includeServiceCharge={includeServiceCharge}
               onChangeUseAmount={updateGiftCardUseAmount}
               hint={
                 remainingAfterGift > 0
@@ -4747,6 +4816,7 @@ function FullPayOptions({
               total={afterLocks}
               remainingAfterGift={remainingAfterGift}
               remainingLabel="Remaining Due"
+              includeServiceCharge={includeServiceCharge}
               onChangeUseAmount={updateGiftCardUseAmount}
             />
           )}
@@ -4832,36 +4902,33 @@ function FullPayOptions({
                 <label className="text-xs font-bold uppercase tracking-wider text-green-800">
                   Amount to Use
                 </label>
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <DollarSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />
-                    <input
-                      type="number"
-                      min="0"
-                      max={Math.min(giftCardBalance, afterLocks)}
-                      step="0.01"
-                      placeholder="0.00"
-                      value={
-                        Number(giftCardUseAmount) > 0 ? giftCardUseAmount : ""
-                      }
-                      onChange={(e) =>
-                        updateGiftCardUseAmount(e.target.value)
-                      }
-                      className="h-11 w-full rounded-xl border border-green-200 bg-white pl-9 pr-4 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-green-500"
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      updateGiftCardUseAmount(
-                        Math.min(giftCardBalance, afterLocks).toFixed(2),
-                      )
-                    }
-                    className="h-11 shrink-0 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
-                  >
-                    Exact
-                  </Button>
-                </div>
+                <SplitDollarCentsInput
+                  value={
+                    Number(giftCardUseAmount) > 0
+                      ? String(giftCardUseAmount)
+                      : ""
+                  }
+                  onChange={(val) => updateGiftCardUseAmount(val)}
+                  onExact={() =>
+                    updateGiftCardUseAmount(
+                      Math.min(giftCardBalance, afterLocks).toFixed(2),
+                    )
+                  }
+                  placeholder={Math.min(giftCardBalance, afterLocks).toFixed(2)}
+                  heightClass="h-12"
+                />
+                {Number(giftCardUseAmount) > afterLocks + 0.009 ? (
+                  includeServiceCharge ? (
+                    <p className="text-xs font-bold text-red-600">
+                      Server charge already included — extra tip is not allowed.
+                    </p>
+                  ) : (
+                    <p className="text-xs font-bold text-emerald-700">
+                      Includes tip from gift card: +$
+                      {(Number(giftCardUseAmount) - afterLocks).toFixed(2)}
+                    </p>
+                  )
+                ) : null}
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="font-bold text-green-900">Amount Applied</span>
@@ -4898,7 +4965,21 @@ function FullPayOptions({
                     Remaining Balance After
                   </span>
                   <span className="font-bold text-green-700">
-                    ${(giftCardBalance - giftCardUsedPreview).toFixed(2)}
+                    $
+                    {Math.max(
+                      0,
+                      giftCardBalance -
+                        giftCardUsedPreview -
+                        (!includeServiceCharge
+                          ? Math.max(
+                              0,
+                              Math.min(
+                                Math.max(0, Number(giftCardUseAmount) || 0),
+                                giftCardBalance,
+                              ) - afterLocks,
+                            )
+                          : 0),
+                    ).toFixed(2)}
                   </span>
                 </div>
               )}
@@ -5049,6 +5130,19 @@ function FullPayOptions({
 }
 
 function GiftCardConfirmModal({ giftCardDetails, onClose, onApply }) {
+  const historyRows = Array.isArray(giftCardDetails.history)
+    ? [...giftCardDetails.history].sort(
+        (a, b) => new Date(b?.usedAt || 0) - new Date(a?.usedAt || 0),
+      )
+    : [];
+  const issuedTo = [
+    giftCardDetails.recipientName,
+    giftCardDetails.recipientPhone,
+    giftCardDetails.recipientEmail,
+  ]
+    .map((v) => String(v || "").trim())
+    .filter(Boolean);
+
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-zinc-900/50 p-4 backdrop-blur-sm">
       <div className="flex h-[90dvh] max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col rounded-2xl bg-white shadow-2xl">
@@ -5080,6 +5174,26 @@ function GiftCardConfirmModal({ giftCardDetails, onClose, onApply }) {
                 ).toFixed(2)}
               </p>
             </div>
+            {giftCardDetails.value != null && (
+              <div>
+                <p className="text-xs font-bold uppercase text-zinc-500">
+                  Initial Value
+                </p>
+                <p className="font-semibold text-zinc-900">
+                  ${Number(giftCardDetails.value || 0).toFixed(2)}
+                </p>
+              </div>
+            )}
+            {giftCardDetails.validUntil && (
+              <div>
+                <p className="text-xs font-bold uppercase text-zinc-500">
+                  Valid Until
+                </p>
+                <p className="font-semibold text-zinc-900">
+                  {new Date(giftCardDetails.validUntil).toLocaleDateString()}
+                </p>
+              </div>
+            )}
             {giftCardDetails.name && (
               <div className="col-span-2">
                 <p className="text-xs font-bold uppercase text-zinc-500">
@@ -5088,6 +5202,68 @@ function GiftCardConfirmModal({ giftCardDetails, onClose, onApply }) {
                 <p className="font-semibold text-zinc-900">
                   {giftCardDetails.name}
                 </p>
+              </div>
+            )}
+            {issuedTo.length > 0 && (
+              <div className="col-span-2">
+                <p className="text-xs font-bold uppercase text-zinc-500">
+                  Issued To
+                </p>
+                <p className="text-sm font-semibold text-zinc-900">
+                  {issuedTo.join(" · ")}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                Order / Usage History
+              </h3>
+              <span className="text-[11px] font-bold text-zinc-400">
+                {historyRows.length}{" "}
+                {historyRows.length === 1 ? "entry" : "entries"}
+              </span>
+            </div>
+            {historyRows.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 px-4 py-5 text-center text-xs font-semibold text-zinc-500">
+                No usage history yet
+              </div>
+            ) : (
+              <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
+                {historyRows.map((entry, idx) => (
+                  <div
+                    key={`${entry.orderId || "gc"}-${entry.usedAt || idx}-${idx}`}
+                    className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-zinc-900 truncate">
+                        {entry.orderNumber
+                          ? `Order #${entry.orderNumber}`
+                          : entry.note || "Gift Card Used"}
+                      </p>
+                      <p className="text-[11px] font-medium text-zinc-500">
+                        {entry.usedAt
+                          ? new Date(entry.usedAt).toLocaleString()
+                          : "—"}
+                        {entry.orderNumber && entry.note
+                          ? ` · ${entry.note}`
+                          : ""}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right tabular-nums">
+                      <p className="font-bold text-red-600">
+                        -${Number(entry.amountUsed || 0).toFixed(2)}
+                      </p>
+                      {entry.balanceAfter != null && (
+                        <p className="text-[11px] font-semibold text-zinc-500">
+                          Bal: ${Number(entry.balanceAfter).toFixed(2)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -5419,6 +5595,7 @@ function GiftUseEditor({
   remainingLabel,
   onChangeUseAmount,
   hint,
+  includeServiceCharge = false,
 }) {
   return (
     <div className="space-y-3 rounded-xl border border-green-200 bg-green-50 p-4">
@@ -5432,30 +5609,29 @@ function GiftUseEditor({
         <label className="text-xs font-bold uppercase tracking-wider text-green-800">
           Amount to Use from Gift Card
         </label>
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <DollarSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-600" />
-            <input
-              type="number"
-              min="0"
-              max={Math.min(giftCardBalance, total)}
-              step="0.01"
-              placeholder="0.00"
-              value={Number(giftCardUseAmount) > 0 ? giftCardUseAmount : ""}
-              onChange={(e) => onChangeUseAmount(e.target.value)}
-              className="h-11 w-full rounded-xl border border-green-200 bg-white pl-9 pr-4 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-green-500"
-            />
-          </div>
-          <Button
-            type="button"
-            onClick={() =>
-              onChangeUseAmount(Math.min(giftCardBalance, total).toFixed(2))
-            }
-            className="h-11 shrink-0 rounded-xl bg-zinc-900 px-4 font-bold text-white shadow-none hover:bg-zinc-800"
-          >
-            Exact
-          </Button>
-        </div>
+        <SplitDollarCentsInput
+          value={
+            Number(giftCardUseAmount) > 0 ? String(giftCardUseAmount) : ""
+          }
+          onChange={(val) => onChangeUseAmount(val)}
+          onExact={() =>
+            onChangeUseAmount(Math.min(giftCardBalance, total).toFixed(2))
+          }
+          placeholder={Math.min(giftCardBalance, total).toFixed(2)}
+          heightClass="h-12"
+        />
+        {Number(giftCardUseAmount) > total + 0.009 ? (
+          includeServiceCharge ? (
+            <p className="text-xs font-bold text-red-600">
+              Server charge already included — extra tip is not allowed.
+            </p>
+          ) : (
+            <p className="text-xs font-bold text-emerald-700">
+              Includes tip from gift card: +$
+              {(Number(giftCardUseAmount) - total).toFixed(2)}
+            </p>
+          )
+        ) : null}
       </div>
       <div className="flex items-center justify-between border-t border-green-200/50 pt-2 text-sm">
         <span className="font-bold text-orange-600">{remainingLabel}</span>

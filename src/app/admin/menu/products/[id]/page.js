@@ -50,6 +50,7 @@ export default function ProductDetailsConfigPage() {
   const [productType, setProductType] = useState("");
   const [customData, setCustomData] = useState([]);
   const [choiceOptions, setChoiceOptions] = useState([]);
+  const [dressingOptions, setDressingOptions] = useState([]);
 
   // Custom selection lists
   const [sizesList, setSizesList] = useState([]);
@@ -102,6 +103,7 @@ export default function ProductDetailsConfigPage() {
             : []
         );
         setChoiceOptions(normalizeAddonChoiceOptionsForForm(p.choiceOptions));
+        setDressingOptions(normalizeDressingOptionsForForm(p.dressingOptions));
         setProductType(p.productType === "BAR" ? "BAR" : p.productType === "KITCHEN" ? "KITCHEN" : "");
         setSelectedTaxes(p.taxes?.map(t => typeof t === 'object' ? t._id : t) || []);
       } else {
@@ -380,6 +382,7 @@ export default function ProductDetailsConfigPage() {
             }))
             .filter((group) => group.name && group.subChoices.length > 0),
           choiceOptions: serializeAddonChoiceOptions(choiceOptions),
+      dressingOptions: serializeDressingOptions(dressingOptions),
           image: product?.image,
           salesImage: product?.salesImage,
         })
@@ -618,6 +621,22 @@ export default function ProductDetailsConfigPage() {
                         </div>
                       ))}
                     </div>
+                  </CardContent>
+                </Card>
+
+              
+                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                  <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
+                    <CardTitle className="text-[18px] font-bold text-zinc-900">Dressing Options</CardTitle>
+                    <CardDescription className="text-[14px]">
+                      Add product-level dressing groups with max selection limits. Customers can pick options across all variants.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <DressingOptionsEditor
+                      dressingOptions={dressingOptions}
+                      onChange={setDressingOptions}
+                    />
                   </CardContent>
                 </Card>
 

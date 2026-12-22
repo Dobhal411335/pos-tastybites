@@ -56,7 +56,7 @@ export default function TablesModuleLayout({ children }) {
           </main>
         ) : (
           <main className="flex-1 overflow-y-auto p-4">
-            <div className="mx-auto max-w-5xl bg-white border border-zinc-200 p-6 rounded-xl shadow-xs">
+            <div className="mx-auto max-w-6xl bg-white border border-zinc-200 p-6 rounded-xl shadow-xs">
               {children}
             </div>
           </main>

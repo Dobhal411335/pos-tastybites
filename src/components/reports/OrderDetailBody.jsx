@@ -17,6 +17,7 @@ import {
 import {
   getItemLineTotal,
   getReceiptModifierLines,
+  groupOrderItemsForDisplay,
 } from "@/utils/productChoices";
 import {
   getOrderSourceLabel,
@@ -187,107 +188,194 @@ function seatLabel(split) {
   return null;
 }
 
-function ItemRows({ items, startIndex = 0 }) {
-  return items.map((item, index) => {
-    const extra = isExtraLine(item);
-    const modifierLines = getReceiptModifierLines(item, {
-      includeSubOptions: true,
-      includeDressingOptions: true,
-    });
-    const even = (startIndex + index) % 2 === 1;
-    return (
-      <TableRow
-        key={item.cartId || `${item.name}-${startIndex + index}`}
-        className={`hover:bg-orange-50/70 ${even ? "bg-amber-50/80" : "bg-white"}`}
-      >
-        <TableCell className={`${cellBorder} align-top ${even ? "bg-amber-50/80" : ""}`}>
-          <div className="font-medium text-zinc-900">
-            {item.productCode ? (
-              <span className="text-orange-600 mr-1.5">{item.productCode}</span>
-            ) : null}
-            {item.name}
-            {item.size && item.size !== "Standard" ? (
-              <span className="text-red-500 font-semibold"> ({item.size})</span>
-            ) : null}
-            {item.isOffer ? (
-              <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700">
-                Offer
-              </span>
-            ) : null}
-            {item.isTodaySpecial ? (
-              <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-rose-700">
-                Today Special
-              </span>
-            ) : null}
-          </div>
-          {item.category ? (
-            <div className="text-[11px] text-zinc-500 mt-0.5">{item.category}</div>
-          ) : null}
-          {item.dayDiscount?.dayOfWeek &&
-          Number(item.dayDiscount?.amountDeducted || 0) > 0 ? (
-            <div className="mt-1 inline-flex items-center rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
-              {item.dayDiscount.dayOfWeek} Day Discount (-{money(item.dayDiscount.amountDeducted)})
-            </div>
-          ) : null}
-          {modifierLines.length > 0 ? (
-            <div className="mt-1 space-y-0.5 text-[12px] text-zinc-600 italic">
-              {modifierLines.map((line, lineIdx) => (
-                <div
-                  key={`${line.kind}-${lineIdx}`}
-                  className={
-                    line.kind === "choice-sub-option"
-                      ? "pl-4 text-[11px]"
-                      : line.kind === "dressing-sub-option"
-                        ? "pl-2.5 text-[11px]"
-                        : undefined
-                  }
-                >
-                  {line.text}
-                  {(line.kind === "custom-extra" ||
-                    line.kind === "choice-item" ||
-                    line.kind === "addon-choice-item") &&
-                  Number(line.price) > 0
-                    ? ` (${money(line.price)})`
-                    : ""}
-                </div>
-              ))}
-            </div>
-          ) : null}
-          {item.notes ? (
-            <div className="mt-1 text-[12px] font-medium italic text-amber-800">
-              Remark: {item.notes}
-            </div>
-          ) : null}
-        </TableCell>
-        <TableCell
-          className={`${cellBorder} text-right align-top tabular-nums ${even ? "bg-amber-50/80" : ""}`}
-        >
-          {item.qty}
-        </TableCell>
-        <TableCell
-          className={`${cellBorder} text-right align-top tabular-nums font-medium ${even ? "bg-amber-50/80" : ""}`}
-        >
-          {money(itemLineTotal(item))}
-          {Array.isArray(item.customExtras) && item.customExtras.length > 0 ? (
-            <div className="mt-1 space-y-0.5 text-[10px] font-normal text-zinc-500">
-              {item.customExtras.map((extra, extraIdx) => {
-                const qty = Math.max(1, Math.floor(Number(extra.qty) || 1));
-                const line =
-                  Math.round((Number(extra.price) || 0) * qty * 100) / 100;
-                return (
-                  <div key={`${extra.name}-${extraIdx}`}>
-                    + {extra.name}
-                    {qty > 1 ? ` ×${qty}` : ""}
-                    {line > 0 ? ` (${money(line)})` : ""}
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-        </TableCell>
-      </TableRow>
-    );
+function renderDetailModifiers(item) {
+  const modifierLines = getReceiptModifierLines(item, {
+    includeSubOptions: true,
+    includeDressingOptions: true,
   });
+  return (
+    <>
+      {item.dayDiscount?.dayOfWeek &&
+      Number(item.dayDiscount?.amountDeducted || 0) > 0 ? (
+        <div className="mt-1 inline-flex items-center rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+          {item.dayDiscount.dayOfWeek} Day Discount (-{money(item.dayDiscount.amountDeducted)})
+        </div>
+      ) : null}
+      {modifierLines.length > 0 ? (
+        <div className="mt-1 space-y-0.5 text-[12px] text-zinc-600 italic">
+          {modifierLines.map((line, lineIdx) => (
+            <div
+              key={`${line.kind}-${lineIdx}`}
+              className={
+                line.kind === "choice-sub-option"
+                  ? "pl-4 text-[11px]"
+                  : line.kind === "dressing-sub-option"
+                    ? "pl-2.5 text-[11px]"
+                    : undefined
+              }
+            >
+              {line.text}
+              {(line.kind === "custom-extra" ||
+                line.kind === "choice-item" ||
+                line.kind === "addon-choice-item" ||
+                line.kind === "dressing-option") &&
+              Number(line.price) > 0
+                ? ` (${money(line.price)})`
+                : ""}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {item.notes ? (
+        <div className="mt-1 text-[12px] font-medium italic text-amber-800">
+          Remark: {item.notes}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function ItemRows({ items, startIndex = 0 }) {
+  return groupOrderItemsForDisplay(items, { includeSeatInKey: false }).map(
+    (entry, index) => {
+      const even = (startIndex + index) % 2 === 1;
+      if (entry.type === "group") {
+        const groupTotal = entry.items.reduce(
+          (sum, it) => sum + itemLineTotal(it),
+          0,
+        );
+        const groupQty = entry.items.reduce(
+          (sum, it) => sum + (Number(it.qty) || 0),
+          0,
+        );
+        const category = entry.mainItems[0]?.category || "";
+        return (
+          <TableRow
+            key={entry.key || `grp-${startIndex + index}`}
+            className={`hover:bg-orange-50/70 ${even ? "bg-amber-50/80" : "bg-white"}`}
+          >
+            <TableCell
+              className={`${cellBorder} align-top ${even ? "bg-amber-50/80" : ""}`}
+            >
+              <div className="font-semibold text-zinc-900">
+                {entry.displayCode ? (
+                  <span className="text-orange-600 mr-1.5">
+                    {entry.displayCode}
+                  </span>
+                ) : null}
+                {entry.displayName}
+              </div>
+              {category ? (
+                <div className="text-[11px] text-zinc-500 mt-0.5">
+                  {category}
+                </div>
+              ) : null}
+              <div className="mt-1.5 pl-2.5 border-l-2 border-orange-200 space-y-1.5">
+                {entry.mainItems.map((it, mIdx) => (
+                  <div key={it.cartId || `m-${mIdx}`} className="text-[12px]">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-medium text-zinc-800">
+                        {it.qty > 1 ? `${it.qty} × ` : ""}
+                        {it.size && it.size !== "Standard" ? it.size : it.name}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-[11px] font-semibold text-zinc-600">
+                        {money(itemLineTotal(it))}
+                      </span>
+                    </div>
+                    {renderDetailModifiers(it)}
+                  </div>
+                ))}
+                {entry.extraItems.map((it, eIdx) => (
+                  <div key={it.cartId || `e-${eIdx}`} className="text-[12px]">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-medium text-zinc-800">
+                        + {it.qty > 1 ? `${it.qty} × ` : ""}
+                        {it.name}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-[11px] font-semibold text-zinc-600">
+                        {money(itemLineTotal(it))}
+                      </span>
+                    </div>
+                    {renderDetailModifiers(it)}
+                  </div>
+                ))}
+              </div>
+            </TableCell>
+            <TableCell
+              className={`${cellBorder} text-right align-top tabular-nums ${even ? "bg-amber-50/80" : ""}`}
+            >
+              {groupQty}
+            </TableCell>
+            <TableCell
+              className={`${cellBorder} text-right align-top tabular-nums font-semibold ${even ? "bg-amber-50/80" : ""}`}
+            >
+              {money(groupTotal)}
+            </TableCell>
+          </TableRow>
+        );
+      }
+
+      const item = entry.item;
+      return (
+        <TableRow
+          key={item.cartId || `${item.name}-${startIndex + index}`}
+          className={`hover:bg-orange-50/70 ${even ? "bg-amber-50/80" : "bg-white"}`}
+        >
+          <TableCell className={`${cellBorder} align-top ${even ? "bg-amber-50/80" : ""}`}>
+            <div className="font-medium text-zinc-900">
+              {item.productCode ? (
+                <span className="text-orange-600 mr-1.5">{item.productCode}</span>
+              ) : null}
+              {item.name}
+              {item.size && item.size !== "Standard" ? (
+                <span className="text-red-500 font-semibold"> ({item.size})</span>
+              ) : null}
+              {item.isOffer ? (
+                <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700">
+                  Offer
+                </span>
+              ) : null}
+              {item.isTodaySpecial ? (
+                <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-rose-700">
+                  Today Special
+                </span>
+              ) : null}
+            </div>
+            {item.category ? (
+              <div className="text-[11px] text-zinc-500 mt-0.5">{item.category}</div>
+            ) : null}
+            {renderDetailModifiers(item)}
+          </TableCell>
+          <TableCell
+            className={`${cellBorder} text-right align-top tabular-nums ${even ? "bg-amber-50/80" : ""}`}
+          >
+            {item.qty}
+          </TableCell>
+          <TableCell
+            className={`${cellBorder} text-right align-top tabular-nums font-medium ${even ? "bg-amber-50/80" : ""}`}
+          >
+            {money(itemLineTotal(item))}
+            {Array.isArray(item.customExtras) && item.customExtras.length > 0 ? (
+              <div className="mt-1 space-y-0.5 text-[10px] font-normal text-zinc-500">
+                {item.customExtras.map((extra, extraIdx) => {
+                  const qty = Math.max(1, Math.floor(Number(extra.qty) || 1));
+                  const line =
+                    Math.round((Number(extra.price) || 0) * qty * 100) / 100;
+                  return (
+                    <div key={`${extra.name}-${extraIdx}`}>
+                      + {extra.name}
+                      {qty > 1 ? ` ×${qty}` : ""}
+                      {line > 0 ? ` (${money(line)})` : ""}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
+          </TableCell>
+        </TableRow>
+      );
+    },
+  );
 }
 
 const SOURCE_BADGE_CLASS = {

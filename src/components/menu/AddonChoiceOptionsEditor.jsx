@@ -23,7 +23,12 @@ function toFormSubChoice(entry) {
   if (typeof entry === "string" || typeof entry === "number") {
     return { name: String(entry), price: "", subOptions: [] };
   }
-  const name = getSubChoiceName(entry);
+  const name =
+    typeof entry.name === "string"
+      ? entry.name
+      : typeof entry.label === "string"
+        ? entry.label
+        : getSubChoiceName(entry);
   const rawPrice = entry?.price;
   const priceNum = Number(rawPrice);
   const price =

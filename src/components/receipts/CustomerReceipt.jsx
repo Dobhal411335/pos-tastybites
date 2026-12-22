@@ -5,6 +5,7 @@ import { formatReceiptDateTimeInRestaurantTz } from "@/lib/restaurantTime";
 import {
   getReceiptModifierLines,
   getItemLineTotal,
+  groupOrderItemsForDisplay,
 } from "@/utils/productChoices";
 import {
   shouldShowTable,
@@ -69,8 +70,8 @@ const CustomerReceipt = ({
       : allOrderItems;
   const seatScopedTotals =
     (itemFilter.filter || seatFilter.filter) &&
-    isSplitReceipt &&
-    !meta.totalsAlreadyScoped
+      isSplitReceipt &&
+      !meta.totalsAlreadyScoped
       ? proportionalOrderTotalsForItems(order, items)
       : null;
 
@@ -108,13 +109,13 @@ const CustomerReceipt = ({
   // not the order-level party name (often table/seat default or last payer).
   const partyLabel = isSplitReceipt
     ? splitName ||
-      String(meta.partyName || meta.guestName || "").trim() ||
-      order.partyName ||
-      guestName
+    String(meta.partyName || meta.guestName || "").trim() ||
+    order.partyName ||
+    guestName
     : order.partyName ||
-      guestName ||
-      String(meta.partyName || meta.guestName || "").trim() ||
-      "";
+    guestName ||
+    String(meta.partyName || meta.guestName || "").trim() ||
+    "";
   const tableLabel = joinTableNumbers([String(tableNo ?? "").split(".")[0]]);
 
   const restName = restaurantDetails?.name || "TASTY BITES";
@@ -202,7 +203,7 @@ const CustomerReceipt = ({
       return (
         Math.round(
           (Number(resolvedTaxTotal || hstAmount) / Number(resolvedSubTotal)) *
-            1000,
+          1000,
         ) / 10
       );
     }
@@ -228,12 +229,12 @@ const CustomerReceipt = ({
   const giftUsed = isSplitReceipt
     ? 0
     : Number(
-        order.giftcardUsedAmount ??
-          order.giftCardUsedAmount ??
-          order.giftCardUsed ??
-          giftcardUsedAmount ??
-          0,
-      );
+      order.giftcardUsedAmount ??
+      order.giftCardUsedAmount ??
+      order.giftCardUsed ??
+      giftcardUsedAmount ??
+      0,
+    );
   const cardLabelMatch = methodStr.match(/Card\s*-\s*([^+/]+)/i);
   const cardLabel = cardLabelMatch
     ? `Card (${cardLabelMatch[1].trim()})`
@@ -303,9 +304,118 @@ const CustomerReceipt = ({
     return table ? [...numbered, table] : numbered;
   })();
 
+  const renderReceiptModifierLines = (modifierLines, indentClass = "pl-3") =>
+    modifierLines.length > 0 ? (
+      <div className={`${indentClass} mt-0.5 space-y-0.5 text-[9px] text-zinc-600`}>
+        {modifierLines.map((line, lineIdx) => (
+          <div
+            key={`${line.kind}-${lineIdx}`}
+            className={
+              line.kind === "addon-choice-item" ||
+                line.kind === "choice-item" ||
+                line.kind === "custom-data-item" ||
+                line.kind === "dressing-sub-option"
+                ? Number(line.price) > 0
+                  ? "pl-2 font-semibold flex justify-between gap-2"
+                  : "pl-2 font-semibold"
+                : line.kind === "custom-extra" ||
+                    (line.kind === "dressing-option" && Number(line.price) > 0)
+                  ? "flex justify-between gap-2"
+                  : ""
+            }
+          >
+            <span>{line.text}</span>
+            {(line.kind === "custom-extra" ||
+              line.kind === "choice-item" ||
+              line.kind === "addon-choice-item" ||
+              line.kind === "dressing-option") &&
+              Number(line.price) > 0 ? (
+              <span className="shrink-0">
+                +${Number(line.price).toFixed(2)}
+              </span>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    ) : null;
+
+  const renderReceiptGroup = (entry, idx) => {
+    const groupTotal = entry.items.reduce(
+      (sum, it) => sum + getItemLineTotal(it),
+      0,
+    );
+    return (
+      <div key={entry.key || idx} className="mb-2.5 text-[11px]">
+        <div className="flex justify-between items-start gap-2 receipt-bold">
+          <div className="flex-1 pr-1">
+            {entry.displayCode ? `${entry.displayCode} ` : ""}
+            {entry.displayName}
+          </div>
+          <span className="shrink-0">${groupTotal.toFixed(2)}</span>
+        </div>
+        <div className="pl-2.5 mt-0.5 space-y-1 border-l border-zinc-300">
+          {entry.mainItems.map((it, mIdx) => {
+            const modifierLines = getReceiptModifierLines(it, {
+              includeGroupNames: false,
+              includeDressingOptions: true,
+              paidOnly: true,
+            });
+            return (
+              <div key={it.cartId || `m-${mIdx}`} className="text-[10px]">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex-1 pr-1">
+                    {it.qty > 1 ? `${it.qty} × ` : ""}
+                    {it.size && it.size !== "Standard" ? it.size : it.name}
+                  </div>
+                  <span className="shrink-0 text-[9px] text-zinc-600 tabular-nums">
+                    ${getItemLineTotal(it).toFixed(2)}
+                  </span>
+                </div>
+                {renderReceiptModifierLines(modifierLines, "pl-2")}
+                {it.notes ? (
+                  <div className="pl-2 mt-0.5 text-[9px] italic text-zinc-700">
+                    Note: {it.notes}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+          {entry.extraItems.map((it, eIdx) => {
+            const modifierLines = getReceiptModifierLines(it, {
+              includeGroupNames: false,
+              includeDressingOptions: true,
+              paidOnly: true,
+            });
+            return (
+              <div key={it.cartId || `e-${eIdx}`} className="text-[10px]">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex-1 pr-1">
+                    + {it.qty > 1 ? `${it.qty} × ` : ""}
+                    {it.name}
+                  </div>
+                  <span className="shrink-0 text-[9px] text-zinc-600 tabular-nums">
+                    ${getItemLineTotal(it).toFixed(2)}
+                  </span>
+                </div>
+                {renderReceiptModifierLines(modifierLines, "pl-2")}
+                {it.notes ? (
+                  <div className="pl-2 mt-0.5 text-[9px] italic text-zinc-700">
+                    Note: {it.notes}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   const renderReceiptItem = (item, idx) => {
     const modifierLines = getReceiptModifierLines(item, {
       includeGroupNames: false,
+      includeDressingOptions: true,
+      paidOnly: true,
     });
     return (
       <div key={idx} className="mb-2 text-[11px]">
@@ -322,36 +432,7 @@ const CustomerReceipt = ({
             ${getItemLineTotal(item).toFixed(2)}
           </span>
         </div>
-        {modifierLines.length > 0 ? (
-          <div className="pl-3 mt-0.5 space-y-0.5 text-[9px] text-zinc-600">
-            {modifierLines.map((line, lineIdx) => (
-              <div
-                key={`${line.kind}-${lineIdx}`}
-                className={
-                  line.kind === "addon-choice-item" ||
-                  line.kind === "choice-item" ||
-                  line.kind === "custom-data-item"
-                    ? Number(line.price) > 0
-                      ? "pl-2 font-semibold flex justify-between gap-2"
-                      : "pl-2 font-semibold"
-                    : line.kind === "custom-extra"
-                      ? "flex justify-between gap-2"
-                      : ""
-                }
-              >
-                <span>{line.text}</span>
-                {(line.kind === "custom-extra" ||
-                  line.kind === "choice-item" ||
-                  line.kind === "addon-choice-item") &&
-                Number(line.price) > 0 ? (
-                  <span className="shrink-0">
-                    +${Number(line.price).toFixed(2)}
-                  </span>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        ) : null}
+        {renderReceiptModifierLines(modifierLines, "pl-3")}
         {item.notes ? (
           <div className="pl-3 mt-0.5 text-[9px] italic text-zinc-700">
             Note: {item.notes}
@@ -446,8 +527,12 @@ const CustomerReceipt = ({
                   </div>
                 </div>
               ) : null}
-              {regularItems.map((item, idx) =>
-                renderReceiptItem(item, `${group.label}-r-${idx}`),
+              {groupOrderItemsForDisplay(regularItems, {
+                includeSeatInKey: false,
+              }).map((entry, idx) =>
+                entry.type === "group"
+                  ? renderReceiptGroup(entry, `${group.label}-rg-${idx}`)
+                  : renderReceiptItem(entry.item, `${group.label}-r-${idx}`),
               )}
               {offerItems.length > 0 ? (
                 <div className={regularItems.length > 0 ? "mt-2" : ""}>
@@ -619,12 +704,12 @@ const CustomerReceipt = ({
                   methodStr.includes('+')
                     ? methodStr
                     : /gift/i.test(methodStr)
-                    ? "Gift Card"
-                    : /cash/i.test(methodStr)
-                    ? "Cash"
-                    : /card/i.test(methodStr)
-                    ? cardLabel
-                    : methodStr
+                      ? "Gift Card"
+                      : /cash/i.test(methodStr)
+                        ? "Cash"
+                        : /card/i.test(methodStr)
+                          ? cardLabel
+                          : methodStr
                 }
                 value={money(grandTotal > 0 ? grandTotal : orderTotal)}
               />

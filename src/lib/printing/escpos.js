@@ -417,6 +417,7 @@ function getReceiptModifierLines(
     includeSubOptions = false,
     includeGroupNames = true,
     includeDressingOptions = false,
+    paidOnly = false,
   } = {},
 ) {
   const lines = [];
@@ -428,7 +429,7 @@ function getReceiptModifierLines(
   // Extra addon lines: title is the addon name — skip prep style under the line.
   const isExtra = isStandaloneExtraLine(item);
   const style = String(item?.preparationStyle || "").trim();
-  if (style && !isExtra) push(`+ ${style}`);
+  if (style && !isExtra && !paidOnly) push(`+ ${style}`);
 
   if (isOfferItem(item)) {
     const inclusions = cleanList(item?.inclusions);
@@ -437,7 +438,7 @@ function getReceiptModifierLines(
     if (inclusions.length) push(`Includes: ${inclusions.join(", ")}`);
     if (choices.length) push(`Choices: ${choices.join(", ")}`);
     if (drinks.length) push(`Drinks: ${drinks.join(", ")}`);
-    if (lines.length > (style && !isExtra ? 1 : 0)) return lines;
+    if (lines.length > (style && !isExtra && !paidOnly ? 1 : 0)) return lines;
 
     for (const opt of item?.options || []) {
       const text = String(opt || "").trim();
@@ -446,7 +447,7 @@ function getReceiptModifierLines(
     return lines;
   }
 
-  if (Array.isArray(item?.customDataSelections)) {
+  if (!paidOnly && Array.isArray(item?.customDataSelections)) {
     for (const group of item.customDataSelections) {
       const name = String(group?.name || "").trim();
       const subs = cleanList(group?.subChoices);
@@ -458,28 +459,34 @@ function getReceiptModifierLines(
   if (Array.isArray(item?.choiceSelections)) {
     for (const group of item.choiceSelections) {
       const name = String(group?.name || "").trim();
-      const subs = selectionSubsForPrint(group?.subChoices);
+      const rawSubs = selectionSubsForPrint(group?.subChoices);
+      const subs = paidOnly
+        ? rawSubs.filter((sub) => Number(sub.price) > 0)
+        : rawSubs;
       if (!subs.length) continue;
       if (includeGroupNames && name) push(`${name}:`);
       for (const sub of subs) {
-        push(`  • ${sub.label}`, sub.price);
-        if (includeSubOptions && sub.subOption) {
-          push(`    - ${sub.subOption}`);
-        }
+        const label = sub.subOption
+          ? `${sub.label} (${sub.subOption})`
+          : sub.label;
+        push(`  • ${label}`, sub.price);
       }
     }
   }
   if (Array.isArray(item?.addonChoiceSelections)) {
     for (const group of item.addonChoiceSelections) {
       const name = String(group?.name || "").trim();
-      const subs = selectionSubsForPrint(group?.subChoices);
+      const rawSubs = selectionSubsForPrint(group?.subChoices);
+      const subs = paidOnly
+        ? rawSubs.filter((sub) => Number(sub.price) > 0)
+        : rawSubs;
       if (!subs.length) continue;
       if (includeGroupNames && name) push(`${name}:`);
       for (const sub of subs) {
-        push(`  • ${sub.label}`, sub.price);
-        if (includeSubOptions && sub.subOption) {
-          push(`    - ${sub.subOption}`);
-        }
+        const label = sub.subOption
+          ? `${sub.label} (${sub.subOption})`
+          : sub.label;
+        push(`  • ${label}`, sub.price);
       }
     }
   }
@@ -487,11 +494,17 @@ function getReceiptModifierLines(
     for (const group of item.dressingSelections) {
       const options = Array.isArray(group?.options) ? group.options : [];
       const nonEmpty = options.filter(
-        (opt) => String(opt?.name || "").trim() && cleanList(opt?.subOptions).length > 0,
+        (opt) =>
+          String(opt?.name || "").trim() &&
+          cleanList(opt?.subOptions).length > 0 &&
+          (!paidOnly || Number(opt?.price) > 0),
       );
       if (!nonEmpty.length) continue;
       for (const opt of nonEmpty) {
-        push(`${String(opt.name).trim()}:`);
+        push(
+          `${String(opt.name).trim()}:`,
+          Number(opt.price) > 0 ? Number(opt.price) : 0,
+        );
         for (const sub of cleanList(opt.subOptions)) {
           push(`  • ${sub}`);
         }
@@ -653,6 +666,72 @@ function formatKotPartyOnly(rawParty, rawFloorName) {
   return text.replace(/\s{2,}/g, " ").trim();
 }
 
+function groupOrderItemsForPrint(
+  items = [],
+  { includeSeatInKey = true } = {},
+) {
+  const groups = [];
+  const byKey = new Map();
+
+  (Array.isArray(items) ? items : []).forEach((item, idx) => {
+    const productId = String(item?.menuItemId || item?.id || "").trim();
+    if (isOfferItem(item) || !productId) {
+      groups.push({ type: "single", item, idx });
+      return;
+    }
+    const rawSeat = item?.seatNumber ?? item?.seat;
+    const seatNum =
+      rawSeat != null &&
+      rawSeat !== "" &&
+      rawSeat !== "table" &&
+      !/^table$/i.test(String(rawSeat))
+        ? Number(rawSeat)
+        : NaN;
+    const seatKey =
+      includeSeatInKey && Number.isFinite(seatNum) && seatNum >= 1
+        ? String(Math.floor(seatNum))
+        : "table";
+    const groupKey = includeSeatInKey
+      ? `grp:${seatKey}:${productId}`
+      : `grp:${productId}`;
+    const existing = byKey.get(groupKey);
+    if (existing) {
+      existing.items.push(item);
+    } else {
+      const entry = { type: "group", key: groupKey, productId, items: [item], idx };
+      byKey.set(groupKey, entry);
+      groups.push(entry);
+    }
+  });
+
+  const out = [];
+  for (const entry of groups) {
+    if (entry.type !== "group") {
+      out.push(entry);
+      continue;
+    }
+    const mainItems = entry.items.filter((it) => !isStandaloneExtraLine(it));
+    const extraItems = entry.items.filter((it) => isStandaloneExtraLine(it));
+    if (entry.items.length === 1 || mainItems.length === 0) {
+      entry.items.forEach((it, subIdx) =>
+        out.push({ type: "single", item: it, idx: entry.idx + subIdx }),
+      );
+      continue;
+    }
+    const code = String(mainItems[0]?.productCode || "").trim();
+    const name = String(
+      mainItems[0]?.name || mainItems[0]?.productName || "Item",
+    ).trim();
+    out.push({
+      ...entry,
+      mainItems,
+      extraItems,
+      header: code ? `${code} ${name}` : name,
+    });
+  }
+  return out;
+}
+
 function writeTicketItem(
   e,
   item,
@@ -734,7 +813,11 @@ function writeReceiptItem(e, item) {
   } else {
     e.line(first);
   }
-  for (const line of getReceiptModifierLines(item, { includeGroupNames: false })) {
+  for (const line of getReceiptModifierLines(item, {
+    includeGroupNames: false,
+    includeDressingOptions: true,
+    paidOnly: true,
+  })) {
     if (Number(line.price) > 0) {
       e.line(
         formatTwoColumnLine(
@@ -760,6 +843,134 @@ function writeReceiptItem(e, item) {
       `   Note: ${toPrinterText(item.notes || item.specialInstructions)}`,
     );
   }
+}
+
+function writeGroupedTicketItem(
+  e,
+  entry,
+  {
+    qtySep = "x",
+    includeSeats = false,
+    itemWidthScale = 1,
+    itemHeightScale = 1,
+    itemFontB = false,
+    includeSubOptions = false,
+  } = {},
+) {
+  const effectiveCols = Math.min(activeWidth, 42);
+  const wrapCols = itemFontB
+    ? Math.max(12, Math.floor((effectiveCols * 12) / (9 * itemWidthScale)))
+    : Math.max(12, Math.floor(effectiveCols / itemWidthScale));
+  if (itemFontB) e.font(1);
+  e.size(itemWidthScale, itemHeightScale).bold(true);
+  writeWrapped(e, entry.header, wrapCols);
+  if (itemFontB) e.font(0);
+  e.bold(false);
+  if (itemWidthScale !== 1 || itemHeightScale !== 1) {
+    e.size(1, itemHeightScale);
+  }
+
+  const writeSubLine = (item, isExtra) => {
+    const qty = item.qty ?? item.quantity ?? 1;
+    const rawName = isExtra
+      ? item.name || item.productName || "Extra"
+      : item.size && item.size !== "Standard"
+        ? item.size
+        : item.name || item.productName || "Item";
+    const seatSuffix =
+      includeSeats && item.seatNumber != null && item.seatNumber !== ""
+        ? ` (S${String(item.seatNumber).replace(/^S/i, "")})`
+        : "";
+    const prefix = isExtra ? `  + ${qty} ${qtySep} ` : `  ${qty} ${qtySep} `;
+    e.bold(true);
+    writeWrapped(e, `${prefix}${toPrinterText(rawName)}${seatSuffix}`);
+    e.bold(false);
+    if (item.course) {
+      writeWrapped(e, `       Course: ${item.course}`);
+    }
+    for (const line of getReceiptModifierLines(item, {
+      includeSubOptions,
+      includeDressingOptions: true,
+    })) {
+      writeWrapped(e, `       ${line.text}`);
+    }
+    for (const row of getCustomExtraPrintRows(item)) {
+      if (row.right) {
+        e.line(formatTwoColumnLine(`       ${row.left}`, row.right));
+      } else {
+        writeWrapped(e, `       ${row.left}`);
+      }
+    }
+    if (item.notes || item.specialInstructions) {
+      writeWrapped(
+        e,
+        `       Note: ${toPrinterText(item.notes || item.specialInstructions)}`,
+      );
+    }
+  };
+
+  for (const it of entry.mainItems) writeSubLine(it, false);
+  for (const it of entry.extraItems) writeSubLine(it, true);
+}
+
+function writeGroupedReceiptItem(e, entry) {
+  const groupTotal = entry.items.reduce(
+    (sum, it) => sum + itemLineTotalForPrint(it),
+    0,
+  );
+  e.bold(true);
+  e.line(formatTwoColumnLine(entry.header, money(groupTotal)));
+  e.bold(false);
+
+  const writeSubReceipt = (item, isExtra) => {
+    const qty = item.qty ?? 1;
+    const rawName = isExtra
+      ? item.name || item.productName || "Extra"
+      : item.size && item.size !== "Standard"
+        ? item.size
+        : item.name || item.productName || "Item";
+    const leftBase = isExtra
+      ? qty > 1
+        ? `  + ${qty} x ${rawName}`
+        : `  + ${rawName}`
+      : qty > 1
+        ? `  ${qty} x ${rawName}`
+        : `  ${rawName}`;
+    const right = money(itemLineTotalForPrint(item));
+    e.line(formatTwoColumnLine(leftBase, right));
+    for (const line of getReceiptModifierLines(item, {
+      includeGroupNames: false,
+      includeDressingOptions: true,
+      paidOnly: true,
+    })) {
+      if (Number(line.price) > 0) {
+        e.line(
+          formatTwoColumnLine(
+            `     ${line.text}`,
+            `+$${Number(line.price).toFixed(2)}`,
+          ),
+        );
+      } else {
+        writeWrapped(e, `     ${line.text}`);
+      }
+    }
+    for (const row of getCustomExtraPrintRows(item)) {
+      if (row.right) {
+        e.line(formatTwoColumnLine(`     ${row.left}`, row.right));
+      } else {
+        writeWrapped(e, `     ${row.left}`);
+      }
+    }
+    if (item.notes || item.specialInstructions) {
+      writeWrapped(
+        e,
+        `     Note: ${toPrinterText(item.notes || item.specialInstructions)}`,
+      );
+    }
+  };
+
+  for (const it of entry.mainItems) writeSubReceipt(it, false);
+  for (const it of entry.extraItems) writeSubReceipt(it, true);
 }
 
 /**
@@ -922,15 +1133,12 @@ function buildKotTicketInner({
       const group = {
         seat,
         label: seat == null ? "TABLE" : `SEAT ${seat}`,
-        byCategory: {},
+        items: [],
       };
       seatMap.set(key, group);
       seatGroups.push(group);
     }
-    const g = seatMap.get(key);
-    const cat = isOfferItem(item) ? "Offers" : item.category || "ITEMS";
-    if (!g.byCategory[cat]) g.byCategory[cat] = [];
-    g.byCategory[cat].push(item);
+    seatMap.get(key).items.push(item);
   }
   seatGroups.sort((a, b) => {
     if (a.seat == null) return 1;
@@ -952,9 +1160,11 @@ function buildKotTicketInner({
         });
         seatPrinted += 1;
       }
-      for (const cat of Object.keys(seatGroup.byCategory)) {
-        for (const item of seatGroup.byCategory[cat]) {
-          writeTicketItem(e, item, {
+      for (const entry of groupOrderItemsForPrint(seatGroup.items, {
+        includeSeatInKey: false,
+      })) {
+        if (entry.type === "group") {
+          writeGroupedTicketItem(e, entry, {
             qtySep: "x",
             includeSeats: false,
             itemWidthScale: 2,
@@ -962,8 +1172,17 @@ function buildKotTicketInner({
             itemFontB: true,
             includeSubOptions: true,
           });
-          e.line("");
+        } else {
+          writeTicketItem(e, entry.item, {
+            qtySep: "x",
+            includeSeats: false,
+            itemWidthScale: 2,
+            itemHeightScale: 2,
+            itemFontB: true,
+            includeSubOptions: true,
+          });
         }
+        e.line("");
       }
       e.size(1, 1);
     }
@@ -1119,8 +1338,12 @@ function buildBarTicketInner({
   if (!items.length) {
     e.line("(no items)");
   } else {
-    for (const item of items) {
-      writeTicketItem(e, item, { qtySep: "x", includeSeats: true });
+    for (const entry of groupOrderItemsForPrint(items)) {
+      if (entry.type === "group") {
+        writeGroupedTicketItem(e, entry, { qtySep: "x", includeSeats: true });
+      } else {
+        writeTicketItem(e, entry.item, { qtySep: "x", includeSeats: true });
+      }
       e.line("");
     }
   }
@@ -1456,7 +1679,12 @@ function buildReceiptTicketInner({
       writeSeatBanner(e, group.label, { dividerBefore: idx > 0 });
       const regs = group.items.filter((it) => !isOfferItem(it));
       const offers = group.items.filter((it) => isOfferItem(it));
-      for (const item of regs) writeReceiptItem(e, item);
+      for (const entry of groupOrderItemsForPrint(regs, {
+        includeSeatInKey: false,
+      })) {
+        if (entry.type === "group") writeGroupedReceiptItem(e, entry);
+        else writeReceiptItem(e, entry.item);
+      }
       if (offers.length) {
         if (regs.length) e.line(divider("-"));
         e.bold(true).line("OFFERS").bold(false);
@@ -1466,7 +1694,12 @@ function buildReceiptTicketInner({
       e.line("");
     });
   } else {
-    for (const item of regularItems) writeReceiptItem(e, item);
+    for (const entry of groupOrderItemsForPrint(regularItems, {
+      includeSeatInKey: false,
+    })) {
+      if (entry.type === "group") writeGroupedReceiptItem(e, entry);
+      else writeReceiptItem(e, entry.item);
+    }
     if (offerItems.length) {
       if (regularItems.length) e.line(divider("-"));
       e.bold(true).line("OFFERS").bold(false);
