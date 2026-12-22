@@ -71,6 +71,7 @@ const PRINT_TYPE_LABELS = {
   KOT: "KOT",
   BAR_RECEIPT: "Bar Receipt",
   STAFF_PERFORMANCE: "Staff Report",
+  GIFT_CARD_RECEIPT: "Gift Card",
 };
 
 const TYPE_STYLES = {
@@ -79,6 +80,7 @@ const TYPE_STYLES = {
   BAR_RECEIPT: "bg-purple-50 text-purple-700 border-purple-200",
   SPLIT_RECEIPT: "bg-violet-50 text-violet-800 border-violet-200",
   STAFF_PERFORMANCE: "bg-secondary-soft text-secondary border-sky-200",
+  GIFT_CARD_RECEIPT: "bg-emerald-50 text-emerald-700 border-emerald-200",
 };
 
 function employeeLabel(emp) {

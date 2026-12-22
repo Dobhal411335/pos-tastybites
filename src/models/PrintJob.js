@@ -17,7 +17,7 @@ const PrintJobSchema = new mongoose.Schema(
     },
     printType: {
       type: String,
-      enum: ["RECEIPT", "KOT", "BAR_RECEIPT", "STAFF_PERFORMANCE"],
+      enum: ["RECEIPT", "KOT", "BAR_RECEIPT", "STAFF_PERFORMANCE", "GIFT_CARD_RECEIPT"],
       required: true,
     },
     printerTarget: {

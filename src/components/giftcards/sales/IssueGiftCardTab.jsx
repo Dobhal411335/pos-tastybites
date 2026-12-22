@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Pencil,
   Banknote,
+  Printer,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -36,6 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { employeeFetch } from "@/lib/employeeFetch";
+import GiftCardReceiptModal from "@/components/receipts/GiftCardReceiptModal";
 
 const PAYMENT_CARDS = [
   { key: "Mastercard", label: "Mastercard", image: "/card/mastercard.webp" },
@@ -170,6 +172,7 @@ export default function IssueGiftCardTab() {
   });
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState("");
+  const [printingCard, setPrintingCard] = useState(null);
   const lookupTimerRef = useRef(null);
 
   const fetchGiftcards = useCallback(async () => {
@@ -427,10 +430,22 @@ export default function IssueGiftCardTab() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        const prevEmail = String(editingCard.recipientEmail || "").trim().toLowerCase();
+        const nextEmail = editFormData.recipientEmail.trim();
+        const emailChanged =
+          Boolean(nextEmail) && nextEmail.toLowerCase() !== prevEmail;
+        const emailSent = Boolean(data.data?.emailSent);
+
         setGiftcards((prev) =>
           prev.map((item) => (item._id === editingCard._id ? { ...item, ...data.data } : item))
         );
-        toast.success("Gift card details updated successfully");
+        if (emailSent) {
+          toast.success("Gift card updated and email sent to recipient");
+        } else if (emailChanged) {
+          toast.warning("Gift card updated, but the email could not be sent");
+        } else {
+          toast.success("Gift card details updated successfully");
+        }
         setEditingCard(null);
       } else {
         setEditError(data.message || "Failed to update gift card");
@@ -761,16 +776,28 @@ export default function IssueGiftCardTab() {
                         </button>
                       </td>
                       <td className="whitespace-nowrap px-6 py-3.5 text-right">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleOpenEdit(gc)}
-                          className="h-8 gap-1.5 border-border bg-surface text-xs"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          Edit
-                        </Button>
+                        <div className="inline-flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setPrintingCard(gc)}
+                            className="h-8 gap-1.5 border-border bg-surface text-xs"
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                            Print
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleOpenEdit(gc)}
+                            className="h-8 gap-1.5 border-border bg-surface text-xs"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -880,6 +907,13 @@ export default function IssueGiftCardTab() {
                 }
                 className="border-border bg-surface"
               />
+              {editFormData.recipientEmail.trim() &&
+                editFormData.recipientEmail.trim().toLowerCase() !==
+                  String(editingCard?.recipientEmail || "").trim().toLowerCase() && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Saving will send the gift card email to this address.
+                  </p>
+                )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -947,6 +981,13 @@ export default function IssueGiftCardTab() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <GiftCardReceiptModal
+        isOpen={Boolean(printingCard)}
+        onClose={() => setPrintingCard(null)}
+        giftcard={printingCard}
+        fetchFn={employeeFetch}
+      />
     </div>
   );
 }

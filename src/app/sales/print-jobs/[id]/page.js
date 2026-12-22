@@ -34,6 +34,7 @@ import CustomerReceipt from "@/components/receipts/CustomerReceipt";
 import KitchenOrderTicket from "@/components/receipts/KitchenOrderTicket";
 import BarReceipt from "@/components/receipts/BarReceipt";
 import StaffPerformanceReceipt from "@/components/receipts/StaffPerformanceReceipt";
+import GiftCardReceipt from "@/components/receipts/GiftCardReceipt";
 import { joinTableNumbers } from "@/utils/orderDisplay";
 import {
   formatDateShortInRestaurantTz,
@@ -92,6 +93,7 @@ const PRINT_TYPE_LABELS = {
   KOT: "Kitchen Order Ticket (KOT)",
   BAR_RECEIPT: "Bar / Counter Receipt",
   STAFF_PERFORMANCE: "Staff Performance Report",
+  GIFT_CARD_RECEIPT: "Gift Card Receipt",
 };
 
 function printerTargetLabel(target) {
@@ -252,6 +254,7 @@ export default function PrintJobDetailPage() {
   const isKot = job.printType === "KOT";
   const isBar = job.printType === "BAR_RECEIPT";
   const isStaffPerformance = job.printType === "STAFF_PERFORMANCE";
+  const isGiftCardReceipt = job.printType === "GIFT_CARD_RECEIPT";
   const staffSummary = isStaffPerformance ? job.metadata?.summary || null : null;
   const ticketItems =
     kotItems?.length
@@ -911,7 +914,17 @@ export default function PrintJobDetailPage() {
               {/* Thermal Receipt Sheet */}
               <div className="bg-surface border border-zinc-300 rounded-sm shadow-md overflow-hidden p-1 flex justify-center">
                 <div style={{ width: "80mm" }} className="bg-surface">
-                  {isStaffPerformance ? (
+                  {isGiftCardReceipt ? (
+                    <GiftCardReceipt
+                      giftcard={job.metadata || {}}
+                      restaurantDetails={
+                        restaurant || job.metadata?.restaurantDetails || null
+                      }
+                      issuedBy={serverName || job.metadata?.issuedBy || ""}
+                      isReprint={isReprint}
+                      printedAt={job.createdAt}
+                    />
+                  ) : isStaffPerformance ? (
                     <StaffPerformanceReceipt
                       metadata={job.metadata || null}
                       restaurantName={

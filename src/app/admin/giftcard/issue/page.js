@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Gift, CreditCard, User, Mail, Phone, Loader2, CheckCircle2, AlertCircle, Pencil, Banknote } from "lucide-react";
+import { Gift, CreditCard, User, Mail, Phone, Loader2, CheckCircle2, AlertCircle, Pencil, Banknote, Printer } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import GiftCardReceiptModal from "@/components/receipts/GiftCardReceiptModal";
 
 const PAYMENT_CARDS = [
   { key: "Mastercard", label: "Mastercard", image: "/card/mastercard.webp" },
@@ -162,6 +163,7 @@ export default function IssueGiftCardPage() {
   });
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState("");
+  const [printingCard, setPrintingCard] = useState(null);
   const lookupTimerRef = useRef(null);
   const lastLookupCodeRef = useRef("");
 
@@ -439,12 +441,24 @@ export default function IssueGiftCardPage() {
 
       if (res.ok && data.success) {
         const updated = data.data;
+        const prevEmail = String(editingCard.recipientEmail || "").trim().toLowerCase();
+        const nextEmail = editFormData.recipientEmail.trim();
+        const emailChanged =
+          Boolean(nextEmail) && nextEmail.toLowerCase() !== prevEmail;
+        const emailSent = Boolean(updated?.emailSent);
+
         setGiftcards((prev) =>
           prev.map((item) =>
             item._id === editingCard._id ? { ...item, ...updated } : item,
           ),
         );
-        toast.success("Gift card details updated successfully");
+        if (emailSent) {
+          toast.success("Gift card updated and email sent to recipient");
+        } else if (emailChanged) {
+          toast.warning("Gift card updated, but the email could not be sent");
+        } else {
+          toast.success("Gift card details updated successfully");
+        }
         setEditingCard(null);
       } else {
         setEditError(data.message || "Failed to update gift card");
@@ -778,16 +792,28 @@ export default function IssueGiftCardPage() {
                           </button>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleOpenEdit(gc)}
-                            className="gap-1.5 h-8 text-xs"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Edit
-                          </Button>
+                          <div className="inline-flex items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setPrintingCard(gc)}
+                              className="gap-1.5 h-8 text-xs"
+                            >
+                              <Printer className="h-3.5 w-3.5" />
+                              Print
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleOpenEdit(gc)}
+                              className="gap-1.5 h-8 text-xs"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -919,6 +945,13 @@ export default function IssueGiftCardPage() {
                   className="pl-10"
                 />
               </div>
+              {editFormData.recipientEmail.trim() &&
+                editFormData.recipientEmail.trim().toLowerCase() !==
+                  String(editingCard?.recipientEmail || "").trim().toLowerCase() && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Saving will send the gift card email to this address.
+                  </p>
+                )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -986,6 +1019,12 @@ export default function IssueGiftCardPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <GiftCardReceiptModal
+        isOpen={Boolean(printingCard)}
+        onClose={() => setPrintingCard(null)}
+        giftcard={printingCard}
+      />
     </div>
   );
 }

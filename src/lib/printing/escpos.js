@@ -1850,6 +1850,16 @@ export function buildTicketFromJob({
         (Number(job?.attemptCount) || 0) > 1;
 
   const printType = job?.printType || "KOT";
+  if (printType === "GIFT_CARD_RECEIPT") {
+    return buildGiftCardReceiptTicket({
+      job,
+      restaurantName,
+      restaurantDetails,
+      serverName,
+      isReprint: reprintFlag,
+      paperWidthMm,
+    });
+  }
   if (printType === "STAFF_PERFORMANCE") {
     return buildStaffPerformanceTicket(job?.metadata || job, {
       paperWidthMm,
@@ -1888,6 +1898,150 @@ export function buildTicketFromJob({
     guestCount,
     isReprint: reprintFlag,
     paperWidthMm,
+  });
+}
+
+export function buildGiftCardReceiptTicket({
+  job,
+  restaurantName,
+  restaurantDetails = null,
+  serverName,
+  isReprint = false,
+  paperWidthMm,
+} = {}) {
+  const meta = job?.metadata && typeof job.metadata === "object" ? job.metadata : {};
+  const widthMm = paperWidthMm ?? meta?.paperWidthMm;
+  return withPaperWidthMm(widthMm, () => {
+    const e = encoder().init();
+
+    const restName =
+      restaurantDetails?.name ||
+      restaurantName ||
+      meta.restaurantName ||
+      "TASTY BITES";
+    const restPhone =
+      restaurantDetails?.phone ||
+      meta.restaurantDetails?.phone ||
+      meta.restaurantPhone ||
+      "";
+    const restAddress =
+      restaurantDetails?.address ||
+      meta.restaurantDetails?.address ||
+      meta.restaurantAddress ||
+      "";
+
+    const amount = Number(meta.value ?? meta.amount ?? 0);
+    const paymentMethod = String(meta.paymentMethod || "").trim();
+    const cardType = String(meta.cardType || "").trim();
+    const paymentLabel =
+      paymentMethod === "Card"
+        ? cardType
+          ? `Card (${cardType})`
+          : "Card"
+        : paymentMethod || "—";
+
+    const cardName = String(meta.cardName || "Gift Card").trim();
+    const recipientName = String(meta.recipientName || "").trim();
+    const recipientPhone = String(meta.recipientPhone || "").trim();
+    const recipientEmail = String(meta.recipientEmail || "").trim();
+    const status = String(meta.status || "Active").trim();
+    const issuedBy = String(serverName || meta.issuedBy || meta.serverName || "").trim();
+
+    const formatShortDate = (val) => {
+      if (!val) return "";
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return String(val);
+      return d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    };
+
+    const issueDateText = meta.issueDateFormatted || formatShortDate(meta.issueDate);
+    const validFromText = formatShortDate(meta.validFrom);
+    const validUntilText = formatShortDate(meta.validUntil);
+    const printedAtText =
+      meta.printedAtFormatted ||
+      formatReceiptDateTimeInRestaurantTz(job?.createdAt || new Date());
+
+    // Header
+    e.align(1).bold(true).size(1, 2).line(toPrinterText(restName.toUpperCase())).size(1, 1);
+    e.bold(false);
+    if (restAddress) {
+      e.line(toPrinterText(restAddress));
+    }
+    if (restPhone) {
+      e.line(toPrinterText(restPhone));
+    }
+    e.line("");
+    e.bold(true).line("GIFT CARD RECEIPT").bold(false);
+    e.line("Issue Confirmation");
+    if (isReprint) {
+      e.bold(true).line("*** REPRINT ***").bold(false);
+    }
+    e.line(toPrinterText(printedAtText));
+
+    e.align(0).line(divider("-"));
+
+    // Gift Card Details (NO gift card code printed)
+    e.bold(true).line("GIFT CARD DETAILS").bold(false);
+    if (cardName) {
+      e.line(formatTwoColumnLine("Card", toPrinterText(cardName)));
+    }
+    if (issueDateText) {
+      e.line(formatTwoColumnLine("Issue Date", toPrinterText(issueDateText)));
+    }
+    if (validFromText) {
+      e.line(formatTwoColumnLine("Valid From", toPrinterText(validFromText)));
+    }
+    if (validUntilText) {
+      e.line(formatTwoColumnLine("Valid Until", toPrinterText(validUntilText)));
+    }
+    if (status) {
+      e.line(formatTwoColumnLine("Status", toPrinterText(status)));
+    }
+    if (issuedBy) {
+      e.line(formatTwoColumnLine("Issued By", toPrinterText(issuedBy)));
+    }
+
+    // Recipient Details
+    if (recipientName || recipientPhone || recipientEmail) {
+      e.line(divider("-"));
+      e.bold(true).line("RECIPIENT DETAILS").bold(false);
+      if (recipientName) {
+        e.line(formatTwoColumnLine("Name", toPrinterText(recipientName)));
+      }
+      if (recipientPhone) {
+        e.line(formatTwoColumnLine("Phone", toPrinterText(recipientPhone)));
+      }
+      if (recipientEmail) {
+        e.line(toPrinterText(`Email: ${recipientEmail}`));
+      }
+    }
+
+    // Payment Summary
+    e.line(divider("-"));
+    e.bold(true).line("PAYMENT DETAILS").bold(false);
+    e.line(formatTwoColumnLine("Mode of Payment", toPrinterText(paymentLabel)));
+    e.line(divider("-"));
+    e.bold(true).line(formatTwoColumnLine("GIFT CARD AMOUNT", money(amount))).bold(false);
+
+    e.line(divider("-"));
+    e.align(1);
+    e.line("This receipt confirms that the");
+    e.line("above gift card amount has been");
+    e.line("issued to the customer.");
+    e.line("");
+    e.bold(true).line("Thank You! Please Come Again!").bold(false);
+    e.resetStyle();
+    e.line("");
+    e.line("");
+    e.line("");
+    e.line("");
+    e.line("");
+    e.cut();
+    return e.toBase64();
   });
 }
 

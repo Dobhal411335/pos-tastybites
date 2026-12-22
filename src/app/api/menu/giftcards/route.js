@@ -523,6 +523,8 @@ export const PATCH = withAuth(async (request) => {
         return sendError(new Error("Not Found"), "Gift card not found", 404);
       }
 
+      const previousEmail = String(giftcard.recipientEmail || "").trim().toLowerCase();
+
       if (data.recipientName !== undefined) {
         const trimmedName = String(data.recipientName).trim();
         if (!trimmedName) {
@@ -573,8 +575,39 @@ export const PATCH = withAuth(async (request) => {
       giftcard.updatedBy = request.user.id;
       await giftcard.save();
 
+      const nextEmail = String(giftcard.recipientEmail || "").trim();
+      const emailChanged =
+        Boolean(nextEmail) && nextEmail.toLowerCase() !== previousEmail;
+      let emailSent = false;
+
+      if (giftcard.isIssued && emailChanged) {
+        try {
+          await sendGiftCardIssuedEmail({
+            email: nextEmail,
+            recipientName: giftcard.recipientName,
+            recipientPhone: giftcard.recipientPhone,
+            cardName: giftcard.name,
+            code: giftcard.code,
+            value: giftcard.value,
+            issueDate: giftcard.issueDate,
+            validFrom: giftcard.validFrom,
+            validUntil: giftcard.validUntil,
+            paymentMethod: giftcard.paymentMethod,
+            cardType: giftcard.cardType,
+          });
+          emailSent = true;
+        } catch (emailErr) {
+          logger.error(`Gift card updated but email failed for ${giftcard.code}`, emailErr);
+        }
+      }
+
       logger.info(`Updated giftcard ${giftcard.code}`);
-      return sendSuccess(giftcard, "Gift card updated successfully");
+      return sendSuccess(
+        { ...giftcard.toObject(), emailSent },
+        emailSent
+          ? "Gift card updated and email sent to recipient"
+          : "Gift card updated successfully",
+      );
     }
 
     const { code, value, recipientName, recipientPhone, recipientEmail, issueDate, paymentMethod, cardType } = data;
