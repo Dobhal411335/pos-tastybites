@@ -8,7 +8,7 @@ import { FooterBar } from "@/components/layout/FooterBar";
 const SIDEBAR_GROUPS = [
   {
     title: "Inventory & Stock",
-    color: "bg-sky-500",
+    color: "bg-secondary",
     items: [
       { label: "Inventory & Stock Reports", href: "/admin/reports/inventory" },
     ],
@@ -19,7 +19,7 @@ export default function ReportsModuleLayout({ children }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] flex flex-col antialiased text-[#1F2937] font-sans">
+    <div className="min-h-screen bg-background flex flex-col antialiased text-foreground font-sans">
       <TopNavbar onMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)} />
 
       <div className="flex-1 flex overflow-hidden relative">

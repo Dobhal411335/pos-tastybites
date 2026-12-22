@@ -28,7 +28,7 @@ export default function UsersModuleLayout({ children }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] flex flex-col antialiased text-[#1F2937] font-sans">
+    <div className="min-h-screen bg-background flex flex-col antialiased text-foreground font-sans">
 
       <TopNavbar
         onMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -49,7 +49,7 @@ export default function UsersModuleLayout({ children }) {
         )}
 
         <main className="flex-1 overflow-y-auto p-6">
-          <div className="mx-auto max-w-7xl bg-white border border-zinc-200 p-6 rounded-xl shadow-xs min-h-125">
+          <div className="mx-auto max-w-7xl bg-surface border border-border p-6 rounded-xl shadow-xs min-h-125">
             {children}
           </div>
         </main>

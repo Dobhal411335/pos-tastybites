@@ -8,7 +8,7 @@ import { FooterBar } from "@/components/layout/FooterBar";
 const SIDEBAR_GROUPS = [
   {
     title: "Employee & Staff Reports",
-    color: "bg-orange-500",
+    color: "bg-primary",
     items: [
       { label: "Overview", href: "/admin/reports/employees", exact: true },
       { label: "Staff Performance", href: "/admin/reports/employees/staff-performance" },
@@ -30,7 +30,7 @@ export default function EmployeeReportsLayout({ children }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] flex flex-col antialiased text-[#1F2937] font-sans">
+    <div className="min-h-screen bg-background flex flex-col antialiased text-foreground font-sans">
       <TopNavbar onMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)} />
 
       <div className="flex-1 flex overflow-hidden relative">

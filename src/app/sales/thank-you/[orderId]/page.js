@@ -401,9 +401,9 @@ export default function SalesPaymentThankYouPage() {
 
   if (loading && !order) {
     return (
-      <div className="flex h-full min-h-0 items-center justify-center bg-zinc-50">
-        <div className="flex flex-col items-center gap-3 text-zinc-500">
-          <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+      <div className="flex h-full min-h-0 items-center justify-center bg-surface-muted">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <p className="text-sm font-semibold">Loading receipt…</p>
         </div>
       </div>
@@ -412,7 +412,7 @@ export default function SalesPaymentThankYouPage() {
 
   if (error && !order) {
     return (
-      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-zinc-50 px-4">
+      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-surface-muted px-4">
         <p className="text-sm font-bold text-zinc-700">{error}</p>
         <Button
           type="button"
@@ -430,7 +430,7 @@ export default function SalesPaymentThankYouPage() {
   const orderNumber = order?.orderNumber || "—";
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-zinc-50">
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-surface-muted">
       <div
         className="pointer-events-none absolute inset-0 opacity-80"
         style={{
@@ -494,10 +494,10 @@ export default function SalesPaymentThankYouPage() {
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-emerald-700">
               {isPartial ? "Payment recorded" : "Order completed"}
             </p>
-            <h1 className="text-3xl font-black tracking-tight text-zinc-900 sm:text-4xl">
+            <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
               Thank you
             </h1>
-            <p className="text-sm font-semibold text-zinc-500">
+            <p className="text-sm font-semibold text-muted-foreground">
               {isPartial
                 ? "Receipt slip is on the way to the printer."
                 : "Payment collected · receipt is printing."}
@@ -511,13 +511,13 @@ export default function SalesPaymentThankYouPage() {
           transition={{ delay: 0.32, duration: 0.4 }}
           className="mt-4 space-y-4"
         >
-          <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-extrabold uppercase tracking-widest text-zinc-400">
                   Order
                 </p>
-                <p className="mt-0.5 text-2xl font-black tabular-nums text-zinc-900">
+                <p className="mt-0.5 text-2xl font-black tabular-nums text-foreground">
                   #{orderNumber}
                 </p>
                 {party ? (
@@ -526,12 +526,12 @@ export default function SalesPaymentThankYouPage() {
                   </p>
                 ) : null}
                 {shouldShowTable(order) && location ? (
-                  <p className="text-sm font-semibold text-zinc-500">
+                  <p className="text-sm font-semibold text-muted-foreground">
                     {location}
                   </p>
                 ) : null}
                 {seatPayLabel ? (
-                  <p className="mt-1 text-xs font-extrabold uppercase tracking-wide text-orange-600">
+                  <p className="mt-1 text-xs font-extrabold uppercase tracking-wide text-primary">
                     Paid · {seatPayLabel}
                   </p>
                 ) : null}
@@ -543,7 +543,7 @@ export default function SalesPaymentThankYouPage() {
                 <p className="mt-0.5 text-2xl font-black tabular-nums text-emerald-600">
                   {money(grandTotal)}
                 </p>
-                <p className="mt-1 text-xs font-bold text-zinc-500">
+                <p className="mt-1 text-xs font-bold text-muted-foreground">
                   {String(order?.paymentMethod || "").trim() ||
                     (isPartial ? "Partial" : "Paid")}
                 </p>
@@ -555,7 +555,7 @@ export default function SalesPaymentThankYouPage() {
                 <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">
                   Subtotal
                 </p>
-                <p className="mt-0.5 text-base font-bold tabular-nums text-zinc-900">
+                <p className="mt-0.5 text-base font-bold tabular-nums text-foreground">
                   {money(order?.subTotal)}
                 </p>
               </div>
@@ -563,7 +563,7 @@ export default function SalesPaymentThankYouPage() {
                 <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">
                   Tax
                 </p>
-                <p className="mt-0.5 text-base font-bold tabular-nums text-zinc-900">
+                <p className="mt-0.5 text-base font-bold tabular-nums text-foreground">
                   {money(order?.taxTotal)}
                 </p>
               </div>
@@ -571,7 +571,7 @@ export default function SalesPaymentThankYouPage() {
                 <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">
                   Tip
                 </p>
-                <p className="mt-0.5 text-base font-bold tabular-nums text-zinc-900">
+                <p className="mt-0.5 text-base font-bold tabular-nums text-foreground">
                   {money(order?.tipAmount)}
                 </p>
               </div>
@@ -579,7 +579,7 @@ export default function SalesPaymentThankYouPage() {
                 <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">
                   Server
                 </p>
-                <p className="mt-0.5 truncate text-base font-bold text-zinc-900">
+                <p className="mt-0.5 truncate text-base font-bold text-foreground">
                   {order?.processedByName || "—"}
                 </p>
               </div>
@@ -587,7 +587,7 @@ export default function SalesPaymentThankYouPage() {
           </div>
 
           {seatRows.length > 0 ? (
-            <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
               <div className="mb-3 flex items-center gap-2">
                 <Users className="h-4 w-4 text-indigo-500" />
                 <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
@@ -606,7 +606,7 @@ export default function SalesPaymentThankYouPage() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-extrabold text-zinc-900">
+                        <p className="truncate text-sm font-extrabold text-foreground">
                           {row.name}
                         </p>
                         {row.seatsLabel ? (
@@ -617,7 +617,7 @@ export default function SalesPaymentThankYouPage() {
                         {row.cardBreakdown?.length >= 2 ||
                         (row.cash > 0 && row.card > 0) ||
                         row.gift > 0 ? null : (
-                          <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">
+                          <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">
                             {row.method}
                             {row.cash > 0 ? ` · Cash ${money(row.cash)}` : ""}
                             {row.card > 0 ? ` · Card ${money(row.card)}` : ""}
@@ -625,7 +625,7 @@ export default function SalesPaymentThankYouPage() {
                           </p>
                         )}
                       </div>
-                      <p className="shrink-0 text-sm font-black tabular-nums text-zinc-900">
+                      <p className="shrink-0 text-sm font-black tabular-nums text-foreground">
                         {money(row.amount + row.tip)}
                       </p>
                     </div>
@@ -670,7 +670,7 @@ export default function SalesPaymentThankYouPage() {
                           </div>
                         ) : null}
                         {row.tip > 0 ? (
-                          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-orange-600">
+                          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-primary">
                             <span>Tip</span>
                             <span className="tabular-nums">
                               {money(row.tip)}
@@ -707,7 +707,7 @@ export default function SalesPaymentThankYouPage() {
           ) : null}
 
           {Array.isArray(order?.items) && order.items.length > 0 ? (
-            <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
               <p className="mb-3 text-[11px] font-extrabold uppercase tracking-widest text-zinc-400">
                 Order items
               </p>
@@ -736,14 +736,14 @@ export default function SalesPaymentThankYouPage() {
                             </span>
                           ) : null}
                           <span className="font-extrabold">{item.qty}×</span>{" "}
-                          <span className="font-bold text-zinc-900">
+                          <span className="font-bold text-foreground">
                             {item.name}
                           </span>
                           {!offer && item.size && item.size !== "Standard"
                             ? ` (${item.size})`
                             : ""}
                         </span>
-                        <span className="shrink-0 font-black tabular-nums text-zinc-900">
+                        <span className="shrink-0 font-black tabular-nums text-foreground">
                           {money(getItemLineTotal(item))}
                         </span>
                       </div>
@@ -766,7 +766,7 @@ export default function SalesPaymentThankYouPage() {
                         </div>
                       ) : null}
                       {modifierLines.length > 0 ? (
-                        <ul className="mt-1 space-y-0.5 pl-4 text-xs text-zinc-500">
+                        <ul className="mt-1 space-y-0.5 pl-4 text-xs text-muted-foreground">
                           {modifierLines.map((line, lineIdx) => {
                             const priceSuffix =
                               formatReceiptModifierPriceSuffix(line);
@@ -876,7 +876,7 @@ export default function SalesPaymentThankYouPage() {
               <Button
                 type="button"
                 onClick={handleDone}
-                className="h-14 rounded-xl bg-orange-500 px-2 text-sm font-bold text-white shadow-none hover:bg-orange-600 sm:text-base"
+                className="h-14 rounded-xl bg-primary px-2 text-sm font-bold text-white shadow-none hover:bg-primary-hover sm:text-base"
               >
                 <span className="truncate">Done</span>
                 <ArrowRight className="ml-1.5 h-5 w-5 shrink-0 sm:ml-2" />
@@ -921,12 +921,12 @@ export default function SalesPaymentThankYouPage() {
 
       {isSeatReleaseOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl bg-surface shadow-2xl">
             <div className="border-b border-zinc-100 p-5">
-              <h2 className="text-lg font-bold text-zinc-900">
+              <h2 className="text-lg font-bold text-foreground">
                 Release {seatPayLabel || "seat"}?
               </h2>
-              <p className="mt-1 text-sm font-semibold text-zinc-500">
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">
                 Payment for {seatPayLabel || "this seat"} is done. Release only
                 this seat so other guests can keep dining? The table will stay
                 open.
@@ -940,7 +940,7 @@ export default function SalesPaymentThankYouPage() {
                   setIsSeatReleaseOpen(false);
                   goBack("refreshPay=1");
                 }}
-                className="h-12 flex-1 rounded-xl border border-zinc-200 text-sm font-bold text-zinc-700"
+                className="h-12 flex-1 rounded-xl border border-border text-sm font-bold text-zinc-700"
               >
                 Not now
               </button>
@@ -975,12 +975,12 @@ export default function SalesPaymentThankYouPage() {
 
       {isNewOrderReleaseOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl bg-surface shadow-2xl">
             <div className="border-b border-zinc-100 p-5">
-              <h2 className="text-lg font-bold text-zinc-900">
+              <h2 className="text-lg font-bold text-foreground">
                 Release this table?
               </h2>
-              <p className="mt-1 text-sm font-semibold text-zinc-500">
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">
                 You chose New order before releasing the table. Release it now
                 and pick a table on the floor, or keep this table open and start
                 another order here.
@@ -1010,7 +1010,7 @@ export default function SalesPaymentThankYouPage() {
                   setIsNewOrderReleaseOpen(false);
                   goToNewOrderOnTable();
                 }}
-                className="h-12 w-full rounded-xl bg-orange-500 text-sm font-bold text-white hover:bg-orange-600"
+                className="h-12 w-full rounded-xl bg-primary text-sm font-bold text-white hover:bg-primary-hover"
               >
                 No, keep table · new order here
               </button>
@@ -1018,7 +1018,7 @@ export default function SalesPaymentThankYouPage() {
                 type="button"
                 disabled={isReleasing}
                 onClick={() => setIsNewOrderReleaseOpen(false)}
-                className="h-11 w-full rounded-xl border border-zinc-200 text-sm font-bold text-zinc-700"
+                className="h-11 w-full rounded-xl border border-border text-sm font-bold text-zinc-700"
               >
                 Cancel
               </button>

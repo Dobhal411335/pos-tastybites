@@ -165,14 +165,14 @@ const PopUpBanner = () => {
             {/* Header Section */}
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-2">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight text-slate-900">PopUp Banner</h1>
-                    <p className="text-sm text-slate-500 mt-1">Manage promotional popups displayed to users.</p>
+                    <h1 className="text-2xl font-semibold tracking-tight text-foreground">PopUp Banner</h1>
+                    <p className="text-sm text-muted-foreground mt-1">Manage promotional popups displayed to users.</p>
                 </div>
                 {editBanner && (
                     <Button type="button" variant="outline" onClick={() => {
                         setEditBanner(null);
                         setFormData({ heading: "", paragraph: "", buttonLink: "", image: { url: "", key: "" } });
-                    }} className="h-10 px-4 rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">
+                    }} className="h-10 px-4 rounded-xl border-border text-slate-600 hover:bg-surface-muted transition-colors">
                         Cancel Editing
                     </Button>
                 )}
@@ -181,7 +181,7 @@ const PopUpBanner = () => {
             <div className="space-y-8">
                 {/* Form Section */}
                 <div className="w-full">
-                    <Card className="rounded-[20px] border-slate-100 shadow-sm bg-white overflow-hidden">
+                    <Card className="rounded-[20px] border-slate-100 shadow-sm bg-surface overflow-hidden">
                         <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
                             <div className="flex items-center gap-2">
                                 <LayoutTemplate className="w-5 h-5 text-slate-400" />
@@ -189,14 +189,14 @@ const PopUpBanner = () => {
                                     {editBanner ? "Edit PopUp Banner" : "Add New PopUp Banner"}
                                 </CardTitle>
                             </div>
-                            <CardDescription className="text-slate-500">Upload a banner image and define text content.</CardDescription>
+                            <CardDescription className="text-muted-foreground">Upload a banner image and define text content.</CardDescription>
                         </CardHeader>
                         <CardContent className="p-6">
                             <form onSubmit={handleSubmit} className="space-y-8">
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                                     {/* Left Column: Image Upload */}
                                     <div className="space-y-3">
-                                        <Label className="text-sm font-medium text-slate-600 ml-1">PopUp Image <span className="text-red-500">*</span></Label>
+                                        <Label className="text-sm font-medium text-slate-600 ml-1">PopUp Image <span className="text-destructive">*</span></Label>
                                         
                                         <input
                                             type="file"
@@ -210,27 +210,27 @@ const PopUpBanner = () => {
                                             <div 
                                                 onClick={() => fileInputRef.current && fileInputRef.current.click()}
                                                 className={`border-2 border-dashed rounded-2xl h-[280px] flex flex-col items-center justify-center gap-3 cursor-pointer transition-colors
-                                                    ${uploading ? 'bg-slate-50 border-slate-200' : 'border-slate-200 hover:bg-slate-50 hover:border-slate-300 bg-slate-50/50'}`}
+                                                    ${uploading ? 'bg-surface-muted border-border' : 'border-border hover:bg-surface-muted hover:border-slate-300 bg-slate-50/50'}`}
                                             >
                                                 {uploading ? (
                                                     <>
-                                                        <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                                                        <div className="w-10 h-10 border-4 border-secondary border-t-transparent rounded-full animate-spin"></div>
                                                         <p className="text-sm font-medium text-slate-600">Uploading...</p>
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <div className="w-12 h-12 rounded-full bg-white shadow-sm flex items-center justify-center">
-                                                            <UploadCloud className="w-5 h-5 text-blue-600" />
+                                                        <div className="w-12 h-12 rounded-full bg-surface shadow-sm flex items-center justify-center">
+                                                            <UploadCloud className="w-5 h-5 text-secondary" />
                                                         </div>
                                                         <div className="text-center px-4">
                                                             <p className="text-sm font-medium text-slate-700">Upload Image</p>
-                                                            <p className="text-xs text-slate-500 mt-1">Recommended: High quality image</p>
+                                                            <p className="text-xs text-muted-foreground mt-1">Recommended: High quality image</p>
                                                         </div>
                                                     </>
                                                 )}
                                             </div>
                                         ) : (
-                                            <div className="relative w-full h-[280px] border border-slate-100 rounded-2xl overflow-hidden bg-slate-50 group">
+                                            <div className="relative w-full h-[280px] border border-slate-100 rounded-2xl overflow-hidden bg-surface-muted group">
                                                 <Image
                                                     src={formData.image.url}
                                                     alt="PopUp Image Preview"
@@ -264,7 +264,7 @@ const PopUpBanner = () => {
                                                     type="text" 
                                                     value={formData.heading} 
                                                     onChange={handleInputChange} 
-                                                    className="h-11 pl-10 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50"
+                                                    className="h-11 pl-10 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted"
                                                 />
                                             </div>
                                         </div>
@@ -278,7 +278,7 @@ const PopUpBanner = () => {
                                                     type="text" 
                                                     value={formData.paragraph} 
                                                     onChange={handleInputChange} 
-                                                    className="h-11 pl-10 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50"
+                                                    className="h-11 pl-10 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted"
                                                 />
                                             </div>
                                         </div>
@@ -292,7 +292,7 @@ const PopUpBanner = () => {
                                                     type="url" 
                                                     value={formData.buttonLink} 
                                                     onChange={handleInputChange} 
-                                                    className="h-11 pl-10 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50"
+                                                    className="h-11 pl-10 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted"
                                                 />
                                             </div>
                                         </div>
@@ -311,33 +311,33 @@ const PopUpBanner = () => {
 
                 {/* Table Section */}
                 <div className="w-full">
-                    <Card className="rounded-[20px] border-slate-100 shadow-sm bg-white overflow-hidden h-full">
+                    <Card className="rounded-[20px] border-slate-100 shadow-sm bg-surface overflow-hidden h-full">
                         <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
                             <div className="flex items-center gap-2">
                                 <ImageIcon className="w-5 h-5 text-slate-400" />
                                 <CardTitle className="text-lg font-semibold text-slate-800">Existing PopUp Banners</CardTitle>
                             </div>
-                            <CardDescription className="text-slate-500 mt-1">Review and manage your active popup advertisements.</CardDescription>
+                            <CardDescription className="text-muted-foreground mt-1">Review and manage your active popup advertisements.</CardDescription>
                         </CardHeader>
                         <CardContent className="p-0">
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader className="bg-slate-50/80 border-b border-slate-100">
                                         <TableRow className="hover:bg-transparent border-0">
-                                            <TableHead className="text-slate-500 font-medium h-12 w-16 text-center">#</TableHead>
-                                            <TableHead className="text-slate-500 font-medium h-12 w-32 text-center">Image</TableHead>
-                                            <TableHead className="text-slate-500 font-medium h-12">Heading</TableHead>
-                                            <TableHead className="text-slate-500 font-medium h-12">Target Link</TableHead>
-                                            <TableHead className="text-slate-500 font-medium text-right pr-6 h-12">Actions</TableHead>
+                                            <TableHead className="text-muted-foreground font-medium h-12 w-16 text-center">#</TableHead>
+                                            <TableHead className="text-muted-foreground font-medium h-12 w-32 text-center">Image</TableHead>
+                                            <TableHead className="text-muted-foreground font-medium h-12">Heading</TableHead>
+                                            <TableHead className="text-muted-foreground font-medium h-12">Target Link</TableHead>
+                                            <TableHead className="text-muted-foreground font-medium text-right pr-6 h-12">Actions</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {banners.length > 0 ? (
                                             banners.map((banner, index) => (
                                                 <TableRow key={banner._id} className="border-b border-slate-50 hover:bg-slate-50/80 transition-colors group">
-                                                    <TableCell className="text-center py-4 text-slate-500">{index + 1}</TableCell>
+                                                    <TableCell className="text-center py-4 text-muted-foreground">{index + 1}</TableCell>
                                                     <TableCell className="py-4 text-center">
-                                                        <div className="relative w-24 h-24 mx-auto rounded-lg overflow-hidden border border-slate-100 bg-slate-50">
+                                                        <div className="relative w-24 h-24 mx-auto rounded-lg overflow-hidden border border-slate-100 bg-surface-muted">
                                                             {banner.image?.url ? (
                                                                 <Image src={banner.image.url} alt="PopUp Banner" fill className="object-cover" />
                                                             ) : (
@@ -366,7 +366,7 @@ const PopUpBanner = () => {
                                                             <Button variant="ghost" size="icon" onClick={() => handleEdit(banner)} className="h-9 w-9 text-slate-400 hover:text-slate-900 hover:bg-slate-200/50 rounded-xl transition-colors">
                                                                 <PencilIcon className="w-4 h-4" />
                                                             </Button>
-                                                            <Button variant="ghost" size="icon" onClick={() => { setShowDeleteModal(true); setBannerToDelete(banner._id); }} className="h-9 w-9 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors">
+                                                            <Button variant="ghost" size="icon" onClick={() => { setShowDeleteModal(true); setBannerToDelete(banner._id); }} className="h-9 w-9 text-slate-400 hover:text-red-600 hover:bg-destructive-soft rounded-xl transition-colors">
                                                                 <Trash2Icon className="w-4 h-4" />
                                                             </Button>
                                                         </div>
@@ -390,13 +390,13 @@ const PopUpBanner = () => {
 
             {/* Delete Confirmation Dialog */}
             <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
-                <DialogContent className="rounded-[24px] p-6 border-slate-100 shadow-xl bg-white max-w-md font-sans gap-0">
+                <DialogContent className="rounded-[24px] p-6 border-slate-100 shadow-xl bg-surface max-w-md font-sans gap-0">
                     <DialogHeader className="mb-4">
                         <DialogTitle className="text-xl font-semibold text-slate-800">Delete Banner</DialogTitle>
                     </DialogHeader>
                     <p className="text-slate-600 mb-6">Are you sure you want to delete this popup banner? This action cannot be undone.</p>
                     <DialogFooter className="gap-2 sm:gap-0">
-                        <Button variant="ghost" onClick={cancelDelete} className="h-11 rounded-xl text-slate-600 hover:bg-slate-100 font-medium">Cancel</Button>
+                        <Button variant="ghost" onClick={cancelDelete} className="h-11 rounded-xl text-slate-600 hover:bg-surface-muted font-medium">Cancel</Button>
                         <Button variant="destructive" onClick={confirmDelete} className="h-11 rounded-xl px-6 font-medium">Delete</Button>
                     </DialogFooter>
                 </DialogContent>

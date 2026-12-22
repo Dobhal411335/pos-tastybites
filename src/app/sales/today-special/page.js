@@ -303,7 +303,7 @@ export default function TodaySpecialPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-50">
+      <div className="flex min-h-screen items-center justify-center bg-surface-muted">
         <Loader2 className="h-8 w-8 animate-spin text-zinc-400" />
       </div>
     );
@@ -311,11 +311,11 @@ export default function TodaySpecialPage() {
 
   if (!isAuthorized) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 p-6">
-        <div className="max-w-md rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-surface-muted p-6">
+        <div className="max-w-md rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
           <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-amber-600" />
-          <h1 className="text-lg font-bold text-zinc-900">Access Restricted</h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <h1 className="text-lg font-bold text-foreground">Access Restricted</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Only Manager Terminal or Admin roles can manage Today Specials.
           </p>
           <Button
@@ -331,9 +331,9 @@ export default function TodaySpecialPage() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50">
+    <div className="min-h-screen bg-surface-muted">
       {/* Header */}
-      <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white px-4 py-3.5 shadow-xs sm:px-6">
+      <header className="sticky top-0 z-20 border-b border-border bg-surface px-4 py-3.5 shadow-xs sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Button
@@ -349,11 +349,11 @@ export default function TodaySpecialPage() {
             <div>
               <div className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-rose-600" />
-                <h1 className="text-lg font-bold text-zinc-900 sm:text-xl">
+                <h1 className="text-lg font-bold text-foreground sm:text-xl">
                   Today Special for {todayWeekday}
                 </h1>
               </div>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-muted-foreground">
                 Create special items or pick existing products to feature on{" "}
                 {todayWeekday} and other days of the week.
               </p>
@@ -365,12 +365,12 @@ export default function TodaySpecialPage() {
 
       <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
         {/* Form Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3.5 shadow-xs">
           <div>
-            <h2 className="text-sm font-bold text-zinc-900 sm:text-base">
+            <h2 className="text-sm font-bold text-foreground sm:text-base">
               Manage {todayWeekday} Specials
             </h2>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-muted-foreground">
               Toggle whole-day availability, refresh list, or create a new Today
               Special product.
             </p>
@@ -418,7 +418,7 @@ export default function TodaySpecialPage() {
             <Button
               asChild
               size="sm"
-              className="gap-1.5 bg-orange-600 text-white hover:bg-orange-700"
+              className="gap-1.5 bg-primary text-white hover:bg-primary-hover"
             >
               <Link href="/sales/today-special/new">
                 <Plus className="h-4 w-4" />
@@ -428,10 +428,10 @@ export default function TodaySpecialPage() {
           </div>
         </div>
         {/* Selected for Today Summary Card */}
-        <Card className="border-zinc-200 bg-white shadow-xs">
+        <Card className="border-border bg-surface shadow-xs">
           <CardHeader className="flex flex-col gap-3 border-b border-zinc-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="text-base font-bold text-zinc-900">
+              <CardTitle className="text-base font-bold text-foreground">
                 Selected for {todayWeekday} ({selectedForTodayIds.length})
               </CardTitle>
               <CardDescription className="text-xs">
@@ -483,9 +483,9 @@ export default function TodaySpecialPage() {
                       >
                         {/* Top: Code badge + Product Name + Remove button */}
                         <div className="flex min-h-[68px] items-start justify-between gap-1.5 px-2.5 py-3">
-                          <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-extrabold leading-snug text-zinc-900">
+                          <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-extrabold leading-snug text-foreground">
                             {code ? (
-                              <span className="shrink-0 rounded-md border border-orange-800 bg-orange-500 px-1 py-0.5 text-[11px] text-white">
+                              <span className="shrink-0 rounded-md border border-orange-800 bg-primary px-1 py-0.5 text-[11px] text-white">
                                 {code}
                               </span>
                             ) : null}
@@ -496,7 +496,7 @@ export default function TodaySpecialPage() {
                           <button
                             type="button"
                             onClick={() => toggleSelectForToday(s._id)}
-                            className="shrink-0 rounded p-0.5 text-zinc-500 hover:bg-white/80 hover:text-zinc-900"
+                            className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-white/80 hover:text-zinc-900"
                             aria-label={`Remove ${s.name} from today`}
                           >
                             <X className="h-3.5 w-3.5" />
@@ -530,10 +530,10 @@ export default function TodaySpecialPage() {
         </Card>
 
         {/* All Existing Today Special Products Table */}
-        <Card className="border-zinc-200 bg-white shadow-xs overflow-hidden">
+        <Card className="border-border bg-surface shadow-xs overflow-hidden">
           <CardHeader className="flex flex-col gap-3 border-b border-zinc-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="text-base font-bold text-zinc-900">
+              <CardTitle className="text-base font-bold text-foreground">
                 All Today Special Products ({specials.length})
               </CardTitle>
               <CardDescription className="text-xs">
@@ -556,16 +556,16 @@ export default function TodaySpecialPage() {
             {specials.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
                 <Sparkles className="mb-3 h-10 w-10 text-rose-500 opacity-80" />
-                <h2 className="text-base font-bold text-zinc-900">
+                <h2 className="text-base font-bold text-foreground">
                   No Today Special products created yet
                 </h2>
-                <p className="mt-1 max-w-md text-sm text-zinc-500">
+                <p className="mt-1 max-w-md text-sm text-muted-foreground">
                   Create your first Today Special product to feature it on{" "}
                   {todayWeekday} and other days of the week.
                 </p>
                 <Button
                   asChild
-                  className="mt-5 gap-1.5 bg-orange-600 text-white hover:bg-orange-700"
+                  className="mt-5 gap-1.5 bg-primary text-white hover:bg-primary-hover"
                 >
                   <Link href="/sales/today-special/new">
                     <Plus className="h-4 w-4" />
@@ -576,27 +576,27 @@ export default function TodaySpecialPage() {
             ) : (
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader className="bg-zinc-50">
+                  <TableHeader className="bg-surface-muted">
                     <TableRow>
-                      <TableHead className="w-[130px] px-4 py-3 text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <TableHead className="w-[130px] px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Add for Today
                       </TableHead>
-                      <TableHead className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <TableHead className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Product
                       </TableHead>
-                      <TableHead className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <TableHead className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Type
                       </TableHead>
-                      <TableHead className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <TableHead className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Price
                       </TableHead>
-                      <TableHead className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <TableHead className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Scheduled Days
                       </TableHead>
-                      <TableHead className="px-4 py-3 text-center text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <TableHead className="px-4 py-3 text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Status
                       </TableHead>
-                      <TableHead className="px-4 py-3 text-right text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <TableHead className="px-4 py-3 text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Actions
                       </TableHead>
                     </TableRow>
@@ -608,7 +608,7 @@ export default function TodaySpecialPage() {
                         <TableRow
                           key={special._id}
                           className={cn(
-                            "transition-colors hover:bg-zinc-50",
+                            "transition-colors hover:bg-surface-muted",
                             isSelected && "bg-rose-50/40",
                           )}
                         >
@@ -620,7 +620,7 @@ export default function TodaySpecialPage() {
                                 "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer",
                                 isSelected
                                   ? "border-rose-500 bg-rose-600 text-white"
-                                  : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100",
+                                  : "border-zinc-300 bg-surface text-zinc-700 hover:bg-surface-muted",
                               )}
                             >
                               {isSelected ? (
@@ -638,11 +638,11 @@ export default function TodaySpecialPage() {
                           </TableCell>
                           <TableCell className="px-4 py-3">
                             <div className="flex flex-col">
-                              <span className="font-semibold text-zinc-900">
+                              <span className="font-semibold text-foreground">
                                 {special.name}
                               </span>
                               {special.productCode ? (
-                                <span className="text-xs text-zinc-500">
+                                <span className="text-xs text-muted-foreground">
                                   Code: {special.productCode}
                                 </span>
                               ) : null}
@@ -653,7 +653,7 @@ export default function TodaySpecialPage() {
                               {special.productType || "KITCHEN"}
                             </Badge>
                           </TableCell>
-                          <TableCell className="px-4 py-3 font-bold text-orange-600">
+                          <TableCell className="px-4 py-3 font-bold text-primary">
                             {getVariantPriceSummary(special)}
                           </TableCell>
                           <TableCell className="px-4 py-3">
@@ -719,7 +719,7 @@ export default function TodaySpecialPage() {
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => setDeleteTarget(special)}
-                                className="h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-700"
+                                className="h-8 w-8 text-destructive hover:bg-destructive-soft hover:text-red-700"
                                 aria-label={`Delete ${special.name}`}
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -741,13 +741,13 @@ export default function TodaySpecialPage() {
       <Dialog open={isDayModalOpen} onOpenChange={setIsDayModalOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-zinc-900">
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-foreground">
               <CalendarDays className="h-5 w-5 text-rose-600" />
               Continue Today Specials for Other Days?
             </DialogTitle>
             <DialogDescription className="text-sm text-zinc-600">
               Select the days of the week (Sunday to Saturday) you want these{" "}
-              <span className="font-bold text-zinc-900">
+              <span className="font-bold text-foreground">
                 {selectedForTodayIds.length}
               </span>{" "}
               selected special product(s) to be active. Once those days pass,
@@ -768,7 +768,7 @@ export default function TodaySpecialPage() {
                     "flex flex-col items-center justify-center rounded-xl border px-3 py-3 text-center transition-all cursor-pointer",
                     active
                       ? "border-rose-600 bg-rose-50 text-rose-900 ring-2 ring-rose-500/30"
-                      : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50",
+                      : "border-border bg-surface text-zinc-700 hover:bg-surface-muted",
                   )}
                 >
                   <span className="text-xs font-bold">{day}</span>

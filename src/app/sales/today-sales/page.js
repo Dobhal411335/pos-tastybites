@@ -109,7 +109,7 @@ const STATUS_OPTIONS = [
 const STATUS_FILTER_STYLES = {
   All: {
     active: "bg-zinc-900 text-white border-zinc-900",
-    idle: "bg-white text-zinc-700 border-zinc-300 hover:border-zinc-500 hover:bg-zinc-50",
+    idle: "bg-surface text-zinc-700 border-zinc-300 hover:border-zinc-500 hover:bg-surface-muted",
   },
   PAID: {
     active: "bg-emerald-600 text-white border-emerald-600",
@@ -124,20 +124,20 @@ const STATUS_FILTER_STYLES = {
     idle: "bg-rose-50 text-rose-800 border-rose-300 hover:border-rose-500",
   },
   PENDING: {
-    active: "bg-orange-500 text-white border-orange-500",
-    idle: "bg-orange-50 text-orange-900 border-orange-300 hover:border-orange-500",
+    active: "bg-primary text-white border-primary",
+    idle: "bg-primary-soft text-orange-900 border-primary/35 hover:border-primary/60",
   },
   CONFIRMED: {
-    active: "bg-sky-600 text-white border-sky-600",
-    idle: "bg-sky-50 text-sky-800 border-sky-300 hover:border-sky-500",
+    active: "bg-secondary text-white border-sky-600",
+    idle: "bg-secondary-soft text-sky-800 border-sky-300 hover:border-sky-500",
   },
   WAIVED: {
     active: "bg-slate-600 text-white border-slate-600",
-    idle: "bg-slate-50 text-slate-800 border-slate-300 hover:border-slate-500",
+    idle: "bg-surface-muted text-slate-800 border-slate-300 hover:border-slate-500",
   },
   CANCELLED: {
-    active: "bg-red-600 text-white border-red-600",
-    idle: "bg-red-50 text-red-800 border-red-300 hover:border-red-500",
+    active: "bg-destructive text-white border-destructive",
+    idle: "bg-destructive-soft text-red-800 border-destructive/35 hover:border-red-500",
   },
 };
 
@@ -195,7 +195,7 @@ function getPaymentType(order) {
     return {
       label: "Waived",
       Icon: Wallet,
-      className: "bg-slate-50 text-slate-700 border-slate-200",
+      className: "bg-surface-muted text-slate-700 border-border",
       isSplit: false,
       splitCount: 0,
     };
@@ -328,7 +328,7 @@ function getPaymentType(order) {
     return {
       label: `${cardPart} + Cash`,
       Icon: CreditCard,
-      className: "bg-sky-50 text-sky-700 border-sky-200",
+      className: "bg-secondary-soft text-secondary border-sky-200",
       isSplit: false,
       splitCount: 0,
     };
@@ -339,7 +339,7 @@ function getPaymentType(order) {
     return {
       label: cardBrand ? `Card · ${cardBrand}` : "Card",
       Icon: CreditCard,
-      className: "bg-sky-50 text-sky-700 border-sky-200",
+      className: "bg-secondary-soft text-secondary border-sky-200",
       isSplit: false,
       splitCount: 0,
     };
@@ -364,7 +364,7 @@ function getPaymentType(order) {
   return {
     label: fallbackLabel,
     Icon: Wallet,
-    className: "bg-zinc-100 text-zinc-700 border-zinc-200",
+    className: "bg-zinc-100 text-zinc-700 border-border",
     isSplit: false,
     splitCount: 0,
   };
@@ -375,13 +375,13 @@ const getStatusBadge = (status) => {
     case "CONFIRMED":
       return "bg-emerald-100 text-emerald-700 border-emerald-200";
     case "CANCELLED":
-      return "bg-red-100 text-red-700 border-red-200";
+      return "bg-destructive-soft text-destructive border-destructive/35";
     case "WAIVED":
-      return "bg-slate-100 text-slate-700 border-slate-200";
+      return "bg-slate-100 text-slate-700 border-border";
     case "PENDING":
       return "bg-amber-100 text-amber-700 border-amber-200";
     case "PAID":
-      return "bg-blue-100 text-blue-700 border-blue-200";
+      return "bg-secondary-soft text-secondary border-secondary/35";
     case "PARTIAL":
       return "bg-amber-100 text-amber-800 border-amber-300";
     case "UNPAID":
@@ -389,7 +389,7 @@ const getStatusBadge = (status) => {
     case "COMPLETED":
       return "bg-emerald-100 text-emerald-700 border-emerald-200";
     default:
-      return "bg-zinc-100 text-zinc-700 border-zinc-200";
+      return "bg-zinc-100 text-zinc-700 border-border";
   }
 };
 
@@ -411,7 +411,7 @@ const getPaymentColor = (paymentStatus) => {
     case "PARTIAL":
       return "bg-amber-100 text-amber-800 border-amber-200";
     case "REFUNDED":
-      return "bg-red-100 text-red-800 border-red-200";
+      return "bg-destructive-soft text-red-800 border-destructive/35";
     default:
       return "bg-rose-100 text-rose-800 border-rose-200";
   }
@@ -734,12 +734,12 @@ export default function EmployeeSalesPage() {
       {/* HEADER */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900">Sales Report</h1>
-          <p className="text-sm text-zinc-500 font-medium">Your live restaurant performance &amp; transaction overview.</p>
+          <h1 className="text-2xl font-bold text-foreground">Sales Report</h1>
+          <p className="text-sm text-muted-foreground font-medium">Your live restaurant performance &amp; transaction overview.</p>
         </div>
         
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center bg-white rounded-xl p-1 border border-zinc-200 shadow-xs">
+          <div className="flex items-center bg-surface rounded-xl p-1 border border-border shadow-xs">
             {["Today", "This Week", "This Month", "All"].map((range) => (
               <button
                 key={range}
@@ -748,7 +748,7 @@ export default function EmployeeSalesPage() {
                 className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                   dateRange === range 
                     ? "bg-zinc-900 text-white shadow-xs" 
-                    : "text-zinc-600 hover:bg-zinc-100"
+                    : "text-zinc-600 hover:bg-surface-muted"
                 }`}
               >
                 {range}
@@ -761,7 +761,7 @@ export default function EmployeeSalesPage() {
             size="sm"
             onClick={() => fetchOrders(true)}
             disabled={refreshing || loading}
-            className="h-9 px-3 rounded-xl border-zinc-200 text-xs font-medium"
+            className="h-9 px-3 rounded-xl border-border text-xs font-medium"
           >
             <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
             Refresh
@@ -772,15 +772,15 @@ export default function EmployeeSalesPage() {
       {/* STATS ROW */}
       {loading ? (
         <div className="flex justify-center items-center py-10">
-          <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {stats.map((stat, i) => (
-            <Card key={i} className="rounded-2xl border-zinc-200 shadow-xs bg-white">
+            <Card key={i} className="rounded-2xl border-border shadow-xs bg-surface">
               <CardContent className="p-5">
                 <div className="flex justify-between items-start mb-3">
-                  <div className="p-2.5 bg-orange-50 text-orange-600 rounded-xl">
+                  <div className="p-2.5 bg-primary-soft text-primary rounded-xl">
                     <stat.icon className="w-5 h-5" />
                   </div>
                   <Badge variant="outline" className="border-none font-bold text-xs bg-emerald-50 text-emerald-700">
@@ -788,8 +788,8 @@ export default function EmployeeSalesPage() {
                     {stat.trend}
                   </Badge>
                 </div>
-                <p className="text-zinc-500 text-xs font-bold uppercase tracking-wider">{stat.label}</p>
-                <h3 className="text-2xl font-bold text-zinc-900 mt-0.5">{stat.value}</h3>
+                <p className="text-muted-foreground text-xs font-bold uppercase tracking-wider">{stat.label}</p>
+                <h3 className="text-2xl font-bold text-foreground mt-0.5">{stat.value}</h3>
               </CardContent>
             </Card>
           ))}
@@ -799,10 +799,10 @@ export default function EmployeeSalesPage() {
       {/* CHARTS SECTION */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Sales Over Time (Line Chart) */}
-        <Card className="rounded-2xl border-zinc-200 shadow-xs lg:col-span-2 bg-white">
+        <Card className="rounded-2xl border-border shadow-xs lg:col-span-2 bg-surface">
           <CardHeader className="pb-2 border-b border-zinc-100 flex flex-row items-center justify-between">
-            <CardTitle className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-              <DollarSign className="w-4 h-4 text-orange-500" />
+            <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
+              <DollarSign className="w-4 h-4 text-primary" />
               <span>Sales Over Time</span>
             </CardTitle>
             <span className="text-xs text-zinc-400 font-medium">{dateRange}</span>
@@ -826,10 +826,10 @@ export default function EmployeeSalesPage() {
 
         {/* Top Items & Order Type */}
         <div className="space-y-6">
-          <Card className="rounded-2xl border-zinc-200 shadow-xs bg-white">
+          <Card className="rounded-2xl border-border shadow-xs bg-surface">
             <CardHeader className="pb-2 border-b border-zinc-100">
-              <CardTitle className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-orange-500" />
+              <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4 text-primary" />
                 <span>Top Selling Items</span>
               </CardTitle>
             </CardHeader>
@@ -851,9 +851,9 @@ export default function EmployeeSalesPage() {
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-zinc-200 shadow-xs bg-white">
+          <Card className="rounded-2xl border-border shadow-xs bg-surface">
             <CardHeader className="pb-1 pt-3 border-b border-zinc-100">
-              <CardTitle className="text-sm font-bold text-zinc-900 text-center">
+              <CardTitle className="text-sm font-bold text-foreground text-center">
                 Order Type Distribution
               </CardTitle>
             </CardHeader>
@@ -886,12 +886,12 @@ export default function EmployeeSalesPage() {
       </div>
 
       {/* ORDER HISTORY TABLE */}
-      <Card className="rounded-2xl border-zinc-200 shadow-xs overflow-hidden bg-white">
+      <Card className="rounded-2xl border-border shadow-xs overflow-hidden bg-surface">
         {/* Table Controls Header */}
-        <div className="p-4 sm:p-5 border-b border-zinc-100 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white">
+        <div className="p-4 sm:p-5 border-b border-zinc-100 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-surface">
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-bold text-zinc-900">Recent Transactions</h2>
-            <Badge variant="secondary" className="font-mono text-xs px-2 py-0.5 bg-zinc-100 text-zinc-700 border border-zinc-200 font-semibold">
+            <h2 className="text-lg font-bold text-foreground">Recent Transactions</h2>
+            <Badge variant="secondary" className="font-mono text-xs px-2 py-0.5 bg-zinc-100 text-zinc-700 border border-border font-semibold">
               {filteredOrders.length} {filteredOrders.length === 1 ? "order" : "orders"}
             </Badge>
           </div>
@@ -925,7 +925,7 @@ export default function EmployeeSalesPage() {
                 placeholder="Search order #, table, guest, split..." 
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                className="pl-8.5 pr-7 bg-zinc-50 border-zinc-200 rounded-xl h-9 text-xs focus-visible:ring-1 focus-visible:ring-orange-500 font-medium"
+                className="pl-8.5 pr-7 bg-surface-muted border-border rounded-xl h-9 text-xs focus-visible:ring-1 focus-visible:ring-ring font-medium"
               />
               {searchQuery && (
                 <button
@@ -944,12 +944,12 @@ export default function EmployeeSalesPage() {
         <div className="overflow-x-auto min-h-75">
           {loading ? (
             <div className="flex justify-center items-center h-56">
-              <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
           ) : (
             <Table>
-              <TableHeader className="bg-zinc-50 border-b border-zinc-200">
-                <TableRow className="hover:bg-transparent border-b border-zinc-200">
+              <TableHeader className="bg-surface-muted border-b border-border">
+                <TableRow className="hover:bg-transparent border-b border-border">
                   <TableHead className="py-3 px-4 text-[11px] font-bold uppercase tracking-wider text-zinc-600 min-w-36">
                     Order #
                   </TableHead>
@@ -994,13 +994,13 @@ export default function EmployeeSalesPage() {
                       onClick={() => setSelectedOrderId(order._id)}
                       className={`cursor-pointer transition-colors ${
                         isSelected 
-                          ? "bg-orange-50/70 hover:bg-orange-50" 
+                          ? "bg-orange-50/70 hover:bg-primary-soft" 
                           : "hover:bg-zinc-50/80"
                       }`}
                     >
                       {/* Order # */}
                       <TableCell className="py-3 px-4 align-middle">
-                        <div className="font-bold text-zinc-900 flex items-center gap-1.5 flex-wrap">
+                        <div className="font-bold text-foreground flex items-center gap-1.5 flex-wrap">
                           <span>#{order.orderNumber}</span>
                           <span
                             className={`inline-flex items-center px-1.5 py-0.2 rounded border text-[9px] font-bold uppercase tracking-wider ${getOrderTypeBadgeClass(order)}`}
@@ -1022,7 +1022,7 @@ export default function EmployeeSalesPage() {
                             {order.tableNo ? `Table ${order.tableNo}` : "Takeaway / Counter"}
                           </span>
                           {(order.partyName || order.guestName) && (
-                            <span className="text-[11px] text-zinc-500 font-medium block truncate max-w-44">
+                            <span className="text-[11px] text-muted-foreground font-medium block truncate max-w-44">
                               {order.partyName || order.guestName}
                               {order.guestCount ? ` · ${order.guestCount} guests` : ""}
                             </span>
@@ -1046,7 +1046,7 @@ export default function EmployeeSalesPage() {
 
                       {/* Total */}
                       <TableCell className="py-3 px-3 align-middle">
-                        <div className="font-bold text-zinc-900 text-sm">
+                        <div className="font-bold text-foreground text-sm">
                           ${grandTotal.toFixed(2)}
                         </div>
                         {Number(order.tipAmount || 0) > 0 && (
@@ -1064,7 +1064,7 @@ export default function EmployeeSalesPage() {
                             <span>{payment.label}</span>
                           </span>
                           {payment.isSplit && splits.length > 0 ? (
-                            <span className="text-[10px] text-zinc-500 font-medium max-w-36 truncate">
+                            <span className="text-[10px] text-muted-foreground font-medium max-w-36 truncate">
                               {splits
                                 .slice(0, 2)
                                 .map((s) => formatSplitMethodLabel(s))
@@ -1076,7 +1076,7 @@ export default function EmployeeSalesPage() {
                       </TableCell>
 
                       {/* Time */}
-                      <TableCell className="py-3 px-3 align-middle text-xs text-zinc-500 font-medium whitespace-nowrap">
+                      <TableCell className="py-3 px-3 align-middle text-xs text-muted-foreground font-medium whitespace-nowrap">
                         <div className="flex items-center gap-1 font-mono">
                           <Clock className="w-3 h-3 text-zinc-400" />
                           <span>{formatTimeInRestaurantTz(order.createdAt)}</span>
@@ -1095,7 +1095,7 @@ export default function EmployeeSalesPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-7 px-2 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50"
+                          className="h-7 px-2 text-xs font-semibold text-primary hover:text-primary-hover hover:bg-primary-soft"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedOrderId(order._id);
@@ -1111,7 +1111,7 @@ export default function EmployeeSalesPage() {
 
                 {currentOrders.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} className="py-12 text-center text-zinc-500 font-medium">
+                    <TableCell colSpan={8} className="py-12 text-center text-muted-foreground font-medium">
                       No matching orders found.
                     </TableCell>
                   </TableRow>
@@ -1123,11 +1123,11 @@ export default function EmployeeSalesPage() {
         
         {/* PAGINATION */}
         {!loading && filteredOrders.length > 0 && (
-          <div className="p-3.5 border-t border-zinc-100 flex items-center justify-between bg-zinc-50 text-xs text-zinc-600">
+          <div className="p-3.5 border-t border-zinc-100 flex items-center justify-between bg-surface-muted text-xs text-zinc-600">
             <span>
-              Showing <span className="font-semibold text-zinc-900">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
-              <span className="font-semibold text-zinc-900">{Math.min(currentPage * itemsPerPage, filteredOrders.length)}</span> of{" "}
-              <span className="font-semibold text-zinc-900">{filteredOrders.length}</span> orders
+              Showing <span className="font-semibold text-foreground">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
+              <span className="font-semibold text-foreground">{Math.min(currentPage * itemsPerPage, filteredOrders.length)}</span> of{" "}
+              <span className="font-semibold text-foreground">{filteredOrders.length}</span> orders
             </span>
 
             <div className="flex items-center gap-2">
@@ -1137,7 +1137,7 @@ export default function EmployeeSalesPage() {
               <Button 
                 variant="outline" 
                 size="sm"
-                className="h-7 px-2 bg-white border-zinc-200"
+                className="h-7 px-2 bg-surface border-border"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
               >
@@ -1147,7 +1147,7 @@ export default function EmployeeSalesPage() {
               <Button 
                 variant="outline" 
                 size="sm"
-                className="h-7 px-2 bg-white border-zinc-200"
+                className="h-7 px-2 bg-surface border-border"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
               >
@@ -1196,7 +1196,7 @@ export default function EmployeeSalesPage() {
                 onClick: () => {
                   void openPrintPreview("customer");
                 },
-                className: "bg-orange-500 hover:bg-orange-600 text-white",
+                className: "bg-primary hover:bg-primary-hover text-white",
               },
               hasKitchenItems && {
                 key: "kot",
@@ -1208,7 +1208,7 @@ export default function EmployeeSalesPage() {
                 onClick: () => {
                   void openPrintPreview("kot");
                 },
-                className: "border-zinc-200 text-zinc-800 hover:bg-zinc-100",
+                className: "border-border text-zinc-800 hover:bg-surface-muted",
               },
               hasBarItems && {
                 key: "bar",
@@ -1220,7 +1220,7 @@ export default function EmployeeSalesPage() {
                 onClick: () => {
                   void openPrintPreview("bar");
                 },
-                className: "border-zinc-200 text-zinc-800 hover:bg-zinc-100",
+                className: "border-border text-zinc-800 hover:bg-surface-muted",
               },
             ]}
           />

@@ -280,7 +280,7 @@ export default function CreatePromoOfferPage() {
         <div className="max-w-300 mx-auto space-y-8 pb-16 font-sans">
 
           {/* Top Header */}
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>
                 Create Festive Offers
@@ -297,26 +297,26 @@ export default function CreatePromoOfferPage() {
             <div className="lg:col-span-8 space-y-6">
 
               {/* Basic Information */}
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900">Basic Information</CardTitle>
+                  <CardTitle className="text-[18px] font-bold text-foreground">Basic Information</CardTitle>
                   <CardDescription className="text-[14px]">Give your offer a name and description.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-6 space-y-5">
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
-                      Offer Name <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground">
+                      Offer Name <span className="text-destructive">*</span>
                     </label>
                     <Input
                       type="text"
                       placeholder="e.g. Gourmet Burger + Shake Combo"
                       value={offerName}
                       onChange={(e) => setOfferName(e.target.value)}
-                      className="h-11 text-[16px] bg-white"
+                      className="h-11 text-[16px] bg-surface"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
+                    <label className="text-[14px] font-semibold text-foreground">
                       Offer Description
                     </label>
                     <textarea
@@ -324,23 +324,23 @@ export default function CreatePromoOfferPage() {
                       placeholder="Describe what's included..."
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      className="w-full h-auto bg-white border border-zinc-200 rounded-md p-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316] focus:border-transparent transition-shadow"
+                      className="w-full h-auto bg-surface border border-border rounded-md p-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316] focus:border-transparent transition-shadow"
                     />
                   </div>
                 </CardContent>
               </Card>
 
               {/* Offer Contents */}
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900">Offer Contents</CardTitle>
+                  <CardTitle className="text-[18px] font-bold text-foreground">Offer Contents</CardTitle>
                   <CardDescription className="text-[14px]">Specify the items and choices included in this offer.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-6 space-y-6">
 
                   {/* Inclusions */}
                   <div className="space-y-3">
-                    <label className="text-[14px] font-semibold text-zinc-900">
+                    <label className="text-[14px] font-semibold text-foreground">
                       Includes (Products)
                     </label>
                     {inclusions.map((item, index) => (
@@ -350,13 +350,13 @@ export default function CreatePromoOfferPage() {
                           placeholder="Type Product Name"
                           value={item}
                           onChange={(e) => updateArray(inclusions, setInclusions, index, e.target.value)}
-                          className="h-11 text-[16px] bg-white flex-1"
+                          className="h-11 text-[16px] bg-surface flex-1"
                         />
                         <Button
                           type="button"
                           variant="outline"
                           onClick={() => removeFromArray(inclusions, setInclusions, index)}
-                          className="h-11 w-11 p-0 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                          className="h-11 w-11 p-0 shrink-0 text-destructive hover:text-red-700 hover:bg-destructive-soft"
                         >
                           <Trash2 className="w-5 h-5" />
                         </Button>
@@ -369,7 +369,7 @@ export default function CreatePromoOfferPage() {
 
                   {/* Choices */}
                   <div className="space-y-3 pt-4 border-t border-zinc-100">
-                    <label className="text-[14px] font-semibold text-zinc-900">
+                    <label className="text-[14px] font-semibold text-foreground">
                       Choice Of
                     </label>
                     {choices.map((item, index) => (
@@ -379,13 +379,13 @@ export default function CreatePromoOfferPage() {
                           placeholder="Type Choice"
                           value={item}
                           onChange={(e) => updateArray(choices, setChoices, index, e.target.value)}
-                          className="h-11 text-[15px] bg-white flex-1"
+                          className="h-11 text-[15px] bg-surface flex-1"
                         />
                         <Button
                           type="button"
                           variant="outline"
                           onClick={() => removeFromArray(choices, setChoices, index)}
-                          className="h-11 w-11 p-0 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                          className="h-11 w-11 p-0 shrink-0 text-destructive hover:text-red-700 hover:bg-destructive-soft"
                         >
                           <Trash2 className="w-5 h-5" />
                         </Button>
@@ -398,7 +398,7 @@ export default function CreatePromoOfferPage() {
 
                   {/* Drinks */}
                   <div className="space-y-3 pt-4 border-t border-zinc-100">
-                    <label className="text-[14px] font-semibold text-zinc-900">
+                    <label className="text-[14px] font-semibold text-foreground">
                       Drink / Liqueur Inclusions
                     </label>
                     {drinks.map((item, index) => (
@@ -408,13 +408,13 @@ export default function CreatePromoOfferPage() {
                           placeholder="Type Drink Names"
                           value={item}
                           onChange={(e) => updateArray(drinks, setDrinks, index, e.target.value)}
-                          className="h-11 text-[16px] bg-white flex-1"
+                          className="h-11 text-[16px] bg-surface flex-1"
                         />
                         <Button
                           type="button"
                           variant="outline"
                           onClick={() => removeFromArray(drinks, setDrinks, index)}
-                          className="h-11 w-11 p-0 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                          className="h-11 w-11 p-0 shrink-0 text-destructive hover:text-red-700 hover:bg-destructive-soft"
                         >
                           <Trash2 className="w-5 h-5" />
                         </Button>
@@ -433,15 +433,15 @@ export default function CreatePromoOfferPage() {
             <div className="lg:col-span-4 space-y-6">
 
               {/* Pricing & Validity */}
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900">Pricing & Validity</CardTitle>
+                  <CardTitle className="text-[18px] font-bold text-foreground">Pricing & Validity</CardTitle>
                 </CardHeader>
                 <CardContent className="p-6 space-y-6">
                   {/* Tax Information */}
                   {availableTaxes.length > 0 && (
                     <div className="space-y-4 mb-4">
-                      <div className="p-3 bg-orange-50 border border-orange-100 rounded-md">
+                      <div className="p-3 bg-primary-soft border border-orange-100 rounded-md">
                         <p className="text-[13px] text-orange-800 font-medium">
                           {availableTaxes.length} active tax{availableTaxes.length !== 1 ? 'es' : ''} will be automatically applied to this offer.
                         </p>
@@ -450,9 +450,9 @@ export default function CreatePromoOfferPage() {
                         {availableTaxes.map((tax) => (
                           <div
                             key={tax._id}
-                            className="flex items-center justify-between p-3 rounded-md border border-zinc-200 bg-zinc-50"
+                            className="flex items-center justify-between p-3 rounded-md border border-border bg-surface-muted"
                           >
-                            <span className="text-[14px] font-medium text-zinc-900">{tax.name}</span>
+                            <span className="text-[14px] font-medium text-foreground">{tax.name}</span>
                             <span className="text-[13px] font-bold text-zinc-600">
                               {tax.type === "percent" || tax.type === "Percent" ? `${tax.value}%` : `$${tax.value.toFixed(2)}`}
                             </span>
@@ -463,8 +463,8 @@ export default function CreatePromoOfferPage() {
                   )}
 
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
-                      Price Amount ($) <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground">
+                      Price Amount ($) <span className="text-destructive">*</span>
                     </label>
                     <Input
                       type="number"
@@ -472,12 +472,12 @@ export default function CreatePromoOfferPage() {
                       placeholder="0.00"
                       value={priceAmount}
                       onChange={(e) => setPriceAmount(e.target.value)}
-                      className="h-11 text-[16px] bg-white font-medium"
+                      className="h-11 text-[16px] bg-surface font-medium"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
+                    <label className="text-[14px] font-semibold text-foreground">
                       Valid From
                     </label>
                     <DatePicker
@@ -488,7 +488,7 @@ export default function CreatePromoOfferPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
+                    <label className="text-[14px] font-semibold text-foreground">
                       Valid To
                     </label>
                     <DatePicker
@@ -499,7 +499,7 @@ export default function CreatePromoOfferPage() {
                   </div>
 
                   <div className="space-y-2 pt-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
+                    <label className="text-[14px] font-semibold text-foreground">
                       Offer Image
                     </label>
                     <input
@@ -532,7 +532,7 @@ export default function CreatePromoOfferPage() {
                       ) : (
                         <>
                           <div className="h-10 w-10 rounded-full bg-zinc-100 group-hover:bg-orange-100 flex items-center justify-center transition-colors">
-                            <ImageIcon className="h-5 w-5 text-zinc-500 group-hover:text-[#F97316]" />
+                            <ImageIcon className="h-5 w-5 text-muted-foreground group-hover:text-[#F97316]" />
                           </div>
                           <span className="text-[13px] font-medium text-zinc-600 group-hover:text-zinc-900">Click to upload image</span>
                         </>
@@ -570,20 +570,20 @@ export default function CreatePromoOfferPage() {
           </form>
 
           {/* Table Overview */}
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden mt-8">
-            <CardHeader className="px-6 py-5 border-b border-zinc-200">
-              <CardTitle className="text-[16px] font-bold text-zinc-900">Active Promotions & Offers</CardTitle>
+          <Card className="shadow-sm border-border bg-surface overflow-hidden mt-8">
+            <CardHeader className="px-6 py-5 border-b border-border">
+              <CardTitle className="text-[16px] font-bold text-foreground">Active Promotions & Offers</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
-                <TableHeader className="bg-zinc-50">
+                <TableHeader className="bg-surface-muted">
                   <TableRow>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 w-12">Image</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">Offer Name</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Price</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Duration Dates</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Status</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Actions</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 w-12">Image</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">Offer Name</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Price</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Duration Dates</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Status</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -603,23 +603,23 @@ export default function CreatePromoOfferPage() {
                       </TableRow>
                     ))
                   ) : offers.length > 0 ? offers.map((off) => (
-                    <TableRow key={off._id} className="h-16 hover:bg-zinc-50 transition-colors">
+                    <TableRow key={off._id} className="h-16 hover:bg-surface-muted transition-colors">
                       <TableCell className="px-6">
                         {off.image?.url ? (
-                          <div className="w-10 h-10 rounded-md overflow-hidden border border-zinc-200 bg-white flex items-center justify-center">
+                          <div className="w-10 h-10 rounded-md overflow-hidden border border-border bg-surface flex items-center justify-center">
                             <Image src={off.image.url} alt={off.name} width={40} height={40} className="object-contain w-full h-full" />
                           </div>
                         ) : (
-                          <div className="w-10 h-10 rounded-md border border-zinc-200 bg-zinc-50 flex items-center justify-center">
+                          <div className="w-10 h-10 rounded-md border border-border bg-surface-muted flex items-center justify-center">
                             <ImageIcon className="w-4 h-4 text-zinc-400" />
                           </div>
                         )}
                       </TableCell>
                       <TableCell className="px-6">
                         <div className="flex flex-col gap-0.5">
-                          <span className="text-[15px] font-semibold text-zinc-900">{off.name}</span>
+                          <span className="text-[15px] font-semibold text-foreground">{off.name}</span>
                           {off.slug ? (
-                            <span className="text-[12px] font-mono text-zinc-500">/{off.slug}</span>
+                            <span className="text-[12px] font-mono text-muted-foreground">/{off.slug}</span>
                           ) : null}
                         </div>
                       </TableCell>
@@ -627,13 +627,13 @@ export default function CreatePromoOfferPage() {
                         <div className="font-bold text-[15px] text-[#F97316]">
                           ${Number(off.totalPrice || off.price || 0).toFixed(2)}
                         </div>
-                        <div className="text-[12px] text-zinc-500 font-medium mt-0.5">
+                        <div className="text-[12px] text-muted-foreground font-medium mt-0.5">
                           ${Number(off.price || 0).toFixed(2)} + ${Number((off.totalPrice || off.price || 0) - (off.price || 0)).toFixed(2)} tax
                         </div>
                       </TableCell>
                       <TableCell className="px-6 text-center">
                         {(off.validFrom || off.validTo) ? (
-                          <div className="inline-flex items-center gap-1.5 bg-zinc-100 text-zinc-700 px-2.5 py-1 rounded-md text-[13px] font-medium border border-zinc-200">
+                          <div className="inline-flex items-center gap-1.5 bg-zinc-100 text-zinc-700 px-2.5 py-1 rounded-md text-[13px] font-medium border border-border">
                             <Calendar className="w-3.5 h-3.5 text-zinc-400" />
                             {off.validFrom ? format(new Date(off.validFrom), 'MMM d, yyyy') : '...'}
                             {' - '}
@@ -663,11 +663,11 @@ export default function CreatePromoOfferPage() {
                       <TableCell className="px-6 text-center">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-40 bg-white">
+                          <DropdownMenuContent align="end" className="w-40 bg-surface">
                             <DropdownMenuItem
                               className="text-[14px] font-medium cursor-pointer"
                               onClick={() => handleEditOffer(off._id)}
@@ -675,7 +675,7 @@ export default function CreatePromoOfferPage() {
                               <Edit className="w-4 h-4 mr-2" /> Edit Offer
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="text-[14px] font-medium text-red-600 focus:bg-red-500 focus:text-white cursor-pointer"
+                              className="text-[14px] font-medium text-destructive focus:bg-red-500 focus:text-white cursor-pointer"
                               onClick={() => handleDeleteOffer(off._id)}
                             >
                               <Trash className="w-4 h-4 mr-2" /> Delete
@@ -687,7 +687,7 @@ export default function CreatePromoOfferPage() {
                   )) : (
                     <TableRow>
                       <TableCell colSpan={6} className="h-32 text-center">
-                        <span className="text-zinc-500 text-[14px]">No offers found.</span>
+                        <span className="text-muted-foreground text-[14px]">No offers found.</span>
                       </TableCell>
                     </TableRow>
                   )}

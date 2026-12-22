@@ -170,13 +170,13 @@ export default function GiftcardDetailsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900">Giftcard Details</h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Giftcard Details</h1>
+        <p className="text-sm text-muted-foreground mt-1">
           View all issued giftcards, their balances, and usage history.
         </p>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm p-6 space-y-6">
+      <div className="bg-surface rounded-xl border border-border overflow-hidden shadow-sm p-6 space-y-6">
         {/* Filters Section */}
         <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
           <div className="relative w-full md:w-96">
@@ -185,15 +185,15 @@ export default function GiftcardDetailsPage() {
               placeholder="Search by code, name, email, or phone..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 w-full bg-gray-50 border-gray-200 focus-visible:ring-blue-500"
+              className="pl-9 w-full bg-surface-muted border-border focus-visible:ring-blue-500"
             />
           </div>
         </div>
 
         {/* Table Section */}
-        <div className="rounded-md border border-gray-200">
+        <div className="rounded-md border border-border">
           <Table>
-            <TableHeader className="bg-gray-50">
+            <TableHeader className="bg-surface-muted">
               <TableRow>
                 <TableHead className="w-16">S.No</TableHead>
                 <TableHead>Giftcard No</TableHead>
@@ -208,18 +208,18 @@ export default function GiftcardDetailsPage() {
                 <TableRow>
                   <TableCell colSpan={6} className="h-32 text-center">
                     <Loader2 className="h-6 w-6 animate-spin mx-auto text-blue-500 mb-2" />
-                    <span className="text-gray-500">Loading giftcards...</span>
+                    <span className="text-muted-foreground">Loading giftcards...</span>
                   </TableCell>
                 </TableRow>
               ) : filteredGiftcards.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-gray-500">
+                  <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
                     No issued giftcards found.
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredGiftcards.map((gc, index) => (
-                  <TableRow key={gc._id} className="hover:bg-gray-50">
+                  <TableRow key={gc._id} className="hover:bg-surface-muted">
                     <TableCell className="font-medium">{index + 1}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
@@ -228,15 +228,15 @@ export default function GiftcardDetailsPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="font-medium text-gray-900">{gc.recipientName}</div>
-                      <div className="text-xs text-gray-500">{gc.recipientEmail}</div>
+                      <div className="font-medium text-foreground">{gc.recipientName}</div>
+                      <div className="text-xs text-muted-foreground">{gc.recipientEmail}</div>
                       {gc.recipientPhone ? (
-                        <div className="text-xs text-gray-500">{gc.recipientPhone}</div>
+                        <div className="text-xs text-muted-foreground">{gc.recipientPhone}</div>
                       ) : null}
                     </TableCell>
                     <TableCell>${gc.value?.toFixed(2)}</TableCell>
                     <TableCell>
-                      <span className={`font-semibold ${gc.balance > 0 ? 'text-green-600' : 'text-gray-500'}`}>
+                      <span className={`font-semibold ${gc.balance > 0 ? 'text-green-600' : 'text-muted-foreground'}`}>
                         ${(gc.balance ?? gc.value)?.toFixed(2)}
                       </span>
                     </TableCell>
@@ -252,60 +252,60 @@ export default function GiftcardDetailsPage() {
                             View
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-175 bg-white">
+                        <DialogContent className="sm:max-w-175 bg-surface">
                           <DialogHeader>
                             <DialogTitle className="flex items-center gap-2 text-xl">
-                              <Gift className="h-5 w-5 text-blue-600" />
+                              <Gift className="h-5 w-5 text-secondary" />
                               Giftcard Details
                             </DialogTitle>
                           </DialogHeader>
                           
                           <div className="space-y-6 pt-4">
                             {/* Details Grid */}
-                            <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-100">
+                            <div className="grid grid-cols-2 gap-4 bg-surface-muted p-4 rounded-lg border border-gray-100">
                               <div>
-                                <p className="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Giftcard Number</p>
-                                <p className="font-mono font-medium text-gray-900">{gc.code}</p>
+                                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-1">Giftcard Number</p>
+                                <p className="font-mono font-medium text-foreground">{gc.code}</p>
                               </div>
                               <div>
-                                <p className="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Status</p>
-                                <p className={`font-medium ${gc.balance > 0 ? 'text-green-600' : 'text-gray-500'}`}>
+                                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-1">Status</p>
+                                <p className={`font-medium ${gc.balance > 0 ? 'text-green-600' : 'text-muted-foreground'}`}>
                                   {gc.balance > 0 ? 'Active' : 'Depleted'}
                                 </p>
                               </div>
                               <div>
-                                <p className="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Recipient Info</p>
+                                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-1">Recipient Info</p>
                                 <div className="flex items-start gap-2">
                                   <User className="h-4 w-4 text-gray-400 mt-0.5" />
                                   <div>
-                                    <p className="font-medium text-gray-900 text-sm">{gc.recipientName}</p>
-                                    <p className="text-sm text-gray-500">{gc.recipientEmail}</p>
-                                    <p className="text-sm text-gray-500">{gc.recipientPhone}</p>
+                                    <p className="font-medium text-foreground text-sm">{gc.recipientName}</p>
+                                    <p className="text-sm text-muted-foreground">{gc.recipientEmail}</p>
+                                    <p className="text-sm text-muted-foreground">{gc.recipientPhone}</p>
                                   </div>
                                 </div>
                               </div>
                               <div>
-                                <p className="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">Value Summary</p>
-                                <p className="text-sm"><span className="text-gray-500">Initial:</span> ${gc.value?.toFixed(2)}</p>
-                                <p className="text-sm font-semibold"><span className="text-gray-500 font-normal">Balance:</span> ${(gc.balance ?? gc.value)?.toFixed(2)}</p>
-                                <p className="text-xs text-gray-500 mt-1">Issued: {gc.issueDate ? format(new Date(gc.issueDate), "MMM d, yyyy") : 'N/A'}</p>
+                                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-1">Value Summary</p>
+                                <p className="text-sm"><span className="text-muted-foreground">Initial:</span> ${gc.value?.toFixed(2)}</p>
+                                <p className="text-sm font-semibold"><span className="text-muted-foreground font-normal">Balance:</span> ${(gc.balance ?? gc.value)?.toFixed(2)}</p>
+                                <p className="text-xs text-muted-foreground mt-1">Issued: {gc.issueDate ? format(new Date(gc.issueDate), "MMM d, yyyy") : 'N/A'}</p>
                               </div>
                             </div>
 
                             {/* History Section */}
                             <div>
-                              <h4 className="flex items-center gap-2 font-semibold text-gray-900 mb-3 border-b pb-2">
+                              <h4 className="flex items-center gap-2 font-semibold text-foreground mb-3 border-b pb-2">
                                 <History className="h-4 w-4" />
                                 Usage History
                               </h4>
                               {(!gc.history || gc.history.length === 0) ? (
-                                <p className="text-sm text-gray-500 text-center py-4 bg-gray-50 rounded-lg border border-dashed border-gray-200">
+                                <p className="text-sm text-muted-foreground text-center py-4 bg-surface-muted rounded-lg border border-dashed border-border">
                                   No usage history found for this giftcard.
                                 </p>
                               ) : (
-                                <div className="rounded-md border border-gray-200 overflow-hidden">
+                                <div className="rounded-md border border-border overflow-hidden">
                                   <Table>
-                                    <TableHeader className="bg-gray-50">
+                                    <TableHeader className="bg-surface-muted">
                                       <TableRow>
                                         <TableHead className="w-[120px]">Date</TableHead>
                                         <TableHead>Amount Used</TableHead>
@@ -316,16 +316,16 @@ export default function GiftcardDetailsPage() {
                                     <TableBody>
                                       {gc.history.map((h, i) => (
                                         <TableRow key={i}>
-                                          <TableCell className="text-xs text-gray-500 whitespace-nowrap">
+                                          <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                                             {format(new Date(h.usedAt), "MMM d, yyyy HH:mm")}
                                           </TableCell>
-                                          <TableCell className="font-medium text-red-600">
+                                          <TableCell className="font-medium text-destructive">
                                             -${h.amountUsed?.toFixed(2)}
                                           </TableCell>
-                                          <TableCell className="font-medium text-gray-900">
+                                          <TableCell className="font-medium text-foreground">
                                             ${h.balanceAfter?.toFixed(2)}
                                           </TableCell>
-                                          <TableCell className="text-xs text-gray-500">
+                                          <TableCell className="text-xs text-muted-foreground">
                                             {(() => {
                                               const label = historyOrderLabel(h);
                                               const showOrderRow =

@@ -186,7 +186,7 @@ export default function ApplyDiscountsPage() {
         <div className="max-w-300 mx-auto space-y-8 pb-10 font-sans">
 
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>
                 Apply Coupon to Menu / Products
@@ -201,17 +201,17 @@ export default function ApplyDiscountsPage() {
 
             {/* Form Section */}
             <div className="space-y-6">
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900">Discount Target Selection</CardTitle>
+                  <CardTitle className="text-[18px] font-bold text-foreground">Discount Target Selection</CardTitle>
                   <CardDescription className="text-[14px]">Select the coupon code and choose what it applies to.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-6 space-y-6">
 
                   {/* Select Discount Offer Coupon Code */}
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
-                      Select Discount Offer Coupon Code <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground">
+                      Select Discount Offer Coupon Code <span className="text-destructive">*</span>
                     </label>
                     <div className="relative w-full">
                       <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-zinc-400 z-10 pointer-events-none" />
@@ -220,7 +220,7 @@ export default function ApplyDiscountsPage() {
                           value={selectedCoupon}
                           onValueChange={setSelectedCoupon}
                         >
-                          <SelectTrigger className="w-full h-11 pl-10 text-[15px] font-mono font-semibold border-zinc-200 focus:ring-2 focus:ring-[#F97316]">
+                          <SelectTrigger className="w-full h-11 pl-10 text-[15px] font-mono font-semibold border-border focus:ring-2 focus:ring-[#F97316]">
                             <SelectValue placeholder="Select Coupon Code" />
                           </SelectTrigger>
 
@@ -237,7 +237,7 @@ export default function ApplyDiscountsPage() {
 
                   {/* Target Mode */}
                   <div className="space-y-3 pt-2">
-                    <Label className="text-[14px] font-semibold text-zinc-900">
+                    <Label className="text-[14px] font-semibold text-foreground">
                       Apply Target Selection
                     </Label>
 
@@ -249,8 +249,8 @@ export default function ApplyDiscountsPage() {
                       <Label
                         htmlFor="category"
                         className={`flex cursor-pointer items-center gap-4 rounded-xl border-2 p-4 transition-all ${targetMode === "Category"
-                          ? "border-[#F97316] bg-orange-50"
-                          : "border-zinc-200 hover:border-zinc-300"
+                          ? "border-[#F97316] bg-primary-soft"
+                          : "border-border hover:border-zinc-300"
                           }`}
                       >
                         <RadioGroupItem value="Category" id="category" />
@@ -267,7 +267,7 @@ export default function ApplyDiscountsPage() {
                             Menu Category
                           </p>
 
-                          <p className="text-xs text-zinc-500">
+                          <p className="text-xs text-muted-foreground">
                             Apply coupon to a category
                           </p>
                         </div>
@@ -276,8 +276,8 @@ export default function ApplyDiscountsPage() {
                       <Label
                         htmlFor="product"
                         className={`flex cursor-pointer items-center gap-4 rounded-xl border-2 p-4 transition-all ${targetMode === "Product"
-                          ? "border-[#F97316] bg-orange-50"
-                          : "border-zinc-200 hover:border-zinc-300"
+                          ? "border-[#F97316] bg-primary-soft"
+                          : "border-border hover:border-zinc-300"
                           }`}
                       >
                         <RadioGroupItem value="Product" id="product" />
@@ -294,7 +294,7 @@ export default function ApplyDiscountsPage() {
                             Single Product
                           </p>
 
-                          <p className="text-xs text-zinc-500">
+                          <p className="text-xs text-muted-foreground">
                             Apply coupon to one product
                           </p>
                         </div>
@@ -314,7 +314,7 @@ export default function ApplyDiscountsPage() {
                           value={selectedMenuCategory}
                           onValueChange={setSelectedMenuCategory}
                         >
-                          <SelectTrigger className="h-11 pl-10 border-zinc-200">
+                          <SelectTrigger className="h-11 pl-10 border-border">
                             <SelectValue placeholder="Select Category" />
                           </SelectTrigger>
 
@@ -340,7 +340,7 @@ export default function ApplyDiscountsPage() {
                           value={selectedProduct}
                           onValueChange={setSelectedProduct}
                         >
-                          <SelectTrigger className="h-11 pl-10 border-zinc-200">
+                          <SelectTrigger className="h-11 pl-10 border-border">
                             <SelectValue placeholder="Select Product" />
                           </SelectTrigger>
 
@@ -390,24 +390,24 @@ export default function ApplyDiscountsPage() {
           </form>
 
           {/* Applied discounts table */}
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden mt-8">
-            <CardHeader className="px-6 py-5 border-b border-zinc-200">
-              <CardTitle className="text-[16px] font-bold text-zinc-900">Active Coupon Mappings Overview</CardTitle>
+          <Card className="shadow-sm border-border bg-surface overflow-hidden mt-8">
+            <CardHeader className="px-6 py-5 border-b border-border">
+              <CardTitle className="text-[16px] font-bold text-foreground">Active Coupon Mappings Overview</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
-                <TableHeader className="bg-zinc-50">
+                <TableHeader className="bg-surface-muted">
                   <TableRow>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       <div className="flex items-center gap-1 cursor-pointer hover:text-zinc-700">
                         <span>Promotion Code</span>
                         <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Apply On (Type)</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">Target Name</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Status</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Actions</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Apply On (Type)</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">Target Name</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Status</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -426,15 +426,15 @@ export default function ApplyDiscountsPage() {
                       </TableRow>
                     ))
                   ) : appliedDiscounts.length > 0 ? appliedDiscounts.map((ad) => (
-                    <TableRow key={ad.id} className="h-16 hover:bg-zinc-50 transition-colors">
+                    <TableRow key={ad.id} className="h-16 hover:bg-surface-muted transition-colors">
                       <TableCell className="px-6">
                         <div className="flex items-center gap-2">
                           <Tag className="w-4 h-4 text-zinc-400" />
-                          <span className="font-mono font-bold text-[15px] text-zinc-900 tracking-wide">{ad.code}</span>
+                          <span className="font-mono font-bold text-[15px] text-foreground tracking-wide">{ad.code}</span>
                         </div>
                       </TableCell>
                       <TableCell className="px-6 text-center">
-                        <Badge variant="outline" className="bg-zinc-50 text-zinc-600 border-zinc-200 font-semibold px-2.5 py-1 text-[13px]">
+                        <Badge variant="outline" className="bg-surface-muted text-zinc-600 border-border font-semibold px-2.5 py-1 text-[13px]">
                           {ad.targetType}
                         </Badge>
                       </TableCell>
@@ -445,7 +445,7 @@ export default function ApplyDiscountsPage() {
                         <Badge 
                           className={ad.active && ad.couponActive
                             ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border-none px-2.5 py-1 text-[13px] font-semibold inline-flex items-center gap-1"
-                            : "bg-red-50 text-red-700 hover:bg-red-100 border-none px-2.5 py-1 text-[13px] font-semibold inline-flex items-center gap-1"
+                            : "bg-destructive-soft text-destructive hover:bg-destructive-soft border-none px-2.5 py-1 text-[13px] font-semibold inline-flex items-center gap-1"
                           }
                         >
                           {ad.active && ad.couponActive ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}
@@ -455,11 +455,11 @@ export default function ApplyDiscountsPage() {
                       <TableCell className="px-6 text-center">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-40 bg-white">
+                          <DropdownMenuContent align="end" className="w-40 bg-surface">
                             <DropdownMenuItem
                               className="text-[14px] font-medium text-zinc-600 focus:bg-zinc-100 cursor-pointer"
                               onClick={() => handleToggleStatus(ad.id, ad.active)}
@@ -467,13 +467,13 @@ export default function ApplyDiscountsPage() {
                               <ArrowUpDown className="mr-2 h-4 w-4" /> {ad.active ? "Mark Inactive" : "Mark Active"}
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="text-[14px] font-medium text-blue-600 focus:bg-blue-500 focus:text-white cursor-pointer"
+                              className="text-[14px] font-medium text-secondary focus:bg-blue-500 focus:text-white cursor-pointer"
                               onClick={() => handleEditClick(ad)}
                             >
                               <Edit className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="text-[14px] font-medium text-red-600 focus:bg-red-500 focus:text-white cursor-pointer"
+                              className="text-[14px] font-medium text-destructive focus:bg-red-500 focus:text-white cursor-pointer"
                               onClick={() => handleDeleteClick(ad.id)}
                             >
                               <Trash2 className="mr-2 h-4 w-4" /> Remove
@@ -484,7 +484,7 @@ export default function ApplyDiscountsPage() {
                     </TableRow>
                   )) : (
                     <TableRow>
-                      <TableCell colSpan={5} className="h-24 text-center text-zinc-500 text-[14px]">No coupon mappings found.</TableCell>
+                      <TableCell colSpan={5} className="h-24 text-center text-muted-foreground text-[14px]">No coupon mappings found.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>

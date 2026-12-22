@@ -71,7 +71,7 @@ const OfferDetailsPage = () => {
     if (loading) {
         return (
             <div className="max-w-4xl mx-auto py-10 flex items-center justify-center">
-                <Loader2 className="animate-spin h-8 w-8 text-blue-600" />
+                <Loader2 className="animate-spin h-8 w-8 text-secondary" />
             </div>
         );
     }
@@ -79,11 +79,11 @@ const OfferDetailsPage = () => {
     return (
         <div className="max-w-4xl mx-auto py-10 px-4 w-full space-y-8">
             {/* Section 1: More Offers */}
-            <div className="bg-white shadow-lg rounded-xl p-6 space-y-4 border">
-                <h2 className="text-xl font-bold text-gray-900 border-b pb-3">
+            <div className="bg-surface shadow-lg rounded-xl p-6 space-y-4 border">
+                <h2 className="text-xl font-bold text-foreground border-b pb-3">
                     📢 Section 1 — More Offers Card
                 </h2>
-                <p className="text-sm text-gray-500">This appears in the search section sidebar on homepage.</p>
+                <p className="text-sm text-muted-foreground">This appears in the search section sidebar on homepage.</p>
 
                 <div className="space-y-3">
                     <div>
@@ -115,11 +115,11 @@ const OfferDetailsPage = () => {
             </div>
 
             {/* Section 2: Last Minute Deal */}
-            <div className="bg-white shadow-lg rounded-xl p-6 space-y-4 border">
-                <h2 className="text-xl font-bold text-gray-900 border-b pb-3">
+            <div className="bg-surface shadow-lg rounded-xl p-6 space-y-4 border">
+                <h2 className="text-xl font-bold text-foreground border-b pb-3">
                     ⏱️ Section 2 — Last Minute Deal Banner
                 </h2>
-                <p className="text-sm text-gray-500">This appears as the orange gradient banner in the about section.</p>
+                <p className="text-sm text-muted-foreground">This appears as the orange gradient banner in the about section.</p>
 
                 <div className="space-y-3">
                     <div>
@@ -151,11 +151,11 @@ const OfferDetailsPage = () => {
             </div>
 
             {/* Section 3: Promo Banner */}
-            <div className="bg-white shadow-lg rounded-xl p-6 space-y-4 border">
-                <h2 className="text-xl font-bold text-gray-900 border-b pb-3">
+            <div className="bg-surface shadow-lg rounded-xl p-6 space-y-4 border">
+                <h2 className="text-xl font-bold text-foreground border-b pb-3">
                     💳 Section 3 — Promo Banner
                 </h2>
-                <p className="text-sm text-gray-500">This appears as the purple gradient banner in the about section.</p>
+                <p className="text-sm text-muted-foreground">This appears as the purple gradient banner in the about section.</p>
 
                 <div className="space-y-3">
                     <div>
@@ -183,7 +183,7 @@ const OfferDetailsPage = () => {
                 <Button
                     onClick={handleSave}
                     disabled={saving}
-                    className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-2.5 text-base font-semibold rounded-lg"
+                    className="bg-secondary hover:bg-blue-500 text-white px-8 py-2.5 text-base font-semibold rounded-lg"
                 >
                     {saving ? (
                         <span className="flex items-center gap-2">

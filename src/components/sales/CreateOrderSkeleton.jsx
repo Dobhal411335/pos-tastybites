@@ -29,11 +29,11 @@ export default function CreateOrderSkeleton({
           : "grid grid-cols-2 p-3 gap-2.5";
 
   return (
-    <div className="flex flex-col h-[calc(100vh-5px)] w-full bg-zinc-50 font-sans overflow-hidden border border-zinc-200 rounded-xl shadow-sm">
+    <div className="flex flex-col h-[calc(100vh-5px)] w-full bg-surface-muted font-sans overflow-hidden border border-border rounded-xl shadow-sm">
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {panelLayout === "3" ? (
-          <aside className="w-[250px] shrink-0 flex flex-col border-r border-zinc-200 bg-white">
-            <div className="px-3 py-3 border-b border-zinc-200 shrink-0">
+          <aside className="w-[250px] shrink-0 flex flex-col border-r border-border bg-surface">
+            <div className="px-3 py-3 border-b border-border shrink-0">
               <Skeleton className="h-3 w-20 bg-zinc-200" />
             </div>
             <div className="flex-1 overflow-hidden py-1">
@@ -50,9 +50,9 @@ export default function CreateOrderSkeleton({
         ) : null}
 
         <div
-          className={`${menuPanelWidth} flex flex-col border-r border-zinc-200 bg-zinc-50`}
+          className={`${menuPanelWidth} flex flex-col border-r border-border bg-surface-muted`}
         >
-          <div className="flex flex-col gap-2 px-4 py-3 bg-white border-b border-zinc-200 shrink-0">
+          <div className="flex flex-col gap-2 px-4 py-3 bg-surface border-b border-border shrink-0">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 space-y-2">
                 <Skeleton className="h-5 w-36 bg-zinc-200" />
@@ -62,14 +62,14 @@ export default function CreateOrderSkeleton({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 px-3 py-2.5 bg-white border-b border-zinc-200 shrink-0">
+          <div className="flex items-center gap-2 px-3 py-2.5 bg-surface border-b border-border shrink-0">
             <Skeleton className="h-10 flex-1 rounded-lg bg-zinc-100" />
             {panelLayout === "2" ? (
               <Skeleton className="h-10 w-56 shrink-0 rounded-lg bg-zinc-100" />
             ) : null}
           </div>
 
-          <div className="flex gap-2 px-3 py-2.5 bg-white border-b border-zinc-200 shrink-0 overflow-hidden">
+          <div className="flex gap-2 px-3 py-2.5 bg-surface border-b border-border shrink-0 overflow-hidden">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton
                 key={`head-${i}`}
@@ -83,7 +83,7 @@ export default function CreateOrderSkeleton({
               {Array.from({ length: 12 }).map((_, i) => (
                 <div
                   key={`prod-${i}`}
-                  className="overflow-hidden rounded-xl border-2 border-zinc-200 bg-white"
+                  className="overflow-hidden rounded-xl border-2 border-border bg-surface"
                 >
                   <Skeleton className="aspect-[16/10] w-full rounded-none bg-zinc-100" />
                   <div className="flex flex-col items-center gap-1.5 px-2.5 py-2">
@@ -99,8 +99,8 @@ export default function CreateOrderSkeleton({
           </div>
         </div>
 
-        <div className={`${cartPanelWidth} flex flex-col bg-white`}>
-          <div className="flex items-center justify-between border-b border-zinc-200 p-4 shrink-0">
+        <div className={`${cartPanelWidth} flex flex-col bg-surface`}>
+          <div className="flex items-center justify-between border-b border-border p-4 shrink-0">
             <Skeleton className="h-5 w-24 bg-zinc-200" />
             <Skeleton className="h-5 w-10 bg-zinc-100" />
           </div>
@@ -119,7 +119,7 @@ export default function CreateOrderSkeleton({
               </div>
             ))}
           </div>
-          <div className="space-y-3 border-t border-zinc-200 p-4 shrink-0">
+          <div className="space-y-3 border-t border-border p-4 shrink-0">
             <Skeleton className="h-4 w-full bg-zinc-100" />
             <Skeleton className="h-4 w-2/3 bg-zinc-100" />
             <Skeleton className="h-6 w-1/2 bg-zinc-200" />

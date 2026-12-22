@@ -19,8 +19,11 @@ import {
   Loader2,
   AlertTriangle,
   UserCheck,
+  Palette,
+  CreditCard,
 } from "lucide-react";
 import { toast } from "sonner";
+import { canManageColorPalette, canManageGiftCards } from "@/utils/floorRoles";
 import {
   Sheet,
   SheetContent,
@@ -49,11 +52,11 @@ const NAV_SECTIONS = [
     title: "Operations",
     tone: {
       shell: "border-orange-200/80 bg-orange-50/70",
-      label: "text-orange-700",
-      dot: "bg-orange-500",
-      iconIdle: "bg-orange-100 text-orange-600",
+      label: "text-primary",
+      dot: "bg-primary",
+      iconIdle: "bg-primary-soft text-primary",
       itemHover: "hover:bg-orange-100/80 hover:text-orange-950",
-      active: "bg-orange-500 text-white shadow-sm shadow-orange-500/25",
+      active: "bg-primary text-white shadow-sm shadow-orange-500/25",
     },
     items: [
       { label: "Floor", href: "/floor", icon: Grid2X2 },
@@ -81,11 +84,11 @@ const NAV_SECTIONS = [
     title: "Reports",
     tone: {
       shell: "border-sky-200/80 bg-sky-50/70",
-      label: "text-sky-700",
-      dot: "bg-sky-500",
-      iconIdle: "bg-sky-100 text-sky-600",
+      label: "text-secondary",
+      dot: "bg-secondary",
+      iconIdle: "bg-secondary-soft text-secondary",
       itemHover: "hover:bg-sky-100/80 hover:text-sky-950",
-      active: "bg-sky-500 text-white shadow-sm shadow-sky-500/25",
+      active: "bg-secondary text-white shadow-sm shadow-sky-500/25",
     },
     items: [
       {
@@ -130,6 +133,18 @@ const NAV_SECTIONS = [
         label: "Notifications",
         href: "/sales/notifications",
         icon: BellRing,
+      },
+      {
+        label: "Create/Issue Giftcard",
+        href: "/sales/giftcards",
+        icon: CreditCard,
+        requiresGiftCardAccess: true,
+      },
+      {
+        label: "Color Palette",
+        href: "/sales/color-palette",
+        icon: Palette,
+        requiresPaletteAccess: true,
       },
     ],
   },
@@ -358,7 +373,7 @@ export default function EmployeeSidebar({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="left"
-          className="flex w-[min(320px,100vw)] flex-col gap-0 border-r border-stone-200 bg-[linear-gradient(180deg,#fff7ed_0%,#f8fafc_28%,#f1f5f9_100%)] p-0 sm:max-w-xs"
+          className="flex w-[min(320px,100vw)] flex-col gap-0 border-r border-border bg-[linear-gradient(180deg,#fff7ed_0%,#f8fafc_28%,#f1f5f9_100%)] p-0 sm:max-w-xs"
         >
           <SheetHeader className="space-y-3 border-b border-orange-100/80 bg-white/80 px-2 py-4 pr-12 text-left backdrop-blur-sm">
             <div className="flex min-w-0 items-center gap-2.5 px-2">
@@ -372,7 +387,7 @@ export default function EmployeeSidebar({
               />
               <Badge
                 variant="secondary"
-                className="h-6 shrink-0 bg-orange-100 px-2 py-0.5 text-[10px] uppercase tracking-wider text-orange-700 hover:bg-orange-100"
+                className="h-6 shrink-0 bg-primary-soft px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary hover:bg-primary-soft"
               >
                 Sales POS
               </Badge>
@@ -395,7 +410,7 @@ export default function EmployeeSidebar({
                 <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-stone-900">
+                <p className="truncate text-sm font-bold text-foreground">
                   {employeeName || "Employee"}
                 </p>
                 <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-orange-700/80">
@@ -421,7 +436,17 @@ export default function EmployeeSidebar({
                     {section.title}
                   </p>
                   <div className="space-y-1">
-                    {section.items.map((item) => {
+                    {section.items
+                      .filter((item) => {
+                        if (item.requiresPaletteAccess && !canManageColorPalette(employeeRole)) {
+                          return false;
+                        }
+                        if (item.requiresGiftCardAccess && !canManageGiftCards(employeeRole)) {
+                          return false;
+                        }
+                        return true;
+                      })
+                      .map((item) => {
                       const Icon = item.icon;
                       const active = navActive(pathname, item.href);
                       const badgeCount = getBadgeCount(item);
@@ -451,8 +476,8 @@ export default function EmployeeSidebar({
                             <span
                               className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
                                 active
-                                  ? "bg-white text-stone-800"
-                                  : "bg-red-500 text-white"
+                                  ? "bg-surface text-stone-800"
+                                  : "bg-destructive text-white"
                               }`}
                             >
                               {badgeCount > 99 ? "99+" : badgeCount}
@@ -587,7 +612,7 @@ export default function EmployeeSidebar({
             {closeBlockers?.bookedTableCount > 0 ? (
               <Button
                 asChild
-                className="bg-orange-500 hover:bg-orange-600 text-white"
+                className="bg-primary hover:bg-primary-hover text-white"
               >
                 <Link
                   href="/floor"
@@ -621,7 +646,7 @@ export default function EmployeeSidebar({
                 handleCloseRestaurant();
               }}
               disabled={closingRestaurant}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-destructive hover:bg-destructive-hover text-white"
             >
               Close Restaurant
             </AlertDialogAction>

@@ -17,7 +17,7 @@ export default function PrintersModuleLayout({ children }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] flex flex-col antialiased text-[#1F2937] font-sans">
+    <div className="min-h-screen bg-background flex flex-col antialiased text-foreground font-sans">
       <TopNavbar onMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)} />
 
       <div className="flex-1 flex overflow-hidden relative">
@@ -37,7 +37,7 @@ export default function PrintersModuleLayout({ children }) {
           </div>
         )}
 
-        <main className="flex-1 overflow-y-auto bg-[#F8FAFC] p-6 sm:p-8 md:p-12">
+        <main className="flex-1 overflow-y-auto bg-background p-6 sm:p-8 md:p-12">
           <div className="mx-auto max-w-360">{children}</div>
         </main>
       </div>

@@ -502,19 +502,19 @@ export default function DayDiscountPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-zinc-50">
-        <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+      <div className="flex h-screen items-center justify-center bg-surface-muted">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
   if (!isAuthorized) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-zinc-50 p-6 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-red-600">
+      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-surface-muted p-6 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive-soft text-destructive">
           <ShieldAlert className="h-7 w-7" />
         </div>
-        <h1 className="text-xl font-black text-zinc-900">
+        <h1 className="text-xl font-black text-foreground">
           Manager Terminal Access Only
         </h1>
         <p className="max-w-md text-sm font-medium text-zinc-600">
@@ -530,9 +530,9 @@ export default function DayDiscountPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50">
+    <div className="flex min-h-screen flex-col bg-surface-muted">
       {/* Top Header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-300 bg-white px-4 py-3 shadow-xs">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-300 bg-surface px-4 py-3 shadow-xs">
         <div className="flex items-center gap-3">
           <SalesNavMenuButton />
           <Button
@@ -546,12 +546,12 @@ export default function DayDiscountPage() {
             Floor
           </Button>
           <div>
-            <h1 className="text-lg font-black text-zinc-900 flex items-center gap-2">
+            <h1 className="text-lg font-black text-foreground flex items-center gap-2">
               <Percent className="h-5 w-5 text-emerald-600" />
               Day Discount
             </h1>
-            <p className="text-xs font-semibold text-zinc-500">
-              Today is <span className="text-zinc-900">{todayContext.weekday}</span> ({todayContext.dateISO}) — active discounts apply automatically for the whole day.
+            <p className="text-xs font-semibold text-muted-foreground">
+              Today is <span className="text-foreground">{todayContext.weekday}</span> ({todayContext.dateISO}) — active discounts apply automatically for the whole day.
             </p>
           </div>
         </div>
@@ -582,14 +582,14 @@ export default function DayDiscountPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
         <form onSubmit={handleOpenSubmitModal} className="space-y-5">
           {sections.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-white px-6 py-14 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-surface px-6 py-14 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 mb-3">
                 <Percent className="h-6 w-6" />
               </div>
-              <h2 className="text-base font-black text-zinc-900">
+              <h2 className="text-base font-black text-foreground">
                 No Day Discount Sections Added
               </h2>
-              <p className="mt-1 max-w-md text-xs font-semibold text-zinc-500">
+              <p className="mt-1 max-w-md text-xs font-semibold text-muted-foreground">
                 Click &ldquo;Add Day Section&rdquo; to configure category or product discounts for any weekday.
               </p>
               <Button
@@ -607,14 +607,14 @@ export default function DayDiscountPage() {
             <section
               key={section.sectionKey}
               className={cn(
-                "overflow-hidden rounded-2xl border bg-white shadow-xs transition-opacity",
+                "overflow-hidden rounded-2xl border bg-surface shadow-xs transition-opacity",
                 section.isActive === false
                   ? "border-zinc-300 opacity-75"
                   : "border-zinc-300",
               )}
             >
               {/* Sub-section header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-zinc-100/80 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-zinc-100/80 px-4 py-3">
                 <div className="flex items-center gap-3">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-xs font-black text-white">
                     {secIdx + 1}
@@ -629,7 +629,7 @@ export default function DayDiscountPage() {
                         handleSectionDayChange(section.sectionKey, val)
                       }
                     >
-                      <SelectTrigger className="w-[150px] bg-white font-bold text-zinc-900 border-zinc-300">
+                      <SelectTrigger className="w-[150px] bg-surface font-bold text-foreground border-zinc-300">
                         <SelectValue placeholder="Select day" />
                       </SelectTrigger>
                       <SelectContent>
@@ -685,7 +685,7 @@ export default function DayDiscountPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => handleRemoveSection(section.sectionKey)}
-                    className="gap-1.5 border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 font-bold"
+                    className="gap-1.5 border-destructive/35 bg-destructive-soft text-destructive hover:bg-destructive-soft hover:text-red-700 font-bold"
                     title="Delete day section"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -700,13 +700,13 @@ export default function DayDiscountPage() {
                   <div
                     key={item.localKey}
                     className={cn(
-                      "rounded-xl border border-zinc-200 bg-zinc-50/70 p-4",
+                      "rounded-xl border border-border bg-zinc-50/70 p-4",
                       itemIdx > 0 && "mt-4",
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       {/* 2 Tabs: Select by Category | Select by Product */}
-                      <div className="inline-flex rounded-lg border border-zinc-300 bg-white p-0.5">
+                      <div className="inline-flex rounded-lg border border-zinc-300 bg-surface p-0.5">
                         <button
                           type="button"
                           onClick={() =>
@@ -764,7 +764,7 @@ export default function DayDiscountPage() {
                           {item.isActive === false ? "Inactive" : "Active"}
                         </Button>
                         {item._id ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-800">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-secondary-soft px-2 py-0.5 text-[11px] font-bold text-sky-800">
                             <CheckCircle2 className="h-3 w-3" />
                             Saved ({item.scheduleType})
                           </span>
@@ -778,7 +778,7 @@ export default function DayDiscountPage() {
                           onClick={() =>
                             handleRemoveRule(section.sectionKey, item.localKey)
                           }
-                          className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                          className="rounded-lg p-1.5 text-zinc-400 hover:bg-destructive-soft hover:text-red-600"
                           title="Remove this discount row"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -805,7 +805,7 @@ export default function DayDiscountPage() {
                               )
                             }
                           >
-                            <SelectTrigger className="w-full bg-white font-semibold text-zinc-900 border-zinc-300">
+                            <SelectTrigger className="w-full bg-surface font-semibold text-foreground border-zinc-300">
                               <SelectValue placeholder="-- Choose Category --" />
                             </SelectTrigger>
                             <SelectContent>
@@ -830,7 +830,7 @@ export default function DayDiscountPage() {
                               )
                             }
                           >
-                            <SelectTrigger className="w-full bg-white font-semibold text-zinc-900 border-zinc-300">
+                            <SelectTrigger className="w-full bg-surface font-semibold text-foreground border-zinc-300">
                               <SelectValue placeholder="-- Choose Product --" />
                             </SelectTrigger>
                             <SelectContent>
@@ -863,7 +863,7 @@ export default function DayDiscountPage() {
                             })
                           }
                         >
-                          <SelectTrigger className="w-full bg-white font-semibold text-zinc-900 border-zinc-300">
+                          <SelectTrigger className="w-full bg-surface font-semibold text-foreground border-zinc-300">
                             <SelectValue placeholder="Discount type" />
                           </SelectTrigger>
                           <SelectContent>
@@ -898,7 +898,7 @@ export default function DayDiscountPage() {
                               value: e.target.value,
                             })
                           }
-                          className="bg-white font-bold"
+                          className="bg-surface font-bold"
                         />
                       </div>
                     </div>
@@ -910,7 +910,7 @@ export default function DayDiscountPage() {
 
           {/* Sticky Footer Submit */}
           {sections.length > 0 ? (
-            <div className="sticky bottom-4 flex items-center justify-between rounded-2xl border border-zinc-300 bg-white px-5 py-3.5 shadow-lg">
+            <div className="sticky bottom-4 flex items-center justify-between rounded-2xl border border-zinc-300 bg-surface px-5 py-3.5 shadow-lg">
               <p className="text-xs font-semibold text-zinc-600">
                 Saved discounts appear directly in this form and update in-place.
               </p>
@@ -972,10 +972,10 @@ export default function DayDiscountPage() {
                     "flex flex-col items-start rounded-xl border-2 p-3 text-left transition-colors",
                     scheduleType === opt.id
                       ? "border-emerald-600 bg-emerald-50/70"
-                      : "border-zinc-200 hover:border-zinc-300",
+                      : "border-border hover:border-zinc-300",
                   )}
                 >
-                  <span className="text-sm font-extrabold text-zinc-900">
+                  <span className="text-sm font-extrabold text-foreground">
                     {opt.title}
                   </span>
                   <span className="text-xs font-medium text-zinc-600">
@@ -986,7 +986,7 @@ export default function DayDiscountPage() {
             </div>
 
             {scheduleType === "custom" && (
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 space-y-2.5">
+              <div className="rounded-xl border border-border bg-surface-muted p-3 space-y-2.5">
                 <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600">
                   Select Date Range
                 </label>
@@ -999,7 +999,7 @@ export default function DayDiscountPage() {
                       type="date"
                       value={customStartDate}
                       onChange={(e) => setCustomStartDate(e.target.value)}
-                      className="bg-white font-semibold"
+                      className="bg-surface font-semibold"
                     />
                   </div>
                   <div>
@@ -1011,7 +1011,7 @@ export default function DayDiscountPage() {
                       value={customEndDate}
                       min={customStartDate || undefined}
                       onChange={(e) => setCustomEndDate(e.target.value)}
-                      className="bg-white font-semibold"
+                      className="bg-surface font-semibold"
                     />
                   </div>
                 </div>
@@ -1047,7 +1047,7 @@ export default function DayDiscountPage() {
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg font-black">
-              <Tag className="h-5 w-5 text-orange-500" />
+              <Tag className="h-5 w-5 text-primary" />
               Discount Policy & Update Rules
             </DialogTitle>
           </DialogHeader>
@@ -1084,7 +1084,7 @@ export default function DayDiscountPage() {
                 className="flex flex-col justify-between rounded-xl border-2 border-sky-200 bg-sky-50/70 p-3.5 text-left transition-colors hover:border-sky-400"
               >
                 <div>
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-sky-600 text-xs font-black text-white mb-2">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-xs font-black text-white mb-2">
                     1
                   </span>
                   <h3 className="text-sm font-black text-sky-950">
@@ -1095,7 +1095,7 @@ export default function DayDiscountPage() {
                     discounts are kept as-is.
                   </p>
                 </div>
-                <span className="mt-3 text-xs font-extrabold text-sky-700">
+                <span className="mt-3 text-xs font-extrabold text-secondary">
                   Apply Non-Conflicting Only →
                 </span>
               </button>
@@ -1129,10 +1129,10 @@ export default function DayDiscountPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => submitWithPolicy("remove_previous", true)}
-                className="flex flex-col justify-between rounded-xl border-2 border-orange-200 bg-orange-50/70 p-3.5 text-left transition-colors hover:border-orange-400"
+                className="flex flex-col justify-between rounded-xl border-2 border-primary/35 bg-orange-50/70 p-3.5 text-left transition-colors hover:border-primary/60"
               >
                 <div>
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-orange-600 text-xs font-black text-white mb-2">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-black text-white mb-2">
                     3
                   </span>
                   <h3 className="text-sm font-black text-orange-950">
@@ -1143,7 +1143,7 @@ export default function DayDiscountPage() {
                     the new discount will be applied.
                   </p>
                 </div>
-                <span className="mt-3 text-xs font-extrabold text-orange-700">
+                <span className="mt-3 text-xs font-extrabold text-primary">
                   Replace Old Discounts →
                 </span>
               </button>

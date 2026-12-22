@@ -296,7 +296,7 @@ export default function EmployeeListPage() {
       <div className="flex-1 overflow-y-auto p-8">
         <div className="max-w-300 mx-auto space-y-8 pb-16 font-sans">
           
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>
                 Employees
@@ -316,22 +316,22 @@ export default function EmployeeListPage() {
 
           <div className="flex flex-col items-center w-full gap-8">
             <div className="w-full">
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden h-full flex flex-col">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden h-full flex flex-col">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4 flex flex-row items-center justify-between gap-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900 flex items-center gap-2">
+                  <CardTitle className="text-[18px] font-bold text-foreground flex items-center gap-2">
                     <UserCheck className="w-5 h-5 text-[#1e40af]" /> Staff Directory
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 flex-1">
                   <Table>
-                    <TableHeader className="bg-zinc-50">
+                    <TableHeader className="bg-surface-muted">
                       <TableRow>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">ID / Username</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">Employee Details</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Role</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Status</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Credentials</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Actions</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">ID / Username</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">Employee Details</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Role</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Status</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Credentials</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -377,40 +377,40 @@ export default function EmployeeListPage() {
                           </TableRow>
                         ) : (
                           employees.map((emp) => (
-                            <TableRow key={emp._id} className="h-16 hover:bg-zinc-50 transition-colors">
+                            <TableRow key={emp._id} className="h-16 hover:bg-surface-muted transition-colors">
                               <TableCell className="px-6 py-3">
                                 <div className="font-semibold text-zinc-700">{emp.employeeId || '-'}</div>
-                                {emp.username && <div className="text-[12px] text-zinc-500 mt-1">@{emp.username}</div>}
+                                {emp.username && <div className="text-[12px] text-muted-foreground mt-1">@{emp.username}</div>}
                               </TableCell>
                               <TableCell className="px-6 py-3">
                                 <div className="flex flex-col">
-                                  <span className="font-bold text-[15px] text-zinc-900">{emp.firstName} {emp.lastName}</span>
+                                  <span className="font-bold text-[15px] text-foreground">{emp.firstName} {emp.lastName}</span>
                                   <div className="flex items-center gap-3 mt-0.5">
-                                    <span className="text-[13px] text-zinc-500 font-medium flex items-center gap-1">
+                                    <span className="text-[13px] text-muted-foreground font-medium flex items-center gap-1">
                                       <Mail className="w-3 h-3" /> {emp.email}
                                     </span>
-                                    <span className="text-[13px] text-zinc-500 font-medium flex items-center gap-1">
+                                    <span className="text-[13px] text-muted-foreground font-medium flex items-center gap-1">
                                       <Phone className="w-3 h-3" /> {emp.phoneNumber}
                                     </span>
                                   </div>
                                 </div>
                               </TableCell>
                               <TableCell className="px-6 text-center">
-                                <span className="text-[13px] font-bold text-zinc-700 bg-zinc-50 border border-zinc-200 px-3 py-1.5 rounded-md inline-block min-w-25">
+                                <span className="text-[13px] font-bold text-zinc-700 bg-surface-muted border border-border px-3 py-1.5 rounded-md inline-block min-w-25">
                                   {emp.role || 'Staff'}
                                 </span>
                               </TableCell>
                               <TableCell className="px-6 text-center">
                                 {emp.status === "Pending Approval" && <Badge className="bg-amber-100 text-amber-800 border-none px-3 py-1">Pending Approval</Badge>}
-                                {emp.status === "Approved" && <Badge className="bg-blue-100 text-blue-800 border-none px-3 py-1">Approved</Badge>}
+                                {emp.status === "Approved" && <Badge className="bg-secondary-soft text-blue-800 border-none px-3 py-1">Approved</Badge>}
                                 {emp.status === "Active" && <Badge className="bg-emerald-100 text-emerald-800 border-none px-3 py-1">Active</Badge>}
-                                {emp.status === "Suspended" && <Badge className="bg-red-100 text-red-800 border-none px-3 py-1">Suspended</Badge>}
+                                {emp.status === "Suspended" && <Badge className="bg-destructive-soft text-red-800 border-none px-3 py-1">Suspended</Badge>}
                               </TableCell>
                               <TableCell className="px-6 text-center">
                                 {emp.credentialGenerated ? (
                                   emp.credentialSent ? 
                                   <span className="text-[12px] font-bold text-emerald-600 flex items-center justify-center gap-1"><CheckCircle className="w-3.5 h-3.5"/> Sent</span> :
-                                  <span className="text-[12px] font-bold text-blue-600 flex items-center justify-center gap-1"><Key className="w-3.5 h-3.5"/> Generated</span>
+                                  <span className="text-[12px] font-bold text-secondary flex items-center justify-center gap-1"><Key className="w-3.5 h-3.5"/> Generated</span>
                                 ) : (
                                   <span className="text-[12px] font-bold text-zinc-400">Not Generated</span>
                                 )}
@@ -418,11 +418,11 @@ export default function EmployeeListPage() {
                               <TableCell className="px-6 text-center">
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer">
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer">
                                       <MoreHorizontal className="h-4 w-4" />
                                     </Button>
                                   </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end" className="w-56 bg-white">
+                                  <DropdownMenuContent align="end" className="w-56 bg-surface">
                                     <DropdownMenuItem asChild className="text-[14px] font-medium cursor-pointer mb-1">
                                       <Link href={`/admin/employee/create?id=${emp._id}`} className="flex items-center w-full">
                                         <Edit className="mr-2 h-4 w-4" /> Edit Employee
@@ -469,7 +469,7 @@ export default function EmployeeListPage() {
                                         {emp.status === "Active" ? "Suspend Employee" : "Activate Employee"}
                                       </DropdownMenuItem>
                                     )}
-                                    <DropdownMenuItem className="text-[14px] font-medium text-red-600 focus:bg-red-50 focus:text-red-700 cursor-pointer" onClick={() => handleDeleteUser(emp._id)}>
+                                    <DropdownMenuItem className="text-[14px] font-medium text-destructive focus:bg-red-50 focus:text-red-700 cursor-pointer" onClick={() => handleDeleteUser(emp._id)}>
                                       <Trash2 className="mr-2 h-4 w-4" /> Delete Employee
                                     </DropdownMenuItem>
                                   </DropdownMenuContent>
@@ -497,7 +497,7 @@ export default function EmployeeListPage() {
 
       {/* Approve Dialog */}
       <Dialog open={isApproveOpen} onOpenChange={setIsApproveOpen}>
-        <DialogContent className="sm:max-w-md bg-white">
+        <DialogContent className="sm:max-w-md bg-surface">
           <DialogHeader>
             <DialogTitle>Approve Employee Account</DialogTitle>
             <DialogDescription>
@@ -515,7 +515,7 @@ export default function EmployeeListPage() {
                 <span className="col-span-3 font-semibold">{selectedEmployee.role}</span>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Employee ID</label>
+                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Employee ID</label>
                 <Input
                   value={approveEmployeeId}
                   onChange={(e) => setApproveEmployeeId(e.target.value)}
@@ -524,7 +524,7 @@ export default function EmployeeListPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Password</label>
+                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Password</label>
                 <Input
                   type="text"
                   value={approvePassword}
@@ -533,15 +533,15 @@ export default function EmployeeListPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Passcode</label>
-                <Input readOnly value={viewPasscode || "Not set"} className="bg-zinc-50 font-mono" />
-                <p className="text-xs text-zinc-500">Set when the employee was created. Used for quick clock-in on a registered device.</p>
+                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Passcode</label>
+                <Input readOnly value={viewPasscode || "Not set"} className="bg-surface-muted font-mono" />
+                <p className="text-xs text-muted-foreground">Set when the employee was created. Used for quick clock-in on a registered device.</p>
               </div>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsApproveOpen(false)}>Cancel</Button>
-            <Button disabled={actionLoading} onClick={handleApprove} className="bg-[#1e40af] text-white hover:bg-blue-800">
+            <Button disabled={actionLoading} onClick={handleApprove} className="bg-[#1e40af] text-white hover:bg-secondary-hover">
               {actionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Approve & Save Credentials
             </Button>
@@ -551,7 +551,7 @@ export default function EmployeeListPage() {
 
       {/* Credentials Dialog */}
       <Dialog open={isCredentialsOpen} onOpenChange={setIsCredentialsOpen}>
-        <DialogContent className="sm:max-w-lg bg-white">
+        <DialogContent className="sm:max-w-lg bg-surface">
           <DialogHeader>
             <DialogTitle>Employee Credentials</DialogTitle>
             <DialogDescription>
@@ -562,18 +562,18 @@ export default function EmployeeListPage() {
             <div className="space-y-6 py-4">
               <div className="space-y-4">
                 <div>
-                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider mb-1 block">Employee ID</label>
+                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Employee ID</label>
                   <div className="flex gap-2">
-                    <Input readOnly value={selectedEmployee.employeeId || ""} className="bg-zinc-50 font-mono" />
+                    <Input readOnly value={selectedEmployee.employeeId || ""} className="bg-surface-muted font-mono" />
                     <Button variant="outline" size="icon" onClick={() => copyToClipboard(selectedEmployee.employeeId, "Employee ID")}>
                       <Copy className="h-4 w-4 text-zinc-600" />
                     </Button>
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider mb-1 block">Password</label>
+                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Password</label>
                   <div className="flex gap-2">
-                    <Input readOnly type={showPassword ? "text" : "password"} value={viewPassword || "Loading..."} className="bg-zinc-50 font-mono" />
+                    <Input readOnly type={showPassword ? "text" : "password"} value={viewPassword || "Loading..."} className="bg-surface-muted font-mono" />
                     <Button variant="outline" size="icon" onClick={() => setShowPassword(!showPassword)}>
                       {showPassword ? <EyeOff className="h-4 w-4 text-zinc-600" /> : <Eye className="h-4 w-4 text-zinc-600" />}
                     </Button>
@@ -583,9 +583,9 @@ export default function EmployeeListPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider mb-1 block">Passcode</label>
+                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Passcode</label>
                   <div className="flex gap-2">
-                    <Input readOnly value={viewPasscode || "—"} className="bg-zinc-50 font-mono" />
+                    <Input readOnly value={viewPasscode || "—"} className="bg-surface-muted font-mono" />
                     <Button variant="outline" size="icon" onClick={() => copyToClipboard(viewPasscode, "Passcode")}>
                       <Copy className="h-4 w-4 text-zinc-600" />
                     </Button>
@@ -598,7 +598,7 @@ export default function EmployeeListPage() {
                 }}>
                   Copy Employee ID, Password & Passcode
                 </Button>
-                <Button className="w-full bg-[#1e40af] text-white hover:bg-blue-800 font-bold" onClick={() => {
+                <Button className="w-full bg-[#1e40af] text-white hover:bg-secondary-hover font-bold" onClick={() => {
                   setIsCredentialsOpen(false);
                   setIsEmailOpen(true);
                 }}>
@@ -612,7 +612,7 @@ export default function EmployeeListPage() {
 
       {/* Email Dialog */}
       <Dialog open={isEmailOpen} onOpenChange={setIsEmailOpen}>
-        <DialogContent className="sm:max-w-md bg-white">
+        <DialogContent className="sm:max-w-md bg-surface">
           <DialogHeader>
             <DialogTitle>Send Login Credentials</DialogTitle>
             <DialogDescription>
@@ -621,13 +621,13 @@ export default function EmployeeListPage() {
           </DialogHeader>
           {selectedEmployee && (
             <div className="space-y-4 py-4">
-              <div className="bg-zinc-50 p-4 rounded-md border border-zinc-100 text-sm space-y-2">
-                <div className="grid grid-cols-4"><span className="font-bold text-zinc-500">To:</span><span className="col-span-3">{selectedEmployee.email}</span></div>
-                <div className="grid grid-cols-4"><span className="font-bold text-zinc-500">Subject:</span><span className="col-span-3">Your Restaurant Login Credentials</span></div>
-                <div className="pt-2 border-t border-zinc-200 text-zinc-700">
+              <div className="bg-surface-muted p-4 rounded-md border border-zinc-100 text-sm space-y-2">
+                <div className="grid grid-cols-4"><span className="font-bold text-muted-foreground">To:</span><span className="col-span-3">{selectedEmployee.email}</span></div>
+                <div className="grid grid-cols-4"><span className="font-bold text-muted-foreground">Subject:</span><span className="col-span-3">Your Restaurant Login Credentials</span></div>
+                <div className="pt-2 border-t border-border text-zinc-700">
                   <p>Hello {selectedEmployee.firstName},</p>
                   <p className="mt-2">Your employee account has been approved.</p>
-                  <p className="mt-2 font-mono bg-white p-2 border border-zinc-200 rounded">Employee ID: {selectedEmployee.employeeId}<br/>Password: ********<br/>Passcode: {viewPasscode || "********"}</p>
+                  <p className="mt-2 font-mono bg-surface p-2 border border-border rounded">Employee ID: {selectedEmployee.employeeId}<br/>Password: ********<br/>Passcode: {viewPasscode || "********"}</p>
                   
                 </div>
               </div>
@@ -645,7 +645,7 @@ export default function EmployeeListPage() {
 
       {/* Set New Password Dialog */}
       <Dialog open={isRegenerateOpen} onOpenChange={setIsRegenerateOpen}>
-        <DialogContent className="sm:max-w-md bg-white">
+        <DialogContent className="sm:max-w-md bg-surface">
           <DialogHeader>
             <DialogTitle>Set New Password</DialogTitle>
             <DialogDescription>
@@ -653,7 +653,7 @@ export default function EmployeeListPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-2">
-            <label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">New password</label>
+            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">New password</label>
             <Input
               type="text"
               value={regeneratePassword}
@@ -673,7 +673,7 @@ export default function EmployeeListPage() {
 
       {/* Device Token Dialog */}
       <Dialog open={isDeviceTokenOpen} onOpenChange={setIsDeviceTokenOpen}>
-        <DialogContent className="sm:max-w-md bg-white">
+        <DialogContent className="sm:max-w-md bg-surface">
           <DialogHeader>
             <DialogTitle>Generate New Device Token</DialogTitle>
             <DialogDescription>

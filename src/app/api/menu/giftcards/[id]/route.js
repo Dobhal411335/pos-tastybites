@@ -30,7 +30,7 @@ export const GET = withAuth(async (request, { params }) => {
     logger.error(`Failed to get giftcards for batch ${params?.id}`, error);
     return sendError(error, "Failed to retrieve giftcards", 500);
   }
-}, ["ADMIN", "MANAGER"]);
+}, ["ADMIN", "SUPER ADMIN", "MANAGER", "MASTER TERMINAL", "MANAGER TERMINAL"]);
 
 // PUT - Update a giftcard (e.g. status)
 export const PUT = withAuth(async (request, { params }) => {
@@ -136,7 +136,7 @@ export const PUT = withAuth(async (request, { params }) => {
     logger.error(`Failed to update giftcard ${params?.id}`, error);
     return sendError(error, "Failed to update giftcard", 500);
   }
-}, ["ADMIN", "MANAGER"]);
+}, ["ADMIN", "SUPER ADMIN", "MANAGER", "MASTER TERMINAL", "MANAGER TERMINAL"]);
 
 // DELETE - Remove giftcard
 export const DELETE = withAuth(async (request, { params }) => {
@@ -156,4 +156,4 @@ export const DELETE = withAuth(async (request, { params }) => {
     logger.error(`Failed to delete giftcard ${params?.id}`, error);
     return sendError(error, "Failed to delete giftcard", 500);
   }
-}, ["ADMIN", "MANAGER"]);
+}, ["ADMIN", "SUPER ADMIN", "MANAGER", "MASTER TERMINAL", "MANAGER TERMINAL"]);

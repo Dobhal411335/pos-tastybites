@@ -280,7 +280,7 @@ const InlineRichTextEditor = ({ value, onChange }) => {
     editorProps: {
       attributes: {
         class:
-          "min-h-[120px] max-h-[300px] overflow-y-auto border border-slate-200/80 rounded-b-xl p-3 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900/5 focus:border-slate-400 transition-all font-normal text-sm [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold [&_p]:my-1 [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_blockquote]:border-l-4 [&_blockquote]:border-gray-500 [&_blockquote]:pl-3 [&_blockquote]:italic",
+          "min-h-[120px] max-h-[300px] overflow-y-auto border border-slate-200/80 rounded-b-xl p-3 bg-surface text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900/5 focus:border-slate-400 transition-all font-normal text-sm [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold [&_p]:my-1 [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_blockquote]:border-l-4 [&_blockquote]:border-gray-500 [&_blockquote]:pl-3 [&_blockquote]:italic",
       },
     },
     onUpdate: ({ editor: currentEditor }) => onChange(currentEditor.getHTML()),
@@ -296,7 +296,7 @@ const InlineRichTextEditor = ({ value, onChange }) => {
 
   return (
     <div className="w-full border border-slate-200/80 rounded-xl overflow-hidden shadow-sm">
-      <div className="flex flex-wrap gap-1.5 p-2 bg-slate-50 border-b border-slate-200/80">
+      <div className="flex flex-wrap gap-1.5 p-2 bg-surface-muted border-b border-slate-200/80">
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleBold().run()}
@@ -408,10 +408,10 @@ const BannerImageField = ({
   buttonLabel = "Choose Banner Image",
 }) => (
   <div className="space-y-2">
-    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
       {label}
     </label>
-    <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
+    <div className="border-2 border-dashed border-border rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
       <input
         type="file"
         accept="image/*"
@@ -424,18 +424,18 @@ const BannerImageField = ({
       </div>
       <label
         htmlFor={inputId}
-        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors mb-1"
+        className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors mb-1"
       >
         {buttonLabel}
       </label>
       <p className="text-[11px] text-slate-400">{hint}</p>
       {uploading && (
-        <div className="text-blue-600 text-xs font-semibold mt-2 animate-pulse">
+        <div className="text-secondary text-xs font-semibold mt-2 animate-pulse">
           Uploading to Cloudinary...
         </div>
       )}
       {value?.url && (
-        <div className="relative w-full max-w-md h-44 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-white shadow-sm">
+        <div className="relative w-full max-w-md h-44 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-surface shadow-sm">
           <img
             src={value.url}
             alt="Banner Preview"
@@ -444,7 +444,7 @@ const BannerImageField = ({
           <button
             type="button"
             onClick={onDelete}
-            className="absolute top-2 right-2 bg-white/95 hover:bg-rose-50 border border-slate-200 text-rose-600 rounded-lg p-2 transition-colors shadow-sm"
+            className="absolute top-2 right-2 bg-white/95 hover:bg-rose-50 border border-border text-rose-600 rounded-lg p-2 transition-colors shadow-sm"
             title="Remove image"
           >
             <Trash2 className="w-4 h-4" />
@@ -1299,9 +1299,9 @@ const EditWebpages = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
         <div className="w-10 h-10 border-4 border-slate-900 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm font-medium text-slate-500">
+        <p className="text-sm font-medium text-muted-foreground">
           Loading Webpage Editor...
         </p>
       </div>
@@ -1310,8 +1310,8 @@ const EditWebpages = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
-        <div className="bg-red-50 text-red-700 p-4 rounded-xl border border-red-200 flex items-center gap-3 max-w-md">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
+        <div className="bg-destructive-soft text-destructive p-4 rounded-xl border border-destructive/35 flex items-center gap-3 max-w-md">
           <ShieldAlert className="w-6 h-6 shrink-0" />
           <div>
             <h4 className="font-semibold">Error Occurred</h4>
@@ -1329,14 +1329,14 @@ const EditWebpages = () => {
   }
 
   return (
-    <div className="w-full bg-[#F8FAFC] min-h-screen py-10 px-4 sm:px-6 lg:px-8">
+    <div className="w-full bg-background min-h-screen py-10 px-4 sm:px-6 lg:px-8">
       {/* Header Navigation */}
       <div className="max-w-4xl mx-auto mb-6 flex items-center justify-between">
         <button
           onClick={() => router.back()}
-          className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
+          className="inline-flex items-center justify-center rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-surface-muted transition-colors shadow-sm"
         >
-          <ArrowLeftIcon className="w-4 h-4 mr-2 text-slate-500" />
+          <ArrowLeftIcon className="w-4 h-4 mr-2 text-muted-foreground" />
           Back to Webpages
         </button>
       </div>
@@ -1352,16 +1352,16 @@ const EditWebpages = () => {
           Save Changes
         </button>
         {/* Page Header Card */}
-        <div className="bg-white border border-slate-200/80 p-8 md:p-10 shadow-sm rounded-[20px]">
+        <div className="bg-surface border border-slate-200/80 p-8 md:p-10 shadow-sm rounded-[20px]">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+              <h2 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-2">
                 Edit Webpage:{" "}
-                <span className="text-blue-600 font-semibold">
+                <span className="text-secondary font-semibold">
                   {form.title}
                 </span>
               </h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 Configure layout options, rich content paragraphs, and active
                 cards.
               </p>
@@ -1372,7 +1372,7 @@ const EditWebpages = () => {
                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                   Current Template
                 </span>
-                <span className="text-sm font-bold text-slate-800 bg-slate-50 border border-slate-200/80 px-3 py-1 rounded-lg">
+                <span className="text-sm font-bold text-slate-800 bg-surface-muted border border-slate-200/80 px-3 py-1 rounded-lg">
                   {form.templateType}
                 </span>
               </div>
@@ -1381,12 +1381,12 @@ const EditWebpages = () => {
         </div>
 
         {/* Global Page Settings Card */}
-        <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-          <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-            <Settings className="w-4 h-4 text-slate-500" /> Page Settings
+        <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+          <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+            <Settings className="w-4 h-4 text-muted-foreground" /> Page Settings
           </h3>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+          <div className="rounded-xl border border-border bg-slate-50/50 p-4">
             <SeoFields
               titleLine={form.titleLine || ""}
               keywords={
@@ -1413,21 +1413,21 @@ const EditWebpages = () => {
               {/* Top Section View Toggle */}
               {!isDesignFour && !isCustomTemplate && (
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-10">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mr-10">
                     Top Section View Layout
                   </label>
-                  <div className="inline-flex rounded-xl border border-slate-200 p-1 bg-slate-50 shadow-sm">
+                  <div className="inline-flex rounded-xl border border-border p-1 bg-surface-muted shadow-sm">
                     <button
                       type="button"
                       onClick={() => setTopSectionView("all")}
-                      className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${topSectionView === "all" ? "bg-white text-slate-900 shadow-sm border border-slate-200/50" : "text-slate-500 hover:text-slate-900"}`}
+                      className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${topSectionView === "all" ? "bg-surface text-foreground shadow-sm border border-slate-200/50" : "text-muted-foreground hover:text-slate-900"}`}
                     >
                       All Inputs
                     </button>
                     <button
                       type="button"
                       onClick={() => setTopSectionView("bannerOnly")}
-                      className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${topSectionView === "bannerOnly" ? "bg-white text-slate-900 shadow-sm border border-slate-200/50" : "text-slate-500 hover:text-slate-900"}`}
+                      className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${topSectionView === "bannerOnly" ? "bg-surface text-foreground shadow-sm border border-slate-200/50" : "text-muted-foreground hover:text-slate-900"}`}
                     >
                       Banner Image Only
                     </button>
@@ -1443,7 +1443,7 @@ const EditWebpages = () => {
                 isDesignSeven) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Main Top Tag Line
                     </label>
                     <input
@@ -1452,12 +1452,12 @@ const EditWebpages = () => {
                       value={form.firstTitle}
                       onChange={handleChange}
                       placeholder="Enter main tagline..."
-                      className="w-full rounded-xl border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                      className="w-full rounded-xl border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Main Short Tag Line
                     </label>
                     <input
@@ -1466,7 +1466,7 @@ const EditWebpages = () => {
                       value={form.secondTitle}
                       onChange={handleChange}
                       placeholder="Enter subtitle tagline..."
-                      className="w-full rounded-xl border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-medium"
+                      className="w-full rounded-xl border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-medium"
                     />
                   </div>
                 </div>
@@ -1480,10 +1480,10 @@ const EditWebpages = () => {
                 isDesignSeven) &&
                 !isDesignThree && (
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Main Top Image (Laptop)
                     </label>
-                    <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
+                    <div className="border-2 border-dashed border-border rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
                       <input
                         type="file"
                         accept="image/*"
@@ -1499,7 +1499,7 @@ const EditWebpages = () => {
                       </div>
                       <label
                         htmlFor="main-top-image-input"
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors mb-1"
+                        className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors mb-1"
                       >
                         Choose Image
                       </label>
@@ -1508,13 +1508,13 @@ const EditWebpages = () => {
                       </p>
 
                       {uploadingImageFirst && (
-                        <div className="text-blue-600 text-xs font-semibold mt-2 animate-pulse">
+                        <div className="text-secondary text-xs font-semibold mt-2 animate-pulse">
                           Uploading to Cloudinary...
                         </div>
                       )}
 
                       {form.imageFirst && form.imageFirst.url && (
-                        <div className="relative w-full max-w-sm h-48 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-white shadow-sm">
+                        <div className="relative w-full max-w-sm h-48 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-surface shadow-sm">
                           <img
                             src={form.imageFirst.url}
                             alt="Main Top Image Preview"
@@ -1525,7 +1525,7 @@ const EditWebpages = () => {
                             onClick={() =>
                               handleDeleteCloudinaryImage("imageFirst")
                             }
-                            className="absolute top-2 right-2 bg-white/95 hover:bg-rose-50 border border-slate-200 text-rose-600 rounded-lg p-2 transition-colors shadow-sm"
+                            className="absolute top-2 right-2 bg-white/95 hover:bg-rose-50 border border-border text-rose-600 rounded-lg p-2 transition-colors shadow-sm"
                             title="Remove image"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1543,10 +1543,10 @@ const EditWebpages = () => {
                 isDesignSeven) &&
                 !isDesignThree && (
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Main Top Image (Mobile)
                     </label>
-                    <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
+                    <div className="border-2 border-dashed border-border rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
                       <input
                         type="file"
                         accept="image/*"
@@ -1562,7 +1562,7 @@ const EditWebpages = () => {
                       </div>
                       <label
                         htmlFor="main-top-image-mobile-input"
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors mb-1"
+                        className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors mb-1"
                       >
                         Choose Mobile Image
                       </label>
@@ -1571,13 +1571,13 @@ const EditWebpages = () => {
                       </p>
 
                       {uploadingImageFirstMobile && (
-                        <div className="text-blue-600 text-xs font-semibold mt-2 animate-pulse">
+                        <div className="text-secondary text-xs font-semibold mt-2 animate-pulse">
                           Uploading to Cloudinary...
                         </div>
                       )}
 
                       {form.imageFirstMobile && form.imageFirstMobile.url && (
-                        <div className="relative w-full max-w-sm h-48 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-white shadow-sm">
+                        <div className="relative w-full max-w-sm h-48 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-surface shadow-sm">
                           <img
                             src={form.imageFirstMobile.url}
                             alt="Main Top Mobile Image Preview"
@@ -1588,7 +1588,7 @@ const EditWebpages = () => {
                             onClick={() =>
                               handleDeleteCloudinaryImage("imageFirstMobile")
                             }
-                            className="absolute top-2 right-2 bg-white/95 hover:bg-rose-50 border border-slate-200 text-rose-600 rounded-lg p-2 transition-colors shadow-sm"
+                            className="absolute top-2 right-2 bg-white/95 hover:bg-rose-50 border border-border text-rose-600 rounded-lg p-2 transition-colors shadow-sm"
                             title="Remove image"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1604,10 +1604,10 @@ const EditWebpages = () => {
                 !isDesignFour &&
                 !isCustomTemplate && (
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Main Top Banner Image (Laptop)
                     </label>
-                    <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
+                    <div className="border-2 border-dashed border-border rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
                       <input
                         type="file"
                         accept="image/*"
@@ -1623,7 +1623,7 @@ const EditWebpages = () => {
                       </div>
                       <label
                         htmlFor="banner-image-input"
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors mb-1"
+                        className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors mb-1"
                       >
                         Choose Banner Image
                       </label>
@@ -1632,13 +1632,13 @@ const EditWebpages = () => {
                       </p>
 
                       {uploadingBannerImage && (
-                        <div className="text-blue-600 text-xs font-semibold mt-2 animate-pulse">
+                        <div className="text-secondary text-xs font-semibold mt-2 animate-pulse">
                           Uploading to Cloudinary...
                         </div>
                       )}
 
                       {form.bannerImage && form.bannerImage.url && (
-                        <div className="relative w-full max-w-md h-44 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-white shadow-sm">
+                        <div className="relative w-full max-w-md h-44 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-surface shadow-sm">
                           <img
                             src={form.bannerImage.url}
                             alt="Banner Preview"
@@ -1649,7 +1649,7 @@ const EditWebpages = () => {
                             onClick={() =>
                               handleDeleteCloudinaryImage("bannerImage")
                             }
-                            className="absolute top-2 right-2 bg-white/95 hover:bg-rose-50 border border-slate-200 text-rose-600 rounded-lg p-2 transition-colors shadow-sm"
+                            className="absolute top-2 right-2 bg-white/95 hover:bg-rose-50 border border-border text-rose-600 rounded-lg p-2 transition-colors shadow-sm"
                             title="Remove image"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1664,10 +1664,10 @@ const EditWebpages = () => {
                 !isDesignFour &&
                 !isCustomTemplate && (
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Main Top Banner Image (Mobile)
                     </label>
-                    <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
+                    <div className="border-2 border-dashed border-border rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
                       <input
                         type="file"
                         accept="image/*"
@@ -1683,7 +1683,7 @@ const EditWebpages = () => {
                       </div>
                       <label
                         htmlFor="banner-image-mobile-input"
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors mb-1"
+                        className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors mb-1"
                       >
                         Choose Mobile Banner Image
                       </label>
@@ -1692,13 +1692,13 @@ const EditWebpages = () => {
                       </p>
 
                       {uploadingBannerImageMobile && (
-                        <div className="text-blue-600 text-xs font-semibold mt-2 animate-pulse">
+                        <div className="text-secondary text-xs font-semibold mt-2 animate-pulse">
                           Uploading to Cloudinary...
                         </div>
                       )}
 
                       {form.bannerImageMobile && form.bannerImageMobile.url && (
-                        <div className="relative w-full max-w-md h-44 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-white shadow-sm">
+                        <div className="relative w-full max-w-md h-44 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-surface shadow-sm">
                           <img
                             src={form.bannerImageMobile.url}
                             alt="Mobile Banner Preview"
@@ -1709,7 +1709,7 @@ const EditWebpages = () => {
                             onClick={() =>
                               handleDeleteCloudinaryImage("bannerImageMobile")
                             }
-                            className="absolute top-2 right-2 bg-white/95 hover:bg-rose-50 border border-slate-200 text-rose-600 rounded-lg p-2 transition-colors shadow-sm"
+                            className="absolute top-2 right-2 bg-white/95 hover:bg-rose-50 border border-border text-rose-600 rounded-lg p-2 transition-colors shadow-sm"
                             title="Remove image"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1723,7 +1723,7 @@ const EditWebpages = () => {
               {/* Tags Section */}
               {!isDesignFour && !isCustomTemplate && (
                 <div className="space-y-3">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                     Create Tags
                   </label>
                   <div className="space-y-2">
@@ -1740,7 +1740,7 @@ const EditWebpages = () => {
                             )
                           }
                           placeholder="Add new tag tag..."
-                          className="flex-1 rounded-lg border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
+                          className="flex-1 rounded-lg border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
                         />
                         <button
                           type="button"
@@ -1769,7 +1769,7 @@ const EditWebpages = () => {
               {/* Posted By Checkboxes */}
               {!isDesignFour && !isCustomTemplate && (
                 <div className="space-y-2 pt-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                     Posted By Role
                   </label>
                   <div className="flex items-center gap-6">
@@ -1778,7 +1778,7 @@ const EditWebpages = () => {
                         type="checkbox"
                         checked={!!form.postedBy?.admin}
                         onChange={() => handlePostedByChange("admin")}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                        className="rounded border-slate-300 text-secondary focus:ring-blue-500 h-4 w-4"
                       />
                       Admin
                     </label>
@@ -1787,7 +1787,7 @@ const EditWebpages = () => {
                         type="checkbox"
                         checked={!!form.postedBy?.user}
                         onChange={() => handlePostedByChange("user")}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                        className="rounded border-slate-300 text-secondary focus:ring-blue-500 h-4 w-4"
                       />
                       User
                     </label>
@@ -1800,9 +1800,9 @@ const EditWebpages = () => {
 
         {/* Highlights Section */}
         {!isCustomTemplate && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-slate-500" /> Highlights Data
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-muted-foreground" /> Highlights Data
             </h3>
 
             <div className="space-y-3">
@@ -1823,7 +1823,7 @@ const EditWebpages = () => {
                       )
                     }
                     placeholder="Highlight Title"
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
+                    className="rounded-lg border border-border bg-surface px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
                   />
                   <input
                     type="text"
@@ -1837,7 +1837,7 @@ const EditWebpages = () => {
                       )
                     }
                     placeholder="Bullet point description details..."
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                    className="rounded-lg border border-border bg-surface px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                   />
                   <div className="flex gap-1.5 items-center">
                     <button
@@ -1872,9 +1872,9 @@ const EditWebpages = () => {
 
         {/* Paragraph Section */}
         {!isCustomTemplate && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <AlignLeft className="w-4 h-4 text-slate-500" /> Paragraph
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <AlignLeft className="w-4 h-4 text-muted-foreground" /> Paragraph
               Sections
             </h3>
 
@@ -1916,7 +1916,7 @@ const EditWebpages = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Paragraph Heading Title
                     </label>
                     <input
@@ -1931,12 +1931,12 @@ const EditWebpages = () => {
                         )
                       }
                       placeholder="Title or heading line..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Paragraph Description Content
                     </label>
                     <InlineRichTextEditor
@@ -1974,19 +1974,19 @@ const EditWebpages = () => {
                       />
                       <label
                         htmlFor={`paragraph-first-image-${index}`}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors"
+                        className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors"
                       >
                         Choose First Image
                       </label>
 
                       {uploadingParagraphFirstImage && (
-                        <div className="text-blue-600 text-xs font-semibold animate-pulse">
+                        <div className="text-secondary text-xs font-semibold animate-pulse">
                           Uploading image...
                         </div>
                       )}
 
                       {row.firstImage?.url && (
-                        <div className="relative w-full h-36 border border-slate-200/80 rounded-lg overflow-hidden bg-white mt-2">
+                        <div className="relative w-full h-36 border border-slate-200/80 rounded-lg overflow-hidden bg-surface mt-2">
                           <img
                             src={row.firstImage.url}
                             alt="Paragraph First Preview"
@@ -2000,7 +2000,7 @@ const EditWebpages = () => {
                                 "firstImage",
                               )
                             }
-                            className="absolute top-1.5 right-1.5 bg-white/95 border border-slate-200 text-rose-600 rounded-lg p-1.5 shadow-sm hover:bg-rose-50"
+                            className="absolute top-1.5 right-1.5 bg-white/95 border border-border text-rose-600 rounded-lg p-1.5 shadow-sm hover:bg-rose-50"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2028,19 +2028,19 @@ const EditWebpages = () => {
                       />
                       <label
                         htmlFor={`paragraph-second-image-${index}`}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors"
+                        className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors"
                       >
                         Choose Second Image
                       </label>
 
                       {uploadingParagraphSecondImage && (
-                        <div className="text-blue-600 text-xs font-semibold animate-pulse">
+                        <div className="text-secondary text-xs font-semibold animate-pulse">
                           Uploading image...
                         </div>
                       )}
 
                       {row.secondImage?.url && (
-                        <div className="relative w-full h-36 border border-slate-200/80 rounded-lg overflow-hidden bg-white mt-2">
+                        <div className="relative w-full h-36 border border-slate-200/80 rounded-lg overflow-hidden bg-surface mt-2">
                           <img
                             src={row.secondImage.url}
                             alt="Paragraph Second Preview"
@@ -2054,7 +2054,7 @@ const EditWebpages = () => {
                                 "secondImage",
                               )
                             }
-                            className="absolute top-1.5 right-1.5 bg-white/95 border border-slate-200 text-rose-600 rounded-lg p-1.5 shadow-sm hover:bg-rose-50"
+                            className="absolute top-1.5 right-1.5 bg-white/95 border border-border text-rose-600 rounded-lg p-1.5 shadow-sm hover:bg-rose-50"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2085,7 +2085,7 @@ const EditWebpages = () => {
                                   )
                                 }
                                 placeholder="Type bullet point value..."
-                                className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                                className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                               />
                               <button
                                 type="button"
@@ -2122,16 +2122,16 @@ const EditWebpages = () => {
 
         {/* Notices Section (Design 4 specific) */}
         {isDesignFour && !isDesignSix && !isDesignSeven && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <Info className="w-4 h-4 text-slate-500" /> Page Notices
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <Info className="w-4 h-4 text-muted-foreground" /> Page Notices
             </h3>
 
             <div className="space-y-4">
               {form.notices.map((row, index) => (
                 <div
                   key={index}
-                  className="mb-3 border border-slate-200 rounded-xl p-4 md:p-5 bg-slate-50/50 space-y-3 relative"
+                  className="mb-3 border border-border rounded-xl p-4 md:p-5 bg-slate-50/50 space-y-3 relative"
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
@@ -2165,7 +2165,7 @@ const EditWebpages = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                         Notice Title
                       </label>
                       <input
@@ -2180,11 +2180,11 @@ const EditWebpages = () => {
                           )
                         }
                         placeholder="Notice Header Title..."
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
+                        className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                         Notice Accent Alert Type
                       </label>
                       <select
@@ -2197,7 +2197,7 @@ const EditWebpages = () => {
                             e.target.value,
                           )
                         }
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                        className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                       >
                         <option value="warning">Warning (Yellow/Orange)</option>
                         <option value="info">Info (Blue)</option>
@@ -2207,7 +2207,7 @@ const EditWebpages = () => {
                     </div>
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Notice Description Details
                     </label>
                     <textarea
@@ -2221,7 +2221,7 @@ const EditWebpages = () => {
                         )
                       }
                       placeholder="Write details of warning notice..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700 h-20"
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700 h-20"
                     ></textarea>
                   </div>
                 </div>
@@ -2233,9 +2233,9 @@ const EditWebpages = () => {
         {/* Search Locations Sidebar Settings (Design 4 specific) */}
         {isDesignFour && !isDesignSix && !isDesignSeven && (
           <>
-            <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-              <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-                <Share2 className="w-4 h-4 text-slate-500" /> Search Locations
+            <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+              <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+                <Share2 className="w-4 h-4 text-muted-foreground" /> Search Locations
                 Sidebar
               </h3>
 
@@ -2257,7 +2257,7 @@ const EditWebpages = () => {
                         )
                       }
                       placeholder="Location Name"
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-950/5 focus:border-slate-500 text-slate-800 font-semibold"
+                      className="rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-950/5 focus:border-slate-500 text-slate-800 font-semibold"
                     />
                     <input
                       type="text"
@@ -2271,7 +2271,7 @@ const EditWebpages = () => {
                         )
                       }
                       placeholder="Count"
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-950/5 focus:border-slate-500 text-slate-700"
+                      className="rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-950/5 focus:border-slate-500 text-slate-700"
                     />
                     <input
                       type="text"
@@ -2285,7 +2285,7 @@ const EditWebpages = () => {
                         )
                       }
                       placeholder="Redirect URL path..."
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-955/5 focus:border-slate-500 text-slate-700"
+                      className="rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-955/5 focus:border-slate-500 text-slate-700"
                     />
                     <div className="flex gap-1.5">
                       <button
@@ -2326,7 +2326,7 @@ const EditWebpages = () => {
                 {form.advertisements?.map((ad, index) => (
                   <div
                     key={index}
-                    className="border border-slate-200 rounded-xl p-4 bg-white space-y-4 shadow-sm relative"
+                    className="border border-border rounded-xl p-4 bg-surface space-y-4 shadow-sm relative"
                   >
                     <div className="flex justify-between items-center border-b border-slate-100 pb-2">
                       <span className="font-semibold text-slate-700 text-xs uppercase tracking-wide">
@@ -2377,14 +2377,14 @@ const EditWebpages = () => {
                           />
                           <label
                             htmlFor={`advertisement-image-${index}`}
-                            className="inline-block bg-yellow-400 my-2 px-4 py-2 rounded-lg cursor-pointer font-semibold text-xs text-slate-900 hover:bg-yellow-500 transition-colors shadow-sm"
+                            className="inline-block bg-yellow-400 my-2 px-4 py-2 rounded-lg cursor-pointer font-semibold text-xs text-foreground hover:bg-yellow-500 transition-colors shadow-sm"
                           >
                             Upload Advertisement Image
                           </label>
                         </div>
 
                         {ad.image?.url && (
-                          <div className="relative w-full h-32 border border-slate-200/80 rounded-lg overflow-hidden bg-gray-50 mt-2">
+                          <div className="relative w-full h-32 border border-slate-200/80 rounded-lg overflow-hidden bg-surface-muted mt-2">
                             <img
                               src={ad.image.url}
                               alt={`Ad Preview ${index + 1}`}
@@ -2395,7 +2395,7 @@ const EditWebpages = () => {
                               onClick={() =>
                                 handleDeleteAdvertisementImage(index)
                               }
-                              className="absolute top-1.5 right-1.5 bg-white/95 border border-slate-200 text-rose-600 rounded-lg p-1.5 hover:bg-rose-50 shadow-sm"
+                              className="absolute top-1.5 right-1.5 bg-white/95 border border-border text-rose-600 rounded-lg p-1.5 hover:bg-rose-50 shadow-sm"
                               title="Remove image"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -2420,7 +2420,7 @@ const EditWebpages = () => {
                             )
                           }
                           placeholder="https://example.com"
-                          className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                          className="w-full rounded-lg border border-border bg-slate-50/50 px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
                         />
                       </div>
                     </div>
@@ -2433,14 +2433,14 @@ const EditWebpages = () => {
 
         {/* Table Data Section */}
         {!isCustomTemplate && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-slate-500" /> Table Rows Layout
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-muted-foreground" /> Table Rows Layout
             </h3>
 
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Table Main Heading Title
                 </label>
                 <input
@@ -2449,18 +2449,18 @@ const EditWebpages = () => {
                   value={form.tableTitle}
                   onChange={handleChange}
                   placeholder="Table Category Title..."
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-bold"
+                  className="w-full rounded-lg border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-bold"
                 />
               </div>
 
               <div className="space-y-4 pt-2">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                   Table Data Row Records
                 </label>
                 {form.tableRows.map((row, index) => (
                   <div
                     key={index}
-                    className="mb-4 border border-slate-200 rounded-xl p-4 bg-slate-50/30 space-y-3"
+                    className="mb-4 border border-border rounded-xl p-4 bg-slate-50/30 space-y-3"
                   >
                     <div className="flex justify-between items-center gap-2">
                       <input
@@ -2475,7 +2475,7 @@ const EditWebpages = () => {
                           )
                         }
                         placeholder="Column 1 Title (Left side)"
-                        className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-950/5 focus:border-slate-500 text-slate-800 font-semibold"
+                        className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-950/5 focus:border-slate-500 text-slate-800 font-semibold"
                       />
                       <div className="flex gap-1.5">
                         <button
@@ -2529,14 +2529,14 @@ const EditWebpages = () => {
 
         {/* Blockquote Settings Section */}
         {!isCustomTemplate && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <Quote className="w-4 h-4 text-slate-500" /> Blockquote Settings
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <Quote className="w-4 h-4 text-muted-foreground" /> Blockquote Settings
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Blockquote Main Title
                 </label>
                 <input
@@ -2545,11 +2545,11 @@ const EditWebpages = () => {
                   value={form.blockquoteMainTitle}
                   onChange={handleChange}
                   placeholder="Main quote heading..."
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-905/5 focus:border-slate-500 focus:bg-white text-slate-800 font-bold"
+                  className="w-full rounded-lg border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-905/5 focus:border-slate-500 focus:bg-white text-slate-800 font-bold"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Blockquote Left Para
                 </label>
                 <input
@@ -2558,13 +2558,13 @@ const EditWebpages = () => {
                   value={form.blockquoteLeftTitle}
                   onChange={handleChange}
                   placeholder="Author details or designation..."
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-905/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                  className="w-full rounded-lg border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-905/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Blockquote HTML Description
               </label>
               <InlineRichTextEditor
@@ -2576,7 +2576,7 @@ const EditWebpages = () => {
             </div>
 
             <div className="space-y-3 pt-2">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                 Blockquote Tags List
               </label>
               {form.blockquoteTags.map((tag, index) => (
@@ -2592,7 +2592,7 @@ const EditWebpages = () => {
                       )
                     }
                     placeholder="Blockquote tag tag..."
-                    className="flex-1 rounded-lg border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-950/5 focus:border-slate-500 focus:bg-white text-slate-800"
+                    className="flex-1 rounded-lg border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-950/5 focus:border-slate-500 focus:bg-white text-slate-800"
                   />
                   <button
                     type="button"
@@ -2620,18 +2620,18 @@ const EditWebpages = () => {
 
         {/* Advertisement image section (Legacy Accordion Tag layout block) */}
         {!isDesignThree && !isDesignFour && !isCustomTemplate && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <Share2 className="w-4 h-4 text-slate-500" /> Sidebar
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <Share2 className="w-4 h-4 text-muted-foreground" /> Sidebar
               Advertisement
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                   Advertisement Banner Image
                 </label>
-                <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
+                <div className="border-2 border-dashed border-border rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
                   <input
                     type="file"
                     accept="image/*"
@@ -2647,19 +2647,19 @@ const EditWebpages = () => {
                   </div>
                   <label
                     htmlFor="sidebar-ad-image-input"
-                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors mb-1"
+                    className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors mb-1"
                   >
                     Choose Image
                   </label>
 
                   {uploadingAdvertisementImage && (
-                    <div className="text-blue-600 text-xs font-semibold mt-2 animate-pulse">
+                    <div className="text-secondary text-xs font-semibold mt-2 animate-pulse">
                       Uploading image...
                     </div>
                   )}
 
                   {form.advertisementImage?.url && (
-                    <div className="relative w-full h-36 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-white shadow-sm">
+                    <div className="relative w-full h-36 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-surface shadow-sm">
                       <img
                         src={form.advertisementImage.url}
                         alt="Advertisement Preview"
@@ -2670,7 +2670,7 @@ const EditWebpages = () => {
                         onClick={() =>
                           handleDeleteCloudinaryImage("advertisementImage")
                         }
-                        className="absolute top-2 right-2 bg-white/95 border border-slate-200 text-rose-600 rounded-lg p-1.5 shadow-sm hover:bg-rose-50"
+                        className="absolute top-2 right-2 bg-white/95 border border-border text-rose-600 rounded-lg p-1.5 shadow-sm hover:bg-rose-50"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -2680,7 +2680,7 @@ const EditWebpages = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                   Advertisement Redirect URL
                 </label>
                 <input
@@ -2689,7 +2689,7 @@ const EditWebpages = () => {
                   value={form.advertisementUrl}
                   onChange={handleChange}
                   placeholder="https://example.com"
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                  className="w-full rounded-lg border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
                 />
               </div>
             </div>
@@ -2698,9 +2698,9 @@ const EditWebpages = () => {
 
         {/* Accordion Tag Section */}
         {!isDesignThree && !isDesignFour && !isCustomTemplate && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <Plus className="w-4 h-4 text-slate-500" /> Accordion Tags
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <Plus className="w-4 h-4 text-muted-foreground" /> Accordion Tags
             </h3>
 
             <div className="space-y-3">
@@ -2725,7 +2725,7 @@ const EditWebpages = () => {
                         )
                       }
                       placeholder="Title tag text..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -2744,7 +2744,7 @@ const EditWebpages = () => {
                         )
                       }
                       placeholder="Description tagline detail..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                     />
                   </div>
                   <div className="flex gap-1.5">
@@ -2780,17 +2780,17 @@ const EditWebpages = () => {
 
         {/* Side Thumb Blog Section */}
         {!isDesignThree && !isDesignFour && !isCustomTemplate && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 text-slate-500" /> Side Thumb Blog
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 text-muted-foreground" /> Side Thumb Blog
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                   Side Thumb Image
                 </label>
-                <div className="border-2 border-dashed border-slate-200 rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
+                <div className="border-2 border-dashed border-border rounded-2xl p-6 bg-slate-50/30 flex flex-col items-center justify-center text-center">
                   <input
                     type="file"
                     accept="image/*"
@@ -2806,19 +2806,19 @@ const EditWebpages = () => {
                   </div>
                   <label
                     htmlFor="side-thumb-image-input"
-                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors mb-1"
+                    className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors mb-1"
                   >
                     Choose Image
                   </label>
 
                   {uploadingSideThumbImage && (
-                    <div className="text-blue-600 text-xs font-semibold mt-2 animate-pulse">
+                    <div className="text-secondary text-xs font-semibold mt-2 animate-pulse">
                       Uploading image...
                     </div>
                   )}
 
                   {form.sideThumbImage && (
-                    <div className="relative w-full h-36 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-white shadow-sm">
+                    <div className="relative w-full h-36 border border-slate-200/80 rounded-xl overflow-hidden mt-4 bg-surface shadow-sm">
                       <img
                         src={form.sideThumbImage}
                         alt="Side Thumb Preview"
@@ -2829,7 +2829,7 @@ const EditWebpages = () => {
                         onClick={() =>
                           handleDeleteCloudinaryImage("sideThumbImage")
                         }
-                        className="absolute top-2 right-2 bg-white/95 border border-slate-200 text-rose-600 rounded-lg p-1.5 shadow-sm hover:bg-rose-50"
+                        className="absolute top-2 right-2 bg-white/95 border border-border text-rose-600 rounded-lg p-1.5 shadow-sm hover:bg-rose-50"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -2840,7 +2840,7 @@ const EditWebpages = () => {
 
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Side Thumb Name
                   </label>
                   <input
@@ -2849,11 +2849,11 @@ const EditWebpages = () => {
                     value={form.sideThumbName}
                     onChange={handleChange}
                     placeholder="Enter author name..."
-                    className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                    className="w-full rounded-lg border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Side Thumb Designation
                   </label>
                   <input
@@ -2862,11 +2862,11 @@ const EditWebpages = () => {
                     value={form.sideThumbDesignation}
                     onChange={handleChange}
                     placeholder="Enter designation..."
-                    className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
+                    className="w-full rounded-lg border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Side Thumb Description
                   </label>
                   <input
@@ -2875,7 +2875,7 @@ const EditWebpages = () => {
                     value={form.sideThumbDescription}
                     onChange={handleChange}
                     placeholder="Brief description details..."
-                    className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
+                    className="w-full rounded-lg border border-border bg-background hover:bg-slate-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
                   />
                 </div>
               </div>
@@ -2887,7 +2887,7 @@ const EditWebpages = () => {
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     Facebook Profile
                   </label>
                   <input
@@ -2896,11 +2896,11 @@ const EditWebpages = () => {
                     value={form.facebookUrl}
                     onChange={handleChange}
                     placeholder="https://facebook.com/username"
-                    className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     YouTube Channel
                   </label>
                   <input
@@ -2909,11 +2909,11 @@ const EditWebpages = () => {
                     value={form.youtubeUrl}
                     onChange={handleChange}
                     placeholder="https://youtube.com/c/channelname"
-                    className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     Instagram Handle
                   </label>
                   <input
@@ -2922,11 +2922,11 @@ const EditWebpages = () => {
                     value={form.instaUrl}
                     onChange={handleChange}
                     placeholder="https://instagram.com/username"
-                    className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     Google Business Link
                   </label>
                   <input
@@ -2935,7 +2935,7 @@ const EditWebpages = () => {
                     value={form.googleUrl}
                     onChange={handleChange}
                     placeholder="Google profile link..."
-                    className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
                   />
                 </div>
               </div>
@@ -2945,15 +2945,15 @@ const EditWebpages = () => {
 
         {/* Design 5 Sections Card */}
         {isDesignFive && !isDesignSix && !isDesignSeven && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-slate-500" /> Design 5 Layout
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-muted-foreground" /> Design 5 Layout
               Configuration
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Top Tag Chip Text
                 </label>
                 <input
@@ -2962,11 +2962,11 @@ const EditWebpages = () => {
                   value={form.design5Chip}
                   onChange={handleChange}
                   placeholder="e.g. Why Choose Us"
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
+                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Main Heading Section
                 </label>
                 <input
@@ -2975,20 +2975,20 @@ const EditWebpages = () => {
                   value={form.design5MainHeading}
                   onChange={handleChange}
                   placeholder="Title heading text..."
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
                 />
               </div>
             </div>
 
             {/* Grid Cards loop */}
             <div className="space-y-4 pt-2">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                 Grid Display Cards
               </label>
               {form.gridCards.map((card, index) => (
                 <div
                   key={index}
-                  className="border border-slate-200 rounded-xl p-4 bg-slate-50/20 relative space-y-4"
+                  className="border border-border rounded-xl p-4 bg-slate-50/20 relative space-y-4"
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
@@ -3016,7 +3016,7 @@ const EditWebpages = () => {
                         Card Image Cover
                       </span>
                       <div className="flex flex-col gap-2">
-                        <label className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors w-max">
+                        <label className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors w-max">
                           Upload Image File
                           <input
                             type="file"
@@ -3028,7 +3028,7 @@ const EditWebpages = () => {
                           />
                         </label>
                         {card.image?.url && (
-                          <div className="relative w-full h-28 border border-slate-200/80 rounded-lg overflow-hidden mt-1 bg-white">
+                          <div className="relative w-full h-28 border border-slate-200/80 rounded-lg overflow-hidden mt-1 bg-surface">
                             <img
                               src={card.image.url}
                               alt="Grid Card Preview"
@@ -3037,7 +3037,7 @@ const EditWebpages = () => {
                             <button
                               type="button"
                               onClick={() => handleDeleteGridCardImage(index)}
-                              className="absolute top-1 right-1 bg-white/95 border border-slate-200 text-rose-600 rounded-lg p-1 hover:bg-rose-50 shadow-sm"
+                              className="absolute top-1 right-1 bg-white/95 border border-border text-rose-600 rounded-lg p-1 hover:bg-rose-50 shadow-sm"
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
@@ -3049,7 +3049,7 @@ const EditWebpages = () => {
                     {/* Card details inputs */}
                     <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3.5">
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Chip Category
                         </label>
                         <input
@@ -3063,11 +3063,11 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="e.g. Fintech"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-905/5 focus:border-slate-500 text-slate-800"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-905/5 focus:border-slate-500 text-slate-800"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Card Title
                         </label>
                         <input
@@ -3081,11 +3081,11 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="e.g. Compliance Consulting"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-905/5 focus:border-slate-500 text-slate-800 font-semibold"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-905/5 focus:border-slate-500 text-slate-800 font-semibold"
                         />
                       </div>
                       <div className="md:col-span-2 space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Explore Redirect Link URL
                         </label>
                         <input
@@ -3099,7 +3099,7 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="/explore/consulting"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-905/5 focus:border-slate-500 text-slate-700"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-905/5 focus:border-slate-500 text-slate-700"
                         />
                       </div>
                     </div>
@@ -3131,15 +3131,15 @@ const EditWebpages = () => {
 
         {/* Design 6 (Team Page) Sections Card */}
         {isDesignSix && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-slate-500" /> Design 6 Team
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-muted-foreground" /> Design 6 Team
               Sections
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Top Chip Text
                 </label>
                 <input
@@ -3148,11 +3148,11 @@ const EditWebpages = () => {
                   value={form.design6Chip}
                   onChange={handleChange}
                   placeholder="e.g. News & Insight"
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
+                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Explore Area Link
                 </label>
                 <input
@@ -3161,13 +3161,13 @@ const EditWebpages = () => {
                   value={form.design6ExploreLink}
                   onChange={handleChange}
                   placeholder="/explore-team"
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
+                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Main Heading Section
               </label>
               <input
@@ -3176,12 +3176,12 @@ const EditWebpages = () => {
                 value={form.design6MainHeading}
                 onChange={handleChange}
                 placeholder="The latest news and insights..."
-                className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Sub Heading / Paragraph description
               </label>
               <textarea
@@ -3189,12 +3189,12 @@ const EditWebpages = () => {
                 value={form.design6SubHeading}
                 onChange={handleChange}
                 placeholder="Business consulting is a professional service..."
-                className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700 h-24"
+                className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700 h-24"
               ></textarea>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Author Attribution
               </label>
               <input
@@ -3203,13 +3203,13 @@ const EditWebpages = () => {
                 value={form.design6Author}
                 onChange={handleChange}
                 placeholder="Mr. Daniel Scoot"
-                className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
+                className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
               />
             </div>
 
             <div className="border-t border-slate-100 pt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Mid Section Heading
                 </label>
                 <input
@@ -3218,31 +3218,31 @@ const EditWebpages = () => {
                   value={form.design6MidHeading}
                   onChange={handleChange}
                   placeholder="Excellent Service Provided by..."
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
                 />
               </div>
               {/* <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Explore People Link</label>
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Explore People Link</label>
                 <input
                   type="text"
                   name="design6MidLink"
                   value={form.design6MidLink}
                   onChange={handleChange}
                   placeholder="/people-roster"
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
+                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
                 />
               </div> */}
             </div>
 
             {/* Team Cards loop */}
             <div className="space-y-4 pt-2">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                 Team Profiles
               </label>
               {form.teamCards.map((card, index) => (
                 <div
                   key={index}
-                  className="border border-slate-200 rounded-xl p-4 bg-slate-50/20 relative space-y-4"
+                  className="border border-border rounded-xl p-4 bg-slate-50/20 relative space-y-4"
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
@@ -3270,7 +3270,7 @@ const EditWebpages = () => {
                         Avatar Photo
                       </span>
                       <div className="flex flex-col gap-2">
-                        <label className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shadow-sm transition-colors w-max">
+                        <label className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-surface-muted cursor-pointer shadow-sm transition-colors w-max">
                           Upload Photo
                           <input
                             type="file"
@@ -3282,7 +3282,7 @@ const EditWebpages = () => {
                           />
                         </label>
                         {card.image?.url && (
-                          <div className="relative w-full h-28 border border-slate-200/80 rounded-lg overflow-hidden mt-1 bg-white">
+                          <div className="relative w-full h-28 border border-slate-200/80 rounded-lg overflow-hidden mt-1 bg-surface">
                             <img
                               src={card.image.url}
                               alt="Team Preview"
@@ -3291,7 +3291,7 @@ const EditWebpages = () => {
                             <button
                               type="button"
                               onClick={() => handleDeleteTeamCardImage(index)}
-                              className="absolute top-1 right-1 bg-white/95 border border-slate-200 text-rose-600 rounded-lg p-1 hover:bg-rose-50 shadow-sm"
+                              className="absolute top-1 right-1 bg-white/95 border border-border text-rose-600 rounded-lg p-1 hover:bg-rose-50 shadow-sm"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -3303,7 +3303,7 @@ const EditWebpages = () => {
                     {/* Member details inputs */}
                     <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3.5">
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Full Name
                         </label>
                         <input
@@ -3317,11 +3317,11 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="Mr. Anthony Brian"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Designation
                         </label>
                         <input
@@ -3335,11 +3335,11 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="Senior Advisor"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                         />
                       </div>
                       <div className="md:col-span-2 space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Qualification
                         </label>
                         <textarea
@@ -3353,11 +3353,11 @@ const EditWebpages = () => {
                           }}
                           placeholder="Certified Hatha and Ashtanga Yoga instructor..."
                           rows={3}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700 resize-y min-h-[80px]"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700 resize-y min-h-[80px]"
                         />
                       </div>
                       <div className="md:col-span-2 space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Specialization
                         </label>
                         <textarea
@@ -3371,11 +3371,11 @@ const EditWebpages = () => {
                           }}
                           placeholder="Yoga instructor with 9 years of experience..."
                           rows={3}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700 resize-y min-h-[80px]"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700 resize-y min-h-[80px]"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Phone Number
                         </label>
                         <input
@@ -3389,11 +3389,11 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="+91 656 786 53"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Facebook URL
                         </label>
                         <input
@@ -3407,11 +3407,11 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="Facebook profile..."
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Instagram URL
                         </label>
                         <input
@@ -3425,11 +3425,11 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="Instagram profile..."
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           YouTube URL
                         </label>
                         <input
@@ -3443,7 +3443,7 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="YouTube profile..."
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                         />
                       </div>
                     </div>
@@ -3480,15 +3480,15 @@ const EditWebpages = () => {
 
         {/* Design 7 Sections Card */}
         {isDesignSeven && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-slate-500" /> Design 7 Layout
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-6">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-muted-foreground" /> Design 7 Layout
               Config
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Top Chip Text
                 </label>
                 <input
@@ -3497,11 +3497,11 @@ const EditWebpages = () => {
                   value={form.design7Chip}
                   onChange={handleChange}
                   placeholder="News & Insight"
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
+                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Explore Link URL
                 </label>
                 <input
@@ -3510,13 +3510,13 @@ const EditWebpages = () => {
                   value={form.design7ExploreLink}
                   onChange={handleChange}
                   placeholder="/explore-properties"
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
+                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-700"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Main Heading Section
               </label>
               <input
@@ -3525,19 +3525,19 @@ const EditWebpages = () => {
                 value={form.design7MainHeading}
                 onChange={handleChange}
                 placeholder="The latest news and insights..."
-                className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
               />
             </div>
 
             {/* Gallery Grid Cards for Design 7 */}
-            <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/50 space-y-4">
+            <div className="border border-border rounded-xl p-5 bg-slate-50/50 space-y-4">
               <span className="text-xs font-bold text-slate-800 uppercase tracking-wide block">
                 Gallery Image Cards
               </span>
               {form.gridCards.map((card, index) => (
                 <div
                   key={index}
-                  className="mb-4 border border-slate-200 rounded-xl p-4 bg-white relative space-y-4 shadow-sm"
+                  className="mb-4 border border-border rounded-xl p-4 bg-surface relative space-y-4 shadow-sm"
                 >
                   <div className="flex justify-between items-center border-b border-slate-100 pb-2">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
@@ -3573,12 +3573,12 @@ const EditWebpages = () => {
                         />
                         <label
                           htmlFor={`grid-card-image-${index}`}
-                          className="inline-block bg-yellow-400 px-4 py-2 rounded-lg cursor-pointer w-max font-semibold text-xs text-slate-900 shadow-sm hover:bg-yellow-500 transition-colors"
+                          className="inline-block bg-yellow-400 px-4 py-2 rounded-lg cursor-pointer w-max font-semibold text-xs text-foreground shadow-sm hover:bg-yellow-500 transition-colors"
                         >
                           Upload Image File
                         </label>
                         {card.image?.url && (
-                          <div className="relative w-full h-32 border border-slate-200/80 rounded-lg overflow-hidden mt-1 bg-gray-50">
+                          <div className="relative w-full h-32 border border-slate-200/80 rounded-lg overflow-hidden mt-1 bg-surface-muted">
                             <img
                               src={card.image.url}
                               alt="Grid Card Cover"
@@ -3587,7 +3587,7 @@ const EditWebpages = () => {
                             <button
                               type="button"
                               onClick={() => handleDeleteGridCardImage(index)}
-                              className="absolute top-1.5 right-1.5 bg-white/95 border border-slate-200 text-rose-600 rounded-lg p-1.5 hover:bg-rose-50"
+                              className="absolute top-1.5 right-1.5 bg-white/95 border border-border text-rose-600 rounded-lg p-1.5 hover:bg-rose-50"
                               title="Remove image"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -3599,7 +3599,7 @@ const EditWebpages = () => {
 
                     <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3.5">
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Hover Chip Name
                         </label>
                         <input
@@ -3613,11 +3613,11 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="e.g. Fintech"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                        <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Hover Title (Link text)
                         </label>
                         <input
@@ -3635,7 +3635,7 @@ const EditWebpages = () => {
                             });
                           }}
                           placeholder="e.g. Compliance Consulting"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
+                          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
                         />
                       </div>
 
@@ -3645,7 +3645,7 @@ const EditWebpages = () => {
                           <span className="font-bold text-sm text-blue-900">
                             Gallery Detail Page Content
                           </span>
-                          <span className="text-[10px] text-blue-600">
+                          <span className="text-[10px] text-secondary">
                             Generates detail page at /gallery/
                             {card.gallerySlug || "<auto-generated>"}
                           </span>
@@ -3653,7 +3653,7 @@ const EditWebpages = () => {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                           <div className="space-y-1">
-                            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
+                            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
                               Date
                             </label>
                             <input
@@ -3669,11 +3669,11 @@ const EditWebpages = () => {
                                   return { ...prev, gridCards: nextGridCards };
                                 });
                               }}
-                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
+                            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
                               Posted By
                             </label>
                             <input
@@ -3690,11 +3690,11 @@ const EditWebpages = () => {
                                 });
                               }}
                               placeholder="Author name..."
-                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800"
+                              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800"
                             />
                           </div>
                           <div className="md:col-span-2 space-y-1">
-                            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
+                            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
                               Description Paragraph
                             </label>
                             <textarea
@@ -3710,7 +3710,7 @@ const EditWebpages = () => {
                                 });
                               }}
                               rows="6"
-                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
+                              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-700"
                             ></textarea>
                           </div>
                         </div>
@@ -3724,7 +3724,7 @@ const EditWebpages = () => {
                             {(card.bentoImages || []).map((img, imgIdx) => (
                               <div
                                 key={imgIdx}
-                                className="relative w-16 h-16 border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm"
+                                className="relative w-16 h-16 border border-border rounded-lg overflow-hidden bg-surface shadow-sm"
                               >
                                 <img
                                   src={img.url}
@@ -3736,13 +3736,13 @@ const EditWebpages = () => {
                                   onClick={() =>
                                     handleDeleteBentoImage(index, imgIdx)
                                   }
-                                  className="absolute top-1 right-1 bg-white/95 border border-slate-200 text-rose-600 rounded-md p-1 shadow-sm"
+                                  className="absolute top-1 right-1 bg-white/95 border border-border text-rose-600 rounded-md p-1 shadow-sm"
                                 >
                                   <Trash2 className="w-3 h-3" />
                                 </button>
                               </div>
                             ))}
-                            <div className="w-16 h-16 border-2 border-dashed border-blue-300 rounded-lg flex flex-col items-center justify-center bg-white cursor-pointer hover:bg-blue-50 transition-colors relative">
+                            <div className="w-16 h-16 border-2 border-dashed border-secondary/35 rounded-lg flex flex-col items-center justify-center bg-surface cursor-pointer hover:bg-secondary-soft transition-colors relative">
                               <input
                                 type="file"
                                 multiple
@@ -3770,7 +3770,7 @@ const EditWebpages = () => {
                           {(card.youtubeShorts || []).map((short, shortIdx) => (
                             <div
                               key={shortIdx}
-                              className="flex gap-2 items-center bg-white p-2 rounded-lg border border-slate-200/80 w-full shadow-sm"
+                              className="flex gap-2 items-center bg-surface p-2 rounded-lg border border-slate-200/80 w-full shadow-sm"
                             >
                               <input
                                 type="text"
@@ -3785,7 +3785,7 @@ const EditWebpages = () => {
                                   });
                                 }}
                                 placeholder="YouTube Video URL..."
-                                className="w-full rounded bg-slate-50 px-2.5 py-1.5 text-xs border border-slate-200 focus:outline-none focus:border-slate-400"
+                                className="w-full rounded bg-surface-muted px-2.5 py-1.5 text-xs border border-border focus:outline-none focus:border-slate-400"
                               />
                               <button
                                 type="button"
@@ -3816,7 +3816,7 @@ const EditWebpages = () => {
                                 return { ...prev, gridCards: newCards };
                               });
                             }}
-                            className="text-[10px] bg-blue-100 hover:bg-blue-200 text-blue-700 px-2.5 py-1 rounded font-bold transition-colors"
+                            className="text-[10px] bg-secondary-soft hover:bg-blue-200 text-secondary px-2.5 py-1 rounded font-bold transition-colors"
                           >
                             + Add Short URL
                           </button>
@@ -3830,7 +3830,7 @@ const EditWebpages = () => {
                           {(card.youtubeVideos || []).map((vid, vidIdx) => (
                             <div
                               key={vidIdx}
-                              className="flex gap-2 items-center bg-white p-2 rounded-lg border border-slate-200/80 w-full shadow-sm"
+                              className="flex gap-2 items-center bg-surface p-2 rounded-lg border border-slate-200/80 w-full shadow-sm"
                             >
                               <input
                                 type="text"
@@ -3844,7 +3844,7 @@ const EditWebpages = () => {
                                   });
                                 }}
                                 placeholder="YouTube Video URL..."
-                                className="w-full rounded bg-slate-50 px-2.5 py-1.5 text-xs border border-slate-200 focus:outline-none focus:border-slate-400"
+                                className="w-full rounded bg-surface-muted px-2.5 py-1.5 text-xs border border-border focus:outline-none focus:border-slate-400"
                               />
                               <button
                                 type="button"
@@ -3875,7 +3875,7 @@ const EditWebpages = () => {
                                 return { ...prev, gridCards: newCards };
                               });
                             }}
-                            className="text-[10px] bg-blue-100 hover:bg-blue-200 text-blue-700 px-2.5 py-1 rounded font-bold transition-colors"
+                            className="text-[10px] bg-secondary-soft hover:bg-blue-200 text-secondary px-2.5 py-1 rounded font-bold transition-colors"
                           >
                             + Add Video URL
                           </button>
@@ -3915,9 +3915,9 @@ const EditWebpages = () => {
         )}
 
         {isDesignEight && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-8">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-slate-500" /> Design 8 Amenities
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-8">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-muted-foreground" /> Design 8 Amenities
               Layout
             </h3>
 
@@ -3944,7 +3944,7 @@ const EditWebpages = () => {
             />
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Heading
               </label>
               <input
@@ -3953,12 +3953,12 @@ const EditWebpages = () => {
                 value={form.design8Heading}
                 onChange={handleChange}
                 placeholder="Page heading..."
-                className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Description
               </label>
               <InlineRichTextEditor
@@ -3984,11 +3984,11 @@ const EditWebpages = () => {
                   Loading amenities…
                 </div>
               ) : hotelAmenitiesList.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center">
+                <div className="rounded-xl border border-dashed border-border bg-surface-muted px-6 py-10 text-center">
                   <p className="text-sm font-semibold text-slate-800">
                     No amenities found
                   </p>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     Add amenity records first, then assign them here.
                   </p>
                 </div>
@@ -4004,12 +4004,12 @@ const EditWebpages = () => {
                         key={item.label}
                         htmlFor={`design8-amenity-${idx}`}
                         className={cn(
-                          "flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 transition-colors hover:border-slate-400",
+                          "flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted px-4 py-3 transition-colors hover:border-slate-400",
                           selected && "border-slate-400 bg-slate-100",
                         )}
                       >
                         <span className="flex items-center gap-3">
-                          <span className="flex size-10 items-center justify-center rounded-full bg-white text-primary">
+                          <span className="flex size-10 items-center justify-center rounded-full bg-surface text-primary">
                             <Icon className="size-5" />
                           </span>
                           <span className="font-body text-sm font-medium text-heading">
@@ -4033,7 +4033,7 @@ const EditWebpages = () => {
               )}
             </div>
             <div className="space-y-4">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Room amenities
               </label>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -4042,7 +4042,7 @@ const EditWebpages = () => {
                   return (
                     <div
                       key={cat.category}
-                      className="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200"
+                      className="space-y-3 bg-surface-muted p-4 rounded-xl border border-border"
                     >
                       <div className="flex items-center gap-2 font-medium text-primary">
                         <Icon className="w-5 h-5" /> {cat.category}
@@ -4086,9 +4086,9 @@ const EditWebpages = () => {
         )}
 
         {isDesignNine && (
-          <div className="bg-white border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-8">
-            <h3 className="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-slate-500" /> Design 9 Content
+          <div className="bg-surface border border-slate-200/80 p-6 md:p-8 shadow-sm rounded-[20px] space-y-8">
+            <h3 className="text-md font-bold text-foreground border-b border-slate-100 pb-3 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-muted-foreground" /> Design 9 Content
               Cards Layout
             </h3>
 
@@ -4116,7 +4116,7 @@ const EditWebpages = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Mini Heading
                 </label>
                 <input
@@ -4125,11 +4125,11 @@ const EditWebpages = () => {
                   value={form.design9MiniHeading}
                   onChange={handleChange}
                   placeholder="e.g. Our Philosophy"
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
+                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Big Heading
                 </label>
                 <input
@@ -4138,13 +4138,13 @@ const EditWebpages = () => {
                   value={form.design9MainHeading}
                   onChange={handleChange}
                   placeholder="Main section heading..."
-                  className="w-full rounded-lg border border-slate-200 bg-[#FAFAFA] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
+                  className="w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 focus:bg-white text-slate-800 font-semibold"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Description
               </label>
               <InlineRichTextEditor
@@ -4156,13 +4156,13 @@ const EditWebpages = () => {
             </div>
 
             <div className="space-y-4">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                 Content Cards
               </label>
               {(form.design9Cards || []).map((card, index) => (
                 <div
                   key={index}
-                  className="border border-slate-200 rounded-xl p-4 bg-slate-50/20 relative space-y-4"
+                  className="border border-border rounded-xl p-4 bg-slate-50/20 relative space-y-4"
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
@@ -4186,7 +4186,7 @@ const EditWebpages = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                       Card Heading
                     </label>
                     <input
@@ -4203,12 +4203,12 @@ const EditWebpages = () => {
                         });
                       }}
                       placeholder="Section heading..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-500 text-slate-800 font-semibold"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                       Card Description
                     </label>
                     <InlineRichTextEditor
@@ -4227,14 +4227,14 @@ const EditWebpages = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                       Card Images
                     </label>
                     <div className="flex flex-wrap gap-2.5">
                       {(card.images || []).map((img, imgIdx) => (
                         <div
                           key={img.key || imgIdx}
-                          className="relative w-20 h-20 border border-slate-200 rounded-lg overflow-hidden bg-white shadow-sm"
+                          className="relative w-20 h-20 border border-border rounded-lg overflow-hidden bg-surface shadow-sm"
                         >
                           <img
                             src={img.url}
@@ -4246,13 +4246,13 @@ const EditWebpages = () => {
                             onClick={() =>
                               handleDeleteDesign9CardImage(index, imgIdx)
                             }
-                            className="absolute top-1 right-1 bg-white/95 border border-slate-200 text-rose-600 rounded-md p-1 shadow-sm"
+                            className="absolute top-1 right-1 bg-white/95 border border-border text-rose-600 rounded-md p-1 shadow-sm"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
                         </div>
                       ))}
-                      <label className="w-20 h-20 border-2 border-dashed border-slate-300 rounded-lg flex flex-col items-center justify-center bg-white cursor-pointer hover:bg-slate-50 transition-colors relative">
+                      <label className="w-20 h-20 border-2 border-dashed border-slate-300 rounded-lg flex flex-col items-center justify-center bg-surface cursor-pointer hover:bg-surface-muted transition-colors relative">
                         <input
                           type="file"
                           multiple
@@ -4265,7 +4265,7 @@ const EditWebpages = () => {
                         <span className="text-sm text-slate-400 font-bold">
                           +
                         </span>
-                        <span className="text-[8px] text-slate-500 font-semibold mt-0.5">
+                        <span className="text-[8px] text-muted-foreground font-semibold mt-0.5">
                           Upload
                         </span>
                       </label>

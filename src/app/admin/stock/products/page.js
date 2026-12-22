@@ -398,7 +398,7 @@ export default function StockProductsPage() {
       <div className="flex-1 overflow-y-auto p-8">
         <div className="max-w-360 mx-auto space-y-8 pb-16 font-sans">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1
                 className="text-[32px] font-bold leading-tight"
@@ -418,9 +418,9 @@ export default function StockProductsPage() {
 
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8">
             <div className="space-y-6">
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[16px] font-bold text-zinc-900">
+                  <CardTitle className="text-[16px] font-bold text-foreground">
                     {editingId ? "Edit Product" : "Basic Information"}
                   </CardTitle>
                 </CardHeader>
@@ -428,8 +428,8 @@ export default function StockProductsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Category Selection */}
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Category <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Category <span className="text-destructive">*</span>
                       </label>
                       <div className="relative">
                         <Select
@@ -438,10 +438,10 @@ export default function StockProductsPage() {
                             setFormData((prev) => ({ ...prev, category: val }))
                           }
                         >
-                          <SelectTrigger className="w-full h-11 bg-white border-zinc-200 text-[15px]">
+                          <SelectTrigger className="w-full h-11 bg-surface border-border text-[15px]">
                             <SelectValue placeholder="Select category..." />
                           </SelectTrigger>
-                          <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                          <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                             {categories.map((c) => (
                               <SelectItem key={c._id} value={c._id}>
                                 {c.name}
@@ -454,8 +454,8 @@ export default function StockProductsPage() {
 
                     {/* Product Type */}
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Product Type <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Product Type <span className="text-destructive">*</span>
                       </label>
                       <div className="flex gap-2">
                         <div className="relative flex-1">
@@ -465,10 +465,10 @@ export default function StockProductsPage() {
                               setFormData((prev) => ({ ...prev, type: val }))
                             }
                           >
-                            <SelectTrigger className="w-full h-11 bg-white border-zinc-200 text-[15px]">
+                            <SelectTrigger className="w-full h-11 bg-surface border-border text-[15px]">
                               <SelectValue placeholder="Select type..." />
                             </SelectTrigger>
-                            <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                            <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                               {productTypes.map((t) => (
                                 <SelectItem key={t._id} value={t._id}>
                                   {t.name}
@@ -481,18 +481,18 @@ export default function StockProductsPage() {
                           type="button"
                           variant="outline"
                           size="icon"
-                          className="h-11 w-11 shrink-0 border-zinc-200"
+                          className="h-11 w-11 shrink-0 border-border"
                           onClick={() => setTypeDialogOpen(true)}
                         >
-                          <Plus className="h-4 w-4 text-zinc-500" />
+                          <Plus className="h-4 w-4 text-muted-foreground" />
                         </Button>
                       </div>
                     </div>
 
                     {/* Product Name */}
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Product Name <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Product Name <span className="text-destructive">*</span>
                       </label>
                       <Input
                         type="text"
@@ -500,14 +500,14 @@ export default function StockProductsPage() {
                         placeholder="Enter product name"
                         value={formData.name}
                         onChange={handleChange}
-                        className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-[#F97316]"
+                        className="h-11 text-[15px] bg-surface border-border focus:ring-[#F97316]"
                       />
                     </div>
 
                     {/* Unit Measure */}
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Unit Measure <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Unit Measure <span className="text-destructive">*</span>
                       </label>
                       <div className="flex gap-2">
                         <div className="relative flex-1">
@@ -517,10 +517,10 @@ export default function StockProductsPage() {
                               setFormData((prev) => ({ ...prev, unit: val }))
                             }
                           >
-                            <SelectTrigger className="w-full h-11 bg-white border-zinc-200 text-[15px]">
+                            <SelectTrigger className="w-full h-11 bg-surface border-border text-[15px]">
                               <SelectValue placeholder="Select unit..." />
                             </SelectTrigger>
-                            <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                            <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                               {unitMeasures.map((u) => (
                                 <SelectItem key={u._id} value={u._id}>
                                   {u.name}
@@ -533,10 +533,10 @@ export default function StockProductsPage() {
                           type="button"
                           variant="outline"
                           size="icon"
-                          className="h-11 w-11 shrink-0 border-zinc-200"
+                          className="h-11 w-11 shrink-0 border-border"
                           onClick={() => setUnitDialogOpen(true)}
                         >
-                          <Plus className="h-4 w-4 text-zinc-500" />
+                          <Plus className="h-4 w-4 text-muted-foreground" />
                         </Button>
                       </div>
                     </div>
@@ -545,9 +545,9 @@ export default function StockProductsPage() {
               </Card>
 
               {/* Pricing Information */}
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[16px] font-bold text-zinc-900">
+                  <CardTitle className="text-[16px] font-bold text-foreground">
                   Opening Balance Matrix
                   </CardTitle>
                 </CardHeader>
@@ -555,11 +555,11 @@ export default function StockProductsPage() {
                   <div className="flex w-full flex-col gap-6 md:flex-row md:items-end">
                     <div className="flex w-full flex-1 flex-col gap-2">
                       <div className="space-y-1">
-                        <label className="text-[14px] font-semibold text-zinc-900">
+                        <label className="text-[14px] font-semibold text-foreground">
                           Purchase Cost Price{" "}
-                          <span className="text-red-500">*</span>
+                          <span className="text-destructive">*</span>
                         </label>
-                        <p className="text-[12px] text-zinc-500 font-medium">
+                        <p className="text-[12px] text-muted-foreground font-medium">
                           Standard purchasing price input.
                         </p>
                       </div>
@@ -575,16 +575,16 @@ export default function StockProductsPage() {
                           placeholder="Amount"
                           value={formData.purchaseAmount}
                           onChange={handleChange}
-                          className="h-11 w-full pl-8 text-[15px] bg-white border-zinc-200 focus:ring-[#F97316]"
+                          className="h-11 w-full pl-8 text-[15px] bg-surface border-border focus:ring-[#F97316]"
                         />
                       </div>
                     </div>
                     <div className="flex w-full flex-1 flex-col gap-2">
                       <div className="space-y-1">
-                        <label className="text-[14px] font-semibold text-zinc-900">
+                        <label className="text-[14px] font-semibold text-foreground">
                           Minimum stock
                         </label>
-                        <p className="text-[12px] text-zinc-500 font-medium">
+                        <p className="text-[12px] text-muted-foreground font-medium">
                           Optional reorder threshold. Leave blank if this
                           product has no low-stock level.
                         </p>
@@ -597,16 +597,16 @@ export default function StockProductsPage() {
                         placeholder="e.g. 10"
                         value={formData.minStock}
                         onChange={handleChange}
-                        className="h-11 w-full text-[15px] bg-white border-zinc-200 focus:ring-[#F97316]"
+                        className="h-11 w-full text-[15px] bg-surface border-border focus:ring-[#F97316]"
                       />
                     </div>
                   </div>
                   <div className="mt-6 flex w-full flex-col gap-2">
                     <div className="space-y-1">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Opening stock
                       </label>
-                      <p className="text-[12px] text-zinc-500 font-medium">
+                      <p className="text-[12px] text-muted-foreground font-medium">
                         Optional starting quantity before stock in/out
                         movements. Unit cost uses the purchase price above.
                       </p>
@@ -619,16 +619,16 @@ export default function StockProductsPage() {
                       placeholder="e.g. 50"
                       value={formData.openingStock}
                       onChange={handleChange}
-                      className="h-11 w-full max-w-md text-[15px] bg-white border-zinc-200 focus:ring-[#F97316]"
+                      className="h-11 w-full max-w-md text-[15px] bg-surface border-border focus:ring-[#F97316]"
                     />
                   </div>
                 </CardContent>
               </Card>
               {/* Sidebar Save Section */}
               <div className="lg:col-span-4 space-y-6">
-                <Card className="shadow-sm border-zinc-200 bg-white sticky top-24">
+                <Card className="shadow-sm border-border bg-surface sticky top-24">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="sr-only text-[16px] font-bold text-zinc-900">
+                    <CardTitle className="sr-only text-[16px] font-bold text-foreground">
                       Actions
                     </CardTitle>
                   </CardHeader>
@@ -663,35 +663,35 @@ export default function StockProductsPage() {
           </form>
 
           {/* Overview Table */}
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden mt-8">
-            <CardHeader className="px-6 py-5 border-b border-zinc-200 flex flex-row items-center justify-between">
-              <CardTitle className="text-[16px] font-bold text-zinc-900">
+          <Card className="shadow-sm border-border bg-surface overflow-hidden mt-8">
+            <CardHeader className="px-6 py-5 border-b border-border flex flex-row items-center justify-between">
+              <CardTitle className="text-[16px] font-bold text-foreground">
                 Products Inventory Overview
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
-                <TableHeader className="bg-zinc-50">
+                <TableHeader className="bg-surface-muted">
                   <TableRow>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Product
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Category
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Type & Unit
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Pricing
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Opening
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">
                       Status
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">
                       Actions
                     </TableHead>
                   </TableRow>
@@ -727,7 +727,7 @@ export default function StockProductsPage() {
                     <TableRow>
                       <TableCell
                         colSpan={7}
-                        className="h-24 text-center text-zinc-500 text-[14px]"
+                        className="h-24 text-center text-muted-foreground text-[14px]"
                       >
                         No products found.
                       </TableCell>
@@ -736,15 +736,15 @@ export default function StockProductsPage() {
                     products.map((p) => (
                       <TableRow
                         key={p._id}
-                        className="hover:bg-zinc-50 transition-colors group"
+                        className="hover:bg-surface-muted transition-colors group"
                       >
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center border border-orange-200">
-                              <Boxes className="w-5 h-5 text-orange-600" />
+                            <div className="w-10 h-10 rounded-lg bg-primary-soft flex items-center justify-center border border-primary/35">
+                              <Boxes className="w-5 h-5 text-primary" />
                             </div>
                             <div>
-                              <span className="font-bold text-[15px] text-zinc-900 block">
+                              <span className="font-bold text-[15px] text-foreground block">
                                 {p.name}
                               </span>
                             </div>
@@ -757,21 +757,21 @@ export default function StockProductsPage() {
                         </TableCell>
                         <TableCell className="px-6 py-4">
                           <div className="flex flex-col gap-1">
-                            <span className="text-[14px] font-semibold text-zinc-900">
+                            <span className="text-[14px] font-semibold text-foreground">
                               {p.type?.name || "-"}
                             </span>
-                            <span className="text-[12px] font-medium text-zinc-500">
+                            <span className="text-[12px] font-medium text-muted-foreground">
                               {p.unit?.name || "-"}
                             </span>
                           </div>
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          <span className="text-[14px] font-bold text-zinc-900">
+                          <span className="text-[14px] font-bold text-foreground">
                             CP: ${p.purchasePrice?.toFixed(2)}
                           </span>
                         </TableCell>
                         <TableCell className="px-6 py-4">
-                          <span className="text-[14px] font-semibold text-zinc-900">
+                          <span className="text-[14px] font-semibold text-foreground">
                             {p.openingStock != null ? p.openingStock : "—"}
                             {p.unit?.name ? ` ${p.unit.name}` : ""}
                           </span>
@@ -782,7 +782,7 @@ export default function StockProductsPage() {
                             className={`px-5 py-2 text-[12px] font-bold rounded transition-colors ${
                               p.status
                                 ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
-                                : "bg-red-100 text-red-700 hover:bg-red-200"
+                                : "bg-destructive-soft text-destructive hover:bg-red-200"
                             }`}
                           >
                             {p.status ? "Active" : "Inactive"}
@@ -794,14 +794,14 @@ export default function StockProductsPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer"
+                                className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer"
                               >
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent
                               align="end"
-                              className="w-40 bg-white"
+                              className="w-40 bg-surface"
                             >
                               <DropdownMenuItem
                                 className="text-[14px] font-medium cursor-pointer"
@@ -810,7 +810,7 @@ export default function StockProductsPage() {
                                 <Edit className="mr-2 h-4 w-4" /> Edit
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                className="text-[14px] font-medium text-red-600 focus:bg-red-500 focus:text-white cursor-pointer"
+                                className="text-[14px] font-medium text-destructive focus:bg-red-500 focus:text-white cursor-pointer"
                                 onSelect={() => openDeleteDialog(p._id)}
                               >
                                 <Trash className="mr-2 h-4 w-4" /> Delete

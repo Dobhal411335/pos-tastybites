@@ -132,7 +132,7 @@ export default function CreateTablePage() {
         <div className="max-w-250 mx-auto space-y-8 pb-16 font-sans">
           
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>
                 Diner Tables
@@ -147,9 +147,9 @@ export default function CreateTablePage() {
             
             {/* Form Section */}
             <div className="w-full space-y-6">
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900 flex items-center gap-2">
+                  <CardTitle className="text-[18px] font-bold text-foreground flex items-center gap-2">
                     <Utensils className="w-5 h-5 text-[#1e40af]" /> {isEditing ? "Edit Table" : "Add New Table"}
                   </CardTitle>
                   <CardDescription className="text-[14px]">
@@ -159,15 +159,15 @@ export default function CreateTablePage() {
                 <CardContent className="p-6">
                   <form onSubmit={handleSave} className="space-y-4">
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Table Number / Name <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Table Number / Name <span className="text-destructive">*</span>
                       </label>
                       <Input
                         type="text"
                         placeholder="e.g. Table 1, VIP A..."
                         value={tableNumber}
                         onChange={(e) => setTableNumber(e.target.value)}
-                        className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-[#1e40af]"
+                        className="h-11 text-[15px] bg-surface border-border focus:ring-[#1e40af]"
                       />
                     </div>
                     <div className="flex gap-2 mt-4">
@@ -203,20 +203,20 @@ export default function CreateTablePage() {
 
             {/* Overview Table */}
             <div className="w-full">
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden h-full flex flex-col">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden h-full flex flex-col">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4 flex flex-row items-center justify-between gap-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900 flex items-center gap-2">
+                  <CardTitle className="text-[18px] font-bold text-foreground flex items-center gap-2">
                     <TableIcon className="w-5 h-5 text-[#1e40af]" /> Current Tables
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 flex-1">
                   <Table>
-                    <TableHeader className="bg-zinc-50">
+                    <TableHeader className="bg-surface-muted">
                       <TableRow>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 w-16 text-center">#</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">Table Number</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Status</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Actions</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 w-16 text-center">#</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">Table Number</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Status</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -247,10 +247,10 @@ export default function CreateTablePage() {
                         </TableRow>
                       ) : (
                         tables.map((t, index) => (
-                          <TableRow key={t._id || index} className="h-14 hover:bg-zinc-50 transition-colors">
+                          <TableRow key={t._id || index} className="h-14 hover:bg-surface-muted transition-colors">
                             <TableCell className="px-6 text-center font-bold text-zinc-400 text-[13px]">{index + 1}</TableCell>
                             <TableCell className="px-6">
-                              <span className="font-bold text-[15px] text-zinc-900">{t.tableNumber}</span>
+                              <span className="font-bold text-[15px] text-foreground">{t.tableNumber}</span>
                             </TableCell>
                             <TableCell className="px-6 text-center">
                               <Badge className="bg-emerald-50 text-emerald-600 border border-emerald-200 font-bold px-3 py-1">
@@ -266,7 +266,7 @@ export default function CreateTablePage() {
                                       <MoreHorizontal className="h-4 w-4" />
                                     </Button>
                                   </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end" className="w-40 p-2 bg-white rounded-xl shadow-lg border border-zinc-100">
+                                  <DropdownMenuContent align="end" className="w-40 p-2 bg-surface rounded-xl shadow-lg border border-zinc-100">
                                     <DropdownMenuItem className="text-[13px] font-semibold text-black focus:bg-orange-400 focus:text-white cursor-pointer p-2 rounded-md" onClick={() => handleEditClick(t._id)}>
                                       <Edit2 className="mr-2 h-4 w-4" /> Edit Table
                                     </DropdownMenuItem>

@@ -14,8 +14,14 @@ import {
 } from "@/lib/rateLimit";
 
 function isAdminOrManager(role) {
-  const upper = String(role || "").toUpperCase();
-  return upper === "ADMIN" || upper === "SUPER ADMIN" || upper === "MANAGER";
+  const upper = String(role || "").trim().toUpperCase();
+  return (
+    upper === "ADMIN" ||
+    upper === "SUPER ADMIN" ||
+    upper === "MANAGER" ||
+    upper === "MASTER TERMINAL" ||
+    upper === "MANAGER TERMINAL"
+  );
 }
 
 async function historyWithOrderNumbers(history, restaurantId) {
@@ -495,7 +501,7 @@ export const POST = withAuth(async (request) => {
     logger.error("Failed to generate giftcards", error);
     return sendError(error, "Failed to generate giftcards", 500);
   }
-}, ["ADMIN", "MANAGER"]);
+}, ["ADMIN", "SUPER ADMIN", "MANAGER", "MASTER TERMINAL", "MANAGER TERMINAL"]);
 
 // PATCH - Issue an existing giftcard or update an issued giftcard's details/status
 export const PATCH = withAuth(async (request) => {
@@ -619,12 +625,15 @@ export const PATCH = withAuth(async (request) => {
         await sendGiftCardIssuedEmail({
           email: recipientEmail.trim(),
           recipientName,
+          recipientPhone: giftcard.recipientPhone,
           cardName: giftcard.name,
           code: giftcard.code,
           value: giftcard.value,
           issueDate: giftcard.issueDate,
           validFrom: giftcard.validFrom,
           validUntil: giftcard.validUntil,
+          paymentMethod: giftcard.paymentMethod,
+          cardType: giftcard.cardType,
         });
         emailSent = true;
       } catch (emailErr) {
@@ -643,4 +652,4 @@ export const PATCH = withAuth(async (request) => {
     logger.error("Failed to issue giftcard", error);
     return sendError(error, "Failed to issue gift card", 500);
   }
-}, ["ADMIN", "MANAGER"]);
+}, ["ADMIN", "SUPER ADMIN", "MANAGER", "MASTER TERMINAL", "MANAGER TERMINAL"]);

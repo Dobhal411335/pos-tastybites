@@ -60,10 +60,10 @@ import { joinTableNumbers } from "@/utils/orderDisplay";
 
 const STATUS_STYLES = {
   QUEUED: "bg-amber-100 text-amber-800 border-amber-200",
-  PRINTING: "bg-blue-100 text-blue-800 border-blue-200",
+  PRINTING: "bg-secondary-soft text-blue-800 border-secondary/35",
   PRINTED: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  FAILED: "bg-red-100 text-red-800 border-red-200",
-  CANCELLED: "bg-zinc-100 text-zinc-600 border-zinc-200",
+  FAILED: "bg-destructive-soft text-red-800 border-destructive/35",
+  CANCELLED: "bg-zinc-100 text-zinc-600 border-border",
 };
 
 const PRINT_TYPE_LABELS = {
@@ -74,11 +74,11 @@ const PRINT_TYPE_LABELS = {
 };
 
 const TYPE_STYLES = {
-  RECEIPT: "bg-orange-50 text-orange-700 border-orange-200",
-  KOT: "bg-blue-50 text-blue-700 border-blue-200",
+  RECEIPT: "bg-primary-soft text-primary border-primary/35",
+  KOT: "bg-secondary-soft text-secondary border-secondary/35",
   BAR_RECEIPT: "bg-purple-50 text-purple-700 border-purple-200",
   SPLIT_RECEIPT: "bg-violet-50 text-violet-800 border-violet-200",
-  STAFF_PERFORMANCE: "bg-sky-50 text-sky-700 border-sky-200",
+  STAFF_PERFORMANCE: "bg-secondary-soft text-secondary border-sky-200",
 };
 
 function employeeLabel(emp) {
@@ -111,7 +111,7 @@ function printTypeLabel(job) {
 
 function printTypeStyle(job) {
   if (job?.metadata?.isSplitReceipt) return TYPE_STYLES.SPLIT_RECEIPT;
-  return TYPE_STYLES[job?.printType] || "bg-zinc-100 text-zinc-700 border-zinc-200";
+  return TYPE_STYLES[job?.printType] || "bg-zinc-100 text-zinc-700 border-border";
 }
 
 export default function PrintJobsPage() {
@@ -514,9 +514,9 @@ export default function PrintJobsPage() {
   }, [serverStats, jobs, pagination.total, statusFilter, typeFilter, reprintOnly]);
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-8rem)] bg-zinc-50">
+    <div className="flex flex-col min-h-[calc(100vh-8rem)] bg-surface-muted">
       {/* Header - Unified with Controls & Stats Cards */}
-      <div className="bg-white border-b border-zinc-200 px-4 py-3 shrink-0 z-10 space-y-3">
+      <div className="bg-surface border-b border-border px-4 py-3 shrink-0 z-10 space-y-3">
         {/* Top Controls Row */}
         <div className="flex items-center justify-between gap-2.5 flex-wrap">
           {/* Left: Navigation, Title & Live Total */}
@@ -533,18 +533,18 @@ export default function PrintJobsPage() {
             </Button>
             <div className="h-4 w-px bg-zinc-200 hidden sm:block" />
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-zinc-900 flex items-center gap-1.5 whitespace-nowrap">
-                <Printer className="w-4.5 h-4.5 text-orange-500" />
+              <h1 className="text-base font-bold text-foreground flex items-center gap-1.5 whitespace-nowrap">
+                <Printer className="w-4.5 h-4.5 text-primary" />
                 <span>Print Jobs</span>
               </h1>
               <Badge
                 variant="outline"
                 className={`text-[11px] px-1.5 py-0 h-5 font-semibold border ${
                   isViewingToday
-                    ? "border-orange-200 bg-orange-50 text-orange-800"
+                    ? "border-primary/35 bg-primary-soft text-orange-800"
                     : isViewingAllDates
-                      ? "border-zinc-200 bg-zinc-50 text-zinc-600"
-                      : "border-sky-200 bg-sky-50 text-sky-800"
+                      ? "border-border bg-surface-muted text-zinc-600"
+                      : "border-sky-200 bg-secondary-soft text-sky-800"
                 }`}
               >
                 <CalendarDays className="w-3 h-3 mr-1" />
@@ -553,7 +553,7 @@ export default function PrintJobsPage() {
               {pagination.total > 0 && (
                 <Badge
                   variant="secondary"
-                  className="text-[11px] font-mono px-1.5 py-0 h-5 bg-zinc-100 text-zinc-600 border border-zinc-200 font-semibold"
+                  className="text-[11px] font-mono px-1.5 py-0 h-5 bg-zinc-100 text-zinc-600 border border-border font-semibold"
                 >
                   {pagination.total}
                 </Badge>
@@ -577,7 +577,7 @@ export default function PrintJobsPage() {
                     setDateFilter(next);
                     setPage(1);
                   }}
-                  className="h-8 w-40 pl-8 pr-2 text-xs bg-zinc-50 border-zinc-200 rounded-lg focus-visible:ring-1 focus-visible:ring-orange-500"
+                  className="h-8 w-40 pl-8 pr-2 text-xs bg-surface-muted border-border rounded-lg focus-visible:ring-1 focus-visible:ring-ring"
                   title="Filter by print date"
                 />
               </div>
@@ -590,7 +590,7 @@ export default function PrintJobsPage() {
                     setDateFilter(todayISO);
                     setPage(1);
                   }}
-                  className="h-8 px-2.5 text-xs font-medium border-orange-200 text-orange-700 hover:bg-orange-50"
+                  className="h-8 px-2.5 text-xs font-medium border-primary/35 text-primary hover:bg-primary-soft"
                 >
                   Today
                 </Button>
@@ -604,7 +604,7 @@ export default function PrintJobsPage() {
                     setDateFilter("all");
                     setPage(1);
                   }}
-                  className="h-8 px-2 text-xs text-zinc-500 hover:text-zinc-800"
+                  className="h-8 px-2 text-xs text-muted-foreground hover:text-zinc-800"
                   title="Show prints from all dates"
                 >
                   All
@@ -620,7 +620,7 @@ export default function PrintJobsPage() {
                 placeholder="Search Order #..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-8 pl-8 pr-7 text-xs bg-zinc-50 border-zinc-200 rounded-lg focus-visible:ring-1 focus-visible:ring-orange-500"
+                className="h-8 pl-8 pr-7 text-xs bg-surface-muted border-border rounded-lg focus-visible:ring-1 focus-visible:ring-ring"
               />
               {searchQuery && (
                 <button
@@ -642,7 +642,7 @@ export default function PrintJobsPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-8 w-32 text-xs bg-white border-zinc-200 font-medium">
+              <SelectTrigger className="h-8 w-32 text-xs bg-surface border-border font-medium">
                 <SelectValue placeholder="All Statuses" />
               </SelectTrigger>
               <SelectContent>
@@ -667,7 +667,7 @@ export default function PrintJobsPage() {
                 </SelectItem>
                 <SelectItem value="FAILED" className="text-xs">
                   <span className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-destructive inline-block" />
                     Failed
                   </span>
                 </SelectItem>
@@ -689,7 +689,7 @@ export default function PrintJobsPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-8 w-30 text-xs bg-white border-zinc-200 font-medium">
+              <SelectTrigger className="h-8 w-30 text-xs bg-surface border-border font-medium">
                 <SelectValue placeholder="All Types" />
               </SelectTrigger>
               <SelectContent>
@@ -709,7 +709,7 @@ export default function PrintJobsPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-8 w-36 text-xs bg-white border-zinc-200 font-medium">
+              <SelectTrigger className="h-8 w-36 text-xs bg-surface border-border font-medium">
                 <SelectValue placeholder="All Targets" />
               </SelectTrigger>
               <SelectContent>
@@ -734,7 +734,7 @@ export default function PrintJobsPage() {
                   setSearchQuery("");
                   setPage(1);
                 }}
-                className="h-8 px-2 text-xs text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
+                className="h-8 px-2 text-xs text-muted-foreground hover:text-zinc-900 hover:bg-surface-muted"
                 title="Reset all filters"
               >
                 <RotateCcw className="w-3.5 h-3.5 mr-1" />
@@ -751,7 +751,7 @@ export default function PrintJobsPage() {
                 fetchJobs();
               }}
               disabled={loading}
-              className="h-8 px-2.5 text-xs text-zinc-700 hover:text-zinc-900 border-zinc-200 font-medium"
+              className="h-8 px-2.5 text-xs text-zinc-700 hover:text-zinc-900 border-border font-medium"
             >
               <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
               Refresh
@@ -769,24 +769,24 @@ export default function PrintJobsPage() {
                 onClick={stat.onClick}
                 className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left min-w-0 transition-all ${
                   stat.active
-                    ? "border-orange-500 bg-orange-50/70 ring-2 ring-orange-500/20 shadow-xs"
-                    : "border-zinc-300 bg-zinc-50 hover:bg-zinc-100 hover:border-zinc-400"
+                    ? "border-primary bg-orange-50/70 ring-2 ring-orange-500/20 shadow-xs"
+                    : "border-zinc-300 bg-surface-muted hover:bg-surface-muted hover:border-zinc-400"
                 }`}
                 title={`Filter by ${stat.label}`}
               >
-                <div className="p-2 bg-orange-500 text-white rounded-lg shrink-0">
+                <div className="p-2 bg-primary text-white rounded-lg shrink-0">
                   <stat.icon className="w-6 h-6" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-zinc-900 uppercase tracking-wide truncate">
+                  <p className="text-[11px] font-bold text-foreground uppercase tracking-wide truncate">
                     {stat.short}
                     {!loading && (
-                      <span className="normal-case tracking-normal text-zinc-500 font-semibold ml-1">
+                      <span className="normal-case tracking-normal text-muted-foreground font-semibold ml-1">
                         · {stat.percent}
                       </span>
                     )}
                   </p>
-                  <p className="text-lg font-bold text-zinc-900 leading-tight tabular-nums truncate">
+                  <p className="text-lg font-bold text-foreground leading-tight tabular-nums truncate">
                     {loading ? "—" : stat.value}
                   </p>
                 </div>
@@ -801,10 +801,10 @@ export default function PrintJobsPage() {
         <div>
           {loading ? (
             <div className="flex justify-center py-20">
-              <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
             </div>
           ) : jobs.length === 0 ? (
-            <div className="text-center py-20 text-zinc-500 text-sm space-y-2">
+            <div className="text-center py-20 text-muted-foreground text-sm space-y-2">
               <p>
                 {isViewingAllDates
                   ? "No print jobs match your filters."
@@ -829,10 +829,10 @@ export default function PrintJobsPage() {
               )}
             </div>
           ) : (
-            <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-xs">
+            <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-xs">
               <Table>
-                <TableHeader className="bg-zinc-50 border-b border-zinc-200">
-                  <TableRow className="hover:bg-transparent border-b border-zinc-200">
+                <TableHeader className="bg-surface-muted border-b border-border">
+                  <TableRow className="hover:bg-transparent border-b border-border">
                     <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-600 min-w-45">
                       Order #
                     </TableHead>
@@ -913,7 +913,7 @@ export default function PrintJobsPage() {
                       >
                         {/* Order # */}
                         <TableCell className="py-3 px-3 align-middle">
-                          <div className="font-semibold text-zinc-900 flex items-center gap-1.5 flex-wrap">
+                          <div className="font-semibold text-foreground flex items-center gap-1.5 flex-wrap">
                             <span>#{orderNum}</span>
                             {job.metadata?.isSplitReceipt && (
                               <Badge
@@ -930,7 +930,7 @@ export default function PrintJobsPage() {
                             {isReprintChild && (
                               <Badge
                                 variant="outline"
-                                className="text-[9px] px-1.5 py-0 h-4 border-orange-200 text-orange-700 bg-orange-50 font-medium"
+                                className="text-[9px] px-1.5 py-0 h-4 border-primary/35 text-primary bg-primary-soft font-medium"
                               >
                                 Reprint
                               </Badge>
@@ -940,7 +940,7 @@ export default function PrintJobsPage() {
                             partyLabel ||
                             guestCount != null ||
                             job.metadata?.isSplitReceipt) && (
-                            <div className="text-[11px] text-zinc-500 font-normal mt-0.5 leading-snug">
+                            <div className="text-[11px] text-muted-foreground font-normal mt-0.5 leading-snug">
                               {job.metadata?.isSplitReceipt && (
                                 <span className="text-violet-700 font-semibold">
                                   {job.metadata.splitName || "Payer"}
@@ -1011,7 +1011,7 @@ export default function PrintJobsPage() {
                           </Badge>
                           {job.errorMessage && (
                             <span
-                              className="block text-[10px] text-red-600 truncate max-w-32.5 mt-0.5"
+                              className="block text-[10px] text-destructive truncate max-w-32.5 mt-0.5"
                               title={job.errorMessage}
                             >
                               {job.errorMessage}
@@ -1041,10 +1041,10 @@ export default function PrintJobsPage() {
                               asChild
                               variant="outline"
                               size="sm"
-                              className="h-8 px-2.5 text-xs font-medium text-zinc-700 hover:text-zinc-900 border-zinc-200"
+                              className="h-8 px-2.5 text-xs font-medium text-zinc-700 hover:text-zinc-900 border-border"
                             >
                               <Link href={`/sales/print-jobs/${job._id}`}>
-                                <Eye className="w-3.5 h-3.5 mr-1 text-zinc-500" />
+                                <Eye className="w-3.5 h-3.5 mr-1 text-muted-foreground" />
                                 View
                               </Link>
                             </Button>
@@ -1053,7 +1053,7 @@ export default function PrintJobsPage() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 px-2.5 text-xs text-red-700 border-red-200 hover:bg-red-50 hover:text-red-800"
+                                className="h-8 px-2.5 text-xs text-destructive border-destructive/35 hover:bg-destructive-soft hover:text-red-800"
                                 disabled={busy}
                                 onClick={() => handleRetry(job._id)}
                                 title="Requeue this failed job"
@@ -1071,7 +1071,7 @@ export default function PrintJobsPage() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 px-2.5 text-xs text-zinc-700 border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900"
+                                className="h-8 px-2.5 text-xs text-zinc-700 border-zinc-300 hover:bg-surface-muted hover:text-zinc-900"
                                 disabled={busy}
                                 onClick={() => handleCancel(job._id)}
                                 title="Cancel this queued job so it will not print"
@@ -1088,12 +1088,12 @@ export default function PrintJobsPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-8 px-2.5 text-xs font-semibold text-orange-700 border-orange-200 bg-orange-50/50 hover:bg-orange-100 hover:text-orange-800"
+                              className="h-8 px-2.5 text-xs font-semibold text-primary border-primary/35 bg-orange-50/50 hover:bg-primary-soft hover:text-orange-800"
                               disabled={busy || reprinting}
                               onClick={() => setReprintTarget(job)}
                               title="Print this ticket again as a new print job"
                             >
-                              <Printer className="w-3.5 h-3.5 mr-1 text-orange-600" />
+                              <Printer className="w-3.5 h-3.5 mr-1 text-primary" />
                               Print Again
                             </Button>
                           </div>
@@ -1109,10 +1109,10 @@ export default function PrintJobsPage() {
 
         {/* Server Pagination Bar */}
         {pagination.totalPages > 1 && (
-          <div className="bg-white border border-zinc-200 rounded-lg p-2.5 mt-3 flex items-center justify-between text-xs text-zinc-600">
+          <div className="bg-surface border border-border rounded-lg p-2.5 mt-3 flex items-center justify-between text-xs text-zinc-600">
             <div>
-              Page <span className="font-semibold text-zinc-900">{pagination.page}</span> of{" "}
-              <span className="font-semibold text-zinc-900">{pagination.totalPages}</span>
+              Page <span className="font-semibold text-foreground">{pagination.page}</span> of{" "}
+              <span className="font-semibold text-foreground">{pagination.totalPages}</span>
               {" "}({pagination.total} total)
             </div>
 
@@ -1149,8 +1149,8 @@ export default function PrintJobsPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-zinc-900">
-              <Printer className="w-5 h-5 text-orange-500" />
+            <AlertDialogTitle className="flex items-center gap-2 text-foreground">
+              <Printer className="w-5 h-5 text-primary" />
               Print this ticket again?
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -1159,24 +1159,24 @@ export default function PrintJobsPage() {
                   A new print job will be queued for this order. The original print job record will remain unchanged for audit and history.
                 </p>
                 {reprintTarget && (
-                  <div className="bg-zinc-50 border border-zinc-200 rounded-lg p-3 text-xs space-y-1.5 text-zinc-700 mt-2">
+                  <div className="bg-surface-muted border border-border rounded-lg p-3 text-xs space-y-1.5 text-zinc-700 mt-2">
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Order:</span>
-                      <span className="font-semibold text-zinc-900">#{orderLabel(reprintTarget)}</span>
+                      <span className="text-muted-foreground">Order:</span>
+                      <span className="font-semibold text-foreground">#{orderLabel(reprintTarget)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Type:</span>
-                      <span className="font-semibold text-zinc-900">
+                      <span className="text-muted-foreground">Type:</span>
+                      <span className="font-semibold text-foreground">
                         {PRINT_TYPE_LABELS[reprintTarget.printType] || reprintTarget.printType}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Target:</span>
-                      <span className="font-semibold text-zinc-900">{reprintTarget.printerTarget}</span>
+                      <span className="text-muted-foreground">Target:</span>
+                      <span className="font-semibold text-foreground">{reprintTarget.printerTarget}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-500">Original Job ID:</span>
-                      <span className="font-mono text-zinc-500 text-[11px]">{String(reprintTarget._id)}</span>
+                      <span className="text-muted-foreground">Original Job ID:</span>
+                      <span className="font-mono text-muted-foreground text-[11px]">{String(reprintTarget._id)}</span>
                     </div>
                   </div>
                 )}
@@ -1186,7 +1186,7 @@ export default function PrintJobsPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={reprinting}>Cancel</AlertDialogCancel>
             <Button
-              className="bg-orange-500 hover:bg-orange-600 text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
               disabled={reprinting}
               onClick={handleConfirmPrintAgain}
             >

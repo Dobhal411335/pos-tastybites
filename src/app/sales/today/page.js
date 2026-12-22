@@ -88,7 +88,7 @@ function getPaymentType(order) {
     return {
       label: "Waived",
       Icon: Wallet,
-      className: "bg-slate-50 text-slate-700 border-slate-200",
+      className: "bg-surface-muted text-slate-700 border-border",
     };
   }
 
@@ -189,7 +189,7 @@ function getPaymentType(order) {
     return {
       label: `${cardPart} + Cash`,
       Icon: CreditCard,
-      className: "bg-sky-50 text-sky-700 border-sky-200",
+      className: "bg-secondary-soft text-secondary border-sky-200",
     };
   }
 
@@ -198,7 +198,7 @@ function getPaymentType(order) {
     return {
       label: cardBrand ? `Card · ${cardBrand}` : "Card",
       Icon: CreditCard,
-      className: "bg-sky-50 text-sky-700 border-sky-200",
+      className: "bg-secondary-soft text-secondary border-sky-200",
     };
   }
 
@@ -219,7 +219,7 @@ function getPaymentType(order) {
   return {
     label: fallbackLabel,
     Icon: Wallet,
-    className: "bg-zinc-100 text-zinc-700 border-zinc-200",
+    className: "bg-zinc-100 text-zinc-700 border-border",
   };
 }
 
@@ -236,8 +236,8 @@ export default function TodayOrdersPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-[calc(100vh-60px)] w-full items-center justify-center bg-zinc-50">
-          <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+        <div className="flex h-[calc(100vh-60px)] w-full items-center justify-center bg-surface-muted">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       }
     >
@@ -446,7 +446,7 @@ function TodayOrdersPageContent() {
         value: `$${totals.card.toFixed(2)}`,
         count: counts.card,
         icon: CreditCard,
-        iconColor: "text-sky-600",
+        iconColor: "text-secondary",
       },
       {
         key: "gift",
@@ -467,9 +467,9 @@ function TodayOrdersPageContent() {
     switch (status?.toUpperCase()) {
       case "PENDING": return "bg-amber-100 text-amber-700";
       case "CONFIRMED": return "bg-emerald-100 text-emerald-700";
-      case "CANCELLED": return "bg-red-100 text-red-700";
+      case "CANCELLED": return "bg-destructive-soft text-destructive";
       case "WAIVED": return "bg-slate-100 text-slate-700";
-      case "PAID": return "bg-blue-100 text-blue-700";
+      case "PAID": return "bg-secondary-soft text-secondary";
       case "COMPLETED": return "bg-emerald-100 text-emerald-700";
       default: return "bg-zinc-100 text-zinc-700";
     }
@@ -479,7 +479,7 @@ function TodayOrdersPageContent() {
     switch (paymentStatus?.toUpperCase()) {
       case "PAID": return "bg-emerald-100 text-emerald-800 border-emerald-200";
       case "PARTIAL": return "bg-amber-100 text-amber-800 border-amber-200";
-      case "REFUNDED": return "bg-red-100 text-red-800 border-red-200";
+      case "REFUNDED": return "bg-destructive-soft text-red-800 border-destructive/35";
       default: return "bg-rose-100 text-rose-800 border-rose-200";
     }
   };
@@ -497,9 +497,9 @@ function TodayOrdersPageContent() {
 
   const getTypeIconBg = (order) => {
     const source = order?.source || "POS";
-    if (source === "WALK_IN") return "bg-orange-500";
+    if (source === "WALK_IN") return "bg-primary";
     if (source === "STAFF") return "bg-indigo-500";
-    if (source === "ONLINE") return "bg-sky-500";
+    if (source === "ONLINE") return "bg-secondary";
     if (order?.tableSession || order?.tableNo) return "bg-emerald-500";
     return "bg-orange-400";
   };
@@ -855,20 +855,20 @@ function TodayOrdersPageContent() {
     "";
 
   return (
-    <div className="h-full min-h-0 flex overflow-hidden bg-zinc-50 font-sans">
+    <div className="h-full min-h-0 flex overflow-hidden bg-surface-muted font-sans">
 
       {/* MAIN LIST AREA */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
 
         {/* HEADER & FILTERS */}
-        <div className="bg-white px-4 py-3 border-b border-zinc-200 shrink-0 space-y-3">
+        <div className="bg-surface px-4 py-3 border-b border-border shrink-0 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <SalesNavMenuButton className="h-10 w-10" />
-              <Button variant="ghost" onClick={() => router.push("/floor")} className="h-10 px-2 border bg-red-500 hover:bg-red-600 text-white shrink-0">
+              <Button variant="ghost" onClick={() => router.push("/floor")} className="h-10 px-2 border bg-destructive hover:bg-destructive-hover text-white shrink-0">
                 <ArrowLeft className="w-4 h-4 mr-1" /> Floor
               </Button>
-              <h1 className="text-xl font-bold text-zinc-900 leading-none truncate py-1">
+              <h1 className="text-xl font-bold text-foreground leading-none truncate py-1">
                 {isViewingToday
                   ? "Today's Orders"
                   : selectedDate === yesterdayStr
@@ -878,7 +878,7 @@ function TodayOrdersPageContent() {
             </div>
 
             <div className="flex flex-wrap gap-2 items-center shrink-0">
-              <div className="flex items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
+              <div className="flex items-center gap-1 rounded-xl border border-border bg-surface-muted p-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -887,7 +887,7 @@ function TodayOrdersPageContent() {
                   }}
                   className={`h-8 rounded-lg px-2.5 text-xs font-bold transition-colors ${
                     isViewingToday
-                      ? "bg-orange-500 text-white"
+                      ? "bg-primary text-white"
                       : "text-zinc-600 hover:bg-zinc-200/70"
                   }`}
                 >
@@ -901,7 +901,7 @@ function TodayOrdersPageContent() {
                   }}
                   className={`h-8 rounded-lg px-2.5 text-xs font-bold transition-colors ${
                     selectedDate === yesterdayStr
-                      ? "bg-orange-500 text-white"
+                      ? "bg-primary text-white"
                       : "text-zinc-600 hover:bg-zinc-200/70"
                   }`}
                 >
@@ -917,12 +917,12 @@ function TodayOrdersPageContent() {
                     setSelectedDate(e.target.value);
                   }}
                   aria-label="Filter orders by date"
-                  className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-xs font-bold text-zinc-800 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-bold text-zinc-800 focus:outline-none focus:ring-1 focus:ring-orange-500"
                 />
               </div>
               <Button
                 variant="outline"
-                className="h-10 rounded-xl border-zinc-200 px-4"
+                className="h-10 rounded-xl border-border px-4"
                 onClick={() => fetchOrders({ silent: true })}
                 disabled={refreshing || loading}
               >
@@ -933,7 +933,7 @@ function TodayOrdersPageContent() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
                 <Input
                   placeholder="Search ID, name, table..."
-                  className="pl-9 w-40 md:w-56 bg-zinc-50 border border-orange-500 font-semibold rounded-xl h-10 text-sm focus-visible:ring-1 focus-visible:ring-orange-500"
+                  className="pl-9 w-40 md:w-56 bg-surface-muted border border-primary font-semibold rounded-xl h-10 text-sm focus-visible:ring-1 focus-visible:ring-ring"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -944,27 +944,27 @@ function TodayOrdersPageContent() {
           <div className="overflow-x-auto no-scrollbar">
             <div className="grid grid-cols-7 gap-2 min-w-[820px] h-20">
               {stats.map((stat) => (
-                <div key={stat.label} className="flex items-center gap-2.5 rounded-xl border border-zinc-500 bg-zinc-50 px-3 py-2.5 min-w-0">
-                  <div className="p-2 bg-orange-500 text-white rounded-lg shrink-0">
+                <div key={stat.label} className="flex items-center gap-2.5 rounded-xl border border-zinc-500 bg-surface-muted px-3 py-2.5 min-w-0">
+                  <div className="p-2 bg-primary text-white rounded-lg shrink-0">
                     <stat.icon className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-zinc-900 uppercase tracking-wide truncate">{stat.short}</p>
-                    <p className="text-lg font-bold text-zinc-900 leading-tight tabular-nums truncate">{loading ? "—" : stat.value}</p>
+                    <p className="text-[11px] font-bold text-foreground uppercase tracking-wide truncate">{stat.short}</p>
+                    <p className="text-lg font-bold text-foreground leading-tight tabular-nums truncate">{loading ? "—" : stat.value}</p>
                   </div>
                 </div>
               ))}
               {paymentStats.map((stat) => (
-                <div key={stat.key} className="flex items-center gap-2.5 rounded-xl border border-zinc-500 bg-zinc-50 px-3 py-2.5 min-w-0">
-                  <div className={`p-2 rounded-lg shrink-0 bg-orange-500 text-white ${stat.iconColor}`}>
+                <div key={stat.key} className="flex items-center gap-2.5 rounded-xl border border-zinc-500 bg-surface-muted px-3 py-2.5 min-w-0">
+                  <div className={`p-2 rounded-lg shrink-0 bg-primary text-white ${stat.iconColor}`}>
                     <stat.icon className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-zinc-900 uppercase tracking-wide truncate">
+                    <p className="text-[11px] font-bold text-foreground uppercase tracking-wide truncate">
                       {stat.label}
-                      {!loading && <span className="normal-case tracking-normal text-zinc-900"> · {stat.count}</span>}
+                      {!loading && <span className="normal-case tracking-normal text-foreground"> · {stat.count}</span>}
                     </p>
-                    <p className="text-lg font-bold text-zinc-900 leading-tight tabular-nums truncate">{loading ? "—" : stat.value}</p>
+                    <p className="text-lg font-bold text-foreground leading-tight tabular-nums truncate">{loading ? "—" : stat.value}</p>
                   </div>
                 </div>
               ))}
@@ -979,7 +979,7 @@ function TodayOrdersPageContent() {
                 onClick={() => selectTab(status)}
                 className={`px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-colors ${activeTab === status
                     ? "bg-zinc-900 text-white shadow-sm"
-                    : "bg-zinc-200 text-zinc-900 border hover:bg-zinc-300"
+                    : "bg-zinc-200 text-foreground border hover:bg-zinc-300"
                   }`}
               >
                 {status}
@@ -1001,17 +1001,17 @@ function TodayOrdersPageContent() {
             )}
             {loading ? (
               <div className="flex justify-center items-center py-20">
-                <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
               </div>
             ) : filteredOrders.length === 0 ? (
-              <div className="text-center py-20 bg-white rounded-2xl border border-zinc-200 border-dashed">
+              <div className="text-center py-20 bg-surface rounded-2xl border border-border border-dashed">
                 <ShoppingBag className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
-                <h3 className="text-lg font-bold text-zinc-900">
+                <h3 className="text-lg font-bold text-foreground">
                   {isViewingToday
                     ? "No orders found today"
                     : `No orders found for ${selectedDate}`}
                 </h3>
-                <p className="text-zinc-500 text-sm mt-1">
+                <p className="text-muted-foreground text-sm mt-1">
                   {isViewingToday
                     ? "Orders placed today will appear here."
                     : "Try selecting another date."}
@@ -1036,9 +1036,9 @@ function TodayOrdersPageContent() {
                   <div
                     key={order._id}
                     onClick={() => setSelectedOrder(order)}
-                    className={`bg-white p-4 rounded-2xl border transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 group ${selectedOrder?._id === order._id
-                        ? "border-orange-500 ring-1 ring-orange-500 shadow-md"
-                        : "border-zinc-200 hover:border-orange-300 hover:shadow-sm"
+                    className={`bg-surface p-4 rounded-2xl border transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 group ${selectedOrder?._id === order._id
+                        ? "border-primary ring-1 ring-primary shadow-md"
+                        : "border-border hover:border-primary/60 hover:shadow-sm"
                       }`}
                   >
                     <div className="flex items-center gap-4 min-w-0 flex-1">
@@ -1047,7 +1047,7 @@ function TodayOrdersPageContent() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-zinc-900">Order #{order.orderNumber}</span>
+                          <span className="font-bold text-foreground">Order #{order.orderNumber}</span>
                           {order.isPriorDay && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-amber-300 bg-amber-50 text-[11px] font-bold uppercase tracking-wider text-amber-800">
                               Previous Day
@@ -1059,7 +1059,7 @@ function TodayOrdersPageContent() {
                             {orderTypeLabel}
                           </span>
                           {firstOfferName && (
-                            <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-md border border-orange-300 bg-orange-50 text-[12px] font-bold uppercase tracking-wider text-orange-700">
+                            <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-md border border-primary/35 bg-primary-soft text-[12px] font-bold uppercase tracking-wider text-primary">
                               <Gift className="w-3 h-3" />
                               Offer
                             </span>
@@ -1101,18 +1101,18 @@ function TodayOrdersPageContent() {
                           {partyLabel && (
                             <>
                               <span className="w-1 h-1 rounded-full bg-zinc-300"></span>
-                              <span className="font-semibold text-zinc-500">{partyLabel}</span>
+                              <span className="font-semibold text-muted-foreground">{partyLabel}</span>
                             </>
                           )}
                         </div>
-                        <div className="flex items-center gap-3 text-sm font-semibold text-zinc-500 mt-1 uppercase tracking-wider flex-wrap">
+                        <div className="flex items-center gap-3 text-sm font-semibold text-muted-foreground mt-1 uppercase tracking-wider flex-wrap">
                           <span className="flex items-center gap-1">
                             <Clock className="w-4 h-4" />{" "}
                             {formatTimeInRestaurantTz(order.createdAt)}
                           </span>
                           {placerName && <span className="normal-case tracking-normal">{placerName}</span>}
                           <span>{order.items?.length || 0} Items</span>
-                          {tip > 0 && <span className="text-orange-600 normal-case tracking-normal">Tip ${tip.toFixed(2)}</span>}
+                          {tip > 0 && <span className="text-primary normal-case tracking-normal">Tip ${tip.toFixed(2)}</span>}
                         </div>
                        
                       </div>
@@ -1120,7 +1120,7 @@ function TodayOrdersPageContent() {
 
                     <div className="flex items-center gap-3 sm:gap-4 justify-between sm:justify-end border-t sm:border-none pt-3 sm:pt-0 border-zinc-100 mt-2 sm:mt-0">
                       <div className="text-right">
-                        <div className="font-bold text-lg text-zinc-900">${getOrderGrandTotal(order).toFixed(2)}</div>
+                        <div className="font-bold text-lg text-foreground">${getOrderGrandTotal(order).toFixed(2)}</div>
                       </div>
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold uppercase tracking-wider whitespace-nowrap ${paymentType.className}`}>
                         <PaymentIcon className="w-3.5 h-3.5 shrink-0" />
@@ -1160,14 +1160,14 @@ function TodayOrdersPageContent() {
             label: "Create KOT",
             onClick: handleSendOnlineKot,
             loading: isSendingOnlineKot,
-            className: "bg-blue-600 hover:bg-blue-700 text-white",
+            className: "bg-secondary hover:bg-secondary-hover text-white",
           },
           canMarkOnlineReady && {
             key: "mark-online-ready",
             label: "Mark Ready",
             onClick: handleMarkOnlineReady,
             loading: isMarkingOnlineReady,
-            className: "bg-sky-600 hover:bg-sky-700 text-white",
+            className: "bg-secondary hover:bg-secondary-hover text-white",
           },
           canReprintOnlineKot && {
             key: "reprint-kot",
@@ -1179,7 +1179,7 @@ function TodayOrdersPageContent() {
               setPendingReleaseAfterPrint(false);
               setIsPrintModalOpen(true);
             },
-            className: "border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100",
+            className: "border-secondary/35 bg-secondary-soft text-blue-800 hover:bg-secondary-soft",
           },
           canEditOrders &&
             selectedOrder?._id && {
@@ -1196,14 +1196,14 @@ function TodayOrdersPageContent() {
             key: "pay-now",
             label: canPayOnline ? "Pay / Print Bill" : "Pay Now",
             onClick: openPaymentModal,
-            className: "bg-red-600 hover:bg-red-700 text-white",
+            className: "bg-destructive hover:bg-destructive-hover text-white",
           },
           canPrintPrePaymentBill && {
             key: "print-bill",
             label: "Print Bill",
             icon: Printer,
             onClick: handlePrintBill,
-            className: "bg-orange-500 hover:bg-orange-600 text-white",
+            className: "bg-primary hover:bg-primary-hover text-white",
           },
           canWaive && {
             key: "waive",
@@ -1228,7 +1228,7 @@ function TodayOrdersPageContent() {
               setReleaseOrder(selectedOrder);
               setIsReleaseModalOpen(true);
             },
-            className: "bg-orange-500 hover:bg-orange-600 text-white",
+            className: "bg-primary hover:bg-primary-hover text-white",
           },
         ]}
       />
@@ -1281,10 +1281,10 @@ function TodayOrdersPageContent() {
 
       {isReleaseModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl">
+          <div className="bg-surface rounded-2xl w-full max-w-md shadow-2xl">
             <div className="p-5 border-b border-zinc-100">
-              <h2 className="text-lg font-bold text-zinc-900">Release Table?</h2>
-              <p className="text-sm font-semibold text-zinc-500 mt-1">
+              <h2 className="text-lg font-bold text-foreground">Release Table?</h2>
+              <p className="text-sm font-semibold text-muted-foreground mt-1">
                 Payment is complete
                 {releaseTableLabel ? ` for ${releaseTableLabel}` : ""}.
                 Do you want to release this table now, or stay on this order?
@@ -1295,14 +1295,14 @@ function TodayOrdersPageContent() {
                 variant="outline"
                 disabled={isReleasingTable}
                 onClick={() => handleReleaseTable(false)}
-                className="flex-1 h-12 rounded-xl font-bold border-zinc-200 text-zinc-700 shadow-none"
+                className="flex-1 h-12 rounded-xl font-bold border-border text-zinc-700 shadow-none"
               >
                 Stay on Order
               </Button>
               <Button
                 disabled={isReleasingTable}
                 onClick={() => handleReleaseTable(true)}
-                className="flex-1 h-12 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-none"
+                className="flex-1 h-12 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold shadow-none"
               >
                 {isReleasingTable ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -1317,24 +1317,24 @@ function TodayOrdersPageContent() {
 
       {isWaiveModalOpen && selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl">
+          <div className="bg-surface rounded-2xl w-full max-w-md shadow-2xl">
             <div className="p-5 border-b border-zinc-100">
-              <h2 className="text-lg font-bold text-zinc-900">Waive Off Bill?</h2>
-              <p className="text-sm font-semibold text-zinc-500 mt-1">
+              <h2 className="text-lg font-bold text-foreground">Waive Off Bill?</h2>
+              <p className="text-sm font-semibold text-muted-foreground mt-1">
                 Order #{selectedOrder.orderNumber}
                 {selectedOrder.tableNo ? ` · ${selectedOrder.tableNo}` : ""}. Enter a reason to waive this unpaid bill.
               </p>
             </div>
             <div className="p-5 space-y-3">
-              <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider">
-                Reason <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                Reason <span className="text-destructive">*</span>
               </label>
               <textarea
                 value={waiveReason}
                 onChange={(e) => setWaiveReason(e.target.value)}
                 rows={4}
                 placeholder="e.g. Customer refused to pay after food was served"
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-slate-400 resize-none"
+                className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm font-medium text-foreground placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-slate-400 resize-none"
                 disabled={isWaiving}
               />
             </div>
@@ -1346,7 +1346,7 @@ function TodayOrdersPageContent() {
                   setIsWaiveModalOpen(false);
                   setWaiveReason("");
                 }}
-                className="flex-1 h-12 rounded-xl font-bold border-zinc-200 text-zinc-700 shadow-none"
+                className="flex-1 h-12 rounded-xl font-bold border-border text-zinc-700 shadow-none"
               >
                 Cancel
               </Button>

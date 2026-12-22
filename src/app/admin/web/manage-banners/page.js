@@ -276,14 +276,14 @@ const ManageBanners = () => {
       <div className="mb-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <div className="space-y-2">
           <div className="mb-2 flex items-center gap-2">
-            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-widest text-blue-700 shadow-sm">
+            <span className="rounded-full bg-secondary-soft px-3 py-1 text-xs font-bold uppercase tracking-widest text-secondary shadow-sm">
               Web Settings
             </span>
           </div>
-          <h1 className="text-4xl font-black tracking-tight text-slate-900 drop-shadow-sm md:text-5xl">
+          <h1 className="text-4xl font-black tracking-tight text-foreground drop-shadow-sm md:text-5xl">
             Hero Banners
           </h1>
-          <p className="mt-2 font-medium text-slate-500">
+          <p className="mt-2 font-medium text-muted-foreground">
             Upload homepage hero images and set the click-through link for each
             banner. Add as many as you need — they rotate on the landing page.
           </p>
@@ -293,7 +293,7 @@ const ManageBanners = () => {
             type="button"
             variant="outline"
             onClick={handleCancelEdit}
-            className="h-11 rounded-xl border-slate-200 px-6 font-bold text-slate-600 transition-colors hover:bg-slate-50"
+            className="h-11 rounded-xl border-border px-6 font-bold text-slate-600 transition-colors hover:bg-surface-muted"
           >
             Cancel Editing
           </Button>
@@ -302,7 +302,7 @@ const ManageBanners = () => {
 
       <div className="space-y-8">
         <div className="w-full">
-          <Card className="overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <Card className="overflow-hidden rounded-2xl border border-slate-200/60 bg-surface shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
             <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
               <div className="flex items-center gap-2">
                 <LayoutTemplate className="h-5 w-5 text-slate-400" />
@@ -310,7 +310,7 @@ const ManageBanners = () => {
                   {editingId ? "Edit Banner" : "Add New Banner"}
                 </CardTitle>
               </div>
-              <CardDescription className="text-slate-500">
+              <CardDescription className="text-muted-foreground">
                 Only an image and a destination URL are required.
               </CardDescription>
             </CardHeader>
@@ -318,7 +318,7 @@ const ManageBanners = () => {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid gap-2">
                   <Label className="ml-1 text-sm font-medium text-slate-600">
-                    Link URL <span className="text-red-500">*</span>
+                    Link URL <span className="text-destructive">*</span>
                   </Label>
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <Input
@@ -327,19 +327,19 @@ const ManageBanners = () => {
                       value={formData.link}
                       onChange={handleChange}
                       required
-                      className="h-11 flex-1 rounded-xl border-slate-200 bg-slate-50/50 transition-colors hover:bg-slate-50 focus-visible:border-slate-400 focus-visible:ring-slate-200"
+                      className="h-11 flex-1 rounded-xl border-border bg-slate-50/50 transition-colors hover:bg-surface-muted focus-visible:border-slate-400 focus-visible:ring-slate-200"
                     />
                     <Button
                       type="button"
                       variant="outline"
                       onClick={openOfferPicker}
-                      className="h-11 shrink-0 rounded-xl border-slate-200 px-4 font-semibold text-slate-700 hover:bg-slate-50"
+                      className="h-11 shrink-0 rounded-xl border-border px-4 font-semibold text-slate-700 hover:bg-surface-muted"
                     >
-                      <Tag className="mr-2 h-4 w-4 text-orange-500" />
+                      <Tag className="mr-2 h-4 w-4 text-primary" />
                       Pick offer
                     </Button>
                   </div>
-                  <p className="ml-1 text-xs text-slate-500">
+                  <p className="ml-1 text-xs text-muted-foreground">
                     Pick an active offer to set{" "}
                     <span className="font-mono text-slate-700">/menu?offer=slug</span>, or
                     type any URL manually.
@@ -348,7 +348,7 @@ const ManageBanners = () => {
 
                 <div className="space-y-3">
                   <Label className="ml-1 text-sm font-medium text-slate-600">
-                    Banner Image <span className="text-red-500">*</span>
+                    Banner Image <span className="text-destructive">*</span>
                   </Label>
 
                   <input
@@ -366,27 +366,27 @@ const ManageBanners = () => {
                       }
                       className={`flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-6 transition-colors ${
                         uploading
-                          ? "cursor-default border-slate-200 bg-slate-50"
-                          : "cursor-pointer border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-50"
+                          ? "cursor-default border-border bg-surface-muted"
+                          : "cursor-pointer border-border bg-slate-50/50 hover:border-slate-300 hover:bg-surface-muted"
                       }`}
                     >
                       {uploading ? (
                         <>
-                          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+                          <div className="h-8 w-8 animate-spin rounded-full border-4 border-secondary border-t-transparent" />
                           <p className="text-sm font-medium text-slate-600">
                             Uploading...
                           </p>
                         </>
                       ) : (
                         <>
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm">
-                            <UploadCloud className="h-5 w-5 text-blue-600" />
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface shadow-sm">
+                            <UploadCloud className="h-5 w-5 text-secondary" />
                           </div>
                           <div className="text-center">
                             <p className="text-sm font-medium text-slate-700">
                               Click to upload image
                             </p>
-                            <p className="mt-1 text-xs text-slate-500">
+                            <p className="mt-1 text-xs text-muted-foreground">
                               Recommended: 1200×900 px or similar
                             </p>
                           </div>
@@ -408,7 +408,7 @@ const ManageBanners = () => {
                           variant="destructive"
                           size="icon"
                           onClick={handleRemoveImage}
-                          className="h-10 w-10 rounded-full bg-red-500 text-white shadow-lg"
+                          className="h-10 w-10 rounded-full bg-destructive text-white shadow-lg"
                         >
                           <Trash2Icon className="h-4 w-4" />
                         </Button>
@@ -436,7 +436,7 @@ const ManageBanners = () => {
         </div>
 
         <div className="w-full">
-          <Card className="h-full overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <Card className="h-full overflow-hidden rounded-2xl border border-slate-200/60 bg-surface shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
             <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
               <div className="flex items-center gap-2">
                 <ImageIcon className="h-5 w-5 text-slate-400" />
@@ -447,7 +447,7 @@ const ManageBanners = () => {
                   </span>
                 </CardTitle>
               </div>
-              <CardDescription className="mt-1 text-slate-500">
+              <CardDescription className="mt-1 text-muted-foreground">
                 These images appear in the homepage hero carousel.
               </CardDescription>
             </CardHeader>
@@ -457,7 +457,7 @@ const ManageBanners = () => {
                   {banners.map((banner) => (
                     <div
                       key={banner._id}
-                      className="group relative overflow-hidden rounded-[20px] border border-slate-100 bg-white shadow-sm transition-all duration-300 hover:border-slate-200 hover:shadow-md"
+                      className="group relative overflow-hidden rounded-[20px] border border-slate-100 bg-surface shadow-sm transition-all duration-300 hover:border-slate-200 hover:shadow-md"
                     >
                       <div className="relative aspect-4/3 w-full overflow-hidden bg-slate-100">
                         <Image
@@ -468,7 +468,7 @@ const ManageBanners = () => {
                         />
                       </div>
                       <div className="p-5">
-                        <div className="mb-5 flex items-center gap-1.5 text-sm text-slate-500">
+                        <div className="mb-5 flex items-center gap-1.5 text-sm text-muted-foreground">
                           <LinkIcon className="h-3.5 w-3.5 shrink-0" />
                           <span className="truncate" title={banner.link}>
                             {banner.link}
@@ -478,7 +478,7 @@ const ManageBanners = () => {
                           <Button
                             variant="outline"
                             onClick={() => handleEdit(banner)}
-                            className="h-9 flex-1 rounded-xl border-slate-200 font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                            className="h-9 flex-1 rounded-xl border-border font-medium text-slate-600 transition-colors hover:bg-surface-muted hover:text-slate-900"
                           >
                             <PencilIcon className="mr-2 h-3.5 w-3.5" />
                             Edit
@@ -489,7 +489,7 @@ const ManageBanners = () => {
                             onClick={() =>
                               handleDelete(banner._id, banner.image?.key)
                             }
-                            className="h-9 w-9 shrink-0 rounded-xl bg-red-500 text-white transition-colors hover:bg-red-600"
+                            className="h-9 w-9 shrink-0 rounded-xl bg-destructive text-white transition-colors hover:bg-destructive-hover"
                           >
                             <Trash2Icon className="h-4 w-4" />
                           </Button>
@@ -506,7 +506,7 @@ const ManageBanners = () => {
                   <h3 className="mb-1 text-lg font-medium text-slate-800">
                     No banners yet
                   </h3>
-                  <p className="text-slate-500">
+                  <p className="text-muted-foreground">
                     Add a hero banner image and link using the form above.
                   </p>
                 </div>
@@ -527,10 +527,10 @@ const ManageBanners = () => {
       <Dialog open={offerPickerOpen} onOpenChange={setOfferPickerOpen}>
         <DialogContent className="max-h-[85vh] max-w-lg overflow-hidden p-0 sm:rounded-2xl">
           <DialogHeader className="border-b border-slate-100 px-6 py-5">
-            <DialogTitle className="text-lg font-bold text-slate-900">
+            <DialogTitle className="text-lg font-bold text-foreground">
               Choose an active offer
             </DialogTitle>
-            <DialogDescription className="text-sm text-slate-500">
+            <DialogDescription className="text-sm text-muted-foreground">
               Selecting an offer fills the banner link with its slug so the menu can
               open filtered to that offer.
             </DialogDescription>
@@ -538,12 +538,12 @@ const ManageBanners = () => {
 
           <div className="max-h-[60vh] overflow-y-auto px-4 py-4">
             {loadingOffers ? (
-              <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
+              <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
                 <Loader2 className="h-5 w-5 animate-spin" />
                 Loading offers…
               </div>
             ) : activeOffers.length === 0 ? (
-              <div className="py-16 text-center text-sm text-slate-500">
+              <div className="py-16 text-center text-sm text-muted-foreground">
                 No active offers found. Create one under Promotions → Offers.
               </div>
             ) : (
@@ -555,7 +555,7 @@ const ManageBanners = () => {
                       <button
                         type="button"
                         onClick={() => handleSelectOffer(offer)}
-                        className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 text-left transition-colors hover:border-orange-200 hover:bg-orange-50/40"
+                        className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-surface p-3 text-left transition-colors hover:border-orange-200 hover:bg-orange-50/40"
                       >
                         <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                           {offer.image?.url ? (
@@ -572,14 +572,14 @@ const ManageBanners = () => {
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-slate-900">
+                          <p className="truncate text-sm font-semibold text-foreground">
                             {offer.name}
                           </p>
-                          <p className="truncate font-mono text-xs text-slate-500">
+                          <p className="truncate font-mono text-xs text-muted-foreground">
                             /menu?offer={slug || "—"}
                           </p>
                         </div>
-                        <span className="shrink-0 text-sm font-bold text-orange-600">
+                        <span className="shrink-0 text-sm font-bold text-primary">
                           ${Number(offer.price || 0).toFixed(2)}
                         </span>
                       </button>

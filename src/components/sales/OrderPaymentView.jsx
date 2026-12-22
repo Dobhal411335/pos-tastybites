@@ -2578,30 +2578,30 @@ export default function OrderPaymentView({
         selectedSplit.seatNumbers.length > 1));
   return (
     <>
-      <div className="flex h-full min-h-0 w-full flex-col bg-zinc-50">
+      <div className="flex h-full min-h-0 w-full flex-col bg-surface-muted">
         {/* Header */}
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 py-2 sm:px-5">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <SalesNavMenuButton />
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex h-9 items-center gap-2 rounded-xl border border-zinc-200 bg-red-500 px-3 text-sm font-bold text-white hover:bg-red-600"
+              className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-destructive px-3 text-sm font-bold text-white hover:bg-destructive-hover"
             >
               <ArrowLeft className="h-4 w-4" />
               {backLabel}
             </button>
           </div>
           <div className="min-w-0 flex-1 text-center px-2">
-            <h1 className="text-base font-black tracking-tight text-zinc-900 sm:text-lg">
+            <h1 className="text-base font-black tracking-tight text-foreground sm:text-lg">
               Payment
             </h1>
             {isSeatPayMode ? (
-              <p className="text-[11px] font-bold text-zinc-500 truncate">
+              <p className="text-[11px] font-bold text-muted-foreground truncate">
                 {seatPayLabel} · Pay in full
               </p>
             ) : isRemainingPayMode ? (
-              <p className="text-[11px] font-bold text-zinc-500 truncate">
+              <p className="text-[11px] font-bold text-muted-foreground truncate">
                 Remaining seats ·{" "}
                 {billMode === "by_seat"
                   ? "By seat"
@@ -2613,7 +2613,7 @@ export default function OrderPaymentView({
           </div>
           <div className="shrink-0 text-right">
             {order.orderNumber ? (
-              <span className="inline-flex items-center rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-base font-black tabular-nums text-zinc-900 sm:text-lg">
+              <span className="inline-flex items-center rounded-xl border border-border bg-surface-muted px-3 py-1.5 text-base font-black tabular-nums text-foreground sm:text-lg">
                 #{order.orderNumber}
               </span>
             ) : (
@@ -2625,7 +2625,7 @@ export default function OrderPaymentView({
         {/* Body: 3 columns */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
           {/* LEFT — History / Split groups */}
-          <aside className="flex max-h-[34vh] w-full shrink-0 flex-col border-b border-zinc-200 bg-white lg:max-h-none lg:w-[300px] lg:border-b-0 lg:border-r xl:w-[320px]">
+          <aside className="flex max-h-[34vh] w-full shrink-0 flex-col border-b border-border bg-surface lg:max-h-none lg:w-[300px] lg:border-b-0 lg:border-r xl:w-[320px]">
             <div className="shrink-0 border-b border-zinc-100 px-4 py-3">
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
                 {billMode === "by_seat"
@@ -2636,7 +2636,7 @@ export default function OrderPaymentView({
                       ? "Remaining seats"
                       : "Payment history"}
               </p>
-              <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">
+              <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">
                 {billMode === "by_seat"
                   ? "Select an unpaid seat to pay"
                   : billMode === "split"
@@ -2650,7 +2650,7 @@ export default function OrderPaymentView({
               {billMode === "by_seat" ? (
                 <>
                   {bySeatGroups.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-4 text-center text-xs font-semibold text-zinc-500">
+                    <div className="rounded-xl border border-dashed border-border bg-surface-muted p-4 text-center text-xs font-semibold text-muted-foreground">
                       No seats assigned to this order.
                     </div>
                   ) : (
@@ -2667,13 +2667,13 @@ export default function OrderPaymentView({
                               ? "cursor-not-allowed border-emerald-200 bg-emerald-50/60 opacity-80"
                               : isSelected
                                 ? "border-orange-400 bg-orange-50/70 ring-1 ring-orange-300"
-                                : "border-zinc-200 bg-white hover:border-orange-300"
+                                : "border-border bg-surface hover:border-primary/60"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <p
                               className={`text-sm font-extrabold ${
-                                group.paid ? "text-emerald-900" : "text-zinc-900"
+                                group.paid ? "text-emerald-900" : "text-foreground"
                               }`}
                             >
                               {group.displayTitle}
@@ -2683,7 +2683,7 @@ export default function OrderPaymentView({
                                 group.paid
                                   ? "bg-emerald-100 text-emerald-700"
                                   : isSelected
-                                    ? "bg-orange-100 text-orange-700"
+                                    ? "bg-primary-soft text-primary"
                                     : "bg-amber-100 text-amber-800"
                               }`}
                             >
@@ -2691,7 +2691,7 @@ export default function OrderPaymentView({
                             </span>
                           </div>
                           <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-semibold">
-                            <span className="text-zinc-500">
+                            <span className="text-muted-foreground">
                               {group.items.length}{" "}
                               {group.items.length === 1 ? "item" : "items"}
                             </span>
@@ -2709,7 +2709,7 @@ export default function OrderPaymentView({
                       );
                     })
                   )}
-                  <div className="mt-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs font-bold space-y-1">
+                  <div className="mt-2 rounded-xl border border-border bg-surface-muted p-3 text-xs font-bold space-y-1">
                     <div className="flex justify-between text-zinc-600">
                       <span>Already paid</span>
                       <span className="tabular-nums text-emerald-700">
@@ -2720,7 +2720,7 @@ export default function OrderPaymentView({
                       <span>Remaining</span>
                       <span
                         className={`tabular-nums ${
-                          total < 0.01 ? "text-emerald-600" : "text-orange-600"
+                          total < 0.01 ? "text-emerald-600" : "text-primary"
                         }`}
                       >
                         ${total.toFixed(2)}
@@ -2749,15 +2749,15 @@ export default function OrderPaymentView({
                             className={`w-full rounded-xl border p-3 text-left transition-all ${
                               selected
                                 ? "border-orange-400 bg-orange-50/70 ring-1 ring-orange-300"
-                                : "border-zinc-200 bg-white hover:border-zinc-300"
+                                : "border-border bg-surface hover:border-zinc-300"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <p className="text-sm font-extrabold text-zinc-900">
+                              <p className="text-sm font-extrabold text-foreground">
                                 {row.label}
                               </p>
                               {selected ? (
-                                <ChevronUp className="h-4 w-4 text-orange-600" />
+                                <ChevronUp className="h-4 w-4 text-primary" />
                               ) : (
                                 <ChevronDown className="h-4 w-4 text-zinc-400" />
                               )}
@@ -2774,8 +2774,8 @@ export default function OrderPaymentView({
                         tone="amber"
                         strong
                       />
-                      <div className="mt-1 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                        <div className="flex justify-between text-sm font-black text-zinc-900">
+                      <div className="mt-1 rounded-xl border border-border bg-surface-muted p-3">
+                        <div className="flex justify-between text-sm font-black text-foreground">
                           <span>Pay together</span>
                           <span>${total.toFixed(2)}</span>
                         </div>
@@ -2853,8 +2853,8 @@ export default function OrderPaymentView({
                         tone="amber"
                         strong
                       />
-                      <div className="mt-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                        <div className="flex justify-between text-sm font-black text-zinc-900">
+                      <div className="mt-3 rounded-xl border border-border bg-surface-muted p-3">
+                        <div className="flex justify-between text-sm font-black text-foreground">
                           <span>Bill total</span>
                           <span>${total.toFixed(2)}</span>
                         </div>
@@ -2897,7 +2897,7 @@ export default function OrderPaymentView({
                       className={`rounded-xl border p-3 transition-all ${
                         selected
                           ? "border-orange-400 bg-orange-50/60 ring-1 ring-orange-300"
-                          : "border-zinc-200 bg-white hover:border-zinc-300"
+                          : "border-border bg-surface hover:border-zinc-300"
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
@@ -2916,8 +2916,8 @@ export default function OrderPaymentView({
                             aria-pressed={mergeChecked}
                             className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
                               mergeChecked
-                                ? "border-orange-500 bg-orange-500 text-white"
-                                : "border-zinc-300 bg-white text-transparent hover:border-orange-400"
+                                ? "border-primary bg-primary text-white"
+                                : "border-zinc-300 bg-surface text-transparent hover:border-primary/60"
                             }`}
                           >
                             <Check className="h-3.5 w-3.5" strokeWidth={3} />
@@ -2930,7 +2930,7 @@ export default function OrderPaymentView({
                           className="min-w-0 flex-1 cursor-pointer text-left outline-none"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <p className="truncate text-sm font-extrabold text-zinc-900">
+                            <p className="truncate text-sm font-extrabold text-foreground">
                               {String(row.name || "").trim() ||
                                 `Payer ${idx + 1}`}
                             </p>
@@ -2939,7 +2939,7 @@ export default function OrderPaymentView({
                                 ready
                                   ? "bg-emerald-100 text-emerald-700"
                                   : !active
-                                    ? "bg-zinc-100 text-zinc-500"
+                                    ? "bg-zinc-100 text-muted-foreground"
                                     : "bg-amber-100 text-amber-800"
                               }`}
                             >
@@ -2958,11 +2958,11 @@ export default function OrderPaymentView({
                             </p>
                           ) : null}
                           {selected ? (
-                            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-orange-600">
+                            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
                               Editing payment
                             </p>
                           ) : null}
-                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-semibold text-zinc-500">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-semibold text-muted-foreground">
                             <span className="tabular-nums text-zinc-800">
                               Due $
                               {Number(parseFloat(row.amount) || 0).toFixed(2)}
@@ -2984,7 +2984,7 @@ export default function OrderPaymentView({
                               </span>
                             )}
                             {(Number(synced.tipAmount) || 0) > 0 && (
-                              <span className="text-orange-600">
+                              <span className="text-primary">
                                 Tip ${Number(synced.tipAmount).toFixed(2)}
                               </span>
                             )}
@@ -2996,10 +2996,10 @@ export default function OrderPaymentView({
                 })
               )}
               {billMode === "split" && !giftCoversSplitBill && (
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs font-bold">
+                <div className="rounded-xl border border-border bg-surface-muted p-3 text-xs font-bold">
                   <div className="flex justify-between text-zinc-600">
                     <span>Allocated</span>
-                    <span className="tabular-nums text-zinc-900">
+                    <span className="tabular-nums text-foreground">
                       ${splitAllocated.toFixed(2)}
                     </span>
                   </div>
@@ -3011,7 +3011,7 @@ export default function OrderPaymentView({
                           ? "text-emerald-600"
                           : splitRemaining > 0
                             ? "text-amber-600"
-                            : "text-red-600"
+                            : "text-destructive"
                       }`}
                     >
                       ${splitRemaining.toFixed(2)}
@@ -3031,8 +3031,8 @@ export default function OrderPaymentView({
                     {isRemainingPayMode ? "Remaining seats billing" : "Billing mode"}
                   </p>
                   {isRemainingPayMode ? (
-                    <div className="mb-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3">
-                      <p className="text-[11px] font-extrabold uppercase tracking-widest text-orange-700">
+                    <div className="mb-3 rounded-xl border border-primary/35 bg-primary-soft px-4 py-3">
+                      <p className="text-[11px] font-extrabold uppercase tracking-widest text-primary">
                         Remaining seats
                       </p>
                       <p className="mt-1 text-sm font-bold text-orange-900">
@@ -3054,8 +3054,8 @@ export default function OrderPaymentView({
                       onClick={() => setBillMode("full")}
                       className={`min-h-[48px] rounded-xl border-2 px-2 text-xs sm:text-sm font-black uppercase tracking-wide transition-all ${
                         billMode === "full"
-                          ? "border-orange-500 bg-orange-50 text-orange-700"
-                          : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+                          ? "border-primary bg-primary-soft text-primary"
+                          : "border-border bg-surface text-zinc-600 hover:border-zinc-300"
                       }`}
                     >
                       {isRemainingPayMode ? "Pay remaining" : "Pay in full"}
@@ -3074,8 +3074,8 @@ export default function OrderPaymentView({
                       }}
                       className={`min-h-[48px] rounded-xl border-2 px-2 text-xs sm:text-sm font-black uppercase tracking-wide transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
                         billMode === "by_seat"
-                          ? "border-orange-500 bg-orange-50 text-orange-700"
-                          : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+                          ? "border-primary bg-primary-soft text-primary"
+                          : "border-border bg-surface text-zinc-600 hover:border-zinc-300"
                       }`}
                     >
                       By Seat
@@ -3096,8 +3096,8 @@ export default function OrderPaymentView({
                       }}
                       className={`min-h-[48px] rounded-xl border-2 px-2 text-xs sm:text-sm font-black uppercase tracking-wide transition-all ${
                         billMode === "split"
-                          ? "border-orange-500 bg-orange-50 text-orange-700"
-                          : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+                          ? "border-primary bg-primary-soft text-primary"
+                          : "border-border bg-surface text-zinc-600 hover:border-zinc-300"
                       }`}
                     >
                       Equal Split
@@ -3105,8 +3105,8 @@ export default function OrderPaymentView({
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3">
-                  <p className="text-[11px] font-extrabold uppercase tracking-widest text-orange-700">
+                <div className="rounded-xl border border-primary/35 bg-primary-soft px-4 py-3">
+                  <p className="text-[11px] font-extrabold uppercase tracking-widest text-primary">
                     Seat payment
                   </p>
                   <p className="mt-1 text-sm font-bold text-orange-900">
@@ -3118,13 +3118,13 @@ export default function OrderPaymentView({
               {!isSeatPayMode && billMode === "by_seat" ? (
                 <div className="space-y-4">
                   {/* Paid vs Unpaid Summary */}
-                  <div className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm">
+                  <div className="rounded-xl border border-border bg-surface p-3.5 shadow-sm">
                     <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-lg bg-zinc-50 px-2 py-2.5">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                      <div className="rounded-lg bg-surface-muted px-2 py-2.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                           Order Total
                         </p>
-                        <p className="mt-0.5 text-base font-black tabular-nums text-zinc-900">
+                        <p className="mt-0.5 text-base font-black tabular-nums text-foreground">
                           ${orderBillTotal.toFixed(2)}
                         </p>
                       </div>
@@ -3136,11 +3136,11 @@ export default function OrderPaymentView({
                           ${priorPaidAmount.toFixed(2)}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-orange-50 px-2 py-2.5">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-orange-700">
+                      <div className="rounded-lg bg-primary-soft px-2 py-2.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
                           Unpaid Left
                         </p>
-                        <p className="mt-0.5 text-base font-black tabular-nums text-orange-700">
+                        <p className="mt-0.5 text-base font-black tabular-nums text-primary">
                           ${total.toFixed(2)}
                         </p>
                       </div>
@@ -3148,19 +3148,19 @@ export default function OrderPaymentView({
                   </div>
 
                   {/* Seat Cards Grid */}
-                  <div className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm space-y-3">
+                  <div className="rounded-xl border border-border bg-surface p-3.5 shadow-sm space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
                         Select a seat to checkout
                       </p>
-                      <span className="text-[11px] font-bold text-zinc-500">
+                      <span className="text-[11px] font-bold text-muted-foreground">
                         {bySeatGroups.filter((g) => g.paid).length}/
                         {bySeatGroups.length} Paid
                       </span>
                     </div>
 
                     {bySeatGroups.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-6 text-center text-sm font-semibold text-zinc-500">
+                      <div className="rounded-xl border border-dashed border-border bg-surface-muted p-6 text-center text-sm font-semibold text-muted-foreground">
                         No seat assignments found on this order.
                       </div>
                     ) : (
@@ -3178,8 +3178,8 @@ export default function OrderPaymentView({
                                 group.paid
                                   ? "cursor-not-allowed border-emerald-200 bg-emerald-50/70 opacity-85"
                                   : isSelected
-                                    ? "border-orange-500 bg-orange-50 shadow-sm ring-1 ring-orange-200"
-                                    : "border-zinc-200 bg-white hover:border-orange-300 hover:bg-orange-50/30"
+                                    ? "border-primary bg-primary-soft shadow-sm ring-1 ring-orange-200"
+                                    : "border-border bg-surface hover:border-primary/60 hover:bg-orange-50/30"
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -3188,8 +3188,8 @@ export default function OrderPaymentView({
                                     group.paid
                                       ? "text-emerald-700"
                                       : isSelected
-                                        ? "text-orange-700"
-                                        : "text-zinc-500"
+                                        ? "text-primary"
+                                        : "text-muted-foreground"
                                   }`}
                                 >
                                   {group.paid
@@ -3201,7 +3201,7 @@ export default function OrderPaymentView({
                                 {group.paid ? (
                                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                                 ) : isSelected ? (
-                                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-orange-500" />
+                                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />
                                 ) : null}
                               </div>
 
@@ -3210,7 +3210,7 @@ export default function OrderPaymentView({
                                   className={`text-sm font-black ${
                                     group.paid
                                       ? "text-emerald-900"
-                                      : "text-zinc-900"
+                                      : "text-foreground"
                                   }`}
                                 >
                                   {group.displayTitle}
@@ -3220,8 +3220,8 @@ export default function OrderPaymentView({
                                     group.paid
                                       ? "text-emerald-700 line-through"
                                       : isSelected
-                                        ? "text-orange-700"
-                                        : "text-zinc-900"
+                                        ? "text-primary"
+                                        : "text-foreground"
                                   }`}
                                 >
                                   $
@@ -3231,7 +3231,7 @@ export default function OrderPaymentView({
                                 </span>
                               </div>
 
-                              <p className="mt-1 text-[11px] font-semibold text-zinc-500">
+                              <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
                                 {group.items.length}{" "}
                                 {group.items.length === 1 ? "item" : "items"}
                                 {group.paid ? " · Paid" : ""}
@@ -3501,8 +3501,8 @@ export default function OrderPaymentView({
                       }}
                       className={`h-10 rounded-lg text-xs font-black uppercase tracking-wide ${
                         splitMode === "custom"
-                          ? "bg-white text-zinc-900 shadow-sm"
-                          : "text-zinc-500"
+                          ? "bg-surface text-foreground shadow-sm"
+                          : "text-muted-foreground"
                       }`}
                     >
                       Custom
@@ -3521,8 +3521,8 @@ export default function OrderPaymentView({
                       }}
                       className={`h-10 rounded-lg text-xs font-black uppercase tracking-wide ${
                         splitMode === "by_items"
-                          ? "bg-white text-zinc-900 shadow-sm"
-                          : "text-zinc-500"
+                          ? "bg-surface text-foreground shadow-sm"
+                          : "text-muted-foreground"
                       }`}
                     >
                       By items
@@ -3532,7 +3532,7 @@ export default function OrderPaymentView({
 
                   {splitMode === "by_items" ? (
                     <div className="space-y-3">
-                      <p className="text-xs font-semibold text-zinc-500">
+                      <p className="text-xs font-semibold text-muted-foreground">
                         Assign food items to each seat below, then click a seat card to set their payment method (Card / Cash / Gift).
                       </p>
                       <ItemSplitPicker
@@ -3590,7 +3590,7 @@ export default function OrderPaymentView({
                     </div>
                   ) : splitMode === "by_seat" ? (
                     <div className="space-y-2">
-                      <p className="text-[11px] font-semibold text-zinc-500">
+                      <p className="text-[11px] font-semibold text-muted-foreground">
                         Check boxes to merge seats. Click a card body to edit
                         that group&apos;s payment.
                       </p>
@@ -3600,7 +3600,7 @@ export default function OrderPaymentView({
                         variant="outline"
                         onClick={mergeSelectedGroups}
                         disabled={mergeSelectedIds.length < 2}
-                        className="h-9 px-3 rounded-lg text-xs font-bold border-zinc-200 shadow-none"
+                        className="h-9 px-3 rounded-lg text-xs font-bold border-border shadow-none"
                       >
                         <Merge className="mr-1.5 h-3.5 w-3.5" />
                         Merge payment
@@ -3613,7 +3613,7 @@ export default function OrderPaymentView({
                         variant="outline"
                         onClick={unmergeSelectedGroup}
                         disabled={!canUnmerge}
-                        className="h-9 px-3 rounded-lg text-xs font-bold border-zinc-200 shadow-none"
+                        className="h-9 px-3 rounded-lg text-xs font-bold border-border shadow-none"
                       >
                         <Split className="mr-1.5 h-3.5 w-3.5" />
                         Unmerge
@@ -3632,7 +3632,7 @@ export default function OrderPaymentView({
                         }}
                         disabled={splitDue < 0.01 || !canSplitBySeat}
                         title="Unmerge all seats and clear payment amounts"
-                        className="h-9 px-3 rounded-lg text-xs font-bold border-zinc-200 shadow-none"
+                        className="h-9 px-3 rounded-lg text-xs font-bold border-border shadow-none"
                       >
                         <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
                         Recalc seats
@@ -3646,7 +3646,7 @@ export default function OrderPaymentView({
                         variant="outline"
                         onClick={() => splitEqually(paymentSplits.length)}
                         disabled={splitDue < 0.01}
-                        className="h-9 px-3 rounded-lg text-xs font-bold border-zinc-200 shadow-none"
+                        className="h-9 px-3 rounded-lg text-xs font-bold border-border shadow-none"
                       >
                         Equal split
                       </Button>
@@ -3655,7 +3655,7 @@ export default function OrderPaymentView({
                         variant="outline"
                         onClick={fillRemainingOnLast}
                         disabled={splitDue < 0.01}
-                        className="h-9 px-3 rounded-lg text-xs font-bold border-zinc-200 shadow-none"
+                        className="h-9 px-3 rounded-lg text-xs font-bold border-border shadow-none"
                       >
                         Fill remaining
                       </Button>
@@ -3878,12 +3878,12 @@ export default function OrderPaymentView({
                       }
                     />
                   ) : !giftCoversSplitBill ? (
-                    <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center">
+                    <div className="rounded-xl border border-dashed border-zinc-300 bg-surface p-6 text-center">
                       <Users className="mx-auto h-7 w-7 text-indigo-400" />
                       <p className="mt-2 text-sm font-bold text-zinc-700">
                         Select a payment group on the left
                       </p>
-                      <p className="mt-1 text-xs font-medium text-zinc-500">
+                      <p className="mt-1 text-xs font-medium text-muted-foreground">
                         Click a seat card to configure Card / Cash / Gift for
                         that group only.
                       </p>
@@ -3953,12 +3953,12 @@ export default function OrderPaymentView({
           </main>
 
           {/* RIGHT — Live CustomerReceipt */}
-          <aside className="flex max-h-[40vh] w-full shrink-0 flex-col border-t border-zinc-200 bg-zinc-100 lg:max-h-none lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[380px]">
-            <div className="shrink-0 border-b border-zinc-200 bg-white px-4 py-3">
+          <aside className="flex max-h-[40vh] w-full shrink-0 flex-col border-t border-border bg-zinc-100 lg:max-h-none lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[380px]">
+            <div className="shrink-0 border-b border-border bg-surface px-4 py-3">
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
                 Live bill
               </p>
-              <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">
+              <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">
                 {showRemainingSeatAccordions
                   ? selectedSplit
                     ? `Preview · paying ${
@@ -3977,7 +3977,7 @@ export default function OrderPaymentView({
               </p>
             </div>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 custom-scrollbar">
-              <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3">
+              <div className="space-y-2 rounded-xl border border-border bg-surface p-3">
                 <label className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
                   <User className="h-3.5 w-3.5" />
                   Party name
@@ -4012,9 +4012,9 @@ export default function OrderPaymentView({
                     (billMode === "by_seat" && !selectedBySeatGroup) ||
                     (billMode === "split" && !selectedSplit)
                   }
-                  className="h-10 rounded-xl border-zinc-200 bg-white text-sm font-semibold focus-visible:ring-orange-500 disabled:bg-zinc-100 disabled:text-zinc-400"
+                  className="h-10 rounded-xl border-border bg-surface text-sm font-semibold focus-visible:ring-ring disabled:bg-zinc-100 disabled:text-zinc-400"
                 />
-                <p className="text-[11px] font-medium text-zinc-500">
+                <p className="text-[11px] font-medium text-muted-foreground">
                   {billMode === "by_seat" && !selectedBySeatGroup
                     ? "Select an unpaid seat to set its party name."
                     : billMode === "split" && !selectedSplit
@@ -4036,12 +4036,12 @@ export default function OrderPaymentView({
                     return (
                       <div
                         key={bundle.key}
-                        className={`overflow-hidden rounded-xl border bg-white shadow-sm ${
+                        className={`overflow-hidden rounded-xl border bg-surface shadow-sm ${
                           open
-                            ? "border-orange-300 ring-1 ring-orange-200"
+                            ? "border-primary/35 ring-1 ring-orange-200"
                             : inPayingGroup
-                              ? "border-orange-200"
-                              : "border-zinc-200"
+                              ? "border-primary/35"
+                              : "border-border"
                         }`}
                       >
                         <button
@@ -4066,29 +4066,29 @@ export default function OrderPaymentView({
                           }}
                           className={`flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left ${
                             open
-                              ? "bg-orange-50"
+                              ? "bg-primary-soft"
                               : inPayingGroup
                                 ? "bg-orange-50/50"
-                                : "bg-zinc-50 hover:bg-zinc-100"
+                                : "bg-surface-muted hover:bg-surface-muted"
                           }`}
                         >
                           <div>
                             <div className="flex items-center gap-2">
-                              <p className="text-sm font-extrabold text-zinc-900">
+                              <p className="text-sm font-extrabold text-foreground">
                                 {bundle.label}
                               </p>
                               {inPayingGroup ? (
-                                <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-orange-700">
+                                <span className="rounded bg-primary-soft px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-primary">
                                   Paying
                                 </span>
                               ) : null}
                             </div>
-                            <p className="text-[11px] font-bold text-zinc-500">
+                            <p className="text-[11px] font-bold text-muted-foreground">
                               Due ${bundle.due.toFixed(2)}
                             </p>
                           </div>
                           {open ? (
-                            <ChevronUp className="h-4 w-4 text-orange-600" />
+                            <ChevronUp className="h-4 w-4 text-primary" />
                           ) : (
                             <ChevronDown className="h-4 w-4 text-zinc-400" />
                           )}
@@ -4119,7 +4119,7 @@ export default function OrderPaymentView({
                   })}
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+                <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
                   <div className="origin-top scale-[0.92] sm:scale-100">
                     <CustomerReceipt
                       order={receiptPreviewOrder}
@@ -4145,18 +4145,18 @@ export default function OrderPaymentView({
         </div>
 
         {/* Footer */}
-        <footer className="flex shrink-0 gap-3 border-t border-zinc-200 bg-white p-4 sm:px-5">
+        <footer className="flex shrink-0 gap-3 border-t border-border bg-surface p-4 sm:px-5">
           <Button
             variant="outline"
             onClick={onCancel}
-            className="h-14 flex-1 rounded-xl border-zinc-200 bg-red-500 text-base font-bold text-white shadow-none hover:bg-red-600"
+            className="h-14 flex-1 rounded-xl border-border bg-destructive text-base font-bold text-white shadow-none hover:bg-destructive-hover"
           >
             Cancel
           </Button>
           <Button
             onClick={handlePayment}
             disabled={completeDisabled}
-            className="h-16 flex-[1.4] rounded-xl bg-orange-500 px-6 text-base font-bold text-white shadow-none hover:bg-orange-600"
+            className="h-16 flex-[1.4] rounded-xl bg-primary px-6 text-base font-bold text-white shadow-none hover:bg-primary-hover"
           >
             {isSubmitting ? (
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -4197,16 +4197,16 @@ function HistoryLine({ label, value, tone, strong }) {
     tone === "green"
       ? "text-green-700"
       : tone === "orange"
-        ? "text-orange-700"
+        ? "text-primary"
         : tone === "emerald"
           ? "text-emerald-700"
           : tone === "amber"
             ? "text-amber-700"
-            : "text-zinc-900";
+            : "text-foreground";
   return (
     <div
-      className={`flex items-center justify-between gap-2 rounded-xl border border-zinc-200 px-3 py-2.5 ${
-        strong ? "bg-amber-50/80" : "bg-white"
+      className={`flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2.5 ${
+        strong ? "bg-amber-50/80" : "bg-surface"
       }`}
     >
       <span className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
@@ -4300,14 +4300,14 @@ function SplitGroupEditor({
       : 0;
 
   return (
-    <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-      <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2.5">
+    <div className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
+      <div className="rounded-lg border border-primary/35 bg-primary-soft px-3 py-2.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] font-extrabold uppercase tracking-widest text-orange-700">
+            <p className="text-[10px] font-extrabold uppercase tracking-widest text-primary">
               Paying now
             </p>
-            <p className="mt-0.5 truncate text-base font-extrabold text-zinc-900">
+            <p className="mt-0.5 truncate text-base font-extrabold text-foreground">
               {String(row.name || "").trim() || "Selected group"}
             </p>
             {seatsLabelForRow(row) ? (
@@ -4317,17 +4317,17 @@ function SplitGroupEditor({
             ) : null}
           </div>
           <div className="shrink-0 text-right">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-500">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
               Due
             </p>
-            <p className="text-lg font-black tabular-nums text-zinc-900">
+            <p className="text-lg font-black tabular-nums text-foreground">
               ${dueRaw.toFixed(2)}
             </p>
             {onRemove ? (
               <button
                 type="button"
                 onClick={onRemove}
-                className="mt-1 ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                className="mt-1 ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-destructive-soft hover:text-red-600"
                 aria-label="Remove payer"
               >
                 <Trash2 className="h-4 w-4" />
@@ -4338,7 +4338,7 @@ function SplitGroupEditor({
       </div>
 
       {(lockedCash > 0 || giftUse > 0 || (lockedCard > 0 && rowLockedCards.length === 0)) && (
-        <div className="space-y-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-600">
+        <div className="space-y-1 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs font-semibold text-zinc-600">
           {giftUse > 0 && (
             <div className="flex justify-between text-green-700">
               <span>Gift card</span>
@@ -4372,8 +4372,8 @@ function SplitGroupEditor({
             onClick={() => onSelectMethod(key)}
             className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl border-2 transition-all ${
               pm === key
-                ? "border-orange-500 bg-orange-50 text-orange-700"
-                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+                ? "border-primary bg-primary-soft text-primary"
+                : "border-border bg-surface text-zinc-600 hover:border-zinc-300"
             }`}
           >
             <Icon className="h-5 w-5" />
@@ -4414,7 +4414,7 @@ function SplitGroupEditor({
             }
           />
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               {rowLockedCards.length > 0
                 ? `Amount on Card ${rowLockedCards.length + 1}`
                 : "Amount on Card"}
@@ -4454,14 +4454,14 @@ function SplitGroupEditor({
               ).toFixed(2)}
               heightClass="h-12"
             />
-            <p className="text-[11px] font-medium text-zinc-500">
+            <p className="text-[11px] font-medium text-muted-foreground">
               Enter less than due to split with Cash / Gift. Enter more than
               due to add a tip.
             </p>
           </div>
           {cardOver > 0 &&
             (includeServiceCharge ? (
-              <p className="text-sm font-bold text-red-600">
+              <p className="text-sm font-bold text-destructive">
                 {SERVICE_CHARGE_NO_TIP_MESSAGE}
               </p>
             ) : (
@@ -4480,16 +4480,16 @@ function SplitGroupEditor({
 
       {pm === "Cash" && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+          <div className="flex items-center justify-between rounded-xl border border-border bg-surface-muted p-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Amount due
             </span>
-            <span className="text-xl font-black text-zinc-900">
+            <span className="text-xl font-black text-foreground">
               ${effectiveCashDue.toFixed(2)}
             </span>
           </div>
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Cash amount
             </label>
             <SplitDollarCentsInput
@@ -4526,13 +4526,13 @@ function SplitGroupEditor({
               ).toFixed(2)}
               heightClass="h-12"
             />
-            <p className="text-[11px] font-medium text-zinc-500">
+            <p className="text-[11px] font-medium text-muted-foreground">
               Enter less than due to pay the rest with Card / Gift.
             </p>
           </div>
           {cashOver > 0 &&
             (includeServiceCharge ? (
-              <p className="text-sm font-bold text-red-600">
+              <p className="text-sm font-bold text-destructive">
                 {SERVICE_CHARGE_NO_TIP_MESSAGE}
               </p>
             ) : (
@@ -4687,8 +4687,8 @@ function FullPayOptions({
               onClick={() => selectPaymentMethod(key)}
               className={`flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 transition-all ${
                 paymentMethod === key
-                  ? "border-orange-500 bg-orange-50 text-orange-700 shadow-sm"
-                  : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+                  ? "border-primary bg-primary-soft text-primary shadow-sm"
+                  : "border-border bg-surface text-zinc-600 hover:border-zinc-300"
               }`}
             >
               <Icon className="h-6 w-6" strokeWidth={2} />
@@ -4702,7 +4702,7 @@ function FullPayOptions({
 
       {paymentMethod === "Card" && (
         <div className="space-y-4">
-          <h3 className="text-sm font-black uppercase tracking-wide text-zinc-900">
+          <h3 className="text-sm font-black uppercase tracking-wide text-foreground">
             Card payment
           </h3>
           {giftCardBalance !== null && (
@@ -4742,7 +4742,7 @@ function FullPayOptions({
               {selectedCardType && (
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                       {lockedCards.length > 0
                         ? `Amount on Card ${lockedCards.length + 1}`
                         : "Amount on Card"}
@@ -4760,7 +4760,7 @@ function FullPayOptions({
                   </div>
                   {cardOverpay > 0 &&
                     (includeServiceCharge ? (
-                      <p className="text-sm font-bold text-red-600">
+                      <p className="text-sm font-bold text-destructive">
                         {SERVICE_CHARGE_NO_TIP_MESSAGE}
                       </p>
                     ) : (
@@ -4806,7 +4806,7 @@ function FullPayOptions({
 
       {paymentMethod === "Cash" && (
         <div className="space-y-4">
-          <h3 className="text-sm font-black uppercase tracking-wide text-zinc-900">
+          <h3 className="text-sm font-black uppercase tracking-wide text-foreground">
             Cash payment
           </h3>
           {giftCardBalance !== null && (
@@ -4822,16 +4822,16 @@ function FullPayOptions({
           )}
           {(giftCardBalance === null || remainingAfterGift > 0) && (
             <>
-              <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-                <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <div className="flex items-center justify-between rounded-xl border border-border bg-surface-muted p-4">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Amount Due
                 </span>
-                <span className="text-2xl font-black text-zinc-900">
+                <span className="text-2xl font-black text-foreground">
                   ${effectiveCashDue.toFixed(2)}
                 </span>
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Cash Amount
                 </label>
                 <SplitDollarCentsInput
@@ -4846,7 +4846,7 @@ function FullPayOptions({
               </div>
               {cashOverpay > 0 &&
                 (includeServiceCharge ? (
-                  <p className="text-sm font-bold text-red-600">
+                  <p className="text-sm font-bold text-destructive">
                     {SERVICE_CHARGE_NO_TIP_MESSAGE}
                   </p>
                 ) : (
@@ -4875,7 +4875,7 @@ function FullPayOptions({
 
       {paymentMethod === "GiftCard" && (
         <div className="space-y-4">
-          <h3 className="text-sm font-black uppercase tracking-wide text-zinc-900">
+          <h3 className="text-sm font-black uppercase tracking-wide text-foreground">
             Gift card payment
           </h3>
           <GiftCardField
@@ -4919,7 +4919,7 @@ function FullPayOptions({
                 />
                 {Number(giftCardUseAmount) > afterLocks + 0.009 ? (
                   includeServiceCharge ? (
-                    <p className="text-xs font-bold text-red-600">
+                    <p className="text-xs font-bold text-destructive">
                       Server charge already included — extra tip is not allowed.
                     </p>
                   ) : (
@@ -4941,7 +4941,7 @@ function FullPayOptions({
                   <div className="h-px bg-green-200/80" />
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-bold text-zinc-700">Order Total</span>
-                    <span className="font-black text-zinc-900">
+                    <span className="font-black text-foreground">
                       ${total.toFixed(2)}
                     </span>
                   </div>
@@ -4989,7 +4989,7 @@ function FullPayOptions({
       )}
 
       {canOfferServiceCharge && computedServiceCharge > 0 && (
-        <label className="my-1 flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+        <label className="my-1 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
           <Checkbox
             checked={includeServiceCharge}
             onCheckedChange={(checked) =>
@@ -4998,10 +4998,10 @@ function FullPayOptions({
             className="mt-0.5 h-5 w-5 border-zinc-400 data-[state=checked]:border-orange-500 data-[state=checked]:bg-orange-500"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-zinc-900">
+            <p className="text-sm font-bold text-foreground">
               Add {serviceTax?.name || "Server Charge"}
             </p>
-            <p className="mt-0.5 text-xs font-semibold text-zinc-500">
+            <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
               {formatServiceTaxRate(serviceTax)} · $
               {computedServiceCharge.toFixed(2)}
               {isSeatPayMode ? " on this seat" : ""}
@@ -5038,7 +5038,7 @@ function FullPayOptions({
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+            <div className="rounded-xl border border-border bg-surface-muted p-4">
               <p className="text-sm font-semibold text-zinc-700">
                 {staffDiscountEmployee
                   ? `No staff discount assigned to ${staffDiscountEmployee.name}`
@@ -5068,7 +5068,7 @@ function FullPayOptions({
                 type="button"
                 variant="outline"
                 onClick={handleRemoveDiscount}
-                className="h-10 shrink-0 rounded-lg border-red-200 bg-red-500 px-4 text-sm font-bold text-white shadow-none hover:bg-red-600"
+                className="h-10 shrink-0 rounded-lg border-destructive/35 bg-destructive px-4 text-sm font-bold text-white shadow-none hover:bg-destructive-hover"
               >
                 Remove
               </Button>
@@ -5080,7 +5080,7 @@ function FullPayOptions({
               value={discountCode || undefined}
               onValueChange={(value) => setDiscountCode(value)}
             >
-              <SelectTrigger className="h-12 w-full rounded-xl border-zinc-200 bg-white text-sm font-semibold focus:ring-orange-500">
+              <SelectTrigger className="h-12 w-full rounded-xl border-border bg-surface text-sm font-semibold focus:ring-orange-500">
                 <SelectValue placeholder="Select a discount..." />
               </SelectTrigger>
               <SelectContent className="z-[80]">
@@ -5110,7 +5110,7 @@ function FullPayOptions({
                     setDiscountCode(e.target.value.toUpperCase())
                   }
                   placeholder="Or enter discount code..."
-                  className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-4 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="h-12 w-full rounded-xl border border-border bg-surface pl-9 pr-4 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
               <Button
@@ -5145,26 +5145,26 @@ function GiftCardConfirmModal({ giftCardDetails, onClose, onApply }) {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-zinc-900/50 p-4 backdrop-blur-sm">
-      <div className="flex h-[90dvh] max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col rounded-2xl bg-white shadow-2xl">
+      <div className="flex h-[90dvh] max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col rounded-2xl bg-surface shadow-2xl">
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-100 p-5">
-          <h2 className="text-xl font-bold text-zinc-900">Gift Card Details</h2>
+          <h2 className="text-xl font-bold text-foreground">Gift Card Details</h2>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded border border-zinc-700 bg-red-500 text-white hover:bg-red-600"
+            className="flex h-8 w-8 items-center justify-center rounded border border-zinc-700 bg-destructive text-white hover:bg-destructive-hover"
             aria-label="Close gift card details"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="custom-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-          <div className="grid grid-cols-2 gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+          <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-surface-muted p-4">
             <div>
-              <p className="text-xs font-bold uppercase text-zinc-500">Code</p>
-              <p className="font-mono text-zinc-900">{giftCardDetails.code}</p>
+              <p className="text-xs font-bold uppercase text-muted-foreground">Code</p>
+              <p className="font-mono text-foreground">{giftCardDetails.code}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase text-zinc-500">
+              <p className="text-xs font-bold uppercase text-muted-foreground">
                 Balance
               </p>
               <p className="font-bold text-green-600">
@@ -5176,40 +5176,40 @@ function GiftCardConfirmModal({ giftCardDetails, onClose, onApply }) {
             </div>
             {giftCardDetails.value != null && (
               <div>
-                <p className="text-xs font-bold uppercase text-zinc-500">
+                <p className="text-xs font-bold uppercase text-muted-foreground">
                   Initial Value
                 </p>
-                <p className="font-semibold text-zinc-900">
+                <p className="font-semibold text-foreground">
                   ${Number(giftCardDetails.value || 0).toFixed(2)}
                 </p>
               </div>
             )}
             {giftCardDetails.validUntil && (
               <div>
-                <p className="text-xs font-bold uppercase text-zinc-500">
+                <p className="text-xs font-bold uppercase text-muted-foreground">
                   Valid Until
                 </p>
-                <p className="font-semibold text-zinc-900">
+                <p className="font-semibold text-foreground">
                   {new Date(giftCardDetails.validUntil).toLocaleDateString()}
                 </p>
               </div>
             )}
             {giftCardDetails.name && (
               <div className="col-span-2">
-                <p className="text-xs font-bold uppercase text-zinc-500">
+                <p className="text-xs font-bold uppercase text-muted-foreground">
                   Card Name
                 </p>
-                <p className="font-semibold text-zinc-900">
+                <p className="font-semibold text-foreground">
                   {giftCardDetails.name}
                 </p>
               </div>
             )}
             {issuedTo.length > 0 && (
               <div className="col-span-2">
-                <p className="text-xs font-bold uppercase text-zinc-500">
+                <p className="text-xs font-bold uppercase text-muted-foreground">
                   Issued To
                 </p>
-                <p className="text-sm font-semibold text-zinc-900">
+                <p className="text-sm font-semibold text-foreground">
                   {issuedTo.join(" · ")}
                 </p>
               </div>
@@ -5218,7 +5218,7 @@ function GiftCardConfirmModal({ giftCardDetails, onClose, onApply }) {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Order / Usage History
               </h3>
               <span className="text-[11px] font-bold text-zinc-400">
@@ -5227,23 +5227,23 @@ function GiftCardConfirmModal({ giftCardDetails, onClose, onApply }) {
               </span>
             </div>
             {historyRows.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 px-4 py-5 text-center text-xs font-semibold text-zinc-500">
+              <div className="rounded-xl border border-dashed border-border bg-surface-muted px-4 py-5 text-center text-xs font-semibold text-muted-foreground">
                 No usage history yet
               </div>
             ) : (
-              <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
+              <div className="divide-y divide-zinc-200 rounded-xl border border-border bg-surface">
                 {historyRows.map((entry, idx) => (
                   <div
                     key={`${entry.orderId || "gc"}-${entry.usedAt || idx}-${idx}`}
                     className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="font-bold text-zinc-900 truncate">
+                      <p className="font-bold text-foreground truncate">
                         {entry.orderNumber
                           ? `Order #${entry.orderNumber}`
                           : entry.note || "Gift Card Used"}
                       </p>
-                      <p className="text-[11px] font-medium text-zinc-500">
+                      <p className="text-[11px] font-medium text-muted-foreground">
                         {entry.usedAt
                           ? new Date(entry.usedAt).toLocaleString()
                           : "—"}
@@ -5253,11 +5253,11 @@ function GiftCardConfirmModal({ giftCardDetails, onClose, onApply }) {
                       </p>
                     </div>
                     <div className="shrink-0 text-right tabular-nums">
-                      <p className="font-bold text-red-600">
+                      <p className="font-bold text-destructive">
                         -${Number(entry.amountUsed || 0).toFixed(2)}
                       </p>
                       {entry.balanceAfter != null && (
-                        <p className="text-[11px] font-semibold text-zinc-500">
+                        <p className="text-[11px] font-semibold text-muted-foreground">
                           Bal: ${Number(entry.balanceAfter).toFixed(2)}
                         </p>
                       )}
@@ -5272,13 +5272,13 @@ function GiftCardConfirmModal({ giftCardDetails, onClose, onApply }) {
           <Button
             variant="outline"
             onClick={onClose}
-            className="flex-1 font-bold border-zinc-200 text-zinc-700 shadow-none"
+            className="flex-1 font-bold border-border text-zinc-700 shadow-none"
           >
             No, Cancel
           </Button>
           <Button
             onClick={onApply}
-            className="flex-[2] bg-orange-500 font-bold text-white shadow-none hover:bg-orange-600"
+            className="flex-[2] bg-primary font-bold text-white shadow-none hover:bg-primary-hover"
           >
             Yes, Apply
           </Button>
@@ -5345,7 +5345,7 @@ function GiftCardField({
 
   return (
     <div className="space-y-2">
-      <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+      <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
         {label}
       </label>
       <div className="flex gap-2">
@@ -5366,14 +5366,14 @@ function GiftCardField({
             }}
             placeholder="Search by code or recipient name..."
             disabled={giftCardBalance !== null}
-            className="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-4 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-zinc-50 disabled:text-zinc-500"
+            className="h-12 w-full rounded-xl border border-border bg-surface pl-9 pr-4 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-zinc-50 disabled:text-zinc-500"
           />
         </div>
         {giftCardBalance !== null ? (
           <Button
             type="button"
             onClick={handleClear}
-            className="h-12 rounded-xl bg-red-600 px-4 font-bold text-white shadow-none hover:bg-red-700"
+            className="h-12 rounded-xl bg-destructive px-4 font-bold text-white shadow-none hover:bg-destructive-hover"
           >
             Remove
           </Button>
@@ -5395,9 +5395,9 @@ function GiftCardField({
       </div>
 
       {giftCardBalance === null && showResults && (
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between border-b border-zinc-100 bg-zinc-50 px-3 py-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+        <div className="rounded-xl border border-border bg-surface shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between border-b border-zinc-100 bg-surface-muted px-3 py-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {isSearching
                 ? "Searching gift cards..."
                 : `Matching Gift Cards (${searchResults.length})`}
@@ -5412,16 +5412,16 @@ function GiftCardField({
             </button>
           </div>
           {isSearching ? (
-            <div className="flex items-center justify-center gap-2 py-5 text-xs font-medium text-zinc-500">
-              <Loader2 className="h-4 w-4 animate-spin text-orange-500" />
+            <div className="flex items-center justify-center gap-2 py-5 text-xs font-medium text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
               Looking up active gift cards...
             </div>
           ) : searchError ? (
-            <div className="px-3 py-3 text-xs font-bold text-red-500">
+            <div className="px-3 py-3 text-xs font-bold text-destructive">
               {searchError}
             </div>
           ) : searchResults.length === 0 ? (
-            <div className="px-3 py-4 text-center text-xs font-medium text-zinc-500">
+            <div className="px-3 py-4 text-center text-xs font-medium text-muted-foreground">
               No active issued gift cards found. Try another code or name.
             </div>
           ) : (
@@ -5433,13 +5433,13 @@ function GiftCardField({
                     key={card._id || card.code}
                     type="button"
                     onClick={() => handleSelectCard(card)}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-orange-50 cursor-pointer"
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-primary-soft cursor-pointer"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono text-sm font-bold text-zinc-900">
+                      <p className="font-mono text-sm font-bold text-foreground">
                         {card.code}
                       </p>
-                      <p className="truncate text-xs text-zinc-500">
+                      <p className="truncate text-xs text-muted-foreground">
                         {card.recipientName || "No recipient name"}
                         {card.name ? ` · ${card.name}` : ""}
                       </p>
@@ -5448,7 +5448,7 @@ function GiftCardField({
                       <p className="text-sm font-black text-emerald-700">
                         ${bal.toFixed(2)}
                       </p>
-                      <p className="text-[11px] font-semibold text-orange-600">
+                      <p className="text-[11px] font-semibold text-primary">
                         Apply
                       </p>
                     </div>
@@ -5461,7 +5461,7 @@ function GiftCardField({
       )}
 
       {giftCardError && (
-        <p className="text-xs font-bold text-red-500">{giftCardError}</p>
+        <p className="text-xs font-bold text-destructive">{giftCardError}</p>
       )}
     </div>
   );
@@ -5480,19 +5480,19 @@ function LockedCardBanners({ cards = [], remaining = 0, onUndoAt }) {
         return (
           <div
             key={`locked-card-${idx}-${cardType}`}
-            className="overflow-hidden rounded-xl border border-blue-200 bg-blue-50/70 shadow-sm"
+            className="overflow-hidden rounded-xl border border-secondary/35 bg-blue-50/70 shadow-sm"
           >
             <div className="flex items-center justify-between gap-3 px-3.5 py-3">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 bg-white text-blue-600">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-secondary/35 bg-surface text-secondary">
                   <CreditCard className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-secondary">
                       Card {idx + 1} Paid
                     </span>
-                    <span className="inline-flex items-center rounded-full border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-bold text-zinc-800">
+                    <span className="inline-flex items-center rounded-full border border-secondary/35 bg-surface px-2 py-0.5 text-[11px] font-bold text-zinc-800">
                       {cardMeta?.image ? (
                         <img
                           src={cardMeta.image}
@@ -5504,7 +5504,7 @@ function LockedCardBanners({ cards = [], remaining = 0, onUndoAt }) {
                       )}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-lg font-black tabular-nums leading-tight text-zinc-900">
+                  <p className="mt-0.5 text-lg font-black tabular-nums leading-tight text-foreground">
                     ${Number(entry?.amount || 0).toFixed(2)}
                   </p>
                 </div>
@@ -5513,7 +5513,7 @@ function LockedCardBanners({ cards = [], remaining = 0, onUndoAt }) {
                 <button
                   type="button"
                   onClick={() => onUndoAt(idx)}
-                  className="shrink-0 rounded-lg border border-red-200 bg-red-500 px-5 py-3 text-xs font-bold text-white transition-colors hover:bg-red-600"
+                  className="shrink-0 rounded-lg border border-destructive/35 bg-destructive px-5 py-3 text-xs font-bold text-white transition-colors hover:bg-destructive-hover"
                 >
                   Undo
                 </button>
@@ -5524,7 +5524,7 @@ function LockedCardBanners({ cards = [], remaining = 0, onUndoAt }) {
                 <span className="font-semibold text-zinc-600">
                   Remaining for Card {cards.length + 1}
                 </span>
-                <span className="font-black tabular-nums text-orange-600">
+                <span className="font-black tabular-nums text-primary">
                   ${Math.max(0, Number(remaining) || 0).toFixed(2)}
                 </span>
               </div>
@@ -5543,7 +5543,7 @@ function CardTypePicker({
 }) {
   return (
     <div className="space-y-2">
-      <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+      <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
         {label}
       </label>
       <div className="grid grid-cols-3 gap-2">
@@ -5554,8 +5554,8 @@ function CardTypePicker({
             onClick={() => setSelectedCardType(card.name)}
             className={`flex min-h-[64px] flex-col items-center justify-center rounded-xl border-2 p-2 transition-all ${
               selectedCardType === card.name
-                ? "border-orange-500 bg-orange-50 ring-1 ring-orange-500"
-                : "border-zinc-200 bg-white hover:border-orange-300"
+                ? "border-primary bg-primary-soft ring-1 ring-primary"
+                : "border-border bg-surface hover:border-primary/60"
             }`}
           >
             <div className="relative mb-1 h-6 w-10">
@@ -5578,9 +5578,9 @@ function CardTypePicker({
 
 function OverpayTip({ overpay, method = "Cash" }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 p-3">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/35 bg-primary-soft p-3">
       <span className="text-sm font-bold text-orange-900">Tip ({method})</span>
-      <span className="text-base font-black text-orange-600">
+      <span className="text-base font-black text-primary">
         ${Number(overpay || 0).toFixed(2)}
       </span>
     </div>
@@ -5622,7 +5622,7 @@ function GiftUseEditor({
         />
         {Number(giftCardUseAmount) > total + 0.009 ? (
           includeServiceCharge ? (
-            <p className="text-xs font-bold text-red-600">
+            <p className="text-xs font-bold text-destructive">
               Server charge already included — extra tip is not allowed.
             </p>
           ) : (
@@ -5634,8 +5634,8 @@ function GiftUseEditor({
         ) : null}
       </div>
       <div className="flex items-center justify-between border-t border-green-200/50 pt-2 text-sm">
-        <span className="font-bold text-orange-600">{remainingLabel}</span>
-        <span className="font-black text-orange-600">
+        <span className="font-bold text-primary">{remainingLabel}</span>
+        <span className="font-black text-primary">
           ${remainingAfterGift.toFixed(2)}
         </span>
       </div>
@@ -5703,7 +5703,7 @@ function SplitDollarCentsInput({
             }}
             placeholder={ph.dollars || "0"}
             aria-label="Dollars"
-            className={`${heightClass} w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-3 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500`}
+            className={`${heightClass} w-full rounded-xl border border-border bg-surface pl-10 pr-3 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500`}
           />
         </div>
         <span className="select-none text-2xl font-black text-zinc-700">.</span>
@@ -5724,7 +5724,7 @@ function SplitDollarCentsInput({
           }}
           placeholder={ph.cents || "00"}
           aria-label="Cents"
-          className={`${heightClass} w-30 shrink-0 rounded-xl border border-zinc-200 bg-white px-3 text-center text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500`}
+          className={`${heightClass} w-30 shrink-0 rounded-xl border border-border bg-surface px-3 text-center text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-500`}
         />
       </div>
       <Button
@@ -5760,12 +5760,12 @@ function PayRemainingActions({
   );
 
   return (
-    <div className="space-y-3 rounded-xl border border-orange-200 bg-orange-50 p-4">
+    <div className="space-y-3 rounded-xl border border-primary/35 bg-primary-soft p-4">
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold uppercase tracking-wider text-orange-800">
           Remaining Due
         </span>
-        <span className="text-xl font-black text-orange-600">
+        <span className="text-xl font-black text-primary">
           ${remaining.toFixed(2)}
         </span>
       </div>
@@ -5778,7 +5778,7 @@ function PayRemainingActions({
             key={key}
             type="button"
             onClick={() => onSwitch(key)}
-            className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-orange-200 bg-white px-2 text-sm font-bold text-zinc-800 hover:border-orange-500 hover:bg-orange-50"
+            className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-primary/35 bg-surface px-2 text-sm font-bold text-zinc-800 hover:border-primary/60 hover:bg-primary-soft"
           >
             <Icon className="h-4 w-4 shrink-0" />
             <span className="text-left leading-tight">{label}</span>

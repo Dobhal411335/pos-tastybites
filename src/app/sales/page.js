@@ -11,7 +11,7 @@ export default function EmployeeIndexPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center font-serif text-[#1F2937]">
+    <div className="min-h-screen bg-background flex items-center justify-center font-serif text-foreground">
       Redirecting to login...
     </div>
   );

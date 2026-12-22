@@ -331,7 +331,7 @@ export default function ShortDirectProductsPage() {
   const activeViewHead = heads.find(h => h._id === viewHeadId);
 
   return (
-    <div className="flex flex-col p-8 bg-zinc-50 min-h-screen">
+    <div className="flex flex-col p-8 bg-surface-muted min-h-screen">
       <div className="max-w-5xl mx-auto space-y-8 w-full">
         {/* Header */}
         <div>
@@ -348,7 +348,7 @@ export default function ShortDirectProductsPage() {
             {/* Section 1: Head Selection */}
             <div className="flex items-end gap-3 flex-wrap">
               <div className="flex-1 min-w-[200px] space-y-2">
-                <label className="text-sm font-semibold">Select Head <span className="text-red-500">*</span></label>
+                <label className="text-sm font-semibold">Select Head <span className="text-destructive">*</span></label>
                 <Select value={selectedHeadId} onValueChange={handleSelectHead}>
                   <SelectTrigger className="h-11">
                     <SelectValue placeholder="Choose a head..." />
@@ -373,7 +373,7 @@ export default function ShortDirectProductsPage() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 px-3 text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+                className="h-11 px-3 text-destructive border-destructive/35 hover:bg-destructive-soft hover:text-red-700"
                 disabled={!selectedHeadId}
                 onClick={() => {
                   if (!selectedHeadId) return;
@@ -450,7 +450,7 @@ export default function ShortDirectProductsPage() {
 
             {selectedHeadId && (
               <div className="space-y-2">
-                <label className="text-[14px] font-semibold text-zinc-900">
+                <label className="text-[14px] font-semibold text-foreground">
                   Head Image
                 </label>
                 <input
@@ -483,7 +483,7 @@ export default function ShortDirectProductsPage() {
                   ) : (
                     <>
                       <div className="h-10 w-10 rounded-full bg-zinc-100 group-hover:bg-orange-100 flex items-center justify-center transition-colors">
-                        <ImageIcon className="h-5 w-5 text-zinc-500 group-hover:text-[#F97316]" />
+                        <ImageIcon className="h-5 w-5 text-muted-foreground group-hover:text-[#F97316]" />
                       </div>
                       <span className="text-[13px] font-medium text-zinc-600 group-hover:text-zinc-900">
                         Click to upload image
@@ -494,7 +494,7 @@ export default function ShortDirectProductsPage() {
               </div>
             )}
 
-            <hr className="border-zinc-200" />
+            <hr className="border-border" />
 
             {/* Section 2: Categories and Products */}
             <div className="space-y-6">
@@ -506,7 +506,7 @@ export default function ShortDirectProductsPage() {
               </div>
 
               {formSections.length === 0 ? (
-                <div className="text-center py-8 text-zinc-500 bg-zinc-50 rounded-lg border border-dashed border-zinc-200">
+                <div className="text-center py-8 text-muted-foreground bg-surface-muted rounded-lg border border-dashed border-border">
                   No categories added yet. Click "Add Category" to start.
                 </div>
               ) : (
@@ -517,9 +517,9 @@ export default function ShortDirectProductsPage() {
                     );
 
                     return (
-                      <div key={section.id} className="p-5 border border-zinc-200 rounded-xl bg-white shadow-sm space-y-4 relative">
+                      <div key={section.id} className="p-5 border border-border rounded-xl bg-surface shadow-sm space-y-4 relative">
                         <div className="absolute top-4 right-4">
-                          <Button variant="ghost" size="icon" onClick={() => handleRemoveSection(section.id)} className="text-red-500 hover:bg-red-50">
+                          <Button variant="ghost" size="icon" onClick={() => handleRemoveSection(section.id)} className="text-destructive hover:bg-destructive-soft">
                             <Trash className="w-4 h-4" />
                           </Button>
                         </div>
@@ -547,7 +547,7 @@ export default function ShortDirectProductsPage() {
                                   <label 
                                     key={prod._id} 
                                     htmlFor={`prod-${section.id}-${prod._id}`}
-                                    className="flex items-center space-x-2 bg-zinc-50 p-2 rounded-md border border-zinc-100 cursor-pointer hover:bg-zinc-100 transition-colors"
+                                    className="flex items-center space-x-2 bg-surface-muted p-2 rounded-md border border-zinc-100 cursor-pointer hover:bg-surface-muted transition-colors"
                                   >
                                     <Checkbox 
                                       id={`prod-${section.id}-${prod._id}`} 
@@ -561,7 +561,7 @@ export default function ShortDirectProductsPage() {
                                 ))}
                               </div>
                             ) : (
-                              <p className="text-sm text-zinc-500 italic">No products found in this category.</p>
+                              <p className="text-sm text-muted-foreground italic">No products found in this category.</p>
                             )}
                           </div>
                         )}
@@ -572,7 +572,7 @@ export default function ShortDirectProductsPage() {
               )}
             </div>
           </CardContent>
-          <CardFooter className="bg-zinc-50 border-t border-zinc-200 py-4 flex justify-end gap-3">
+          <CardFooter className="bg-surface-muted border-t border-border py-4 flex justify-end gap-3">
             {selectedHeadId && (
               <Button 
                 variant="outline" 
@@ -599,7 +599,7 @@ export default function ShortDirectProductsPage() {
             <CardTitle className="text-xl">Saved Heads</CardTitle>
           </CardHeader>
           <Table>
-            <TableHeader className="bg-zinc-50">
+            <TableHeader className="bg-surface-muted">
               <TableRow>
                 <TableHead className="w-[30%]">Head Name</TableHead>
                 <TableHead className="w-[20%]">Categories</TableHead>
@@ -612,7 +612,7 @@ export default function ShortDirectProductsPage() {
               {loading ? (
                 <TableRow><TableCell colSpan={5} className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-zinc-400" /></TableCell></TableRow>
               ) : heads.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-8 text-zinc-500">No heads found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No heads found.</TableCell></TableRow>
               ) : (
                 heads.map(head => {
                   const mapping = productHeads.find(ph => (ph.head?._id || ph.head) === head._id);
@@ -621,7 +621,7 @@ export default function ShortDirectProductsPage() {
                   
                   return (
                     <TableRow key={head._id}>
-                      <TableCell className="font-medium text-zinc-900">{head.name}</TableCell>
+                      <TableCell className="font-medium text-foreground">{head.name}</TableCell>
                       <TableCell className="text-zinc-600">{totalCategories} categories</TableCell>
                       <TableCell className="text-zinc-600">{totalProducts} products</TableCell>
                       <TableCell>
@@ -631,7 +631,7 @@ export default function ShortDirectProductsPage() {
                               Active
                             </Badge>
                           ) : (
-                            <Badge className="bg-zinc-100 text-zinc-600 hover:bg-zinc-200 border border-zinc-200 px-2.5 py-1 text-[13px] font-semibold transition-colors cursor-pointer">
+                            <Badge className="bg-zinc-100 text-zinc-600 hover:bg-zinc-200 border border-border px-2.5 py-1 text-[13px] font-semibold transition-colors cursor-pointer">
                               Inactive
                             </Badge>
                           )}
@@ -644,7 +644,7 @@ export default function ShortDirectProductsPage() {
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-40 bg-white">
+                            <DropdownMenuContent align="end" className="w-40 bg-surface">
                               <DropdownMenuItem 
                                 className="text-[14px] font-medium cursor-pointer flex items-center" 
                                 onClick={() => {
@@ -667,7 +667,7 @@ export default function ShortDirectProductsPage() {
                                 <Edit className="mr-2 h-4 w-4" /> Edit Head
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                className="text-[14px] font-medium text-red-600 focus:bg-red-50 focus:text-red-700 cursor-pointer flex items-center"
+                                className="text-[14px] font-medium text-destructive focus:bg-red-50 focus:text-red-700 cursor-pointer flex items-center"
                                 onClick={() => { 
                                   setTimeout(() => {
                                     setHeadToDelete(head._id);
@@ -699,7 +699,7 @@ export default function ShortDirectProductsPage() {
           </DialogHeader>
           <div className="py-4 space-y-6">
             {!activeViewMapping || activeViewMapping.categories?.length === 0 ? (
-              <p className="text-zinc-500 italic text-center py-4">No categories configured for this head.</p>
+              <p className="text-muted-foreground italic text-center py-4">No categories configured for this head.</p>
             ) : (
               activeViewMapping.categories.map((c, idx) => {
                 const catName = c.category?.name || "Unknown Category";
@@ -708,13 +708,13 @@ export default function ShortDirectProductsPage() {
                   <div key={idx} className="space-y-3">
                     <h3 className="font-semibold text-zinc-800 border-b pb-2">{catName}</h3>
                     {catProducts.length === 0 ? (
-                      <p className="text-sm text-zinc-500">No products selected.</p>
+                      <p className="text-sm text-muted-foreground">No products selected.</p>
                     ) : (
                       <div className="flex flex-wrap gap-2">
                         {catProducts.map((prodId, pIdx) => {
                           const prodObj = allProducts.find(p => p._id === prodId);
                           return (
-                            <Badge key={pIdx} variant="secondary" className="bg-zinc-100 text-zinc-700 border-zinc-200 font-normal">
+                            <Badge key={pIdx} variant="secondary" className="bg-zinc-100 text-zinc-700 border-border font-normal">
                               {prodObj ? prodObj.name : "Unknown Product"}
                             </Badge>
                           );

@@ -157,7 +157,7 @@ export default function TaxDetailsPage() {
         <div className="max-w-300 mx-auto space-y-4 pb-16 font-sans">
 
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>
                 Tax Configuration
@@ -168,10 +168,10 @@ export default function TaxDetailsPage() {
             </div>
           </div>
 
-            <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden p-6 mb-6">
+            <Card className="shadow-sm border-border bg-surface overflow-hidden p-6 mb-6">
               <div className="mb-6">
                 <h2 className="text-xl font-bold">{editId ? "Edit Tax" : "Create New Tax"}</h2>
-                <p className="text-sm text-zinc-500">
+                <p className="text-sm text-muted-foreground">
                   {editId ? "Modify the properties of this tax." : "Add a new tax rate to your restaurant."}
                 </p>
               </div>
@@ -182,15 +182,15 @@ export default function TaxDetailsPage() {
                     placeholder="e.g. State Tax"
                     value={form.name}
                     onChange={e => setForm({ ...form, name: e.target.value })}
-                    className="border-zinc-200"
+                    className="border-border"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-[13px] font-bold text-zinc-700">Type</label>
                     <Select value={form.type} onValueChange={v => setForm({ ...form, type: v })}>
-                      <SelectTrigger className="border-zinc-200"><SelectValue /></SelectTrigger>
-                      <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                      <SelectTrigger className="border-border"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                         <SelectItem value="Percent">Percent (%)</SelectItem>
                         <SelectItem value="Amount">Amount ($)</SelectItem>
                       </SelectContent>
@@ -204,7 +204,7 @@ export default function TaxDetailsPage() {
                       placeholder="e.g. 5.0"
                       value={form.value}
                       onChange={e => setForm({ ...form, value: e.target.value })}
-                      className="border-zinc-200"
+                      className="border-border"
                     />
                   </div>
                 </div>
@@ -216,7 +216,7 @@ export default function TaxDetailsPage() {
                         setEditId(null);
                         setForm({ name: "", value: "", type: "Percent" });
                       }} 
-                      className="border-zinc-200"
+                      className="border-border"
                     >
                       Cancel Edit
                     </Button>
@@ -227,22 +227,22 @@ export default function TaxDetailsPage() {
             </Card> 
 
           {/* Search Filters */}
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
-            <div className="border-t border-zinc-200">
-              <CardHeader className="px-5 border-b border-zinc-200 bg-white">
-                <CardTitle className="text-[16px] font-bold text-zinc-900 flex items-center gap-2">
+          <Card className="shadow-sm border-border bg-surface overflow-hidden">
+            <div className="border-t border-border">
+              <CardHeader className="px-5 border-b border-border bg-surface">
+                <CardTitle className="text-[16px] font-bold text-foreground flex items-center gap-2">
                   <Percent className="w-4 h-4 text-[#1e40af]" /> Configured Taxes
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-0 bg-white">
+              <CardContent className="p-0 bg-surface">
                 <Table>
-                  <TableHeader className="bg-zinc-50">
+                  <TableHeader className="bg-surface-muted">
                     <TableRow>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">Tax Name</TableHead>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Rate</TableHead>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Type</TableHead>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Status</TableHead>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Actions</TableHead>
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">Tax Name</TableHead>
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Rate</TableHead>
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Type</TableHead>
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Status</TableHead>
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -254,18 +254,18 @@ export default function TaxDetailsPage() {
                       </TableRow>
                     ) : filteredTaxes.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="h-32 text-center text-zinc-500 text-[14px]">
+                        <TableCell colSpan={5} className="h-32 text-center text-muted-foreground text-[14px]">
                           No tax configuration found matching filters.
                         </TableCell>
                       </TableRow>
                     ) : (
                       filteredTaxes.map((t) => (
-                        <TableRow key={t._id} className="h-16 hover:bg-zinc-50 transition-colors">
+                        <TableRow key={t._id} className="h-16 hover:bg-surface-muted transition-colors">
                           <TableCell className="px-6">
-                            <span className="font-semibold text-[15px] text-zinc-900">{t.name}</span>
+                            <span className="font-semibold text-[15px] text-foreground">{t.name}</span>
                           </TableCell>
                           <TableCell className="px-6 text-center">
-                            <span className="inline-flex items-center justify-center bg-orange-50 text-[#F97316] px-3 py-1 rounded-md text-[14px] font-extrabold border border-orange-100">
+                            <span className="inline-flex items-center justify-center bg-primary-soft text-[#F97316] px-3 py-1 rounded-md text-[14px] font-extrabold border border-orange-100">
                               {t.type === "Amount" ? "$" : ""}{t.value}{t.type === "Percent" ? "%" : ""}
                             </span>
                           </TableCell>
@@ -283,7 +283,7 @@ export default function TaxDetailsPage() {
                                   Active
                                 </Badge>
                               ) : (
-                                <Badge className="bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 px-3 py-1.5 text-[13px] font-semibold transition-colors cursor-pointer">
+                                <Badge className="bg-destructive-soft text-destructive hover:bg-destructive-soft border border-destructive/35 px-3 py-1.5 text-[13px] font-semibold transition-colors cursor-pointer">
                                   Inactive
                                 </Badge>
                               )}
@@ -292,16 +292,16 @@ export default function TaxDetailsPage() {
                           <TableCell className="px-6 text-center">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer">
+                                <Button variant="ghost" size="icon" className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer">
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-40 bg-white">
+                              <DropdownMenuContent align="end" className="w-40 bg-surface">
                                 <DropdownMenuItem className="text-[14px] font-medium cursor-pointer" onClick={() => { setTimeout(() => handleOpenEdit(t), 150) }}>
                                   <Edit className="mr-2 h-4 w-4" /> Edit Tax
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
-                                  className="text-[14px] font-medium text-red-600 focus:bg-red-500 focus:text-white cursor-pointer"
+                                  className="text-[14px] font-medium text-destructive focus:bg-red-500 focus:text-white cursor-pointer"
                                   onClick={() => { setTimeout(() => handleDeletePrompt(t._id), 150) }}
                                 >
                                   <Trash2 className="mr-2 h-4 w-4" /> Delete
@@ -314,19 +314,19 @@ export default function TaxDetailsPage() {
                     )}
                     {/* HST Total Row */}
                     {showHstRow && !loading && (
-                      <TableRow className="h-16 bg-blue-50 border-t-2 border-[#1e40af]">
+                      <TableRow className="h-16 bg-secondary-soft border-t-2 border-[#1e40af]">
                         <TableCell className="px-6">
                           <span className="font-black text-[15px] text-[#1e40af] uppercase tracking-wide">HST Tax (Total)</span>
                         </TableCell>
                         <TableCell className="px-6 text-center">
                           <span className="inline-flex flex-col items-center justify-center gap-0.5">
                             {hstPercentTotal > 0 && (
-                              <span className="inline-flex items-center justify-center bg-blue-100 text-[#1e40af] px-3 py-1 rounded-md text-[14px] font-extrabold border border-blue-200">
+                              <span className="inline-flex items-center justify-center bg-secondary-soft text-[#1e40af] px-3 py-1 rounded-md text-[14px] font-extrabold border border-secondary/35">
                                 {hstPercentTotal.toFixed(2)}%
                               </span>
                             )}
                             {hstAmountTotal > 0 && (
-                              <span className="inline-flex items-center justify-center bg-blue-100 text-[#1e40af] px-3 py-1 rounded-md text-[13px] font-bold border border-blue-200 mt-0.5">
+                              <span className="inline-flex items-center justify-center bg-secondary-soft text-[#1e40af] px-3 py-1 rounded-md text-[13px] font-bold border border-secondary/35 mt-0.5">
                                 ${hstAmountTotal.toFixed(2)}
                               </span>
                             )}
@@ -336,7 +336,7 @@ export default function TaxDetailsPage() {
                           Combined
                         </TableCell>
                         <TableCell className="px-6 text-center" colSpan={2}>
-                          <span className="text-[13px] font-semibold text-zinc-500 italic">Sum of all tax rates above</span>
+                          <span className="text-[13px] font-semibold text-muted-foreground italic">Sum of all tax rates above</span>
                         </TableCell>
                       </TableRow>
                     )}

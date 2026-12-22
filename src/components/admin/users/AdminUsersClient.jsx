@@ -203,16 +203,16 @@ export default function AdminUsersClient() {
   const isSuperAdmin = currentUser?.role === "Super Admin" || currentUser?.role === "ADMIN";
 
   return (
-    <div className="flex flex-col h-full bg-white relative">
+    <div className="flex flex-col h-full bg-surface relative">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Admin Users</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage system administrators and permissions</p>
+          <h1 className="text-2xl font-bold text-foreground">Admin Users</h1>
+          <p className="text-sm text-muted-foreground mt-1">Manage system administrators and permissions</p>
         </div>
         {isSuperAdmin && (
           <button
             onClick={handleCreate}
-            className="bg-orange-500 hover:bg-orange-600 shadow-md text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2"
+            className="bg-primary hover:bg-primary-hover shadow-md text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2"
           >
             <Plus className="w-5 h-5" />
             Create Admin
@@ -233,7 +233,7 @@ export default function AdminUsersClient() {
         </div>
         <div className="flex gap-4">
           <select
-            className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#E3B12F]/50 focus:border-[#E3B12F] bg-white text-gray-700"
+            className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#E3B12F]/50 focus:border-[#E3B12F] bg-surface text-gray-700"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
           >
@@ -242,7 +242,7 @@ export default function AdminUsersClient() {
             <option>Super Admin</option>
           </select>
           <select
-            className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#E3B12F]/50 focus:border-[#E3B12F] bg-white text-gray-700"
+            className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#E3B12F]/50 focus:border-[#E3B12F] bg-surface text-gray-700"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -253,9 +253,9 @@ export default function AdminUsersClient() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto rounded-xl border border-gray-200">
+      <div className="flex-1 overflow-auto rounded-xl border border-border">
         <table className="w-full text-left text-sm whitespace-nowrap">
-          <thead className="bg-gray-50 border-b border-gray-200 text-gray-700 sticky top-0 z-10">
+          <thead className="bg-surface-muted border-b border-border text-gray-700 sticky top-0 z-10">
             <tr>
               <th className="px-6 py-4 font-semibold">User</th>
               <th className="px-6 py-4 font-semibold">Role</th>
@@ -265,29 +265,29 @@ export default function AdminUsersClient() {
               <th className="pr-10 py-4 font-semibold text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 bg-white">
+          <tbody className="divide-y divide-gray-200 bg-surface">
             {loading ? (
               <tr>
                 <td colSpan="6" className="px-6 py-12 text-center">
                   <Loader2 className="w-8 h-8 animate-spin mx-auto text-gray-400 mb-2" />
-                  <p className="text-gray-500">Loading admins...</p>
+                  <p className="text-muted-foreground">Loading admins...</p>
                 </td>
               </tr>
             ) : admins.length === 0 ? (
               <tr>
                 <td colSpan="6" className="px-6 py-12 text-center">
                   <User className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-                  <h3 className="text-lg font-medium text-gray-900">No admins found</h3>
-                  <p className="text-gray-500 mt-1">Try adjusting your search or filters.</p>
+                  <h3 className="text-lg font-medium text-foreground">No admins found</h3>
+                  <p className="text-muted-foreground mt-1">Try adjusting your search or filters.</p>
                 </td>
               </tr>
             ) : (
               admins.map((admin) => (
-                <tr key={admin._id} className="hover:bg-gray-50 transition-colors">
+                <tr key={admin._id} className="hover:bg-surface-muted transition-colors">
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
-                      <span className="font-semibold text-gray-900">{admin.name}</span>
-                      <span className="text-xs text-gray-500 mt-0.5">{admin.email}</span>
+                      <span className="font-semibold text-foreground">{admin.name}</span>
+                      <span className="text-xs text-muted-foreground mt-0.5">{admin.email}</span>
                       {admin.phone && <span className="text-xs text-gray-400">{admin.phone}</span>}
                     </div>
                   </td>
@@ -296,7 +296,7 @@ export default function AdminUsersClient() {
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
                         admin.role === "Super Admin" || admin.role === "ADMIN"
                           ? "bg-purple-100 text-purple-700"
-                          : "bg-blue-100 text-blue-700"
+                          : "bg-secondary-soft text-secondary"
                       }`}
                     >
                       {admin.role === "Super Admin" || admin.role === "ADMIN" ? (
@@ -312,7 +312,7 @@ export default function AdminUsersClient() {
                       className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${
                         admin.status === "Active"
                           ? "bg-green-100 text-green-700"
-                          : "bg-red-100 text-red-700"
+                          : "bg-destructive-soft text-destructive"
                       }`}
                     >
                       {admin.status}
@@ -329,7 +329,7 @@ export default function AdminUsersClient() {
                       </span>
                     )}
                   </td>
-                  <td className="px-6 py-4 text-gray-500">
+                  <td className="px-6 py-4 text-muted-foreground">
                     <div className="flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-gray-400" />
                       {admin.lastLogin
@@ -343,7 +343,7 @@ export default function AdminUsersClient() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer"
+                          className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer"
                           disabled={sendingOtp}
                         >
                           {sendingOtp ? (
@@ -353,7 +353,7 @@ export default function AdminUsersClient() {
                           )}
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48 bg-white">
+                      <DropdownMenuContent align="end" className="w-48 bg-surface">
                         <DropdownMenuLabel className="text-xs font-semibold text-gray-400 uppercase tracking-wide px-2 py-1.5">
                           Actions
                         </DropdownMenuLabel>
@@ -412,36 +412,36 @@ export default function AdminUsersClient() {
       {/* View Credentials Modal */}
       {viewCredsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-surface rounded-xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-              <h2 className="text-lg font-bold text-gray-900">Admin Credentials</h2>
+              <h2 className="text-lg font-bold text-foreground">Admin Credentials</h2>
               <button
                 onClick={() => setViewCredsOpen(false)}
-                className="text-gray-400 hover:text-gray-600 hover:bg-gray-100 p-1.5 rounded-full transition-colors"
+                className="text-gray-400 hover:text-gray-600 hover:bg-surface-muted p-1.5 rounded-full transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
                   Email / Login
                 </label>
-                <div className="text-sm font-medium text-gray-900 bg-gray-50 px-3 py-2 rounded-lg border border-gray-200">
+                <div className="text-sm font-medium text-foreground bg-surface-muted px-3 py-2 rounded-lg border border-border">
                   {viewingAdmin?.email}
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
                   Password
                 </label>
                 {credsLoading ? (
-                  <div className="flex items-center gap-2 text-sm text-gray-500 px-3 py-2 bg-gray-50 rounded-lg border border-gray-200">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground px-3 py-2 bg-surface-muted rounded-lg border border-border">
                     <Loader2 className="w-4 h-4 animate-spin" /> Loading...
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 bg-gray-50 px-3 py-2 rounded-lg border border-gray-200">
-                    <div className="flex-1 text-sm font-mono text-gray-900 min-w-0 truncate">
+                  <div className="flex items-center gap-2 bg-surface-muted px-3 py-2 rounded-lg border border-border">
+                    <div className="flex-1 text-sm font-mono text-foreground min-w-0 truncate">
                       {showPassword ? adminPassword : "•".repeat(adminPassword.length || 8)}
                     </div>
                     <button
@@ -465,7 +465,7 @@ export default function AdminUsersClient() {
             <div className="p-4 border-t border-gray-100 flex justify-end">
               <button
                 onClick={() => setViewCredsOpen(false)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-surface border border-gray-300 rounded-lg hover:bg-surface-muted transition-colors"
               >
                 Close
               </button>
@@ -477,15 +477,15 @@ export default function AdminUsersClient() {
       {/* OTP Verification Modal */}
       {verifyModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-surface rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
               <div>
-                <h2 className="text-lg font-bold text-gray-900">Verify Admin Account</h2>
-                <p className="text-xs text-gray-500 mt-0.5">OTP sent to super admin email</p>
+                <h2 className="text-lg font-bold text-foreground">Verify Admin Account</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">OTP sent to super admin email</p>
               </div>
               <button
                 onClick={closeVerifyModal}
-                className="text-gray-400 hover:text-gray-600 hover:bg-gray-100 p-1.5 rounded-full transition-colors"
+                className="text-gray-400 hover:text-gray-600 hover:bg-surface-muted p-1.5 rounded-full transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -497,13 +497,13 @@ export default function AdminUsersClient() {
                   <Shield className="w-4 h-4 text-amber-700" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-gray-900">{verifyingAdmin?.name}</p>
-                  <p className="text-xs text-gray-500">{verifyingAdmin?.email}</p>
+                  <p className="text-sm font-semibold text-foreground">{verifyingAdmin?.name}</p>
+                  <p className="text-xs text-muted-foreground">{verifyingAdmin?.email}</p>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
                   Enter Verification OTP
                 </label>
                 <input
@@ -517,7 +517,7 @@ export default function AdminUsersClient() {
                 />
               </div>
 
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 Enter the 6-digit OTP sent to the super admin email. Once verified, the admin&apos;s
                 status will be set to <span className="font-semibold text-green-600">Active</span>.
               </p>
@@ -526,7 +526,7 @@ export default function AdminUsersClient() {
                 <button
                   type="button"
                   onClick={closeVerifyModal}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-surface border border-gray-300 rounded-lg hover:bg-surface-muted transition-colors"
                   disabled={verifyLoading}
                 >
                   Cancel
@@ -534,7 +534,7 @@ export default function AdminUsersClient() {
                 <button
                   type="submit"
                   disabled={verifyLoading}
-                  className="px-4 py-2 text-sm font-medium text-white bg-orange-500 hover:bg-orange-600 shadow-md rounded-lg transition-colors flex items-center gap-2"
+                  className="px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-hover shadow-md rounded-lg transition-colors flex items-center gap-2"
                 >
                   {verifyLoading ? (
                     <>

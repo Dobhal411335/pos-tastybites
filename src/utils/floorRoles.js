@@ -19,10 +19,46 @@ const CREATE_ORDER_PAY_ROLES = new Set([
   "MANAGER TERMINAL",
 ]);
 
+/** Roles allowed to view/edit restaurant color palette & theme settings. */
+const COLOR_PALETTE_MANAGER_ROLES = new Set([
+  "ADMIN",
+  "SUPER ADMIN",
+  "MANAGER",
+  "MASTER TERMINAL",
+  "MANAGER TERMINAL",
+]);
+
 /** Roles that may add / edit / delete restaurant printers. */
 export function canManagePrinters(role) {
   if (!role) return false;
   return PRINTER_MANAGER_ROLES.has(String(role).trim().toUpperCase());
+}
+
+/** Roles allowed to create, issue, edit, delete, and view gift cards. */
+const GIFT_CARD_MANAGER_ROLES = new Set([
+  "ADMIN",
+  "SUPER ADMIN",
+  "MANAGER",
+  "MASTER TERMINAL",
+  "MANAGER TERMINAL",
+]);
+
+/**
+ * Only Manager / Master Terminal / Manager Terminal (and admin) may access
+ * the Color Palette theme page in Sales & Admin.
+ */
+export function canManageColorPalette(role) {
+  if (!role) return false;
+  return COLOR_PALETTE_MANAGER_ROLES.has(String(role).trim().toUpperCase());
+}
+
+/**
+ * Only Manager / Master Terminal / Manager Terminal (and admin) may create,
+ * issue, edit, and view full gift card management pages.
+ */
+export function canManageGiftCards(role) {
+  if (!role) return false;
+  return GIFT_CARD_MANAGER_ROLES.has(String(role).trim().toUpperCase());
 }
 
 /**

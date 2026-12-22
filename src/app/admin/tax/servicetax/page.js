@@ -164,7 +164,7 @@ export default function ServiceTaxPage() {
     >
       <div className="flex-1 overflow-y-auto p-8">
         <div className="max-w-3xl mx-auto space-y-6 pb-16 font-sans">
-          <div className="border-b border-zinc-200 pb-5">
+          <div className="border-b border-border pb-5">
             <h1
               className="text-[32px] font-bold leading-tight"
               style={{ color: PALETTE.ink }}
@@ -177,12 +177,12 @@ export default function ServiceTaxPage() {
             </p>
           </div>
 
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden p-6">
+          <Card className="shadow-sm border-border bg-surface overflow-hidden p-6">
             <div className="mb-6">
               <h2 className="text-xl font-bold">
                 {editId ? "Edit Service Charge" : "Service Charge Form"}
               </h2>
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-muted-foreground">
                 Enter either a dollar amount or a percent — not both.
               </p>
             </div>
@@ -198,7 +198,7 @@ export default function ServiceTaxPage() {
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, name: e.target.value }))
                   }
-                  className="border-zinc-200"
+                  className="border-border"
                 />
               </div>
 
@@ -208,7 +208,7 @@ export default function ServiceTaxPage() {
                     <DollarSign className="w-3.5 h-3.5" /> Amount ($)
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 text-zinc-500 text-sm">
+                    <span className="absolute left-3 top-2.5 text-muted-foreground text-sm">
                       $
                     </span>
                     <Input
@@ -218,7 +218,7 @@ export default function ServiceTaxPage() {
                       placeholder="0.00"
                       value={form.amountValue}
                       onChange={(e) => onAmountChange(e.target.value)}
-                      className="border-zinc-200 pl-8"
+                      className="border-border pl-8"
                     />
                   </div>
                 </div>
@@ -234,9 +234,9 @@ export default function ServiceTaxPage() {
                       placeholder="0"
                       value={form.percentValue}
                       onChange={(e) => onPercentChange(e.target.value)}
-                      className="border-zinc-200 pr-8"
+                      className="border-border pr-8"
                     />
-                    <span className="absolute right-3 top-2.5 text-zinc-500 text-sm">
+                    <span className="absolute right-3 top-2.5 text-muted-foreground text-sm">
                       %
                     </span>
                   </div>
@@ -249,7 +249,7 @@ export default function ServiceTaxPage() {
                     type="button"
                     variant="outline"
                     onClick={handleReset}
-                    className="border-zinc-200"
+                    className="border-border"
                   >
                     Cancel Edit
                   </Button>
@@ -258,7 +258,7 @@ export default function ServiceTaxPage() {
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className="bg-orange-500 hover:bg-orange-600 text-white"
+                  className="bg-primary hover:bg-primary-hover text-white"
                 >
                   {saving ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -272,16 +272,16 @@ export default function ServiceTaxPage() {
             </div>
           </Card>
 
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+          <Card className="shadow-sm border-border bg-surface overflow-hidden">
             <div className="p-4 border-b border-zinc-100">
-              <h3 className="font-bold text-zinc-900">Saved Service Taxes</h3>
+              <h3 className="font-bold text-foreground">Saved Service Taxes</h3>
             </div>
             {loading ? (
               <div className="p-8 flex justify-center">
                 <Loader2 className="w-6 h-6 animate-spin text-zinc-400" />
               </div>
             ) : items.length === 0 ? (
-              <div className="p-8 text-center text-sm text-zinc-500">
+              <div className="p-8 text-center text-sm text-muted-foreground">
                 No service tax configured yet.
               </div>
             ) : (
@@ -293,7 +293,7 @@ export default function ServiceTaxPage() {
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-zinc-900">
+                        <span className="font-bold text-foreground">
                           {item.name}
                         </span>
                         <Badge
@@ -301,7 +301,7 @@ export default function ServiceTaxPage() {
                           className={
                             item.status === "Active"
                               ? "border-emerald-200 text-emerald-700 bg-emerald-50"
-                              : "border-zinc-200 text-zinc-500"
+                              : "border-border text-muted-foreground"
                           }
                         >
                           {item.status}
@@ -319,7 +319,7 @@ export default function ServiceTaxPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleToggleStatus(item)}
-                        className="border-zinc-200"
+                        className="border-border"
                       >
                         {item.status === "Active" ? "Deactivate" : "Activate"}
                       </Button>
@@ -328,7 +328,7 @@ export default function ServiceTaxPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleOpenEdit(item)}
-                        className="border-zinc-200"
+                        className="border-border"
                       >
                         <Edit className="w-3.5 h-3.5" />
                       </Button>
@@ -340,7 +340,7 @@ export default function ServiceTaxPage() {
                           setDeleteId(item._id);
                           setIsDeleteOpen(true);
                         }}
-                        className="border-red-200 text-red-600 hover:bg-red-50"
+                        className="border-destructive/35 text-destructive hover:bg-destructive-soft"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>

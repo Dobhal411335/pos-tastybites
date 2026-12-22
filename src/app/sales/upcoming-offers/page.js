@@ -119,7 +119,7 @@ function statusTone(status) {
     return "bg-amber-50 text-amber-800 ring-amber-200";
   }
   if (s === "CONFIRMED") {
-    return "bg-sky-50 text-sky-800 ring-sky-200";
+    return "bg-secondary-soft text-sky-800 ring-sky-200";
   }
   if (s === "COMPLETED") {
     return "bg-emerald-50 text-emerald-800 ring-emerald-200";
@@ -170,8 +170,8 @@ function OfferItemAccordion({ item, orderTotal, isSingleItem }) {
         aria-expanded={isOpen}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <Gift className="h-4 w-4 shrink-0 text-orange-500" />
-          <p className="truncate text-sm font-extrabold text-stone-900">
+          <Gift className="h-4 w-4 shrink-0 text-primary" />
+          <p className="truncate text-sm font-extrabold text-foreground">
             {item.qty}× {item.name}
           </p>
         </div>
@@ -184,7 +184,7 @@ function OfferItemAccordion({ item, orderTotal, isSingleItem }) {
                   ({priceInfo.unitPrice} each)
                 </span>
               ) : null}
-              <span className="text-sm font-black tabular-nums text-stone-900">
+              <span className="text-sm font-black tabular-nums text-foreground">
                 {priceInfo.lineTotal}
               </span>
             </div>
@@ -192,7 +192,7 @@ function OfferItemAccordion({ item, orderTotal, isSingleItem }) {
           <ChevronDown
             className={cn(
               "h-4 w-4 shrink-0 text-stone-400 transition-transform duration-200",
-              isOpen && "rotate-180 text-orange-600",
+              isOpen && "rotate-180 text-primary",
             )}
           />
         </div>
@@ -306,21 +306,21 @@ export default function UpcomingOffersPage() {
             <Button
               variant="ghost"
               onClick={() => router.push("/floor")}
-              className="h-10 shrink-0 rounded-xl border-0 bg-red-500 px-3 text-white hover:bg-red-600"
+              className="h-10 shrink-0 rounded-xl border-0 bg-destructive px-3 text-white hover:bg-destructive-hover"
             >
               <ArrowLeft className="mr-1 h-4 w-4" /> Floor
             </Button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-xl font-extrabold tracking-tight text-stone-900">
+                <h1 className="truncate text-xl font-extrabold tracking-tight text-foreground">
                   Upcoming Offers
                 </h1>
-                <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-orange-700 ring-1 ring-orange-200">
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary ring-1 ring-orange-200">
                   <Gift className="h-3 w-3" />
                   {sortedRows.length} scheduled
                 </span>
               </div>
-              <p className="mt-0.5 text-xs font-medium text-stone-500">
+              <p className="mt-0.5 text-xs font-medium text-muted-foreground">
                 Future-dated online offer bookings · move to Today when the day
                 arrives
               </p>
@@ -328,7 +328,7 @@ export default function UpcomingOffersPage() {
           </div>
           <Button
             variant="outline"
-            className="h-10 rounded-xl border-stone-200 bg-white px-4 shadow-sm"
+            className="h-10 rounded-xl border-border bg-surface px-4 shadow-sm"
             onClick={() => fetchRows({ silent: true })}
             disabled={refreshing || loading}
           >
@@ -342,19 +342,19 @@ export default function UpcomingOffersPage() {
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
         {loading ? (
-          <div className="flex items-center justify-center py-20 text-sm text-stone-500">
+          <div className="flex items-center justify-center py-20 text-sm text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             Loading upcoming offers…
           </div>
         ) : sortedRows.length === 0 ? (
-          <div className="mx-auto max-w-lg rounded-3xl border border-dashed border-stone-300 bg-white px-6 py-16 text-center shadow-sm">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-orange-500">
+          <div className="mx-auto max-w-lg rounded-3xl border border-dashed border-stone-300 bg-surface px-6 py-16 text-center shadow-sm">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
               <CalendarDays className="h-7 w-7" />
             </div>
-            <p className="text-base font-extrabold text-stone-900">
+            <p className="text-base font-extrabold text-foreground">
               No upcoming offer bookings
             </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-stone-500">
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
               Future-dated online offers appear here until their day arrives,
               then they move into Today&apos;s Online orders.
             </p>
@@ -380,7 +380,7 @@ export default function UpcomingOffersPage() {
               return (
                 <li
                   key={id}
-                  className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)]"
+                  className="overflow-hidden rounded-2xl border border-stone-200/90 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)]"
                 >
                   <div className="flex flex-col sm:flex-row">
                     {/* Schedule rail */}
@@ -389,19 +389,19 @@ export default function UpcomingOffersPage() {
                         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-700/80">
                           {dateParts.weekday}
                         </p>
-                        <p className="mt-0.5 text-lg font-black leading-none text-stone-900">
+                        <p className="mt-0.5 text-lg font-black leading-none text-foreground">
                           {dateParts.monthDay}
                         </p>
                         {dateParts.year ? (
-                          <p className="mt-1 text-[11px] font-semibold text-stone-500">
+                          <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
                             {dateParts.year}
                           </p>
                         ) : null}
                       </div>
                       <div className="hidden h-px w-10 bg-orange-200/80 sm:block" />
                       <div className="flex items-center gap-1.5 rounded-xl bg-white/80 px-2.5 py-1.5 ring-1 ring-orange-100 sm:flex-col sm:gap-0.5 sm:px-2 sm:py-2">
-                        <Clock3 className="h-3.5 w-3.5 text-orange-600 sm:mb-0.5" />
-                        <p className="text-sm font-black tabular-nums text-stone-900">
+                        <Clock3 className="h-3.5 w-3.5 text-primary sm:mb-0.5" />
+                        <p className="text-sm font-black tabular-nums text-foreground">
                           {formatTimeLabel(order.pickup?.time)}
                         </p>
                         <p className="text-[10px] font-bold uppercase tracking-wide text-stone-400">
@@ -415,7 +415,7 @@ export default function UpcomingOffersPage() {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <h2 className="text-lg font-black tracking-tight text-stone-900">
+                            <h2 className="text-lg font-black tracking-tight text-foreground">
                               #{order.orderNumber}
                             </h2>
                             <span className="text-[15px] font-semibold text-stone-700">
@@ -445,7 +445,7 @@ export default function UpcomingOffersPage() {
                           >
                             {status}
                           </span>
-                          <p className="text-lg font-black tabular-nums text-stone-900">
+                          <p className="text-lg font-black tabular-nums text-foreground">
                             ${Number(order.totalAmount || 0).toFixed(2)}
                           </p>
                         </div>

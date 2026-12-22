@@ -131,24 +131,24 @@ const ManageWebpages = () => {
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
                 <div className="space-y-2">
                     <div className="flex items-center gap-2 mb-2">
-                        <span className="bg-blue-50 text-blue-700 px-3 py-1 text-xs font-bold uppercase tracking-widest shadow-sm rounded-full">
+                        <span className="bg-secondary-soft text-secondary px-3 py-1 text-xs font-bold uppercase tracking-widest shadow-sm rounded-full">
                             Web Settings
                         </span>
                     </div>
-                    <h1 className="text-4xl font-black tracking-tight text-slate-900 drop-shadow-sm">
+                    <h1 className="text-4xl font-black tracking-tight text-foreground drop-shadow-sm">
                         Manage Custom Webpages
                     </h1>
-                    <p className="text-slate-500 font-medium text-sm mt-2">Create and manage custom links and pages for your application.</p>
+                    <p className="text-muted-foreground font-medium text-sm mt-2">Create and manage custom links and pages for your application.</p>
                 </div>
             </div>
 
             <div className="space-y-8" ref={formRef}>
                 {/* Form Card (Top) */}
-                <Card className="bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
+                <Card className="bg-surface border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
                     <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <Settings className="w-5 h-5 text-blue-600" />
+                                <Settings className="w-5 h-5 text-secondary" />
                                 <CardTitle className="text-lg font-semibold text-slate-800">
                                     {editItem ? "Edit Webpage" : "Create New Webpage"}
                                 </CardTitle>
@@ -158,13 +158,13 @@ const ManageWebpages = () => {
                                     variant="ghost" 
                                     size="sm" 
                                     onClick={handleCancelEdit}
-                                    className="h-8 text-slate-500 hover:text-slate-700"
+                                    className="h-8 text-muted-foreground hover:text-slate-700"
                                 >
                                     <X className="w-4 h-4 mr-1" /> Cancel Edit
                                 </Button>
                             )}
                         </div>
-                        <CardDescription className="text-slate-500 mt-1">
+                        <CardDescription className="text-muted-foreground mt-1">
                             {editItem ? "Update the details of the selected webpage." : "Add a new webpage link to your platform."}
                         </CardDescription>
                     </CardHeader>
@@ -173,18 +173,18 @@ const ManageWebpages = () => {
                         <CardContent className="pt-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div className="space-y-3">
-                                    <Label htmlFor="title" className="text-slate-700 font-medium">Page Title <span className="text-red-500">*</span></Label>
+                                    <Label htmlFor="title" className="text-slate-700 font-medium">Page Title <span className="text-destructive">*</span></Label>
                                     <Input 
                                         id="title"
                                         {...register("title", { required: "Title is required" })} 
                                         placeholder="e.g., Summer Promotion" 
-                                        className="h-11 rounded-xl border-slate-200 focus-visible:ring-blue-500 bg-slate-50/50" 
+                                        className="h-11 rounded-xl border-border focus-visible:ring-blue-500 bg-slate-50/50" 
                                     />
-                                    {errors.title && <span className="text-xs text-red-500">{errors.title.message}</span>}
+                                    {errors.title && <span className="text-xs text-destructive">{errors.title.message}</span>}
                                 </div>
 
                                 <div className="space-y-3">
-                                    <Label htmlFor="url" className="text-slate-700 font-medium">Page URL (Link) <span className="text-red-500">*</span></Label>
+                                    <Label htmlFor="url" className="text-slate-700 font-medium">Page URL (Link) <span className="text-destructive">*</span></Label>
                                     <div className="relative">
                                         <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                                             <LinkIcon className="w-4 h-4" />
@@ -192,11 +192,11 @@ const ManageWebpages = () => {
                                         <Input
                                             id="url"
                                             {...register("url", { required: "URL is required" })}
-                                            className="h-11 pl-9 rounded-xl border-slate-200 focus-visible:ring-blue-500 bg-slate-50/50"
+                                            className="h-11 pl-9 rounded-xl border-border focus-visible:ring-blue-500 bg-slate-50/50"
                                             placeholder="e.g., https://example.com/promo or /page/promo"
                                         />
                                     </div>
-                                    {errors.url && <span className="text-xs text-red-500">{errors.url.message}</span>}
+                                    {errors.url && <span className="text-xs text-destructive">{errors.url.message}</span>}
                                 </div>
                             </div>
                         </CardContent>
@@ -205,7 +205,7 @@ const ManageWebpages = () => {
                             <Button 
                                 type="submit" 
                                 disabled={isSubmitting}
-                                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-11 px-8 shadow-sm transition-all"
+                                className="bg-secondary hover:bg-secondary-hover text-white rounded-xl h-11 px-8 shadow-sm transition-all"
                             >
                                 {editItem ? (
                                     <>Update Webpage</>
@@ -218,16 +218,16 @@ const ManageWebpages = () => {
                 </Card>
 
                 {/* Table Card (Bottom) */}
-                <Card className="bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
+                <Card className="bg-surface border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
                     <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
                         <div className="flex items-center gap-2">
                             <FileText className="w-5 h-5 text-slate-400" />
                             <CardTitle className="text-lg font-semibold text-slate-800">Existing Webpages</CardTitle>
-                            <Badge variant="secondary" className="ml-2 bg-blue-50 text-blue-700 hover:bg-blue-100 border-none">
+                            <Badge variant="secondary" className="ml-2 bg-secondary-soft text-secondary hover:bg-secondary-soft border-none">
                                 {webpages.length} Total
                             </Badge>
                         </div>
-                        <CardDescription className="text-slate-500 mt-1">A complete list of your created webpages.</CardDescription>
+                        <CardDescription className="text-muted-foreground mt-1">A complete list of your created webpages.</CardDescription>
                     </CardHeader>
                     
                     <CardContent className="p-0">
@@ -235,9 +235,9 @@ const ManageWebpages = () => {
                             <Table>
                                 <TableHeader className="bg-slate-50/80 border-b border-slate-100">
                                     <TableRow className="hover:bg-transparent border-0">
-                                        <TableHead className="text-slate-500 font-medium h-12 pl-6">Webpage Title</TableHead>
-                                        <TableHead className="text-slate-500 font-medium h-12">URL</TableHead>
-                                        <TableHead className="text-slate-500 font-medium h-12 text-right pr-6 w-32">Actions</TableHead>
+                                        <TableHead className="text-muted-foreground font-medium h-12 pl-6">Webpage Title</TableHead>
+                                        <TableHead className="text-muted-foreground font-medium h-12">URL</TableHead>
+                                        <TableHead className="text-muted-foreground font-medium h-12 text-right pr-6 w-32">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -269,7 +269,7 @@ const ManageWebpages = () => {
                                                         href={page.url?.startsWith('http') ? page.url : `/page/${page.url}`} 
                                                         target="_blank" 
                                                         rel="noopener noreferrer"
-                                                        className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 hover:underline"
+                                                        className="inline-flex items-center gap-1.5 text-sm text-secondary hover:text-blue-800 hover:underline"
                                                     >
                                                         {page.url}
                                                         <ExternalLink className="w-3 h-3" />
@@ -281,7 +281,7 @@ const ManageWebpages = () => {
                                                             onClick={() => onEdit(page)} 
                                                             variant="ghost" 
                                                             size="icon" 
-                                                            className="h-9 w-9 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors"
+                                                            className="h-9 w-9 text-slate-400 hover:text-blue-600 hover:bg-secondary-soft rounded-xl transition-colors"
                                                             title="Edit"
                                                         >
                                                             <Pencil className="w-4 h-4" />
@@ -290,7 +290,7 @@ const ManageWebpages = () => {
                                                             onClick={() => handleDeleteClick(page._id)} 
                                                             variant="ghost" 
                                                             size="icon"
-                                                            className="h-9 w-9 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                                                            className="h-9 w-9 text-slate-400 hover:text-red-600 hover:bg-destructive-soft rounded-xl transition-colors"
                                                             title="Delete"
                                                         >
                                                             <Trash className="w-4 h-4" />
@@ -302,7 +302,7 @@ const ManageWebpages = () => {
                                     ) : (
                                         <TableRow>
                                             <TableCell colSpan={3} className="h-32 text-center">
-                                                <div className="flex flex-col items-center justify-center text-slate-500">
+                                                <div className="flex flex-col items-center justify-center text-muted-foreground">
                                                     <FileText className="w-8 h-8 mb-2 text-slate-300" />
                                                     <p>No custom webpages found</p>
                                                     <Button 
@@ -312,7 +312,7 @@ const ManageWebpages = () => {
                                                                 formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                                             }
                                                         }}
-                                                        className="text-blue-600 p-0 h-auto mt-1"
+                                                        className="text-secondary p-0 h-auto mt-1"
                                                     >
                                                         Create your first one
                                                     </Button>

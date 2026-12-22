@@ -299,10 +299,10 @@ const CompanyBasicInformation = () => {
   }
 
   const renderListField = ({ field, label, placeholder, type = 'text', prefix = '', isTextarea = false }) => (
-    <div className="space-y-4 rounded-[20px] border border-slate-100 bg-white p-6 shadow-sm transition-all hover:shadow-md">
+    <div className="space-y-4 rounded-[20px] border border-slate-100 bg-surface p-6 shadow-sm transition-all hover:shadow-md">
       <div className="flex items-center justify-between gap-3 border-b border-slate-50 pb-4">
         <Label className="text-base font-semibold text-slate-800">{label}</Label>
-        <Button type="button" variant="outline" size="sm" className="h-9 gap-2 rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors" onClick={() => addArrayItem(field)}>
+        <Button type="button" variant="outline" size="sm" className="h-9 gap-2 rounded-xl border-border text-slate-600 hover:bg-surface-muted transition-colors" onClick={() => addArrayItem(field)}>
           <Plus className="h-4 w-4" />
           Add More
         </Button>
@@ -311,7 +311,7 @@ const CompanyBasicInformation = () => {
         {formData[field].map((value, index) => (
           <div key={`${field}-${index}`} className="flex gap-3 items-start group">
             {prefix ? (
-              <div className="flex h-11 min-w-14 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-500 shrink-0">
+              <div className="flex h-11 min-w-14 items-center justify-center rounded-xl border border-border bg-surface-muted px-3 text-sm font-medium text-muted-foreground shrink-0">
                 {prefix}
               </div>
             ) : null}
@@ -321,7 +321,7 @@ const CompanyBasicInformation = () => {
                 onChange={(event) => handleArrayChange(field, index, event.target.value)}
                 placeholder={placeholder}
                 rows={3}
-                className="min-h-25 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50 resize-y"
+                className="min-h-25 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted resize-y"
               />
             ) : (
               <Input
@@ -329,14 +329,14 @@ const CompanyBasicInformation = () => {
                 value={value}
                 onChange={(event) => handleArrayChange(field, index, event.target.value)}
                 placeholder={placeholder}
-                className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50 w-full"
+                className="h-11 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted w-full"
               />
             )}
             {formData[field].length > 1 ? (
               <Button
                 type="button"
                 variant="ghost"
-                className="h-11 w-11 shrink-0 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all focus:opacity-100"
+                className="h-11 w-11 shrink-0 rounded-xl text-slate-400 hover:text-red-600 hover:bg-destructive-soft opacity-0 group-hover:opacity-100 transition-all focus:opacity-100"
                 onClick={() => removeArrayItem(field, index)}
               >
                 <Trash2 className="h-5 w-5" />
@@ -356,17 +356,17 @@ const CompanyBasicInformation = () => {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <div className="space-y-2">
             <div className="flex items-center gap-2 mb-2">
-              <span className="bg-blue-50 text-blue-700 px-3 py-1 text-xs font-bold uppercase tracking-widest shadow-sm rounded-full">
+              <span className="bg-secondary-soft text-secondary px-3 py-1 text-xs font-bold uppercase tracking-widest shadow-sm rounded-full">
                 Web Settings
               </span>
             </div>
-            <h1 className="text-4xl md:text-5xl font-black tracking-tight text-slate-900 drop-shadow-sm">
+            <h1 className="text-4xl md:text-5xl font-black tracking-tight text-foreground drop-shadow-sm">
               Company Info
             </h1>
-            <p className="text-slate-500 font-medium mt-2">Manage your primary business information and brand assets.</p>
+            <p className="text-muted-foreground font-medium mt-2">Manage your primary business information and brand assets.</p>
           </div>
           <div className="flex items-center gap-3">
-            {loading && <span className="text-sm text-slate-500 font-medium animate-pulse">Loading...</span>}
+            {loading && <span className="text-sm text-muted-foreground font-medium animate-pulse">Loading...</span>}
             <Button type="submit" className="h-11 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition-all hover:shadow-md" disabled={submitting}>
               <Save className="w-4 h-4 mr-2" />
               {submitting ? 'Saving Changes...' : 'Save Settings'}
@@ -379,23 +379,23 @@ const CompanyBasicInformation = () => {
           
           {/* Left Column: Basic Details */}
           <div className="lg:col-span-2 space-y-8">
-            <Card className="bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
+            <Card className="bg-surface border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
               <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
                 <div className="flex items-center gap-2">
                   <Building className="w-5 h-5 text-slate-400" />
                   <CardTitle className="text-lg font-semibold text-slate-800">General Information</CardTitle>
                 </div>
-                <CardDescription className="text-slate-500">The core details of your business identity.</CardDescription>
+                <CardDescription className="text-muted-foreground">The core details of your business identity.</CardDescription>
               </CardHeader>
               <CardContent className="p-6 space-y-6">
                 <div className="grid gap-6 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-slate-600 ml-1">Company Name <span className="text-red-500">*</span></Label>
-                    <Input name="companyName" value={formData.companyName} onChange={handleScalarChange} placeholder="e.g. Acme Corp" className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50" />
+                    <Label className="text-sm font-medium text-slate-600 ml-1">Company Name <span className="text-destructive">*</span></Label>
+                    <Input name="companyName" value={formData.companyName} onChange={handleScalarChange} placeholder="e.g. Acme Corp" className="h-11 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted" />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-medium text-slate-600 ml-1">Domain Name</Label>
-                    <Input name="companyDomainName" value={formData.companyDomainName} onChange={handleScalarChange} placeholder="e.g. acme.com" className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50" />
+                    <Input name="companyDomainName" value={formData.companyDomainName} onChange={handleScalarChange} placeholder="e.g. acme.com" className="h-11 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted" />
                   </div>
                 </div>
                 
@@ -403,7 +403,7 @@ const CompanyBasicInformation = () => {
                 <div className="space-y-4 pt-4 border-t border-slate-50">
                   <div className="flex items-center justify-between gap-3">
                     <Label className="text-sm font-medium text-slate-600 ml-1">Contact Numbers</Label>
-                    <Button type="button" variant="outline" size="sm" className="h-9 gap-2 rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors" onClick={() => addArrayItem('contactNumbers')}>
+                    <Button type="button" variant="outline" size="sm" className="h-9 gap-2 rounded-xl border-border text-slate-600 hover:bg-surface-muted transition-colors" onClick={() => addArrayItem('contactNumbers')}>
                       <Plus className="h-4 w-4" />
                       Add Number
                     </Button>
@@ -416,10 +416,10 @@ const CompanyBasicInformation = () => {
                             value={value.code} 
                             onValueChange={(newCode) => handleArrayChange('contactNumbers', index, { code: newCode })}
                           >
-                            <SelectTrigger className="w-32 h-11 text-xs rounded-xl border-slate-200 bg-slate-50 font-medium">
+                            <SelectTrigger className="w-32 h-11 text-xs rounded-xl border-border bg-surface-muted font-medium">
                               <SelectValue placeholder="+1" />
                             </SelectTrigger>
-                            <SelectContent className="max-h-60 bg-white">
+                            <SelectContent className="max-h-60 bg-surface">
                               {countryCodes.map(c => (
                                 <SelectItem key={c.code} value={c.code}>
                                   {c.code} {c.country}
@@ -434,13 +434,13 @@ const CompanyBasicInformation = () => {
                             value={value.number}
                             onChange={(event) => handleArrayChange('contactNumbers', index, { number: event.target.value.replace(/\D/g, '').slice(0, 10) })}
                             placeholder="1234567890"
-                            className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50 flex-1"
+                            className="h-11 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted flex-1"
                           />
                           {formData.contactNumbers.length > 1 ? (
                             <Button
                               type="button"
                               variant="ghost"
-                              className="h-11 w-11 shrink-0 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all focus:opacity-100"
+                              className="h-11 w-11 shrink-0 rounded-xl text-slate-400 hover:text-red-600 hover:bg-destructive-soft opacity-0 group-hover:opacity-100 transition-all focus:opacity-100"
                               onClick={() => removeArrayItem('contactNumbers', index)}
                             >
                               <Trash2 className="h-5 w-5" />
@@ -458,13 +458,13 @@ const CompanyBasicInformation = () => {
             {renderListField({ field: 'emails', label: 'Email Addresses', placeholder: 'contact@acme.com', type: 'email' })}
             {renderListField({ field: 'officeAddresses', label: 'Office Addresses', placeholder: '123 Business St, Suite 100...', isTextarea: true })}
 
-            <Card className="bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
+            <Card className="bg-surface border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
               <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
                 <div className="flex items-center gap-2">
                   <Clock className="w-5 h-5 text-slate-400" />
                   <CardTitle className="text-lg font-semibold text-slate-800">Restaurant Hours</CardTitle>
                 </div>
-                <CardDescription className="text-slate-500">
+                <CardDescription className="text-muted-foreground">
                   Shown on the online menu and checkout for today&apos;s hours. Also limits pickup slot times.
                 </CardDescription>
               </CardHeader>
@@ -472,7 +472,7 @@ const CompanyBasicInformation = () => {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3">
                   <div>
                     <p className="text-sm font-semibold text-slate-800">Open 24 hours</p>
-                    <p className="text-xs text-slate-500">Restaurant is always open — no open/close times needed.</p>
+                    <p className="text-xs text-muted-foreground">Restaurant is always open — no open/close times needed.</p>
                   </div>
                   <Switch
                     checked={Boolean(formData.restaurantHours?.is24Hours)}
@@ -490,11 +490,11 @@ const CompanyBasicInformation = () => {
                         className={`rounded-xl border-2 px-4 py-3 text-left transition-all ${
                           formData.restaurantHours?.mode === 'same'
                             ? 'border-slate-900 bg-slate-900 text-white'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                            : 'border-border bg-surface text-slate-700 hover:border-slate-300'
                         }`}
                       >
                         <p className="text-sm font-bold">Same for whole week</p>
-                        <p className={`mt-0.5 text-xs ${formData.restaurantHours?.mode === 'same' ? 'text-white/70' : 'text-slate-500'}`}>
+                        <p className={`mt-0.5 text-xs ${formData.restaurantHours?.mode === 'same' ? 'text-white/70' : 'text-muted-foreground'}`}>
                           One open/close schedule every day
                         </p>
                       </button>
@@ -504,18 +504,18 @@ const CompanyBasicInformation = () => {
                         className={`rounded-xl border-2 px-4 py-3 text-left transition-all ${
                           formData.restaurantHours?.mode === 'custom'
                             ? 'border-slate-900 bg-slate-900 text-white'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                            : 'border-border bg-surface text-slate-700 hover:border-slate-300'
                         }`}
                       >
                         <p className="text-sm font-bold">Custom by day</p>
-                        <p className={`mt-0.5 text-xs ${formData.restaurantHours?.mode === 'custom' ? 'text-white/70' : 'text-slate-500'}`}>
+                        <p className={`mt-0.5 text-xs ${formData.restaurantHours?.mode === 'custom' ? 'text-white/70' : 'text-muted-foreground'}`}>
                           Set different hours for each weekday
                         </p>
                       </button>
                     </div>
 
                     {formData.restaurantHours?.mode === 'same' ? (
-                      <div className="space-y-3 rounded-xl border border-slate-100 bg-white p-4">
+                      <div className="space-y-3 rounded-xl border border-slate-100 bg-surface p-4">
                         <div className="flex items-center justify-between gap-3">
                           <Label className="text-sm font-medium text-slate-700">Weekly schedule</Label>
                           <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
@@ -531,21 +531,21 @@ const CompanyBasicInformation = () => {
                         {!formData.restaurantHours?.sameHours?.closed ? (
                           <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                              <Label className="text-xs text-slate-500">Opens</Label>
+                              <Label className="text-xs text-muted-foreground">Opens</Label>
                               <Input
                                 type="time"
                                 value={formData.restaurantHours?.sameHours?.open || '09:00'}
                                 onChange={(e) => updateSameHours({ open: e.target.value })}
-                                className="h-11 rounded-xl border-slate-200 bg-slate-50/50"
+                                className="h-11 rounded-xl border-border bg-slate-50/50"
                               />
                             </div>
                             <div className="space-y-1.5">
-                              <Label className="text-xs text-slate-500">Closes</Label>
+                              <Label className="text-xs text-muted-foreground">Closes</Label>
                               <Input
                                 type="time"
                                 value={formData.restaurantHours?.sameHours?.close || '22:00'}
                                 onChange={(e) => updateSameHours({ close: e.target.value })}
-                                className="h-11 rounded-xl border-slate-200 bg-slate-50/50"
+                                className="h-11 rounded-xl border-border bg-slate-50/50"
                               />
                             </div>
                           </div>
@@ -560,7 +560,7 @@ const CompanyBasicInformation = () => {
                           return (
                             <div
                               key={dayKey}
-                              className="rounded-xl border border-slate-100 bg-white p-3 sm:p-4"
+                              className="rounded-xl border border-slate-100 bg-surface p-3 sm:p-4"
                             >
                               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="flex items-center justify-between gap-3 sm:min-w-[140px] sm:justify-start">
@@ -587,7 +587,7 @@ const CompanyBasicInformation = () => {
                                       onChange={(e) =>
                                         updateWeeklyDay(dayKey, { open: e.target.value })
                                       }
-                                      className="h-10 rounded-xl border-slate-200 bg-slate-50/50"
+                                      className="h-10 rounded-xl border-border bg-slate-50/50"
                                       aria-label={`${WEEKDAY_LABELS[dayKey]} open`}
                                     />
                                     <Input
@@ -596,7 +596,7 @@ const CompanyBasicInformation = () => {
                                       onChange={(e) =>
                                         updateWeeklyDay(dayKey, { close: e.target.value })
                                       }
-                                      className="h-10 rounded-xl border-slate-200 bg-slate-50/50"
+                                      className="h-10 rounded-xl border-border bg-slate-50/50"
                                       aria-label={`${WEEKDAY_LABELS[dayKey]} close`}
                                     />
                                   </div>
@@ -620,7 +620,7 @@ const CompanyBasicInformation = () => {
               </CardContent>
             </Card>
             
-            <Card className="bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
+            <Card className="bg-surface border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
               <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
                 <div className="flex items-center gap-2">
                   <MapPin className="w-5 h-5 text-slate-400" />
@@ -630,11 +630,11 @@ const CompanyBasicInformation = () => {
               <CardContent className="p-6 space-y-6">
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-slate-600 ml-1">Google Address Map Code</Label>
-                  <Textarea name="googleAddress" value={formData.googleAddress} onChange={handleScalarChange} placeholder="Paste iframe or map snippet here..." className="min-h-25 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50 resize-y" />
+                  <Textarea name="googleAddress" value={formData.googleAddress} onChange={handleScalarChange} placeholder="Paste iframe or map snippet here..." className="min-h-25 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted resize-y" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-slate-600 ml-1">Google Maps URL</Label>
-                  <Input name="googleMapLink" value={formData.googleMapLink} onChange={handleScalarChange} placeholder="https://maps.google.com/..." type="url" className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50" />
+                  <Input name="googleMapLink" value={formData.googleMapLink} onChange={handleScalarChange} placeholder="https://maps.google.com/..." type="url" className="h-11 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted" />
                 </div>
               </CardContent>
             </Card>
@@ -642,13 +642,13 @@ const CompanyBasicInformation = () => {
 
           {/* Right Column: Branding & Social */}
           <div className="space-y-8">
-            <Card className="bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
+            <Card className="bg-surface border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
               <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
                 <div className="flex items-center gap-2">
                   <ImageIcon className="w-5 h-5 text-slate-400" />
                   <CardTitle className="text-lg font-semibold text-slate-800">Brand Assets</CardTitle>
                 </div>
-                <CardDescription className="text-slate-500">Upload your logos here.</CardDescription>
+                <CardDescription className="text-muted-foreground">Upload your logos here.</CardDescription>
               </CardHeader>
               <CardContent className="p-6 space-y-8">
                 {logoFields.map((field) => (
@@ -669,7 +669,7 @@ const CompanyBasicInformation = () => {
                     />
                     
                     {formData[field.key]?.url ? (
-                      <div className="group relative h-40 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-center">
+                      <div className="group relative h-40 w-full overflow-hidden rounded-2xl border border-border bg-surface-muted flex items-center justify-center">
                         <Image
                           src={formData[field.key].url}
                           alt={`${field.label} preview`}
@@ -691,7 +691,7 @@ const CompanyBasicInformation = () => {
                             type="button"
                             size="icon"
                             variant="destructive"
-                            className="rounded-lg shadow-sm h-9 w-9 bg-red-500 text-white" 
+                            className="rounded-lg shadow-sm h-9 w-9 bg-destructive text-white" 
                             onClick={() => handleRemoveImage(field.key)}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -700,7 +700,7 @@ const CompanyBasicInformation = () => {
                       </div>
                     ) : (
                       <div 
-                        className={`flex flex-col items-center justify-center h-40 w-full rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-300 transition-all cursor-pointer ${uploadingField === field.key ? 'animate-pulse' : ''}`}
+                        className={`flex flex-col items-center justify-center h-40 w-full rounded-2xl border-2 border-dashed border-border bg-slate-50/50 hover:bg-surface-muted hover:border-slate-300 transition-all cursor-pointer ${uploadingField === field.key ? 'animate-pulse' : ''}`}
                         onClick={() => !uploadingField && fileInputRefs.current[field.key]?.click()}
                       >
                          <Upload className="h-6 w-6 text-slate-400 mb-2" />
@@ -715,7 +715,7 @@ const CompanyBasicInformation = () => {
               </CardContent>
             </Card>
 
-            <Card className="bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
+            <Card className="bg-surface border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
               <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
                 <div className="flex items-center gap-2">
                   <Share2 className="w-5 h-5 text-slate-400" />
@@ -725,15 +725,15 @@ const CompanyBasicInformation = () => {
               <CardContent className="p-6 space-y-5">
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-slate-600 ml-1">Facebook</Label>
-                  <Input name="facebookLink" value={formData.facebookLink} onChange={handleScalarChange} placeholder="https://facebook.com/..." type="url" className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50" />
+                  <Input name="facebookLink" value={formData.facebookLink} onChange={handleScalarChange} placeholder="https://facebook.com/..." type="url" className="h-11 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-slate-600 ml-1">Instagram</Label>
-                  <Input name="instagramLink" value={formData.instagramLink} onChange={handleScalarChange} placeholder="https://instagram.com/..." type="url" className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50" />
+                  <Input name="instagramLink" value={formData.instagramLink} onChange={handleScalarChange} placeholder="https://instagram.com/..." type="url" className="h-11 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-slate-600 ml-1">YouTube</Label>
-                  <Input name="youtubeLink" value={formData.youtubeLink} onChange={handleScalarChange} placeholder="https://youtube.com/..." type="url" className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50" />
+                  <Input name="youtubeLink" value={formData.youtubeLink} onChange={handleScalarChange} placeholder="https://youtube.com/..." type="url" className="h-11 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted" />
                 </div>
               </CardContent>
             </Card>
@@ -741,7 +741,7 @@ const CompanyBasicInformation = () => {
 
           {/* SEO & Tracking Footer Area */}
           <div className="lg:col-span-3 space-y-8">
-            <Card className="bg-white border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
+            <Card className="bg-surface border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden">
               <CardHeader className="border-b border-slate-50 bg-white/50 pb-6">
                 <div className="flex items-center gap-2">
                   <Globe className="w-5 h-5 text-slate-400" />
@@ -756,7 +756,7 @@ const CompanyBasicInformation = () => {
                     value={formData.titleTagForMainLandingPage}
                     onChange={handleScalarChange}
                     placeholder="e.g. Best Services in City | Acme Corp"
-                    className="h-11 rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50"
+                    className="h-11 rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted"
                   />
                 </div>
                 
@@ -767,7 +767,7 @@ const CompanyBasicInformation = () => {
                     value={formData.googleTrackingTag}
                     onChange={handleScalarChange}
                     placeholder="Paste your <script> tags here..."
-                    className="font-mono text-xs text-slate-600 min-h-[150px] rounded-xl border-slate-200 focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-slate-50 resize-y"
+                    className="font-mono text-xs text-slate-600 min-h-[150px] rounded-xl border-border focus-visible:ring-slate-200 focus-visible:border-slate-400 bg-slate-50/50 transition-colors hover:bg-surface-muted resize-y"
                   />
                 </div>
                 

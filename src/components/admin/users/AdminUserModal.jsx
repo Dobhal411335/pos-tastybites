@@ -115,14 +115,14 @@ export default function AdminUserModal({ admin, onClose, currentUser, onViewCred
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-surface rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-          <h2 className="text-xl font-bold text-gray-900">
+          <h2 className="text-xl font-bold text-foreground">
             {isEdit ? "Edit Admin User" : "Create Admin User"}
           </h2>
           <button 
             onClick={() => onClose(false)}
-            className="text-gray-400 hover:text-gray-600 hover:bg-gray-100 p-1.5 rounded-full transition-colors"
+            className="text-gray-400 hover:text-gray-600 hover:bg-surface-muted p-1.5 rounded-full transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -175,7 +175,7 @@ export default function AdminUserModal({ admin, onClose, currentUser, onViewCred
                     Password {!isEdit && "*"}
                   </label>
                   {isEdit && passwordLoading ? (
-                    <div className="flex items-center gap-2 text-sm text-gray-500 px-4 py-2.5 border border-gray-300 rounded-lg bg-gray-50">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground px-4 py-2.5 border border-gray-300 rounded-lg bg-surface-muted">
                       <Loader2 className="w-4 h-4 animate-spin" /> Loading password...
                     </div>
                   ) : (
@@ -203,7 +203,7 @@ export default function AdminUserModal({ admin, onClose, currentUser, onViewCred
                     </div>
                   )}
                   {isEdit && !passwordLoading && !originalPassword && (
-                    <p className="text-xs text-gray-500 mt-1">No password on file. Enter a new one to set it.</p>
+                    <p className="text-xs text-muted-foreground mt-1">No password on file. Enter a new one to set it.</p>
                   )}
                 </div>
                 <div>
@@ -211,7 +211,7 @@ export default function AdminUserModal({ admin, onClose, currentUser, onViewCred
                     Confirm Password {!isEdit && "*"}
                   </label>
                   {isEdit && passwordLoading ? (
-                    <div className="px-4 py-2.5 border border-gray-300 rounded-lg bg-gray-50 h-[42px]" />
+                    <div className="px-4 py-2.5 border border-gray-300 rounded-lg bg-surface-muted h-[42px]" />
                   ) : (
                     <div className="relative">
                       <input
@@ -252,7 +252,7 @@ export default function AdminUserModal({ admin, onClose, currentUser, onViewCred
                   <option value="Admin">Admin</option>
                 </select>
                 {!isSuperAdmin && (
-                  <p className="text-xs text-gray-500 mt-1">Only Super Admins can change roles.</p>
+                  <p className="text-xs text-muted-foreground mt-1">Only Super Admins can change roles.</p>
                 )}
               </div>
               <div>
@@ -268,7 +268,7 @@ export default function AdminUserModal({ admin, onClose, currentUser, onViewCred
                   <option value="Inactive">Inactive</option>
                 </select>
                 {isEdit && isEditingSelf && (
-                  <p className="text-xs text-orange-500 mt-1">You cannot disable your own account.</p>
+                  <p className="text-xs text-primary mt-1">You cannot disable your own account.</p>
                 )}
               </div>
             </div>
@@ -279,7 +279,7 @@ export default function AdminUserModal({ admin, onClose, currentUser, onViewCred
             <button
               type="button"
               onClick={() => onClose(false)}
-              className="px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              className="px-5 py-2.5 text-sm font-medium text-gray-700 bg-surface border border-gray-300 rounded-lg hover:bg-surface-muted transition-colors"
               disabled={loading}
             >
               Cancel
@@ -287,7 +287,7 @@ export default function AdminUserModal({ admin, onClose, currentUser, onViewCred
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2.5 text-sm font-medium text-white bg-orange-500 hover:bg-orange-600 shadow-md rounded-lg transition-colors flex items-center gap-2"
+              className="px-5 py-2.5 text-sm font-medium text-white bg-primary hover:bg-primary-hover shadow-md rounded-lg transition-colors flex items-center gap-2"
             >
               {loading ? (
                 <>

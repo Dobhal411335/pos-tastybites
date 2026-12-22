@@ -256,7 +256,7 @@ export default function CreateServerAccountPage() {
         <div className="max-w-200 mx-auto space-y-8 font-sans">
 
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>
                 {isEditMode ? "Edit Employee" : "Create Employee"}
@@ -265,7 +265,7 @@ export default function CreateServerAccountPage() {
                 {isEditMode ? "Update staff member details and assignments." : "Add new staff members and assign their roles."}
               </p>
             </div>
-            <Button variant="outline" asChild className="h-10 px-4 font-semibold text-[15px] gap-2 hover:bg-zinc-50 border-zinc-200 text-zinc-700">
+            <Button variant="outline" asChild className="h-10 px-4 font-semibold text-[15px] gap-2 hover:bg-surface-muted border-border text-zinc-700">
               <Link href="/admin/employee">
                 <ArrowLeft className="w-5 h-5" />
                 Back To List
@@ -273,9 +273,9 @@ export default function CreateServerAccountPage() {
             </Button>
           </div>
 
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+          <Card className="shadow-sm border-border bg-surface overflow-hidden">
             <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-              <CardTitle className="text-[18px] font-bold text-zinc-900 flex items-center gap-2">
+              <CardTitle className="text-[18px] font-bold text-foreground flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-[#1e40af]" /> Employee Information
               </CardTitle>
               <CardDescription className="text-[14px]">Enter details for the new staff member.</CardDescription>
@@ -285,8 +285,8 @@ export default function CreateServerAccountPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
-                      First Name <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground">
+                      First Name <span className="text-destructive">*</span>
                     </label>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
@@ -296,14 +296,14 @@ export default function CreateServerAccountPage() {
                         required
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
-                        className="pl-10 h-12 text-[15px] bg-white border-zinc-200 focus:ring-[#1e40af]"
+                        className="pl-10 h-12 text-[15px] bg-surface border-border focus:ring-[#1e40af]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
-                      Last Name <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground">
+                      Last Name <span className="text-destructive">*</span>
                     </label>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
@@ -313,7 +313,7 @@ export default function CreateServerAccountPage() {
                         required
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
-                        className="pl-10 h-12 text-[15px] bg-white border-zinc-200 focus:ring-[#1e40af]"
+                        className="pl-10 h-12 text-[15px] bg-surface border-border focus:ring-[#1e40af]"
                       />
                     </div>
                   </div>
@@ -321,8 +321,8 @@ export default function CreateServerAccountPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
-                      Email Address <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground">
+                      Email Address <span className="text-destructive">*</span>
                     </label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
@@ -333,21 +333,21 @@ export default function CreateServerAccountPage() {
                         disabled={isEditMode}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="pl-10 h-12 text-[15px] bg-white border-zinc-200 focus:ring-[#1e40af]"
+                        className="pl-10 h-12 text-[15px] bg-surface border-border focus:ring-[#1e40af]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
-                      Contact Number <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground">
+                      Contact Number <span className="text-destructive">*</span>
                     </label>
                     <div className="flex relative">
                       <Select value={countryCode} onValueChange={setCountryCode}>
-                        <SelectTrigger className="w-32 text-xs h-12 rounded-r-none border-r-0 border-zinc-200 focus:ring-0 focus:border-zinc-200 bg-zinc-50 font-medium">
+                        <SelectTrigger className="w-32 text-xs h-12 rounded-r-none border-r-0 border-border focus:ring-0 focus:border-zinc-200 bg-surface-muted font-medium">
                           <SelectValue placeholder="+1" />
                         </SelectTrigger>
-                        <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                        <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                           {countryCodes.map(c => (
                             <SelectItem key={c.code} value={c.code}>
                               {c.code} {c.country}
@@ -361,15 +361,15 @@ export default function CreateServerAccountPage() {
                         required
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
-                        className="h-12 text-[15px] bg-white rounded-l-none border-zinc-200 focus:ring-[#1e40af] flex-1"
+                        className="h-12 text-[15px] bg-surface rounded-l-none border-border focus:ring-[#1e40af] flex-1"
                       />
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[14px] font-semibold text-zinc-900">
-                    Passcode {!isEditMode && <span className="text-red-500">*</span>}
+                  <label className="text-[14px] font-semibold text-foreground">
+                    Passcode {!isEditMode && <span className="text-destructive">*</span>}
                   </label>
                   <div className="relative">
                     <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
@@ -379,10 +379,10 @@ export default function CreateServerAccountPage() {
                       required={!isEditMode}
                       value={passcode}
                       onChange={(e) => setPasscode(e.target.value)}
-                      className="pl-10 h-12 text-[15px] bg-white border-zinc-200 focus:ring-[#1e40af]"
+                      className="pl-10 h-12 text-[15px] bg-surface border-border focus:ring-[#1e40af]"
                     />
                   </div>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-muted-foreground">
                     Saved as entered. Staff can use this on a registered POS device instead of Employee ID and password.
                     {isEditMode ? " Leave blank to keep the current passcode." : ""}
                   </p>
@@ -390,16 +390,16 @@ export default function CreateServerAccountPage() {
 
                 <div className=" flex items-center w-full gap-5">
                   <div className="w-full">
-                    <label className="text-[14px] font-semibold text-zinc-900 block">
-                      Role <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground block">
+                      Role <span className="text-destructive">*</span>
                     </label>
 
                     <div className="flex gap-2">
                       <Select value={role} onValueChange={setRole}>
-                        <SelectTrigger className="w-full h-12 text-[15px] border-zinc-200 focus:ring-2 focus:ring-[#1e40af] bg-white">
+                        <SelectTrigger className="w-full h-12 text-[15px] border-border focus:ring-2 focus:ring-[#1e40af] bg-surface">
                           <SelectValue placeholder="Select role..." />
                         </SelectTrigger>
-                        <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                        <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                           <SelectItem value="Master Terminal" disabled={existingMasterTerminal}>Master Terminal</SelectItem>
                           <SelectItem value="Manager Terminal" disabled={existingManagerTerminal}>Manager Terminal</SelectItem>
                           <SelectItem value="Staff">Staff</SelectItem>
@@ -410,7 +410,7 @@ export default function CreateServerAccountPage() {
 
                   <div className="w-full gap-6">
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900 block">
+                      <label className="text-[14px] font-semibold text-foreground block">
                         Employee Color
                       </label>
                       <div className="flex gap-2 items-center">
@@ -418,7 +418,7 @@ export default function CreateServerAccountPage() {
                           type="color"
                           value={employeeColor}
                           onChange={(e) => setEmployeeColor(e.target.value)}
-                          className="h-12 w-16 p-1 border-zinc-200 cursor-pointer"
+                          className="h-12 w-16 p-1 border-border cursor-pointer"
                         />
                         <span className="text-[14px] text-zinc-600 font-medium font-mono">{employeeColor.toUpperCase()}</span>
                       </div>
@@ -428,12 +428,12 @@ export default function CreateServerAccountPage() {
 
                 <div className="w-full gap-6">
                   <div className="space-y-2">
-                    <label className="text-[13px] font-medium text-zinc-500 block">
+                    <label className="text-[13px] font-medium text-muted-foreground block">
                       Hourly Paid
                     </label>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="space-y-2">
-                        <label className="text-[14px] font-semibold text-zinc-900 block">
+                        <label className="text-[14px] font-semibold text-foreground block">
                           Working Hours
                         </label>
                         <Input
@@ -444,11 +444,11 @@ export default function CreateServerAccountPage() {
                           value={totalWorkingHours}
                           disabled={role === "Master Terminal"}
                           onChange={(e) => setTotalWorkingHours(e.target.value)}
-                          className="h-12 text-[15px] bg-white border-zinc-200 focus:ring-[#1e40af]"
+                          className="h-12 text-[15px] bg-surface border-border focus:ring-[#1e40af]"
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-[14px] font-semibold text-zinc-900 block">
+                        <label className="text-[14px] font-semibold text-foreground block">
                           Minimum Hour Paid
                         </label>
                         <Input
@@ -459,18 +459,18 @@ export default function CreateServerAccountPage() {
                           value={amountPerHour}
                           disabled={role === "Master Terminal"}
                           onChange={(e) => setAmountPerHour(e.target.value)}
-                          className="h-12 text-[15px] bg-white border-zinc-200 focus:ring-[#1e40af]"
+                          className="h-12 text-[15px] bg-surface border-border focus:ring-[#1e40af]"
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-[14px] font-semibold text-zinc-900 block">
+                        <label className="text-[14px] font-semibold text-foreground block">
                           Total Amount Per Day
                         </label>
                         <Input
                           type="number"
                           readOnly
                           value={totalAmountPerDay}
-                          className="h-12 text-[15px] bg-zinc-50 border-zinc-200 focus:ring-[#1e40af]"
+                          className="h-12 text-[15px] bg-surface-muted border-border focus:ring-[#1e40af]"
                         />
                       </div>
                     </div>
@@ -479,7 +479,7 @@ export default function CreateServerAccountPage() {
 
                 <div className="w-full gap-6">
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900 block">
+                    <label className="text-[14px] font-semibold text-foreground block">
                       Overtime Paid Amount
                     </label>
                     <Input
@@ -490,14 +490,14 @@ export default function CreateServerAccountPage() {
                       value={overtimeAmountPerHour}
                       disabled={role === "Master Terminal"}
                       onChange={(e) => setOvertimeAmountPerHour(e.target.value)}
-                      className="h-12 text-[15px] bg-white border-zinc-200 focus:ring-[#1e40af]"
+                      className="h-12 text-[15px] bg-surface border-border focus:ring-[#1e40af]"
                     />
                   </div>
                 </div>
 
                 <div className="w-full gap-6">
                   <div className="space-y-3">
-                    <label className="text-[14px] font-semibold text-zinc-900 block">
+                    <label className="text-[14px] font-semibold text-foreground block">
                       Tip Amount (%)
                     </label>
                     <Input
@@ -512,12 +512,12 @@ export default function CreateServerAccountPage() {
                         setTipPercent(e.target.value);
                         if (e.target.value !== "") setReceiveOwnTips(false);
                       }}
-                      className="h-12 text-[15px] bg-white border-zinc-200 focus:ring-[#1e40af] disabled:opacity-60"
+                      className="h-12 text-[15px] bg-surface border-border focus:ring-[#1e40af] disabled:opacity-60"
                     />
-                    <p className="text-[13px] text-zinc-500">
+                    <p className="text-[13px] text-muted-foreground">
                       Available: {remainingTipPercent}% ({Number(allocatedTipPercent.toFixed(2))}% already allocated)
                     </p>
-                    <div className="flex items-start gap-3 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-3">
+                    <div className="flex items-start gap-3 rounded-md border border-border bg-surface-muted px-3 py-3">
                       <Checkbox
                         id="receiveOwnTips"
                         checked={receiveOwnTips}
@@ -530,10 +530,10 @@ export default function CreateServerAccountPage() {
                         className="mt-0.5 border-zinc-400 data-[state=checked]:bg-[#1e40af] data-[state=checked]:border-[#1e40af]"
                       />
                       <label htmlFor="receiveOwnTips" className="cursor-pointer space-y-1">
-                        <span className="block text-[14px] font-semibold text-zinc-900">
+                        <span className="block text-[14px] font-semibold text-foreground">
                           Keep all tips earned
                         </span>
-                        <span className="block text-[13px] text-zinc-500 leading-snug">
+                        <span className="block text-[13px] text-muted-foreground leading-snug">
                           Employee receives every tip from tables they served and orders they processed for the day.
                           Cannot be combined with tip percent.
                         </span>
@@ -544,7 +544,7 @@ export default function CreateServerAccountPage() {
 
                 <div className="w-full gap-6">
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900 block">
+                    <label className="text-[14px] font-semibold text-foreground block">
                       Staff Discount Offer
                     </label>
                     <Input
@@ -554,21 +554,21 @@ export default function CreateServerAccountPage() {
                       value={staffDiscount}
                       disabled={role === "Master Terminal"}
                       onChange={(e) => setStaffDiscount(e.target.value)}
-                      className="h-12 text-[15px] bg-white border-zinc-200 focus:ring-[#1e40af]"
+                      className="h-12 text-[15px] bg-surface border-border focus:ring-[#1e40af]"
                     />
                   </div>
                 </div>
 
                 <div className="w-full gap-6">
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900 block">
+                    <label className="text-[14px] font-semibold text-foreground block">
                       Day Shift
                     </label>
                     <Select value={defaultShiftTemplate || "none"} onValueChange={setDefaultShiftTemplate}>
-                      <SelectTrigger className="w-full h-12 text-[15px] border-zinc-200 focus:ring-2 focus:ring-[#1e40af] bg-white">
+                      <SelectTrigger className="w-full h-12 text-[15px] border-border focus:ring-2 focus:ring-[#1e40af] bg-surface">
                         <SelectValue placeholder="Select shift..." />
                       </SelectTrigger>
-                      <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                      <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                         <SelectItem value="none">None</SelectItem>
                         {templates.map(t => (
                           <SelectItem key={String(t._id)} value={String(t._id)}>

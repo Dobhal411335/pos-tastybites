@@ -255,7 +255,7 @@ export default function MenuCategoriesPage() {
                     <div className="py-6 space-y-6">
                       <div className="space-y-2">
                         <label className="text-[14px] font-semibold" style={{ color: PALETTE.ink }}>
-                          Category Name <span className="text-red-500">*</span>
+                          Category Name <span className="text-destructive">*</span>
                         </label>
                         <Input
                           autoFocus
@@ -267,14 +267,14 @@ export default function MenuCategoriesPage() {
                       </div>
 
                       <div className="space-y-4 pt-6 border-t border-zinc-100">
-                        <label className="text-[14px] font-semibold text-zinc-900 block">
+                        <label className="text-[14px] font-semibold text-foreground block">
                           Link Addons
                         </label>
                         {categoryAddons.map((addon, index) => (
                           <div key={index} className="border border-zinc-100 p-4 rounded-md bg-zinc-50/50 space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                             <div className="space-y-2">
-                              <label className="text-[13px] font-semibold text-zinc-900">Price Amount ($)</label>
+                              <label className="text-[13px] font-semibold text-foreground">Price Amount ($)</label>
                               <Input
                                 type="number"
                                 step="0.01"
@@ -285,11 +285,11 @@ export default function MenuCategoriesPage() {
                                   next[index].price = e.target.value;
                                   setCategoryAddons(next);
                                 }}
-                                className="h-11 text-[16px] bg-white"
+                                className="h-11 text-[16px] bg-surface"
                               />
                             </div>
                             <div className="space-y-2">
-                              <label className="text-[13px] font-semibold text-zinc-900">Addon Selection</label>
+                              <label className="text-[13px] font-semibold text-foreground">Addon Selection</label>
                               <div className="flex gap-2">
                                 <Select
                                   value={addon.name || ""}
@@ -299,10 +299,10 @@ export default function MenuCategoriesPage() {
                                     setCategoryAddons(next);
                                   }}
                                 >
-                                  <SelectTrigger className="h-11 text-[16px] bg-white flex-1">
+                                  <SelectTrigger className="h-11 text-[16px] bg-surface flex-1">
                                     <SelectValue placeholder="Select Addon" />
                                   </SelectTrigger>
-                                  <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                                  <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                                     {addonsList.map((ad, idx) => (
                                       <SelectItem key={idx} value={ad}>{ad}</SelectItem>
                                     ))}
@@ -312,7 +312,7 @@ export default function MenuCategoriesPage() {
                                   type="button"
                                   onClick={() => setIsAddonModalOpen(true)}
                                   variant="outline"
-                                  className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-zinc-200"
+                                  className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-border"
                                 >
                                   <Plus className="h-5 w-5" />
                                 </Button>
@@ -320,7 +320,7 @@ export default function MenuCategoriesPage() {
                                   type="button"
                                   variant="outline"
                                   onClick={() => setCategoryAddons(categoryAddons.filter((_, i) => i !== index))}
-                                  className="h-11 w-11 p-0 shrink-0 text-red-500 hover:text-red-700 border-red-200 hover:bg-red-50"
+                                  className="h-11 w-11 p-0 shrink-0 text-destructive hover:text-red-700 border-destructive/35 hover:bg-destructive-soft"
                                 >
                                   <Trash2 className="h-5 w-5" />
                                 </Button>
@@ -350,7 +350,7 @@ export default function MenuCategoriesPage() {
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button type="button" variant="outline" onClick={() => setIsAddDialogOpen(false)} disabled={isSubmitting} className="h-11 hover:bg-red-600 hover:text-white px-6 font-semibold cursor-pointer border-zinc-200">
+                      <Button type="button" variant="outline" onClick={() => setIsAddDialogOpen(false)} disabled={isSubmitting} className="h-11 hover:bg-destructive-hover hover:text-white px-6 font-semibold cursor-pointer border-border">
                         Cancel
                       </Button>
                       <Button type="submit" disabled={isSubmitting} className="h-11 px-6 font-semibold cursor-pointer" style={{ backgroundColor: PALETTE.accent, color: "white" }}>
@@ -364,7 +364,7 @@ export default function MenuCategoriesPage() {
             </div>
 
             {/* Table Card */}
-            <Card className="bg-white border-0 rounded-xl overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.06)", border: `1px solid ${PALETTE.border}` }}>
+            <Card className="bg-surface border-0 rounded-xl overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.06)", border: `1px solid ${PALETTE.border}` }}>
 
               {/* Toolbar */}
               <CardHeader className="px-6 py-5 border-b" style={{ borderColor: PALETTE.border, paddingBottom: "1.25rem" }}>
@@ -373,7 +373,7 @@ export default function MenuCategoriesPage() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
                     <Input
                       placeholder="Search categories..."
-                      className="h-10 pl-9 bg-zinc-50 border-zinc-200 text-[14px]"
+                      className="h-10 pl-9 bg-surface-muted border-border text-[14px]"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -383,24 +383,24 @@ export default function MenuCategoriesPage() {
 
               {/* Table */}
               <Table>
-                <TableHeader className="bg-zinc-50 sticky top-0 z-10 border-b border-zinc-200">
+                <TableHeader className="bg-surface-muted sticky top-0 z-10 border-b border-border">
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="w-[45%] text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="w-[45%] text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       S.No
                     </TableHead>
-                    <TableHead className="w-[30%] text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="w-[30%] text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Category Name <ArrowUpDown className="inline w-3 h-3 ml-1" />
                     </TableHead>
-                    <TableHead className="w-[20%] text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="w-[20%] text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Products
                     </TableHead>
-                    <TableHead className="w-[15%] text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="w-[15%] text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Addons
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Status
                     </TableHead>
-                    <TableHead className="text-right text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-right text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Actions
                     </TableHead>
                   </TableRow>
@@ -433,17 +433,17 @@ export default function MenuCategoriesPage() {
                     ))
                   ) : filteredCategories.length > 0 ? (
                     filteredCategories.map((cat, index) => (
-                      <TableRow key={cat._id} className="h-16 hover:bg-zinc-50 transition-colors">
-                        <TableCell className="px-6 font-semibold text-[15px] text-zinc-900">
+                      <TableRow key={cat._id} className="h-16 hover:bg-surface-muted transition-colors">
+                        <TableCell className="px-6 font-semibold text-[15px] text-foreground">
                           {index + 1}
                         </TableCell>
-                        <TableCell className="px-6 font-semibold text-[15px] text-zinc-900">
+                        <TableCell className="px-6 font-semibold text-[15px] text-foreground">
                           {cat.name}
                         </TableCell>
-                        <TableCell className="px-6 font-medium text-[14px] text-zinc-500">
+                        <TableCell className="px-6 font-medium text-[14px] text-muted-foreground">
                           {cat.items || 0} products
                         </TableCell>
-                        <TableCell className="px-6 font-medium text-[14px] text-zinc-500">
+                        <TableCell className="px-6 font-medium text-[14px] text-muted-foreground">
                           {cat.addons?.length || 0}
                         </TableCell>
                         <TableCell className="px-6">
@@ -453,7 +453,7 @@ export default function MenuCategoriesPage() {
                                 Active
                               </Badge>
                             ) : (
-                              <Badge className="bg-zinc-100 text-zinc-600 hover:bg-zinc-200 border border-zinc-200 px-2.5 py-1 text-[13px] font-semibold transition-colors cursor-pointer">
+                              <Badge className="bg-zinc-100 text-zinc-600 hover:bg-zinc-200 border border-border px-2.5 py-1 text-[13px] font-semibold transition-colors cursor-pointer">
                                 Inactive
                               </Badge>
                             )}
@@ -462,16 +462,16 @@ export default function MenuCategoriesPage() {
                         <TableCell className="px-6 text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-500 hover:text-zinc-900 border cursor-pointer">
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-zinc-900 border cursor-pointer">
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-40 bg-white">
+                            <DropdownMenuContent align="end" className="w-40 bg-surface">
                               <DropdownMenuItem className="text-[14px] font-medium cursor-pointer" onClick={() => { setTimeout(() => handleOpenEdit(cat), 150) }}>
                                 <Edit />  Edit Category
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                className="text-[14px] font-medium text-red-600 focus:bg-red-500 focus:text-white cursor-pointer"
+                                className="text-[14px] font-medium text-destructive focus:bg-red-500 focus:text-white cursor-pointer"
                                 onClick={() => { setTimeout(() => handleDeletePrompt(cat._id), 150) }}
                               >
                                 <Trash />  Delete
@@ -483,7 +483,7 @@ export default function MenuCategoriesPage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-32 text-center text-zinc-500 text-[15px]">
+                      <TableCell colSpan={6} className="h-32 text-center text-muted-foreground text-[15px]">
                         No categories found matching &quot;{searchQuery}&quot;
                       </TableCell>
                     </TableRow>
@@ -492,8 +492,8 @@ export default function MenuCategoriesPage() {
               </Table>
 
               {/* Pagination */}
-              <CardFooter className="px-6 py-4 border-t border-zinc-200 bg-zinc-50 flex items-center justify-between">
-                <span className="text-[14px] text-zinc-500 font-medium">
+              <CardFooter className="px-6 py-4 border-t border-border bg-surface-muted flex items-center justify-between">
+                <span className="text-[14px] text-muted-foreground font-medium">
                   Showing {filteredCategories.length} of {categories.length} categories
                 </span>
                 <div className="flex items-center gap-1">
@@ -523,14 +523,14 @@ export default function MenuCategoriesPage() {
         <DialogContent className="sm:max-w-106.25">
           <form onSubmit={handleAddAddonSubmit}>
             <DialogHeader>
-              <DialogTitle className="text-[22px] font-bold text-zinc-900">Create Addon</DialogTitle>
+              <DialogTitle className="text-[22px] font-bold text-foreground">Create Addon</DialogTitle>
               <DialogDescription className="text-[15px]">
                 Configure a new supplementary product addon.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 py-4">
-              <label className="text-[14px] font-semibold text-zinc-900">
-                Addon Name <span className="text-red-500">*</span>
+              <label className="text-[14px] font-semibold text-foreground">
+                Addon Name <span className="text-destructive">*</span>
               </label>
               <Input
                 autoFocus

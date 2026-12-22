@@ -12,12 +12,15 @@ const GIFTCARD_CONTENT_ID = "giftcard";
 export const sendGiftCardIssuedEmail = async ({
   email,
   recipientName,
+  recipientPhone,
   cardName,
   code,
   value,
   issueDate,
   validFrom,
   validUntil,
+  paymentMethod,
+  cardType,
   restaurantName,
 }) => {
   if (!email?.trim()) {
@@ -57,12 +60,15 @@ export const sendGiftCardIssuedEmail = async ({
 
   const htmlContent = giftCardIssuedTemplate({
     recipientName,
+    recipientPhone,
     cardName,
     code,
     value,
     issueDate,
     validFrom,
     validUntil,
+    paymentMethod,
+    cardType,
     companyInfo,
     restaurantName,
     giftCardImageCid: giftCardPngBase64 ? `cid:${GIFTCARD_CONTENT_ID}` : "",

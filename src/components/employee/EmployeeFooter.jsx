@@ -16,7 +16,7 @@ export const EmployeeFooter = () => {
   }
 
   return (
-    <footer className="sticky bottom-0 z-40 border-t border-stone-200 bg-white/95 backdrop-blur">
+    <footer className="sticky bottom-0 z-40 border-t border-border bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-12 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
         <Button
           variant="outline"

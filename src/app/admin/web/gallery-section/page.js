@@ -127,7 +127,7 @@ const GallerySection = () => {
   };
 
   return (
-    <div className="flex w-full max-w-full flex-col gap-8 rounded-[var(--radius-card)] bg-white p-6 ring-1 ring-border/50 md:p-8">
+    <div className="flex w-full max-w-full flex-col gap-8 rounded-[var(--radius-card)] bg-surface p-6 ring-1 ring-border/50 md:p-8">
       <div className="space-y-2">
         <h1 className="font-heading text-3xl text-heading md:text-4xl">
           Gallery Section

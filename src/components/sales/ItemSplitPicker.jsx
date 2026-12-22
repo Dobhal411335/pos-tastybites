@@ -180,7 +180,7 @@ export default function ItemSplitPicker({
       {/* Bill / Payer Groups Header */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-zinc-500">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
             Bills ({groups.length})
           </span>
           {groups.length < maxGroups && (
@@ -214,8 +214,8 @@ export default function ItemSplitPicker({
                   onSelectGroup ? "cursor-pointer" : ""
                 } ${
                   isActive
-                    ? "border-orange-500 bg-orange-50/40"
-                    : "border-zinc-200 bg-zinc-50/60 hover:border-zinc-300"
+                    ? "border-primary bg-orange-50/40"
+                    : "border-border bg-zinc-50/60 hover:border-zinc-300"
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -223,7 +223,7 @@ export default function ItemSplitPicker({
                     S{idx + 1}
                   </span>
                   {compact ? (
-                    <span className="flex-1 min-w-0 truncate text-sm font-extrabold text-zinc-900">
+                    <span className="flex-1 min-w-0 truncate text-sm font-extrabold text-foreground">
                       {String(g.name || "").trim() || `Seat ${idx + 1}`}
                     </span>
                   ) : (
@@ -233,7 +233,7 @@ export default function ItemSplitPicker({
                       onChange={(e) => handleRenameGroup(g.id, e.target.value)}
                       onClick={(e) => e.stopPropagation()}
                       placeholder={`Seat ${idx + 1}`}
-                      className="h-10 px-3 text-sm font-bold bg-white rounded-xl flex-1 min-w-0"
+                      className="h-10 px-3 text-sm font-bold bg-surface rounded-xl flex-1 min-w-0"
                     />
                   )}
                   {groups.length > 2 && (
@@ -244,17 +244,17 @@ export default function ItemSplitPicker({
                         handleRemoveGroup(g.id);
                       }}
                       aria-label={`Remove ${g.name || `Seat ${idx + 1}`}`}
-                      className="h-8 w-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 shrink-0"
+                      className="h-8 w-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-destructive-soft shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   )}
                 </div>
                 <div className="mt-2 flex items-center justify-between text-xs font-bold px-0.5">
-                  <span className="text-zinc-500">
+                  <span className="text-muted-foreground">
                     {itemCount} {itemCount === 1 ? "item" : "items"}
                   </span>
-                  <span className="text-sm font-black text-zinc-900 tabular-nums">
+                  <span className="text-sm font-black text-foreground tabular-nums">
                     ${totalAmt.toFixed(2)}
                   </span>
                 </div>
@@ -282,7 +282,7 @@ export default function ItemSplitPicker({
                 key={g.id}
                 type="button"
                 onClick={() => handleAssignRemainingToGroup(g.id)}
-                className="h-9 px-3.5 rounded-lg bg-white border border-amber-300 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors"
+                className="h-9 px-3.5 rounded-lg bg-surface border border-amber-300 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors"
               >
                 {g.name?.trim() || `Seat ${idx + 1}`}
               </button>
@@ -308,15 +308,15 @@ export default function ItemSplitPicker({
           return (
             <div
               key={itemId ? `${itemId}-${idx}` : `item-${idx}`}
-              className="rounded-xl border border-zinc-200 bg-white p-3.5 space-y-2.5"
+              className="rounded-xl border border-border bg-surface p-3.5 space-y-2.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-zinc-900 truncate">
+                  <div className="text-sm font-bold text-foreground truncate">
                     {totalQty > 1 ? `${totalQty}× ` : ""}
                     {item.name || "Item"}
                   </div>
-                  <div className="text-xs font-medium text-zinc-500 mt-0.5">
+                  <div className="text-xs font-medium text-muted-foreground mt-0.5">
                     ${unitPrice.toFixed(2)} each
                     {totalQty > 1 ? ` · $${lineTotal.toFixed(2)} total` : ""}
                     {remQty > 0 && (
@@ -339,8 +339,8 @@ export default function ItemSplitPicker({
                         onClick={() => handleToggleSingleQtyItem(g.id, item, idx)}
                         className={`h-10 px-4 rounded-xl text-sm font-bold border transition-colors ${
                           assigned
-                            ? "border-orange-500 bg-orange-500 text-white shadow-sm"
-                            : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
+                            ? "border-primary bg-primary text-white shadow-sm"
+                            : "border-border bg-surface-muted text-zinc-700 hover:bg-surface-muted"
                         }`}
                       >
                         S{gIdx + 1}
@@ -360,8 +360,8 @@ export default function ItemSplitPicker({
                         key={g.id}
                         className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold ${
                           assigned > 0
-                            ? "border-orange-400 bg-orange-50 text-orange-900"
-                            : "border-zinc-200 bg-zinc-50 text-zinc-600"
+                            ? "border-orange-400 bg-primary-soft text-orange-900"
+                            : "border-border bg-surface-muted text-zinc-600"
                         }`}
                       >
                         <span className="px-1">S{gIdx + 1}</span>
@@ -372,7 +372,7 @@ export default function ItemSplitPicker({
                             setGroupItemQty(g.id, item, idx, assigned - 1)
                           }
                           aria-label={`Decrease S${gIdx + 1} quantity`}
-                          className="h-8 w-8 rounded-lg flex items-center justify-center bg-white border border-zinc-200 text-zinc-700 disabled:opacity-35 hover:bg-zinc-100"
+                          className="h-8 w-8 rounded-lg flex items-center justify-center bg-surface border border-border text-zinc-700 disabled:opacity-35 hover:bg-surface-muted"
                         >
                           <Minus className="w-4 h-4" />
                         </button>
@@ -386,7 +386,7 @@ export default function ItemSplitPicker({
                             setGroupItemQty(g.id, item, idx, assigned + 1)
                           }
                           aria-label={`Increase S${gIdx + 1} quantity`}
-                          className="h-8 w-8 rounded-lg flex items-center justify-center bg-white border border-zinc-200 text-zinc-700 disabled:opacity-35 hover:bg-zinc-100"
+                          className="h-8 w-8 rounded-lg flex items-center justify-center bg-surface border border-border text-zinc-700 disabled:opacity-35 hover:bg-surface-muted"
                         >
                           <Plus className="w-4 h-4" />
                         </button>

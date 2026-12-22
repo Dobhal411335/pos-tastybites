@@ -473,9 +473,9 @@ export default function StockInPage() {
       />
 
       <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-        <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto bg-white">
+        <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto bg-surface">
           <DialogHeader>
-            <DialogTitle className="text-[20px] font-bold text-zinc-900">
+            <DialogTitle className="text-[20px] font-bold text-foreground">
               Stock In Invoice
             </DialogTitle>
             <DialogDescription>
@@ -485,32 +485,32 @@ export default function StockInPage() {
           {viewEntry && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                <div className="rounded-lg border border-border bg-surface-muted p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                     Invoice
                   </p>
-                  <p className="mt-1 text-[15px] font-bold text-zinc-900">
+                  <p className="mt-1 text-[15px] font-bold text-foreground">
                     {viewEntry.invoiceNumber || "—"}
                   </p>
                 </div>
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                <div className="rounded-lg border border-border bg-surface-muted p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                     Date
                   </p>
-                  <p className="mt-1 text-[15px] font-bold text-zinc-900">
+                  <p className="mt-1 text-[15px] font-bold text-foreground">
                     {new Date(viewEntry.date).toLocaleDateString()}
                   </p>
                 </div>
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                <div className="rounded-lg border border-border bg-surface-muted p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                     Tax
                   </p>
-                  <p className="mt-1 text-[15px] font-bold text-zinc-900">
+                  <p className="mt-1 text-[15px] font-bold text-foreground">
                     {viewEntry.tax != null ? money(viewEntry.tax) : "—"}
                   </p>
                 </div>
-                <div className="rounded-lg border border-blue-100 bg-blue-50 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
+                <div className="rounded-lg border border-blue-100 bg-secondary-soft p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-secondary">
                     Invoice Amount
                   </p>
                   <p className="mt-1 text-[15px] font-bold text-blue-900">
@@ -521,23 +521,23 @@ export default function StockInPage() {
                 </div>
               </div>
 
-              <div className="rounded-lg border border-zinc-200 overflow-hidden">
+              <div className="rounded-lg border border-border overflow-hidden">
                 <Table>
-                  <TableHeader className="bg-zinc-50">
+                  <TableHeader className="bg-surface-muted">
                     <TableRow>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500">
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
                         Product
                       </TableHead>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500">
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
                         Type / Unit
                       </TableHead>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 text-right">
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground text-right">
                         Per Piece
                       </TableHead>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 text-right">
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground text-right">
                         Qty
                       </TableHead>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 text-right">
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground text-right">
                         Total
                       </TableHead>
                     </TableRow>
@@ -547,10 +547,10 @@ export default function StockInPage() {
                       <TableRow key={idx}>
                         <TableCell>
                           <div className="flex flex-col">
-                            <span className="font-bold text-[14px] text-zinc-900">
+                            <span className="font-bold text-[14px] text-foreground">
                               {item.product?.name || "Unknown"}
                             </span>
-                            <span className="text-[12px] text-zinc-500">
+                            <span className="text-[12px] text-muted-foreground">
                               {item.product?.category?.name || "—"}
                             </span>
                           </div>
@@ -598,7 +598,7 @@ export default function StockInPage() {
 
       <div className="flex-1 overflow-y-auto p-8">
         <div className="max-w-300 mx-auto space-y-8 pb-16 font-sans">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1
                 className="text-[32px] font-bold leading-tight"
@@ -620,9 +620,9 @@ export default function StockInPage() {
             className="flex flex-col items-center w-full gap-8"
           >
             <div className="space-y-6 w-full">
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900 flex items-center gap-2">
+                  <CardTitle className="text-[18px] font-bold text-foreground flex items-center gap-2">
                     <Receipt className="w-5 h-5 text-[#1e40af]" /> Purchase
                     Invoice
                   </CardTitle>
@@ -633,7 +633,7 @@ export default function StockInPage() {
                 <CardContent className="p-6 space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Date Received
                       </label>
                       <DatePicker
@@ -641,11 +641,11 @@ export default function StockInPage() {
                         onChange={(date) =>
                           setInvoice({ ...invoice, stockDate: date })
                         }
-                        className="border-zinc-200 focus:ring-[#F97316]"
+                        className="border-border focus:ring-[#F97316]"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Invoice Number
                       </label>
                       <Input
@@ -656,11 +656,11 @@ export default function StockInPage() {
                         onChange={(e) =>
                           setInvoice({ ...invoice, invoiceNumber: e.target.value })
                         }
-                        className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-[#F97316]"
+                        className="h-11 text-[15px] bg-surface border-border focus:ring-[#F97316]"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Tax Amount
                       </label>
                       <Input
@@ -672,11 +672,11 @@ export default function StockInPage() {
                         onChange={(e) =>
                           setInvoice({ ...invoice, tax: e.target.value })
                         }
-                        className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-[#F97316]"
+                        className="h-11 text-[15px] bg-surface border-border focus:ring-[#F97316]"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Total Invoice Amount
                       </label>
                       <Input
@@ -691,7 +691,7 @@ export default function StockInPage() {
                             invoiceAmount: e.target.value,
                           })
                         }
-                        className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-[#F97316]"
+                        className="h-11 text-[15px] bg-surface border-border focus:ring-[#F97316]"
                       />
                     </div>
                   </div>
@@ -699,14 +699,14 @@ export default function StockInPage() {
               </Card>
 
               <div className="flex items-center justify-between">
-                <h2 className="text-[16px] font-bold text-zinc-900">
+                <h2 className="text-[16px] font-bold text-foreground">
                   Products on this invoice
                 </h2>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={addProductLine}
-                  className="h-10 border-zinc-200 text-zinc-800 font-semibold"
+                  className="h-10 border-border text-zinc-800 font-semibold"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   Add New Product
@@ -714,9 +714,9 @@ export default function StockInPage() {
               </div>
 
               {lines.map((line, index) => (
-                <div key={line.id} className="space-y-4 rounded-xl border border-zinc-200 bg-white p-1">
+                <div key={line.id} className="space-y-4 rounded-xl border border-border bg-surface p-1">
                   <div className="flex items-center justify-between px-4 pt-3">
-                    <span className="text-[13px] font-bold uppercase tracking-wider text-zinc-500">
+                    <span className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">
                       Product {index + 1}
                     </span>
                     {lines.length > 1 && (
@@ -725,7 +725,7 @@ export default function StockInPage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => removeProductLine(line.id)}
-                        className="h-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        className="h-8 text-destructive hover:text-red-700 hover:bg-destructive-soft"
                       >
                         <X className="w-4 h-4 mr-1" />
                         Remove
@@ -735,7 +735,7 @@ export default function StockInPage() {
 
                   <Card className="shadow-none border-0 overflow-hidden">
                     <CardHeader className="bg-zinc-50/50 border-y border-zinc-100 pb-4">
-                      <CardTitle className="text-[18px] font-bold text-zinc-900 flex items-center gap-2">
+                      <CardTitle className="text-[18px] font-bold text-foreground flex items-center gap-2">
                         <ClipboardList className="w-5 h-5 text-[#1e40af]" />{" "}
                         Product Selection
                       </CardTitle>
@@ -746,9 +746,9 @@ export default function StockInPage() {
                     <CardContent className="p-6 space-y-6">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div className="space-y-2">
-                          <label className="text-[14px] font-semibold text-zinc-900">
+                          <label className="text-[14px] font-semibold text-foreground">
                             Stock Menu Head{" "}
-                            <span className="text-red-500">*</span>
+                            <span className="text-destructive">*</span>
                           </label>
                           <Select
                             value={line.menuHead}
@@ -756,10 +756,10 @@ export default function StockInPage() {
                               handleCategoryChange(line.id, v)
                             }
                           >
-                            <SelectTrigger className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-2 focus:ring-[#F97316]">
+                            <SelectTrigger className="h-11 text-[15px] bg-surface border-border focus:ring-2 focus:ring-[#F97316]">
                               <SelectValue placeholder="Select Category" />
                             </SelectTrigger>
-                            <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                            <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                               {categories.map((c) => (
                                 <SelectItem key={c._id} value={c._id}>
                                   {c.name}
@@ -770,8 +770,8 @@ export default function StockInPage() {
                         </div>
 
                         <div className="space-y-2">
-                          <label className="text-[14px] font-semibold text-zinc-900">
-                            Product Name <span className="text-red-500">*</span>
+                          <label className="text-[14px] font-semibold text-foreground">
+                            Product Name <span className="text-destructive">*</span>
                           </label>
                           <Select
                             value={line.productName}
@@ -780,7 +780,7 @@ export default function StockInPage() {
                             }
                             disabled={!line.menuHead}
                           >
-                            <SelectTrigger className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-2 focus:ring-[#F97316]">
+                            <SelectTrigger className="h-11 text-[15px] bg-surface border-border focus:ring-2 focus:ring-[#F97316]">
                               <SelectValue
                                 placeholder={
                                   line.menuHead
@@ -789,7 +789,7 @@ export default function StockInPage() {
                                 }
                               />
                             </SelectTrigger>
-                            <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                            <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                               {line.filteredProducts.map((p) => (
                                 <SelectItem key={p._id} value={p._id}>
                                   {p.name}
@@ -803,8 +803,8 @@ export default function StockInPage() {
 
                       {line.selectedProductDetails && (
                         <div className="flex flex-col sm:flex-row gap-4 pt-2">
-                          <div className="flex-1 bg-zinc-50 border border-zinc-200 rounded-lg p-4 flex flex-col justify-center">
-                            <span className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider mb-1">
+                          <div className="flex-1 bg-surface-muted border border-border rounded-lg p-4 flex flex-col justify-center">
+                            <span className="text-[12px] font-bold text-muted-foreground uppercase tracking-wider mb-1">
                               Product Type / Measure
                             </span>
                             <div className="flex gap-2">
@@ -819,9 +819,9 @@ export default function StockInPage() {
                             </div>
                           </div>
 
-                          <div className="flex-1 bg-blue-50 border border-blue-100 rounded-lg p-4 flex flex-col justify-center relative overflow-hidden">
+                          <div className="flex-1 bg-secondary-soft border border-blue-100 rounded-lg p-4 flex flex-col justify-center relative overflow-hidden">
                             <TrendingUp className="absolute right-[-10px] bottom-[-10px] w-24 h-24 text-blue-100 opacity-50" />
-                            <span className="text-[12px] font-bold text-blue-600 uppercase tracking-wider mb-1 relative z-10">
+                            <span className="text-[12px] font-bold text-secondary uppercase tracking-wider mb-1 relative z-10">
                               Current Balance
                             </span>
                             <span className="text-[24px] font-bold text-blue-900 relative z-10">
@@ -836,7 +836,7 @@ export default function StockInPage() {
 
                   <Card className="shadow-none border-0 overflow-hidden">
                     <CardHeader className="bg-zinc-50/50 border-y border-zinc-100 pb-4">
-                      <CardTitle className="text-[18px] font-bold text-zinc-900 flex items-center gap-2">
+                      <CardTitle className="text-[18px] font-bold text-foreground flex items-center gap-2">
                         <PackagePlus className="w-5 h-5 text-[#1e40af]" /> Stock
                         Entry
                       </CardTitle>
@@ -844,8 +844,8 @@ export default function StockInPage() {
                     <CardContent className="p-6">
                       <div className="flex flex-col sm:flex-row gap-4 items-end">
                         <div className="space-y-2 w-full sm:w-32">
-                          <label className="text-[14px] font-semibold text-zinc-900">
-                            Quantity <span className="text-red-500">*</span>
+                          <label className="text-[14px] font-semibold text-foreground">
+                            Quantity <span className="text-destructive">*</span>
                           </label>
                           <Input
                             type="number"
@@ -859,13 +859,13 @@ export default function StockInPage() {
                                 e.target.value
                               )
                             }
-                            className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-[#F97316] font-medium"
+                            className="h-11 text-[15px] bg-surface border-border focus:ring-[#F97316] font-medium"
                           />
                         </div>
                         <div className="space-y-2 flex-1">
-                          <label className="text-[14px] font-semibold text-zinc-900">
+                          <label className="text-[14px] font-semibold text-foreground">
                             Per Piece Value ($){" "}
-                            <span className="text-red-500">*</span>
+                            <span className="text-destructive">*</span>
                           </label>
                           <Input
                             type="number"
@@ -880,13 +880,13 @@ export default function StockInPage() {
                                 e.target.value
                               )
                             }
-                            className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-[#F97316] font-medium"
+                            className="h-11 text-[15px] bg-surface border-border focus:ring-[#F97316] font-medium"
                           />
                         </div>
                         <div className="space-y-2 flex-1">
-                          <label className="text-[14px] font-semibold text-zinc-900">
+                          <label className="text-[14px] font-semibold text-foreground">
                             Total Value ($){" "}
-                            <span className="text-red-500">*</span>
+                            <span className="text-destructive">*</span>
                           </label>
                           <Input
                             type="number"
@@ -900,7 +900,7 @@ export default function StockInPage() {
                                 e.target.value
                               )
                             }
-                            className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-[#F97316] font-medium"
+                            className="h-11 text-[15px] bg-surface border-border focus:ring-[#F97316] font-medium"
                           />
                         </div>
                       </div>
@@ -941,29 +941,29 @@ export default function StockInPage() {
             </div>
           </form>
 
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden mt-8">
-            <CardHeader className="px-6 py-5 border-b border-zinc-200 flex flex-row items-center justify-between">
-              <CardTitle className="text-[16px] font-bold text-zinc-900">
+          <Card className="shadow-sm border-border bg-surface overflow-hidden mt-8">
+            <CardHeader className="px-6 py-5 border-b border-border flex flex-row items-center justify-between">
+              <CardTitle className="text-[16px] font-bold text-foreground">
                 Recent Stock In Records
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
-                <TableHeader className="bg-zinc-50">
+                <TableHeader className="bg-surface-muted">
                   <TableRow>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Product
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Date
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Qty & Value
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       Invoice
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">
                       Actions
                     </TableHead>
                   </TableRow>
@@ -993,7 +993,7 @@ export default function StockInPage() {
                     <TableRow>
                       <TableCell
                         colSpan={5}
-                        className="h-24 text-center text-zinc-500 text-[14px]"
+                        className="h-24 text-center text-muted-foreground text-[14px]"
                       >
                         No records found.
                       </TableCell>
@@ -1004,20 +1004,20 @@ export default function StockInPage() {
                       return (
                         <TableRow
                           key={s._id}
-                          className="hover:bg-zinc-50 transition-colors"
+                          className="hover:bg-surface-muted transition-colors"
                         >
                           <TableCell className="px-6 py-4">
                             <div className="flex items-start gap-3">
-                              <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center border border-blue-200 shrink-0">
-                                <PackagePlus className="w-5 h-5 text-blue-600" />
+                              <div className="w-10 h-10 rounded-lg bg-secondary-soft flex items-center justify-center border border-secondary/35 shrink-0">
+                                <PackagePlus className="w-5 h-5 text-secondary" />
                               </div>
                               <div className="flex flex-col gap-1">
                                 {items.map((item, idx) => (
                                   <div key={idx} className="flex flex-col">
-                                    <span className="font-bold text-[15px] text-zinc-900">
+                                    <span className="font-bold text-[15px] text-foreground">
                                       {item.product?.name || "Unknown"}
                                     </span>
-                                    <span className="text-[12px] text-zinc-500 font-medium">
+                                    <span className="text-[12px] text-muted-foreground font-medium">
                                       {item.product?.category?.name || "Unknown"}
                                       {item.product?.type?.name
                                         ? ` · ${item.product.type.name}`
@@ -1040,9 +1040,9 @@ export default function StockInPage() {
                             <div className="flex flex-col gap-2">
                               {items.map((item, idx) => (
                                 <div key={idx} className="flex flex-col">
-                                  <span className="font-bold text-zinc-900 text-[14px]">
+                                  <span className="font-bold text-foreground text-[14px]">
                                     {money(item.unitPrice)} × {item.quantity}{" "}
-                                    <span className="text-[12px] text-zinc-500 font-medium">
+                                    <span className="text-[12px] text-muted-foreground font-medium">
                                       {item.product?.unit?.name}
                                     </span>
                                   </span>
@@ -1055,11 +1055,11 @@ export default function StockInPage() {
                           </TableCell>
                           <TableCell className="px-6">
                             <div className="flex flex-col gap-1">
-                              <span className="text-[13px] font-semibold text-zinc-900">
+                              <span className="text-[13px] font-semibold text-foreground">
                                 {s.invoiceNumber || "-"}
                               </span>
                               {s.invoiceAmount != null && s.invoiceAmount !== "" && (
-                                <span className="text-[12px] text-zinc-500 font-medium">
+                                <span className="text-[12px] text-muted-foreground font-medium">
                                   Amt: {money(s.invoiceAmount)}
                                 </span>
                               )}
@@ -1071,14 +1071,14 @@ export default function StockInPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer"
+                                  className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer"
                                 >
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent
                                 align="end"
-                                className="w-44 bg-white"
+                                className="w-44 bg-surface"
                               >
                                 <DropdownMenuItem
                                   className="text-[14px] font-medium cursor-pointer"
@@ -1093,7 +1093,7 @@ export default function StockInPage() {
                                   <Eye className="mr-2 h-4 w-4" /> View Stock IN
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
-                                  className="text-[14px] font-medium text-red-600 focus:bg-red-500 focus:text-white cursor-pointer"
+                                  className="text-[14px] font-medium text-destructive focus:bg-red-500 focus:text-white cursor-pointer"
                                   onSelect={() => openDeleteDialog(s._id)}
                                 >
                                   <Trash className="mr-2 h-4 w-4" /> Delete

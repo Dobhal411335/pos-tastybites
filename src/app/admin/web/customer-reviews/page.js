@@ -201,7 +201,7 @@ const CustomerReviewsAdminPage = () => {
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-5 rounded-[var(--radius-card)] bg-white p-6 ring-1 ring-border/50 md:p-8"
+        className="space-y-5 rounded-[var(--radius-card)] bg-surface p-6 ring-1 ring-border/50 md:p-8"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-heading">
@@ -366,7 +366,7 @@ const CustomerReviewsAdminPage = () => {
         </Button>
       </form>
 
-      <div className="space-y-4 rounded-[var(--radius-card)] bg-white p-6 ring-1 ring-border/50 md:p-8">
+      <div className="space-y-4 rounded-[var(--radius-card)] bg-surface p-6 ring-1 ring-border/50 md:p-8">
         <h2 className="text-lg font-semibold text-heading">Saved reviews</h2>
 
         {isLoading ? (

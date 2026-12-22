@@ -31,7 +31,7 @@ export default function MenuModuleLayout({ children }) {
     ];
 
     return (
-        <div className={`${isPrintPage ? "h-screen overflow-hidden" : "min-h-screen"} bg-[#FAF9F6] flex flex-col antialiased text-[#1F2937] font-sans`}>
+        <div className={`${isPrintPage ? "h-screen overflow-hidden" : "min-h-screen"} bg-background flex flex-col antialiased text-foreground font-sans`}>
 
             {/* Shared top navbar */}
             {!isPrintPage && (
@@ -67,7 +67,7 @@ export default function MenuModuleLayout({ children }) {
                     </main>
                 ) : (
                     <main className="flex-1 overflow-y-auto p-8">
-                        <div className="mx-auto max-w-6xl bg-white border border-[#ECECEC] p-6 sm:p-10 rounded-xl shadow-xs min-h-125">
+                        <div className="mx-auto max-w-6xl bg-surface border border-[#ECECEC] p-6 sm:p-10 rounded-xl shadow-xs min-h-125">
                             {children}
                         </div>
                     </main>

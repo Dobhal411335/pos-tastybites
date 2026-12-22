@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
 
 const AdminContext = createContext(null);
 
@@ -62,7 +63,9 @@ export function AdminProvider({ children }) {
 
   return (
     <AdminContext.Provider value={{ adminUser, companyInfo, ready }}>
-      {children}
+      <ThemeProvider mode="admin" enabled={!isLoginPage && Boolean(adminUser)}>
+        {children}
+      </ThemeProvider>
     </AdminContext.Provider>
   );
 }

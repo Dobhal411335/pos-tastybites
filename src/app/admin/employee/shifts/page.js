@@ -39,11 +39,11 @@ const DUTY_LABELS = {
 
 const DUTY_BADGE = {
   AssignDuty:      'bg-green-50 text-green-800 border-green-200',
-  ChangeShift:     'bg-blue-50 text-blue-800 border-blue-200',
-  MarkLeave:       'bg-red-50 text-red-800 border-red-200',
+  ChangeShift:     'bg-secondary-soft text-blue-800 border-secondary/35',
+  MarkLeave:       'bg-destructive-soft text-red-800 border-destructive/35',
   MarkHoliday:     'bg-pink-50 text-pink-800 border-pink-200',
   ApproveOvertime: 'bg-yellow-50 text-yellow-800 border-yellow-200',
-  MarkAbsent:      'bg-zinc-100 text-zinc-700 border-zinc-200',
+  MarkAbsent:      'bg-zinc-100 text-zinc-700 border-border',
 };
 
 const DUTY_DOT = {
@@ -396,18 +396,18 @@ export default function ShiftManagementPage() {
         <div className="max-w-6xl mx-auto space-y-8 font-sans">
 
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>Shift Management</h1>
               <p className="text-[15px] mt-1" style={{ color: PALETTE.inkMuted }}>Create templates and generate monthly planned schedules.</p>
             </div>
-            <Button variant="outline" asChild className="h-10 px-4 font-semibold text-[15px] gap-2 border-zinc-200 text-zinc-700">
+            <Button variant="outline" asChild className="h-10 px-4 font-semibold text-[15px] gap-2 border-border text-zinc-700">
               <Link href="/admin/employee/lists"><ArrowLeft className="w-5 h-5" /> Back to Staff</Link>
             </Button>
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 max-w-100 bg-white border border-zinc-200 p-1 h-12 rounded-lg">
+            <TabsList className="grid w-full grid-cols-2 max-w-100 bg-surface border border-border p-1 h-12 rounded-lg">
               <TabsTrigger value="templates" className="rounded-md font-bold text-[14px] data-[state=active]:bg-zinc-100 data-[state=active]:text-zinc-900">
                 <Settings className="w-4 h-4 mr-2" /> Templates
               </TabsTrigger>
@@ -421,10 +421,10 @@ export default function ShiftManagementPage() {
               {loading ? (
                 <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin text-[#1e40af]" /></div>
               ) : templates.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-zinc-200 border-dashed">
-                  <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4"><CalendarDays className="w-8 h-8 text-blue-500" /></div>
-                  <h2 className="text-xl font-bold text-zinc-900 mb-2">No Shift Templates Found</h2>
-                  <p className="text-zinc-500 max-w-md text-center mb-6">Create your restaurant&apos;s first weekly shift template and automatically generate schedules in one click.</p>
+                <div className="flex flex-col items-center justify-center py-20 bg-surface rounded-xl border border-border border-dashed">
+                  <div className="w-16 h-16 bg-secondary-soft rounded-full flex items-center justify-center mb-4"><CalendarDays className="w-8 h-8 text-blue-500" /></div>
+                  <h2 className="text-xl font-bold text-foreground mb-2">No Shift Templates Found</h2>
+                  <p className="text-muted-foreground max-w-md text-center mb-6">Create your restaurant&apos;s first weekly shift template and automatically generate schedules in one click.</p>
                   <Button onClick={() => setIsTemplateDialogOpen(true)} className="bg-[#1e40af] text-white hover:bg-[#1e40af]/90 h-12 px-6 font-bold">
                     <Plus className="w-5 h-5 mr-2" /> Create First Shift Template
                   </Button>
@@ -433,17 +433,17 @@ export default function ShiftManagementPage() {
                 <div>
                   <div className="flex justify-between items-center mb-6">
                     <h2 className="text-xl font-bold text-zinc-800">Shift Template Dashboard</h2>
-                    <Button onClick={handleOpenNewTemplate} className="bg-[#1e40af] hover:bg-blue-800 text-white font-semibold">
+                    <Button onClick={handleOpenNewTemplate} className="bg-[#1e40af] hover:bg-secondary-hover text-white font-semibold">
                       <FilePlus className="w-4 h-4 mr-2" /> New Template
                     </Button>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {templates.map(tpl => (
-                      <div key={tpl._id} className="bg-white rounded-xl border border-zinc-200 p-5 shadow-sm hover:shadow-md transition-all">
+                      <div key={tpl._id} className="bg-surface rounded-xl border border-border p-5 shadow-sm hover:shadow-md transition-all">
                         <div className="flex justify-between items-start mb-4">
                           <div>
-                            <h3 className="font-bold text-lg text-zinc-900">{tpl.name}</h3>
-                            <div className="text-[13px] font-medium text-zinc-500 mt-1 flex items-center gap-1.5">
+                            <h3 className="font-bold text-lg text-foreground">{tpl.name}</h3>
+                            <div className="text-[13px] font-medium text-muted-foreground mt-1 flex items-center gap-1.5">
                               <Clock className="w-3.5 h-3.5" /> {tpl.startTime} – {tpl.endTime}
                             </div>
                           </div>
@@ -456,8 +456,8 @@ export default function ShiftManagementPage() {
                         </div>
                         <div className="flex justify-between border-t border-zinc-100 pt-4">
                           <div className="flex items-center gap-2">
-                            <Button variant="outline" className="text-[13px] h-9 border-zinc-200 text-zinc-600" onClick={() => handleOpenEditTemplate(tpl)}>Edit</Button>
-                            <Button variant="outline" className="h-9 w-9 p-0 border-zinc-200 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => handleDeleteTemplate(tpl._id)}>
+                            <Button variant="outline" className="text-[13px] h-9 border-border text-zinc-600" onClick={() => handleOpenEditTemplate(tpl)}>Edit</Button>
+                            <Button variant="outline" className="h-9 w-9 p-0 border-border text-destructive hover:text-red-600 hover:bg-destructive-soft" onClick={() => handleDeleteTemplate(tpl._id)}>
                               <Trash2 className="w-4 h-4" />
                             </Button>
                           </div>
@@ -479,7 +479,7 @@ export default function ShiftManagementPage() {
               ) : (
                 <>
                   {/* Controls */}
-                  <div className="flex flex-col md:flex-row items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-zinc-200 mb-6 gap-4">
+                  <div className="flex flex-col md:flex-row items-center justify-between bg-surface p-4 rounded-xl shadow-sm border border-border mb-6 gap-4">
                     <div className="flex items-center gap-4">
                       <Button variant="outline" size="icon" onClick={prevMonth} className="h-10 w-10"><ChevronLeft className="h-5 w-5" /></Button>
                       <span className="font-bold text-[18px] text-zinc-800 w-40 text-center">
@@ -490,8 +490,8 @@ export default function ShiftManagementPage() {
                     <div className="flex items-center gap-3">
                       <label className="text-sm font-bold text-zinc-600">Employee:</label>
                       <Select value={selectedCalendarEmployee} onValueChange={setSelectedCalendarEmployee}>
-                        <SelectTrigger className="w-56 h-10 border-zinc-200 bg-zinc-50 font-bold"><SelectValue placeholder="All Employees" /></SelectTrigger>
-                        <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                        <SelectTrigger className="w-56 h-10 border-border bg-surface-muted font-bold"><SelectValue placeholder="All Employees" /></SelectTrigger>
+                        <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                           <SelectItem value="all">All Employees</SelectItem>
                           {employees.map(emp => (
                             <SelectItem key={emp._id} value={emp._id}>{emp.firstName} {emp.lastName}</SelectItem>
@@ -503,18 +503,18 @@ export default function ShiftManagementPage() {
 
                   {/* Legend */}
                   <div className="flex items-center justify-end gap-4 mb-3 text-[12px] font-medium text-zinc-600 flex-wrap">
-                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-blue-100 border border-blue-200" /> Planned</div>
+                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-secondary-soft border border-secondary/35" /> Planned</div>
                     <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-green-100 border border-green-200" /> Duty Assigned</div>
                     <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-yellow-100 border border-yellow-200" /> Overtime</div>
-                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-red-100 border border-red-200" /> Leave / Absent</div>
+                    <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded bg-destructive-soft border border-destructive/35" /> Leave / Absent</div>
                     <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: '#d97706' }} /> Has Change</div>
                   </div>
 
                   {/* Grid */}
-                  <div className="bg-white rounded-xl shadow-sm border border-zinc-200 overflow-hidden">
-                    <div className="grid grid-cols-7 border-b border-zinc-200 bg-zinc-50">
+                  <div className="bg-surface rounded-xl shadow-sm border border-border overflow-hidden">
+                    <div className="grid grid-cols-7 border-b border-border bg-surface-muted">
                       {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => (
-                        <div key={d} className="p-3 text-center font-bold text-[14px] text-zinc-700 border-r border-zinc-200 last:border-r-0">{d}</div>
+                        <div key={d} className="p-3 text-center font-bold text-[14px] text-zinc-700 border-r border-border last:border-r-0">{d}</div>
                       ))}
                     </div>
                     <div className="grid grid-cols-7">
@@ -540,8 +540,8 @@ export default function ShiftManagementPage() {
                         const isToday = new Date().toDateString() === date.toDateString();
 
                         return (
-                          <div key={i} className={`min-h-30 p-2 border-r border-b border-zinc-200 last:border-r-0 hover:bg-zinc-50 transition-colors relative ${isToday ? 'ring-2 ring-[#1e40af] ring-inset bg-blue-50/20' : ''}`}>
-                            <div className={`font-bold text-[13px] mb-2 ${isToday ? 'text-[#1e40af] bg-blue-100 inline-block px-1.5 py-0.5 rounded-md' : 'text-zinc-500'}`}>
+                          <div key={i} className={`min-h-30 p-2 border-r border-b border-border last:border-r-0 hover:bg-surface-muted transition-colors relative ${isToday ? 'ring-2 ring-[#1e40af] ring-inset bg-blue-50/20' : ''}`}>
+                            <div className={`font-bold text-[13px] mb-2 ${isToday ? 'text-[#1e40af] bg-secondary-soft inline-block px-1.5 py-0.5 rounded-md' : 'text-muted-foreground'}`}>
                               {date.getDate()}
                             </div>
                             <div className="flex flex-col gap-1.5">
@@ -552,13 +552,13 @@ export default function ShiftManagementPage() {
                                 const emp        = employees.find(e => e._id === empId);
                                 const dutyChange = dayDutyChanges.find(dc => (dc.employee?._id || dc.employee) === empId);
 
-                                let badgeClass = "bg-blue-50 border-blue-200 text-blue-800";
+                                let badgeClass = "bg-secondary-soft border-secondary/35 text-blue-800";
                                 if (dutyChange) {
-                                  badgeClass = DUTY_BADGE[dutyChange.changeType] || "bg-zinc-100 border-zinc-200 text-zinc-700";
+                                  badgeClass = DUTY_BADGE[dutyChange.changeType] || "bg-zinc-100 border-border text-zinc-700";
                                 } else {
                                   if (shift.shiftType === "Holiday")                                   badgeClass = "bg-green-50 border-green-200 text-green-800";
                                   if (["Emergency","Overtime"].includes(shift.shiftType))              badgeClass = "bg-yellow-50 border-yellow-200 text-yellow-800";
-                                  if (["Leave","Sick Leave","Vacation"].includes(shift.shiftType))     badgeClass = "bg-red-50 border-red-200 text-red-800";
+                                  if (["Leave","Sick Leave","Vacation"].includes(shift.shiftType))     badgeClass = "bg-destructive-soft border-destructive/35 text-red-800";
                                 }
 
                                 return (
@@ -592,7 +592,7 @@ export default function ShiftManagementPage() {
                                 .filter(dc => !dayShifts.some(s => (s.employee?._id || s.employee) === (dc.employee?._id || dc.employee)))
                                 .map(dc => {
                                   const dcEmp      = employees.find(e => e._id === (dc.employee?._id || dc.employee));
-                                  const badgeClass = DUTY_BADGE[dc.changeType] || 'bg-zinc-100 text-zinc-700 border-zinc-200';
+                                  const badgeClass = DUTY_BADGE[dc.changeType] || 'bg-zinc-100 text-zinc-700 border-border';
                                   return (
                                     <div
                                       key={dc._id}
@@ -614,7 +614,7 @@ export default function ShiftManagementPage() {
                                     const emp = employees.find(e => e._id === selectedCalendarEmployee);
                                     if (emp) openDutyDialog(date, null, emp, null);
                                   }}
-                                  className="text-center text-[12px] text-zinc-800 hover:text-zinc-600 cursor-pointer hover:bg-zinc-100 rounded p-1 border border-dashed border-zinc-500 transition-colors"
+                                  className="text-center text-[12px] text-zinc-800 hover:text-zinc-600 cursor-pointer hover:bg-surface-muted rounded p-1 border border-dashed border-zinc-500 transition-colors"
                                 >
                                   + Assign Duty
                                 </div>
@@ -634,7 +634,7 @@ export default function ShiftManagementPage() {
 
       {/* ─── TEMPLATE DIALOG ─────────────────────────────────────────────────── */}
       <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
-        <DialogContent className="sm:max-w-md bg-white rounded-2xl">
+        <DialogContent className="sm:max-w-md bg-surface rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">{templateForm._id ? 'Edit' : 'Create'} Shift Template</DialogTitle>
             <DialogDescription>Design a reusable schedule block.</DialogDescription>
@@ -642,16 +642,16 @@ export default function ShiftManagementPage() {
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
               <label className="text-[13px] font-bold text-zinc-700">Template Name</label>
-              <Input placeholder="e.g. Morning Shift" value={templateForm.name} onChange={e => setTemplateForm({ ...templateForm, name: e.target.value })} className="border-zinc-200" />
+              <Input placeholder="e.g. Morning Shift" value={templateForm.name} onChange={e => setTemplateForm({ ...templateForm, name: e.target.value })} className="border-border" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-[13px] font-bold text-zinc-700">Start Time</label>
-                <Input type="time" value={templateForm.startTime} onChange={e => setTemplateForm({ ...templateForm, startTime: e.target.value })} className="border-zinc-200" />
+                <Input type="time" value={templateForm.startTime} onChange={e => setTemplateForm({ ...templateForm, startTime: e.target.value })} className="border-border" />
               </div>
               <div className="space-y-2">
                 <label className="text-[13px] font-bold text-zinc-700">End Time</label>
-                <Input type="time" value={templateForm.endTime} onChange={e => setTemplateForm({ ...templateForm, endTime: e.target.value })} className="border-zinc-200" />
+                <Input type="time" value={templateForm.endTime} onChange={e => setTemplateForm({ ...templateForm, endTime: e.target.value })} className="border-border" />
               </div>
             </div>
             <div className="space-y-2">
@@ -675,8 +675,8 @@ export default function ShiftManagementPage() {
             <div className="space-y-2">
               <label className="text-[13px] font-bold text-zinc-700">Repeat Pattern</label>
               <Select value={templateForm.repeatPattern} onValueChange={v => setTemplateForm({ ...templateForm, repeatPattern: v })}>
-                <SelectTrigger className="border-zinc-200"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectTrigger className="border-border"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-surface">
                   <SelectItem value="Weekly">Weekly</SelectItem>
                   <SelectItem value="Bi Weekly">Bi Weekly</SelectItem>
                   <SelectItem value="Monthly">Monthly</SelectItem>
@@ -685,7 +685,7 @@ export default function ShiftManagementPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsTemplateDialogOpen(false)} className="border-zinc-200">Cancel</Button>
+            <Button variant="outline" onClick={() => setIsTemplateDialogOpen(false)} className="border-border">Cancel</Button>
             <Button onClick={handleSaveTemplate} className="bg-[#1e40af] text-white">Save Template</Button>
           </DialogFooter>
         </DialogContent>
@@ -693,7 +693,7 @@ export default function ShiftManagementPage() {
 
       {/* ─── APPLY TEMPLATE DIALOG ───────────────────────────────────────────── */}
       <Dialog open={isApplyDialogOpen} onOpenChange={setIsApplyDialogOpen}>
-        <DialogContent className="sm:max-w-lg bg-white rounded-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-lg bg-surface rounded-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">Generate Schedule: {selectedTemplateToApply?.name}</DialogTitle>
             <DialogDescription>Apply this template once and generate a planned schedule for up to 12 months.</DialogDescription>
@@ -702,8 +702,8 @@ export default function ShiftManagementPage() {
             <div className="space-y-2">
               <label className="text-[13px] font-bold text-zinc-700">Target Duration</label>
               <Select value={applyRange} onValueChange={setApplyRange}>
-                <SelectTrigger className="border-zinc-200"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectTrigger className="border-border"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-surface">
                   {SCHEDULE_MONTH_OPTIONS.map(option => (
                     <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
                   ))}
@@ -713,17 +713,17 @@ export default function ShiftManagementPage() {
 
             {/* Preview card */}
             {applyPreview && (
-              <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                <div className="text-[12px] font-bold text-blue-600 uppercase tracking-wide mb-3">Schedule Preview</div>
+              <div className="bg-secondary-soft border border-secondary/35 rounded-xl p-4">
+                <div className="text-[12px] font-bold text-secondary uppercase tracking-wide mb-3">Schedule Preview</div>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { label: 'Period', value: `${applyPreview.startDate.toLocaleDateString([], { month:'short', day:'numeric' })} – ${applyPreview.endDate.toLocaleDateString([], { month:'short', day:'numeric', year:'numeric' })}` },
                     { label: 'Duration', value: `${applyRange} month${applyRange === '1' ? '' : 's'}` },
                     { label: 'Selected Employees', value: `${selectedEmployees.length}` },
                     { label: 'Working Days / Period', value: `${applyPreview.workingDays} days`, color: 'text-green-700' },
-                    { label: 'Total Shifts to Generate', value: `${applyPreview.totalShifts}`, color: 'text-blue-700' },
-                  ].map(({ label, value, color = 'text-zinc-900' }) => (
-                    <div key={label} className="bg-white rounded-lg p-3 border border-blue-200">
+                    { label: 'Total Shifts to Generate', value: `${applyPreview.totalShifts}`, color: 'text-secondary' },
+                  ].map(({ label, value, color = 'text-foreground' }) => (
+                    <div key={label} className="bg-surface rounded-lg p-3 border border-secondary/35">
                       <div className="text-[10px] text-zinc-400 uppercase font-bold mb-0.5">{label}</div>
                       <div className={`text-[13px] font-bold ${color}`}>{value}</div>
                     </div>
@@ -738,7 +738,7 @@ export default function ShiftManagementPage() {
                 <label className="text-[13px] font-bold text-zinc-700">Select Employees</label>
                 <button
                   type="button"
-                  className="text-[12px] font-semibold text-blue-600 hover:underline"
+                  className="text-[12px] font-semibold text-secondary hover:underline"
                   onClick={() => setSelectedEmployees(selectedEmployees.length === employees.length ? [] : employees.map(e => e._id))}
                 >
                   {selectedEmployees.length === employees.length ? 'Deselect All' : 'Select All'}
@@ -770,8 +770,8 @@ export default function ShiftManagementPage() {
                 className="mt-0.5"
               />
               <div>
-                <div className="text-[13px] font-bold text-zinc-900">Overwrite Existing Schedule</div>
-                <div className="text-[12px] text-zinc-500 mt-0.5">Delete and regenerate if a planned schedule already exists for this period.</div>
+                <div className="text-[13px] font-bold text-foreground">Overwrite Existing Schedule</div>
+                <div className="text-[12px] text-muted-foreground mt-0.5">Delete and regenerate if a planned schedule already exists for this period.</div>
               </div>
             </label>
           </div>
@@ -786,7 +786,7 @@ export default function ShiftManagementPage() {
 
       {/* ─── DAILY DUTY MANAGEMENT DIALOG ───────────────────────────────────── */}
       <Dialog open={isDutyDialogOpen} onOpenChange={open => { if (!open && !dutyDialogLoading) closeDutyDialog(); }}>
-        <DialogContent className="sm:max-w-lg bg-white rounded-2xl">
+        <DialogContent className="sm:max-w-lg bg-surface rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">Daily Duty Management</DialogTitle>
             <DialogDescription>
@@ -797,27 +797,27 @@ export default function ShiftManagementPage() {
           <div className="space-y-4 py-1">
             {/* Employee info banner */}
             {dutyDialogEmployee && (
-              <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-xl border border-zinc-200">
+              <div className="flex items-center gap-3 p-3 bg-surface-muted rounded-xl border border-border">
                 <div className="w-10 h-10 rounded-full bg-[#1e40af]/10 flex items-center justify-center text-[#1e40af] font-bold text-sm shrink-0">
                   {dutyDialogEmployee.firstName?.[0]}{dutyDialogEmployee.lastName?.[0]}
                 </div>
                 <div>
-                  <div className="font-bold text-zinc-900 text-[15px]">{dutyDialogEmployee.firstName} {dutyDialogEmployee.lastName}</div>
-                  <div className="text-xs text-zinc-500">{dutyDialogEmployee.role} · {dutyDialogEmployee.employeeId || '—'}</div>
+                  <div className="font-bold text-foreground text-[15px]">{dutyDialogEmployee.firstName} {dutyDialogEmployee.lastName}</div>
+                  <div className="text-xs text-muted-foreground">{dutyDialogEmployee.role} · {dutyDialogEmployee.employeeId || '—'}</div>
                 </div>
               </div>
             )}
 
             {/* Planned shift + current status */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-200">
-                <div className="text-[13px] font-bold text-zinc-900 uppercase tracking-wider mb-1.5">Planned Shift</div>
+              <div className="p-3 bg-surface-muted rounded-xl border border-border">
+                <div className="text-[13px] font-bold text-foreground uppercase tracking-wider mb-1.5">Planned Shift</div>
                 {dutyDialogPlannedShift ? (
                   <>
-                    <div className="font-bold text-zinc-900 text-[13px]">
+                    <div className="font-bold text-foreground text-[13px]">
                       {dutyDialogPlannedShift.templateId?.name || dutyDialogPlannedShift.shiftType || 'Regular'}
                     </div>
-                    <div className="text-xs text-zinc-900 mt-0.5">
+                    <div className="text-xs text-foreground mt-0.5">
                       {formatTimeInRestaurantTz(dutyDialogPlannedShift.startTime)}
                       {dutyDialogPlannedShift.endTime ? ` – ${formatTimeInRestaurantTz(dutyDialogPlannedShift.endTime)}` : ''}
                     </div>
@@ -826,14 +826,14 @@ export default function ShiftManagementPage() {
                   <div className="font-bold text-zinc-700 text-[12px]">OFF Day</div>
                 )}
               </div>
-              <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-200">
-                <div className="text-[11px] font-bold text-zinc-900 uppercase tracking-wider mb-1.5">Today&apos;s Status</div>
+              <div className="p-3 bg-surface-muted rounded-xl border border-border">
+                <div className="text-[11px] font-bold text-foreground uppercase tracking-wider mb-1.5">Today&apos;s Status</div>
                 {dutyDialogExistingChange ? (
                   <>
-                    <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${DUTY_BADGE[dutyDialogExistingChange.changeType] || 'bg-zinc-100 text-zinc-700 border-zinc-200'}`}>
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${DUTY_BADGE[dutyDialogExistingChange.changeType] || 'bg-zinc-100 text-zinc-700 border-border'}`}>
                       {DUTY_LABELS[dutyDialogExistingChange.changeType] || dutyDialogExistingChange.changeType}
                     </span>
-                    {dutyDialogExistingChange.leaveType   && <div className="text-xs text-zinc-500 mt-0.5">{dutyDialogExistingChange.leaveType}</div>}
+                    {dutyDialogExistingChange.leaveType   && <div className="text-xs text-muted-foreground mt-0.5">{dutyDialogExistingChange.leaveType}</div>}
                     {dutyDialogExistingChange.reason      && <div className="text-xs text-zinc-400 mt-0.5 truncate" title={dutyDialogExistingChange.reason}>{dutyDialogExistingChange.reason}</div>}
                   </>
                 ) : (
@@ -859,11 +859,11 @@ export default function ShiftManagementPage() {
                 {dutyDialogPlannedShift && !dutyDialogExistingChange && (
                   <>
                     <button id="btn-change-shift" onClick={() => setDutyDialogMode('changeShift')}
-                      className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold text-[14px] cursor-pointer transition-colors text-left">
+                      className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-secondary/35 bg-secondary-soft hover:bg-secondary-soft text-blue-800 font-semibold text-[14px] cursor-pointer transition-colors text-left">
                       <Edit className="w-4 h-4 shrink-0" /> Change Shift
                     </button>
                     <button id="btn-mark-leave" onClick={() => setDutyDialogMode('markLeave')}
-                      className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-red-200 bg-red-50 hover:bg-red-100 text-red-800 font-semibold text-[14px] cursor-pointer transition-colors text-left">
+                      className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-destructive/35 bg-destructive-soft hover:bg-destructive-soft text-red-800 font-semibold text-[14px] cursor-pointer transition-colors text-left">
                       <Umbrella className="w-4 h-4 shrink-0" /> Mark Leave / Holiday
                     </button>
                     <button id="btn-approve-overtime" onClick={() => setDutyDialogMode('approveOvertime')}
@@ -871,7 +871,7 @@ export default function ShiftManagementPage() {
                       <Timer className="w-4 h-4 shrink-0" /> Approve Overtime
                     </button>
                     <button id="btn-mark-absent" onClick={() => setDutyDialogMode('markAbsent')}
-                      className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-700 font-semibold text-[14px] cursor-pointer transition-colors text-left">
+                      className="w-full flex items-center gap-3 p-3 rounded-xl border-2 border-border bg-surface-muted hover:bg-surface-muted text-zinc-700 font-semibold text-[14px] cursor-pointer transition-colors text-left">
                       <UserX className="w-4 h-4 shrink-0" /> Mark Absent
                     </button>
                   </>
@@ -903,10 +903,10 @@ export default function ShiftManagementPage() {
                 {/* Back header */}
                 <div className="flex items-center gap-2 border-b border-zinc-100 pb-3">
                   <button type="button" onClick={() => setDutyDialogMode('view')}
-                    className="text-zinc-400 hover:text-zinc-700 transition-colors p-1 rounded-md hover:bg-zinc-100">
+                    className="text-zinc-400 hover:text-zinc-700 transition-colors p-1 rounded-md hover:bg-surface-muted">
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="font-bold text-zinc-900 text-[15px]">{MODE_TITLES[dutyDialogMode]}</span>
+                  <span className="font-bold text-foreground text-[15px]">{MODE_TITLES[dutyDialogMode]}</span>
                 </div>
 
                 {/* AssignDuty / ChangeShift fields */}
@@ -918,8 +918,8 @@ export default function ShiftManagementPage() {
                         const tpl = templates.find(t => t._id === v);
                         setDutyForm({ ...dutyForm, newShiftTemplateId: v, newStartTime: tpl?.startTime || dutyForm.newStartTime, newEndTime: tpl?.endTime || dutyForm.newEndTime });
                       }}>
-                        <SelectTrigger className="border-zinc-200"><SelectValue placeholder="Select template or enter times below" /></SelectTrigger>
-                        <SelectContent className="bg-white">
+                        <SelectTrigger className="border-border"><SelectValue placeholder="Select template or enter times below" /></SelectTrigger>
+                        <SelectContent className="bg-surface">
                           {templates.map(tpl => (
                             <SelectItem key={tpl._id} value={tpl._id}>{tpl.name} ({tpl.startTime}–{tpl.endTime})</SelectItem>
                           ))}
@@ -929,11 +929,11 @@ export default function ShiftManagementPage() {
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="text-[13px] font-bold text-zinc-700">Start Time *</label>
-                        <Input type="time" value={dutyForm.newStartTime} onChange={e => setDutyForm({ ...dutyForm, newStartTime: e.target.value })} className="border-zinc-200" required />
+                        <Input type="time" value={dutyForm.newStartTime} onChange={e => setDutyForm({ ...dutyForm, newStartTime: e.target.value })} className="border-border" required />
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-[13px] font-bold text-zinc-700">End Time</label>
-                        <Input type="time" value={dutyForm.newEndTime} onChange={e => setDutyForm({ ...dutyForm, newEndTime: e.target.value })} className="border-zinc-200" />
+                        <Input type="time" value={dutyForm.newEndTime} onChange={e => setDutyForm({ ...dutyForm, newEndTime: e.target.value })} className="border-border" />
                       </div>
                     </div>
                   </>
@@ -944,8 +944,8 @@ export default function ShiftManagementPage() {
                   <div className="space-y-1.5">
                     <label className="text-[13px] font-bold text-zinc-700">Leave Type *</label>
                     <Select value={dutyForm.leaveType} onValueChange={v => setDutyForm({ ...dutyForm, leaveType: v })}>
-                      <SelectTrigger className="border-zinc-200"><SelectValue /></SelectTrigger>
-                      <SelectContent className="bg-white">
+                      <SelectTrigger className="border-border"><SelectValue /></SelectTrigger>
+                      <SelectContent className="bg-surface">
                         <SelectItem value="Leave">Leave</SelectItem>
                         <SelectItem value="Sick Leave">Sick Leave</SelectItem>
                         <SelectItem value="Emergency Leave">Emergency Leave</SelectItem>
@@ -960,7 +960,7 @@ export default function ShiftManagementPage() {
                   <div className="space-y-1.5">
                     <label className="text-[13px] font-bold text-zinc-700">Estimated Overtime Hours</label>
                     <Input type="number" min="0.5" max="12" step="0.5" value={dutyForm.estimatedHours}
-                      onChange={e => setDutyForm({ ...dutyForm, estimatedHours: e.target.value })} className="border-zinc-200" />
+                      onChange={e => setDutyForm({ ...dutyForm, estimatedHours: e.target.value })} className="border-border" />
                   </div>
                 )}
 
@@ -972,23 +972,23 @@ export default function ShiftManagementPage() {
                     placeholder="Reason for this duty change…"
                     value={dutyForm.reason}
                     onChange={e => setDutyForm({ ...dutyForm, reason: e.target.value })}
-                    className="border-zinc-200"
+                    className="border-border"
                     required
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <label className="text-[13px] font-bold text-zinc-700">Approved By</label>
-                    <Input id="duty-approved-by" placeholder="Approver name" value={dutyForm.approvedBy} onChange={e => setDutyForm({ ...dutyForm, approvedBy: e.target.value })} className="border-zinc-200" />
+                    <Input id="duty-approved-by" placeholder="Approver name" value={dutyForm.approvedBy} onChange={e => setDutyForm({ ...dutyForm, approvedBy: e.target.value })} className="border-border" />
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-[13px] font-bold text-zinc-700">Notes</label>
-                    <Input id="duty-notes" placeholder="Additional notes…" value={dutyForm.notes} onChange={e => setDutyForm({ ...dutyForm, notes: e.target.value })} className="border-zinc-200" />
+                    <Input id="duty-notes" placeholder="Additional notes…" value={dutyForm.notes} onChange={e => setDutyForm({ ...dutyForm, notes: e.target.value })} className="border-border" />
                   </div>
                 </div>
 
                 <div className="flex justify-end gap-3 pt-2 border-t border-zinc-100">
-                  <Button type="button" variant="outline" onClick={() => setDutyDialogMode('view')} disabled={dutyDialogLoading} className="border-zinc-200">Back</Button>
+                  <Button type="button" variant="outline" onClick={() => setDutyDialogMode('view')} disabled={dutyDialogLoading} className="border-border">Back</Button>
                   <Button id="btn-submit-duty-change" type="submit" disabled={dutyDialogLoading} className="bg-[#1e40af] text-white">
                     {dutyDialogLoading
                       ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving…</>

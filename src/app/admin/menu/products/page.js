@@ -314,13 +314,13 @@ export default function ProductsPage() {
                     <div className="py-6 space-y-5">
                       <div className="space-y-2">
                         <label className="text-[14px] font-semibold" style={{ color: PALETTE.ink }}>
-                          Category <span className="text-red-500">*</span>
+                          Category <span className="text-destructive">*</span>
                         </label>
                         <Select value={selectedCategory} onValueChange={setSelectedCategory}>
                           <SelectTrigger className="h-11 text-[16px]">
                             <SelectValue placeholder="Select Category" />
                           </SelectTrigger>
-                          <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                          <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                             {categories.map(c => (
                               <SelectItem  key={c._id} value={c._id}>{c.name}</SelectItem>
                             ))}
@@ -330,13 +330,13 @@ export default function ProductsPage() {
 
                       <div className="space-y-2">
                         <label className="text-[14px] font-semibold" style={{ color: PALETTE.ink }}>
-                          Product Name(s) <span className="text-red-500">*</span>
+                          Product Name(s) <span className="text-destructive">*</span>
                         </label>
-                        <p className="text-[12px] text-zinc-500 mb-1">Enter one product name per line to create multiple at once.</p>
+                        <p className="text-[12px] text-muted-foreground mb-1">Enter one product name per line to create multiple at once.</p>
                         <textarea
                           autoFocus
                           placeholder="Enter one product name per line to create multiple at once"
-                          className="w-full bg-white border border-zinc-200 rounded-md min-h-30 p-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316]"
+                          className="w-full bg-surface border border-border rounded-md min-h-30 p-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316]"
                           value={newProductName}
                           onChange={(e) => setNewProductName(e.target.value)}
                         />
@@ -346,10 +346,10 @@ export default function ProductsPage() {
                         <label className="text-[14px] font-semibold" style={{ color: PALETTE.ink }}>
                           Product Code(s) <span className="text-zinc-400 font-normal">(Optional)</span>
                         </label>
-                        <p className="text-[12px] text-zinc-500 mb-1">Enter one product code per line, matching the order of names above.</p>
+                        <p className="text-[12px] text-muted-foreground mb-1">Enter one product code per line, matching the order of names above.</p>
                         <textarea
                           placeholder="Enter one product code per line (optional)"
-                          className="w-full bg-white border border-zinc-200 rounded-md min-h-30 p-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316]"
+                          className="w-full bg-surface border border-border rounded-md min-h-30 p-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316]"
                           value={newProductCodes}
                           onChange={(e) => setNewProductCodes(e.target.value)}
                         />
@@ -380,13 +380,13 @@ export default function ProductsPage() {
                     <div className="py-6 space-y-5">
                       <div className="space-y-2">
                         <label className="text-[14px] font-semibold" style={{ color: PALETTE.ink }}>
-                          Category <span className="text-red-500">*</span>
+                          Category <span className="text-destructive">*</span>
                         </label>
                         <Select value={editCategory} onValueChange={setEditCategory}>
                           <SelectTrigger className="h-11 text-[16px]">
                             <SelectValue placeholder="Select Category" />
                           </SelectTrigger>
-                          <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                          <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                             {categories.map(c => (
                               <SelectItem key={c._id} value={c._id}>{c.name}</SelectItem>
                             ))}
@@ -396,12 +396,12 @@ export default function ProductsPage() {
 
                       <div className="space-y-2">
                         <label className="text-[14px] font-semibold" style={{ color: PALETTE.ink }}>
-                          Product Name <span className="text-red-500">*</span>
+                          Product Name <span className="text-destructive">*</span>
                         </label>
                         <Input
                           autoFocus
                           placeholder="Product Name"
-                          className="w-full bg-white border border-zinc-200 rounded-md h-11 px-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316]"
+                          className="w-full bg-surface border border-border rounded-md h-11 px-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316]"
                           value={editProductName}
                           onChange={(e) => setEditProductName(e.target.value)}
                         />
@@ -413,7 +413,7 @@ export default function ProductsPage() {
                         </label>
                         <Input
                           placeholder="Product Code"
-                          className="w-full bg-white border border-zinc-200 rounded-md h-11 px-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316]"
+                          className="w-full bg-surface border border-border rounded-md h-11 px-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316]"
                           value={editProductCode}
                           onChange={(e) => setEditProductCode(e.target.value)}
                         />
@@ -434,7 +434,7 @@ export default function ProductsPage() {
             </div>
 
             {/* Table Card */}
-            <Card className="bg-white border-0 rounded-xl overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.06)", border: `1px solid ${PALETTE.border}` }}>
+            <Card className="bg-surface border-0 rounded-xl overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.06)", border: `1px solid ${PALETTE.border}` }}>
 
               {/* Toolbar */}
               <CardHeader className="px-6 py-5 border-b" style={{ borderColor: PALETTE.border, paddingBottom: "1.25rem" }}>
@@ -444,13 +444,13 @@ export default function ProductsPage() {
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
                       <Input
                         placeholder="Search products..."
-                        className="h-10 pl-9 bg-zinc-50 border-zinc-200 text-[14px]"
+                        className="h-10 pl-9 bg-surface-muted border-border text-[14px]"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                       />
                     </div>
                     <Select value={filterCategory} onValueChange={setFilterCategory}>
-                      <SelectTrigger className="h-10 w-full sm:w-48 bg-white border-zinc-200 text-[14px]">
+                      <SelectTrigger className="h-10 w-full sm:w-48 bg-surface border-border text-[14px]">
                         <SelectValue placeholder="All Categories" />
                       </SelectTrigger>
                       <SelectContent className="max-h-60 overflow-y-auto">
@@ -467,18 +467,18 @@ export default function ProductsPage() {
               {/* Table */}
               <CardContent className="p-0">
                 <Table>
-                  <TableHeader className="bg-zinc-50 sticky top-0 z-10 border-b border-zinc-200">
+                  <TableHeader className="bg-surface-muted sticky top-0 z-10 border-b border-border">
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="w-[45%] text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                      <TableHead className="w-[45%] text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                         Product / Category <ArrowUpDown className="inline w-3 h-3 ml-1" />
                       </TableHead>
-                      <TableHead className="w-28 text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-4">
+                      <TableHead className="w-28 text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-4">
                         Order
                       </TableHead>
-                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                      <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                         Status
                       </TableHead>
-                      <TableHead className="text-right text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                      <TableHead className="text-right text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                         Actions
                       </TableHead>
                     </TableRow>
@@ -511,13 +511,13 @@ export default function ProductsPage() {
                       ))
                     ) : filteredProducts.length > 0 ? (
                       filteredProducts.map((p) => (
-                        <TableRow key={p._id} className="h-16 hover:bg-zinc-50 transition-colors">
+                        <TableRow key={p._id} className="h-16 hover:bg-surface-muted transition-colors">
                           <TableCell className="px-6 py-3">
                             <div className="flex flex-col">
-                              <span className="text-[15px] font-semibold text-zinc-900 leading-tight">
+                              <span className="text-[15px] font-semibold text-foreground leading-tight">
                                 {p.name}
                               </span>
-                              <span className="text-[13px] text-zinc-500 mt-1">
+                              <span className="text-[13px] text-muted-foreground mt-1">
                                 {p.category?.name || "Uncategorized"} 
                                 {p.productCode ? ` • ${p.productCode}` : ""}
                               </span>
@@ -550,7 +550,7 @@ export default function ProductsPage() {
                                   }
                                 }}
                                 disabled={savingOrderId === p._id}
-                                className="h-9 w-20 bg-white border-zinc-200 text-[14px] font-semibold text-center tabular-nums"
+                                className="h-9 w-20 bg-surface border-border text-[14px] font-semibold text-center tabular-nums"
                                 aria-label={`Display order for ${p.name}`}
                               />
                               {savingOrderId === p._id ? (
@@ -565,7 +565,7 @@ export default function ProductsPage() {
                                   Active
                                 </Badge>
                               ) : (
-                                <Badge className="bg-zinc-100 text-zinc-600 hover:bg-zinc-200 border border-zinc-200 px-2.5 py-1 text-[13px] font-semibold transition-colors cursor-pointer">
+                                <Badge className="bg-zinc-100 text-zinc-600 hover:bg-zinc-200 border border-border px-2.5 py-1 text-[13px] font-semibold transition-colors cursor-pointer">
                                   Inactive
                                 </Badge>
                               )}
@@ -578,16 +578,16 @@ export default function ProductsPage() {
                               </Button>
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer">
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-40 bg-white">
+                                <DropdownMenuContent align="end" className="w-40 bg-surface">
                                   <DropdownMenuItem className="text-[14px] font-medium cursor-pointer" onClick={() => { setTimeout(() => handleOpenEdit(p), 150) }}>
                                     <Edit className="mr-2 h-4 w-4" /> Edit Details
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
-                                    className="text-[14px] font-medium text-red-600 focus:bg-red-500 focus:text-white cursor-pointer"
+                                    className="text-[14px] font-medium text-destructive focus:bg-red-500 focus:text-white cursor-pointer"
                                     onClick={() => { setTimeout(() => handleDeletePrompt(p._id), 150) }}
                                   >
                                     <Trash className="mr-2 h-4 w-4" /> Delete
@@ -600,7 +600,7 @@ export default function ProductsPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={4} className="h-32 text-center text-zinc-500 text-[15px]">
+                        <TableCell colSpan={4} className="h-32 text-center text-muted-foreground text-[15px]">
                           No products found matching &quot;{searchQuery}&quot;
                         </TableCell>
                       </TableRow>
@@ -610,8 +610,8 @@ export default function ProductsPage() {
               </CardContent>
 
               {/* Pagination */}
-              <CardFooter className="px-6 py-4 border-t border-zinc-200 bg-zinc-50 flex items-center justify-between">
-                <span className="text-[14px] text-zinc-500 font-medium">
+              <CardFooter className="px-6 py-4 border-t border-border bg-surface-muted flex items-center justify-between">
+                <span className="text-[14px] text-muted-foreground font-medium">
                   Showing {filteredProducts.length} of {products.length} products
                 </span>
                 <div className="flex items-center gap-1">

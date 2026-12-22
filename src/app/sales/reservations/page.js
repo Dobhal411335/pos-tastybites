@@ -51,11 +51,11 @@ function statusBadge(status) {
   const s = String(status || "").toUpperCase();
   if (s === "PENDING") return "bg-amber-100 text-amber-800 border-amber-200";
   if (s === "ACCEPTED") return "bg-emerald-100 text-emerald-800 border-emerald-200";
-  if (s === "SEATED") return "bg-sky-100 text-sky-800 border-sky-200";
+  if (s === "SEATED") return "bg-secondary-soft text-sky-800 border-sky-200";
   if (s === "DECLINED" || s === "CANCELLED" || s === "NO_SHOW") {
-    return "bg-zinc-100 text-zinc-600 border-zinc-200";
+    return "bg-zinc-100 text-zinc-600 border-border";
   }
-  return "bg-zinc-100 text-zinc-700 border-zinc-200";
+  return "bg-zinc-100 text-zinc-700 border-border";
 }
 
 function formatTimeLabel(time) {
@@ -351,30 +351,30 @@ export default function SalesReservationsPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-zinc-50">
-      <div className="shrink-0 border-b border-zinc-200 bg-white">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface-muted">
+      <div className="shrink-0 border-b border-border bg-surface">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <SalesNavMenuButton className="h-10 w-10" />
             <Button
               variant="ghost"
               onClick={() => router.push("/floor")}
-              className="h-10 shrink-0 border bg-red-500 px-2 text-white hover:bg-red-600"
+              className="h-10 shrink-0 border bg-destructive px-2 text-white hover:bg-destructive-hover"
             >
               <ArrowLeft className="mr-1 h-4 w-4" /> Floor
             </Button>
             <div className="min-w-0">
-              <h1 className="truncate text-xl font-bold text-zinc-900">
+              <h1 className="truncate text-xl font-bold text-foreground">
                 Table Bookings
               </h1>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-muted-foreground">
                 Upcoming · {counts.PENDING} waiting for a decision
               </p>
             </div>
           </div>
           <Button
             variant="outline"
-            className="h-10 rounded-xl border-zinc-200 px-4"
+            className="h-10 rounded-xl border-border px-4"
             onClick={() => fetchRows({ silent: true })}
             disabled={refreshing || loading}
           >
@@ -387,9 +387,9 @@ export default function SalesReservationsPage() {
           {[
             { label: "Pending", value: counts.PENDING, tone: "text-amber-700 bg-amber-50 border-amber-100" },
             { label: "Accepted", value: counts.ACCEPTED, tone: "text-emerald-700 bg-emerald-50 border-emerald-100" },
-            { label: "Seated", value: counts.SEATED, tone: "text-sky-700 bg-sky-50 border-sky-100" },
-            { label: "Closed", value: counts.DONE, tone: "text-zinc-600 bg-zinc-50 border-zinc-200" },
-            { label: "Upcoming", value: counts.ALL, tone: "text-orange-700 bg-orange-50 border-orange-100 hidden lg:flex" },
+            { label: "Seated", value: counts.SEATED, tone: "text-secondary bg-secondary-soft border-sky-100" },
+            { label: "Closed", value: counts.DONE, tone: "text-zinc-600 bg-surface-muted border-border" },
+            { label: "Upcoming", value: counts.ALL, tone: "text-primary bg-primary-soft border-orange-100 hidden lg:flex" },
           ].map((stat) => (
             <div
               key={stat.label}
@@ -413,16 +413,16 @@ export default function SalesReservationsPage() {
                   key={f.id}
                   type="button"
                   onClick={() => setTab(f.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-md border border-zinc-600 bg-zinc-50 text-zinc-600 px-3.5 py-2 text-md font-bold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border border-zinc-600 bg-surface-muted text-zinc-600 px-3.5 py-2 text-md font-bold transition ${
                     active
-                      ? "bg-orange-500 text-white shadow-sm"
+                      ? "bg-primary text-white shadow-sm"
                       : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
                   }`}
                 >
                   {f.label}
                   <span
                     className={`rounded-full px-2 border border-black py-0.5 text-[10px] tabular-nums ${
-                      active ? "bg-red-500 text-white" : "bg-red-500 text-white"
+                      active ? "bg-destructive text-white" : "bg-destructive text-white"
                     }`}
                   >
                     {count}
@@ -437,7 +437,7 @@ export default function SalesReservationsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, phone, table…"
-              className="h-9 rounded-xl border-zinc-200 pl-9 text-sm"
+              className="h-9 rounded-xl border-border pl-9 text-sm"
             />
           </div>
         </div>
@@ -445,15 +445,15 @@ export default function SalesReservationsPage() {
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {loading ? (
-          <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
+          <div className="flex items-center justify-center py-20 text-sm text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             Loading bookings…
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center">
+          <div className="rounded-2xl border border-dashed border-zinc-300 bg-surface px-6 py-16 text-center">
             <CalendarDays className="mx-auto mb-3 h-10 w-10 text-zinc-300" />
             <p className="font-semibold text-zinc-800">No bookings in this filter</p>
-            <p className="mt-1 text-sm text-zinc-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               New verified online requests land under Pending.
             </p>
           </div>
@@ -466,12 +466,12 @@ export default function SalesReservationsPage() {
               return (
                 <li
                   key={id}
-                  className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm"
+                  className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
                 >
                   <div className="flex flex-col gap-4 p-4 lg:flex-row lg:items-stretch">
                     <div className="flex shrink-0 flex-row items-center gap-3 lg:w-32 lg:flex-col lg:items-start lg:justify-center lg:border-r lg:border-zinc-100 lg:pr-4">
-                      <div className="rounded-xl bg-orange-50 px-3 py-2 text-center">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-orange-600">
+                      <div className="rounded-xl bg-primary-soft px-3 py-2 text-center">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-primary">
                           {formatDateLabel(r.date)}
                         </p>
                         <p className="text-lg font-black tabular-nums text-orange-800">
@@ -486,7 +486,7 @@ export default function SalesReservationsPage() {
                     </div>
 
                     <div className="min-w-0 flex-1 space-y-2">
-                      <h2 className="text-lg font-bold text-zinc-900">
+                      <h2 className="text-lg font-bold text-foreground">
                         {r.guestName}
                       </h2>
                       <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-zinc-600">
@@ -505,7 +505,7 @@ export default function SalesReservationsPage() {
                           </span>
                         ) : null}
                         {r.assignedTableNo ? (
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-sky-700">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-secondary">
                             <Clock3 className="h-3.5 w-3.5" />
                             Table {r.assignedTableNo}
                           </span>
@@ -513,7 +513,7 @@ export default function SalesReservationsPage() {
                       </div>
                       {r.reasonForVisit ? (
                         <p className="text-sm text-zinc-700">
-                          <span className="font-semibold text-zinc-900">Reason:</span>{" "}
+                          <span className="font-semibold text-foreground">Reason:</span>{" "}
                           {r.reasonForVisit}
                         </p>
                       ) : null}
@@ -552,7 +552,7 @@ export default function SalesReservationsPage() {
                             onClick={() => patchReservation(id, "decline")}
                             className={
                               isFuture
-                                ? "h-15 bg-red-600 font-bold text-md text-white hover:bg-red-700 shadow-sm"
+                                ? "h-15 bg-destructive font-bold text-md text-white hover:bg-destructive-hover shadow-sm"
                                 : "h-15 border-zinc-300 font-bold text-md"
                             }
                           >
@@ -566,7 +566,7 @@ export default function SalesReservationsPage() {
                           <Button
                             disabled={busy}
                             onClick={() => openSeatDialog(r)}
-                            className="h-15 bg-sky-600 text-md font-bold text-white hover:bg-sky-700 shadow-sm"
+                            className="h-15 bg-secondary text-md font-bold text-white hover:bg-secondary-hover shadow-sm"
                           >
                             <Armchair className="mr-1.5 h-4 w-4" /> Seat Now
                           </Button>
@@ -601,7 +601,7 @@ export default function SalesReservationsPage() {
                         return (
                           <>
                             {ord ? (
-                              <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs">
+                              <div className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs">
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="font-bold text-zinc-700">
                                     #{ord.orderNumber || "Order"}
@@ -612,18 +612,18 @@ export default function SalesReservationsPage() {
                                         ? "bg-emerald-100 text-emerald-700"
                                         : ord.paymentStatus === "PARTIAL"
                                           ? "bg-amber-100 text-amber-800"
-                                          : "bg-red-100 text-red-700"
+                                          : "bg-destructive-soft text-destructive"
                                     }`}
                                   >
                                     {ord.paymentStatus || "UNPAID"}
                                   </span>
                                 </div>
                                 <div className="mt-1 flex items-center justify-between gap-2">
-                                  <span className="text-sm font-black tabular-nums text-zinc-900">
+                                  <span className="text-sm font-black tabular-nums text-foreground">
                                     ${ordTotal.toFixed(2)}
                                   </span>
                                   {timeLabel ? (
-                                    <span className="text-[10px] font-semibold text-zinc-500">
+                                    <span className="text-[10px] font-semibold text-muted-foreground">
                                       {timeLabel}
                                     </span>
                                   ) : null}
@@ -634,7 +634,7 @@ export default function SalesReservationsPage() {
                             {!isReleased ? (
                               <Button
                                 onClick={() => handleMakeOrder(r)}
-                                className="h-11 bg-orange-600 font-bold text-white hover:bg-orange-700 shadow-sm"
+                                className="h-11 bg-primary font-bold text-white hover:bg-primary-hover shadow-sm"
                               >
                                 <ShoppingBag className="mr-1.5 h-4 w-4" /> Make Order
                               </Button>
@@ -643,7 +643,7 @@ export default function SalesReservationsPage() {
                             {canPayOrder ? (
                               <Button
                                 onClick={() => handlePayOrderFromReservation(r)}
-                                className="h-11 bg-red-600 font-bold text-white hover:bg-red-700 shadow-sm"
+                                className="h-11 bg-destructive font-bold text-white hover:bg-destructive-hover shadow-sm"
                               >
                                 <CreditCard className="mr-1.5 h-4 w-4" /> Pay ${ordTotal.toFixed(2)}
                               </Button>
@@ -674,12 +674,12 @@ export default function SalesReservationsPage() {
                               </div>
                             )}
 
-                            <div className="flex items-center justify-between rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs font-semibold text-sky-800">
+                            <div className="flex items-center justify-between rounded-lg border border-sky-200 bg-secondary-soft px-3 py-2.5 text-xs font-semibold text-sky-800">
                               <span className="flex items-center gap-1.5">
-                                <Armchair className="h-4 w-4 text-sky-600" />
+                                <Armchair className="h-4 w-4 text-secondary" />
                                 Table {r.assignedTableNo || "—"}
                               </span>
-                              <span className="text-[11px] font-bold text-sky-700">
+                              <span className="text-[11px] font-bold text-secondary">
                                 {r.guests} seats
                               </span>
                             </div>
@@ -705,10 +705,10 @@ export default function SalesReservationsPage() {
           }
         }}
       >
-        <DialogContent className="max-w-md bg-white p-6 rounded-2xl shadow-xl">
+        <DialogContent className="max-w-md bg-surface p-6 rounded-2xl shadow-xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-zinc-900">
-              <Armchair className="h-5 w-5 text-sky-600" />
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-foreground">
+              <Armchair className="h-5 w-5 text-secondary" />
               Seat Guest at Table
             </DialogTitle>
           </DialogHeader>
@@ -717,10 +717,10 @@ export default function SalesReservationsPage() {
             <div className="space-y-4 pt-2">
               <div className="rounded-xl border border-sky-100 bg-sky-50/70 p-3.5 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-zinc-900">
+                  <span className="font-bold text-foreground">
                     {seatDialogReservation.guestName}
                   </span>
-                  <Badge className="bg-sky-100 text-sky-800 border-sky-200 font-bold">
+                  <Badge className="bg-secondary-soft text-sky-800 border-sky-200 font-bold">
                     {seatDialogReservation.guests} {seatDialogReservation.guests === 1 ? "Guest" : "Guests"}
                   </Badge>
                 </div>
@@ -744,7 +744,7 @@ export default function SalesReservationsPage() {
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                  <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Available Floor Tables
                   </label>
                   <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-0.5">
@@ -780,7 +780,7 @@ export default function SalesReservationsPage() {
                             className={`flex items-center justify-between p-3 rounded-xl border-2 transition-all cursor-pointer ${
                               isSelected
                                 ? "border-sky-600 bg-sky-50/70 shadow-sm"
-                                : "border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/60"
+                                : "border-border bg-surface hover:border-zinc-300 hover:bg-zinc-50/60"
                             }`}
                           >
                             <div className="flex items-center gap-3">
@@ -790,21 +790,21 @@ export default function SalesReservationsPage() {
                                 }`}
                               >
                                 {isSelected ? (
-                                  <div className="h-2 w-2 rounded-full bg-sky-600" />
+                                  <div className="h-2 w-2 rounded-full bg-secondary" />
                                 ) : null}
                               </div>
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <span className="font-bold text-zinc-900 text-sm">
+                                  <span className="font-bold text-foreground text-sm">
                                     Table {t.tableNumber}
                                   </span>
                                   {isPreassigned ? (
-                                    <Badge className="bg-sky-100 text-sky-800 border-sky-200 text-[10px] px-1.5 py-0 font-bold">
+                                    <Badge className="bg-secondary-soft text-sky-800 border-sky-200 text-[10px] px-1.5 py-0 font-bold">
                                       Pre-assigned
                                     </Badge>
                                   ) : null}
                                 </div>
-                                <p className="text-xs text-zinc-500">
+                                <p className="text-xs text-muted-foreground">
                                   {t.floorName || "Main Floor"}
                                   {t.section ? ` · ${t.section}` : ""}
                                 </p>
@@ -828,7 +828,7 @@ export default function SalesReservationsPage() {
                   </div>
                 )}
 
-                <p className="text-[11px] text-zinc-500 pt-1">
+                <p className="text-[11px] text-muted-foreground pt-1">
                   Assigning will book this table on the floor plan, set dining capacity to{" "}
                   <strong className="text-zinc-800">{seatDialogReservation.guests} seats</strong>, and create an active session ready for orders.
                 </p>
@@ -845,7 +845,7 @@ export default function SalesReservationsPage() {
                 <Button
                   onClick={handleConfirmSeat}
                   disabled={seatingBusy || !selectedTableId}
-                  className="bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm"
+                  className="bg-secondary hover:bg-secondary-hover text-white font-bold shadow-sm"
                 >
                   {seatingBusy ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

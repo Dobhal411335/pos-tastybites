@@ -208,8 +208,8 @@ export default function SalesPaymentPage() {
 
   if (loading) {
     return (
-      <div className="flex h-full min-h-0 items-center justify-center bg-zinc-50">
-        <div className="flex flex-col items-center gap-3 text-zinc-500">
+      <div className="flex h-full min-h-0 items-center justify-center bg-surface-muted">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground">
           <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
           <p className="text-sm font-semibold">Loading payment…</p>
         </div>
@@ -219,7 +219,7 @@ export default function SalesPaymentPage() {
 
   if (error && !order) {
     return (
-      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-zinc-50 px-4">
+      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-surface-muted px-4">
         <NetworkErrorPanel
           title="Unable to load payment"
           message={error}
@@ -238,7 +238,7 @@ export default function SalesPaymentPage() {
 
   if (error && order?.paymentStatus === "PAID") {
     return (
-      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-zinc-50 px-4">
+      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-surface-muted px-4">
         <p className="text-sm font-bold text-zinc-700">{error}</p>
         <button
           type="button"
@@ -252,7 +252,7 @@ export default function SalesPaymentPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-zinc-50">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface-muted">
       <OrderPaymentView
         order={order}
         sessionId={resolvedSessionId || undefined}

@@ -73,12 +73,12 @@ function statusBadgeClass(order) {
     return "bg-amber-50 text-amber-800 border-amber-200";
   }
   if (status === "CONFIRMED") {
-    return "bg-sky-50 text-sky-800 border-sky-200";
+    return "bg-secondary-soft text-sky-800 border-sky-200";
   }
   if (status === "CANCELLED" || status === "WAIVED") {
-    return "bg-zinc-100 text-zinc-600 border-zinc-200";
+    return "bg-zinc-100 text-zinc-600 border-border";
   }
-  return "bg-zinc-50 text-zinc-700 border-zinc-200";
+  return "bg-surface-muted text-zinc-700 border-border";
 }
 
 function clearStaffResumeKey() {
@@ -257,24 +257,24 @@ export default function StaffOrderHubPage() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-60px)] w-full flex-col overflow-hidden bg-zinc-50">
-      <div className="shrink-0 border-b border-zinc-200 bg-white px-4 py-4 sm:px-6">
+    <div className="flex h-[calc(100vh-60px)] w-full flex-col overflow-hidden bg-surface-muted">
+      <div className="shrink-0 border-b border-border bg-surface px-4 py-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <Button
               variant="outline"
               size="icon"
-              className="h-10 w-10 shrink-0 rounded-xl border-zinc-200"
+              className="h-10 w-10 shrink-0 rounded-xl border-border"
               onClick={() => router.push("/floor")}
               aria-label="Back to Floor"
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div className="min-w-0">
-              <h1 className="text-xl font-extrabold tracking-tight text-zinc-900 sm:text-2xl">
+              <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
                 Staff Orders
               </h1>
-              <p className="text-xs font-semibold text-zinc-500 sm:text-sm">
+              <p className="text-xs font-semibold text-muted-foreground sm:text-sm">
                 Pick staff on the left · manage today’s staff orders here
               </p>
             </div>
@@ -282,7 +282,7 @@ export default function StaffOrderHubPage() {
 
           <Button
             variant="outline"
-            className="h-11 gap-2 rounded-xl border-zinc-200 font-bold"
+            className="h-11 gap-2 rounded-xl border-border font-bold"
             disabled={refreshing || loading}
             onClick={() => fetchData({ silent: true })}
           >
@@ -339,7 +339,7 @@ export default function StaffOrderHubPage() {
                         >
                           {data.count}
                         </p>
-                        <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-500">
+                        <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
                           {data.count === 1 ? "order" : "orders"}
                         </p>
                       </div>
@@ -353,7 +353,7 @@ export default function StaffOrderHubPage() {
                         >
                           ${data.amount.toFixed(2)}
                         </p>
-                        <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-500">
+                        <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
                           total
                         </p>
                       </div>
@@ -368,30 +368,30 @@ export default function StaffOrderHubPage() {
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
         {/* Left: employees sidebar */}
-        <aside className="flex max-h-[42vh] w-full shrink-0 flex-col border-b border-zinc-200 bg-white md:max-h-none md:w-[320px] md:border-b-0 md:border-r lg:w-[340px]">
+        <aside className="flex max-h-[42vh] w-full shrink-0 flex-col border-b border-border bg-surface md:max-h-none md:w-[320px] md:border-b-0 md:border-r lg:w-[340px]">
           <div className="shrink-0 border-b border-zinc-100 px-4 py-3">
             <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
               New order
             </p>
-            <h2 className="text-base font-extrabold text-zinc-900">
+            <h2 className="text-base font-extrabold text-foreground">
               Employees
               <span className="ml-2 text-sm font-bold text-zinc-400">
                 ({employees.length})
               </span>
             </h2>
-            <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">
+            <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">
               Tap to start a staff order
             </p>
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {loading ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-12 text-zinc-500">
+              <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground">
                 <Loader2 className="h-7 w-7 animate-spin text-indigo-500" />
                 <p className="text-sm font-semibold">Loading employees…</p>
               </div>
             ) : employees.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center">
+              <div className="rounded-2xl border border-dashed border-zinc-300 bg-surface-muted px-4 py-10 text-center">
                 <Users className="mx-auto h-7 w-7 text-indigo-400" />
                 <p className="mt-3 text-sm font-bold text-zinc-700">
                   No active employees found
@@ -407,7 +407,7 @@ export default function StaffOrderHubPage() {
                       key={employeeId(emp)}
                       type="button"
                       onClick={() => startStaffOrder(emp)}
-                      className="flex w-full items-center gap-3 rounded-xl border border-indigo-100 bg-white p-3 text-left shadow-sm transition-all hover:border-indigo-300 hover:bg-indigo-50/50"
+                      className="flex w-full items-center gap-3 rounded-xl border border-indigo-100 bg-surface p-3 text-left shadow-sm transition-all hover:border-indigo-300 hover:bg-indigo-50/50"
                     >
                       <div
                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black text-white"
@@ -416,10 +416,10 @@ export default function StaffOrderHubPage() {
                         {(emp.name || "?").charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-extrabold text-zinc-900">
+                        <p className="truncate text-sm font-extrabold text-foreground">
                           {emp.name}
                         </p>
-                        <p className="truncate text-xs font-semibold text-zinc-500">
+                        <p className="truncate text-xs font-semibold text-muted-foreground">
                           {emp.role || "Staff"}
                         </p>
                       </div>
@@ -447,7 +447,7 @@ export default function StaffOrderHubPage() {
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
                 Showing
               </p>
-              <h2 className="text-lg font-extrabold text-zinc-900">
+              <h2 className="text-lg font-extrabold text-foreground">
                 {activeFilterMeta.label}
                 <span className="ml-2 text-sm font-bold text-zinc-400">
                   ({filtered.length})
@@ -462,24 +462,24 @@ export default function StaffOrderHubPage() {
           </div>
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-16 text-zinc-500">
+            <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
               <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
               <p className="text-sm font-semibold">Loading staff orders…</p>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-zinc-300 bg-surface px-6 py-14 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-500">
                 <Users className="h-7 w-7" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-lg font-extrabold text-zinc-900">
+                <h3 className="text-lg font-extrabold text-foreground">
                   {filter === "OPEN"
                     ? "No unpaid staff orders"
                     : filter === "PAID"
                       ? "No paid staff orders yet today"
                       : "No staff orders today"}
                 </h3>
-                <p className="text-sm font-semibold text-zinc-500">
+                <p className="text-sm font-semibold text-muted-foreground">
                   Tap an employee on the left to start a staff order.
                 </p>
               </div>
@@ -500,18 +500,18 @@ export default function StaffOrderHubPage() {
                   <article
                     key={order._id}
                     className={cn(
-                      "flex flex-col rounded-2xl border bg-white p-4 shadow-sm",
+                      "flex flex-col rounded-2xl border bg-surface p-4 shadow-sm",
                       open
                         ? "border-amber-200"
                         : paid
                           ? "border-emerald-100"
-                          : "border-zinc-200",
+                          : "border-border",
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-extrabold text-zinc-900">
+                          <span className="text-sm font-extrabold text-foreground">
                             #{order.orderNumber || "—"}
                           </span>
                           <Badge
@@ -533,17 +533,17 @@ export default function StaffOrderHubPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-lg font-black tabular-nums text-zinc-900">
+                        <p className="text-lg font-black tabular-nums text-foreground">
                           ${total.toFixed(2)}
                         </p>
-                        <p className="flex items-center justify-end gap-1 text-[11px] font-semibold text-zinc-500">
+                        <p className="flex items-center justify-end gap-1 text-[11px] font-semibold text-muted-foreground">
                           <Clock className="h-3 w-3" />
                           {formatTime(order.createdAt || order.updatedAt)}
                         </p>
                       </div>
                     </div>
 
-                    <p className="mt-3 text-xs font-semibold text-zinc-500">
+                    <p className="mt-3 text-xs font-semibold text-muted-foreground">
                       {items} item{items === 1 ? "" : "s"}
                       {order.processedByName
                         ? ` · ${order.processedByName}`
@@ -577,7 +577,7 @@ export default function StaffOrderHubPage() {
                       ) : (
                         <Button
                           variant="outline"
-                          className="h-10 flex-1 gap-1.5 rounded-xl border-zinc-200 font-bold"
+                          className="h-10 flex-1 gap-1.5 rounded-xl border-border font-bold"
                           onClick={() => {
                             setPrintOrder(order);
                             setIsPrintOpen(true);

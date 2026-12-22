@@ -85,7 +85,7 @@ const TOOL_CATEGORIES = [
 
 const STATUS_COLORS = {
   Available: "bg-emerald-500",
-  Occupied: "bg-orange-500",
+  Occupied: "bg-primary",
   Reserved: "bg-blue-500",
   Cleaning: "bg-purple-500",
   Inactive: "bg-stone-400",
@@ -109,9 +109,9 @@ function ToolItem({ tool, onClick }) {
       {...attributes}
       onClick={() => onClick && onClick(tool)}
       className={`
-        group flex w-full items-center gap-4 rounded-xl border bg-white px-4 py-3 text-left 
+        group flex w-full items-center gap-4 rounded-xl border bg-surface px-4 py-3 text-left 
         transition-colors duration-200 cursor-grab active:cursor-grabbing
-        hover:border-orange-200 hover:bg-orange-50 hover:shadow-sm
+        hover:border-orange-200 hover:bg-primary-soft hover:shadow-sm
         ${isDragging ? "opacity-50" : ""}
       `}
     >
@@ -119,10 +119,10 @@ function ToolItem({ tool, onClick }) {
         <Icon className="h-5 w-5 text-stone-700 group-hover:text-orange-600" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-stone-900">
+        <p className="truncate text-sm font-semibold text-foreground">
           {tool.label}
         </p>
-        <p className="mt-0.5 text-xs leading-5 text-stone-500">
+        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
           {tool.desc}
         </p>
       </div>
@@ -159,10 +159,10 @@ function CanvasTable({ table, isSelected, onSelect, onResizeStart, zoom, isPrevi
     <div
       ref={setNodeRef}
       style={style}
-      className={`group relative flex items-center justify-center bg-white transition-colors
+      className={`group relative flex items-center justify-center bg-surface transition-colors
         ${table.type === "round" ? "rounded-full" : "rounded-[10px]"}
-        ${isSelected ? "ring-2 ring-orange-500 ring-offset-2 shadow-lg" : "border border-stone-200 shadow-sm hover:shadow-md hover:border-stone-300"}
-        ${isDragging ? "opacity-80 scale-105 shadow-xl ring-2 ring-orange-500" : ""}
+        ${isSelected ? "ring-2 ring-primary ring-offset-2 shadow-lg" : "border border-border shadow-sm hover:shadow-md hover:border-stone-300"}
+        ${isDragging ? "opacity-80 scale-105 shadow-xl ring-2 ring-primary" : ""}
         ${table.locked || isPreviewMode ? "cursor-default" : "cursor-grab active:cursor-grabbing"}
       `}
       {...(table.locked || isPreviewMode ? {} : listeners)}
@@ -184,15 +184,15 @@ function CanvasTable({ table, isSelected, onSelect, onResizeStart, zoom, isPrevi
         <>
           <div
             onPointerDown={(e) => onResizeStart(e, table)}
-            className="absolute -bottom-2 -right-2 h-4 w-4 rounded-full border-2 border-orange-500 bg-white cursor-se-resize z-20 shadow-sm"
+            className="absolute -bottom-2 -right-2 h-4 w-4 rounded-full border-2 border-primary bg-surface cursor-se-resize z-20 shadow-sm"
           />
         </>
       )}
 
       <div className="flex flex-col items-center justify-center p-2 text-center select-none w-full h-full overflow-hidden">
-        <span className="text-[13px] font-bold text-stone-900 leading-tight">{table.name}</span>
+        <span className="text-[13px] font-bold text-foreground leading-tight">{table.name}</span>
         {!isStructural && (
-          <span className="text-[10px] font-semibold text-stone-500 uppercase tracking-wider mt-0.5">{table.seats} Seats</span>
+          <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mt-0.5">{table.seats} Seats</span>
         )}
       </div>
     </div>
@@ -561,18 +561,18 @@ export default function FloorPlanEditorPage({ params }) {
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-stone-50 font-sans text-stone-900 w-full">
+    <div className="flex flex-col h-full overflow-hidden bg-surface-muted font-sans text-foreground w-full">
 
       {/* ─── TOP TOOLBAR ────────────────────────────────────────────── */}
-      <header className="h-16 bg-white border-b border-stone-200 flex items-center justify-between px-6 shrink-0 sticky top-0 z-50">
+      <header className="h-16 bg-surface border-b border-border flex items-center justify-between px-6 shrink-0 sticky top-0 z-50">
 
         {isPreviewMode ? (
           <div className="w-full flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="text-[15px] font-bold text-[#1e40af] bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-100">
+              <span className="text-[15px] font-bold text-[#1e40af] bg-secondary-soft px-3 py-1.5 rounded-lg border border-blue-100">
                 <Eye className="inline-block mr-2 h-4 w-4" /> Preview Mode
               </span>
-              <span className="text-[13px] text-stone-500 font-medium">Read-only view of the current floor plan layout.</span>
+              <span className="text-[13px] text-muted-foreground font-medium">Read-only view of the current floor plan layout.</span>
             </div>
             <Button onClick={() => setIsPreviewMode(false)} className="h-10 px-6 font-bold text-white transition-transform hover:scale-[1.02] shadow-sm bg-stone-900 hover:bg-stone-800">
               Exit Preview
@@ -581,7 +581,7 @@ export default function FloorPlanEditorPage({ params }) {
         ) : (
           <>
             <div className="flex items-center gap-4">
-              <Button variant="ghost" onClick={() => router.push("/admin/floor-plan/floor")} className="text-white bg-[#1e40af] hover:bg-red-600 h-10 px-3">
+              <Button variant="ghost" onClick={() => router.push("/admin/floor-plan/floor")} className="text-white bg-[#1e40af] hover:bg-destructive-hover h-10 px-3">
                 <ChevronLeft className="mr-2 h-4 w-4" /> Back To Floor
               </Button>
 
@@ -589,10 +589,10 @@ export default function FloorPlanEditorPage({ params }) {
 
               <div className="flex items-center gap-3">
                 <Select value={currentFloor.id || currentFloor._id} onValueChange={(val) => router.push(`/admin/floor-plan/floor/${val}`)}>
-                  <SelectTrigger className="w-45 h-10 font-bold bg-white focus:ring-[#1e40af]">
+                  <SelectTrigger className="w-45 h-10 font-bold bg-surface focus:ring-[#1e40af]">
                     <SelectValue placeholder="Select Floor" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                  <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                     {allFloors.length > 0
                       ? allFloors.map(f => <SelectItem key={f.id} value={f.id}>{f.floorName}</SelectItem>)
                       : <SelectItem value={currentFloor.id || currentFloor._id}>{currentFloor.name || currentFloor.floorName}</SelectItem>
@@ -603,14 +603,14 @@ export default function FloorPlanEditorPage({ params }) {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex items-center bg-stone-50 border border-stone-200 rounded-lg p-1">
+              <div className="flex items-center bg-surface-muted border border-border rounded-lg p-1">
                 <Button variant="ghost" size="icon" onClick={undo} disabled={history.past.length === 0} className="h-8 w-8 text-stone-600 hover:text-stone-900 rounded-md disabled:opacity-30"><Undo className="h-4 w-4" /></Button>
                 <Button variant="ghost" size="icon" onClick={redo} disabled={history.future.length === 0} className="h-8 w-8 text-stone-600 hover:text-stone-900 rounded-md disabled:opacity-30"><Redo className="h-4 w-4" /></Button>
               </div>
 
               <Separator orientation="vertical" className="h-8 mx-2 bg-stone-200" />
 
-              <div className="flex items-center bg-stone-50 border border-stone-200 rounded-lg p-1">
+              <div className="flex items-center bg-surface-muted border border-border rounded-lg p-1">
                 <Button variant="ghost" size="icon" onClick={() => setZoom(z => Math.max(0.3, z - 0.1))} className="h-8 w-8 text-stone-600 hover:text-stone-900 rounded-md"><ZoomOut className="h-4 w-4" /></Button>
                 <span className="text-[13px] font-bold text-stone-700 w-14 text-center">{Math.round(zoom * 100)}%</span>
                 <Button variant="ghost" size="icon" onClick={() => setZoom(z => Math.min(3, z + 0.1))} className="h-8 w-8 text-stone-600 hover:text-stone-900 rounded-md"><ZoomIn className="h-4 w-4" /></Button>
@@ -619,15 +619,15 @@ export default function FloorPlanEditorPage({ params }) {
 
               <Separator orientation="vertical" className="h-8 mx-2 bg-stone-200" />
 
-              <div className="flex items-center gap-1 bg-stone-50 border border-stone-200 rounded-lg p-1">
-                <Button variant={snapToGrid ? "secondary" : "ghost"} size="sm" onClick={() => setSnapToGrid(!snapToGrid)} className={`h-8 px-3 rounded-md text-[13px] font-semibold ${snapToGrid ? 'bg-orange-600 shadow-sm text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}>
+              <div className="flex items-center gap-1 bg-surface-muted border border-border rounded-lg p-1">
+                <Button variant={snapToGrid ? "secondary" : "ghost"} size="sm" onClick={() => setSnapToGrid(!snapToGrid)} className={`h-8 px-3 rounded-md text-[13px] font-semibold ${snapToGrid ? 'bg-primary shadow-sm text-foreground' : 'text-muted-foreground hover:text-stone-900'}`}>
                   Snap
                 </Button>
                 <Button
                   variant={gridMode !== "none" ? "secondary" : "ghost"}
                   size="sm"
                   onClick={() => setGridMode(prev => prev === "lines" ? "dots" : prev === "dots" ? "none" : "lines")}
-                  className={`h-8 px-3 rounded-md text-[13px] font-semibold ${gridMode !== "none" ? 'bg-orange-600 shadow-sm text-stone-900' : 'text-stone-500 hover:text-stone-900'}`}
+                  className={`h-8 px-3 rounded-md text-[13px] font-semibold ${gridMode !== "none" ? 'bg-primary shadow-sm text-foreground' : 'text-muted-foreground hover:text-stone-900'}`}
                 >
                   {gridMode === "lines" ? "Lines" : gridMode === "dots" ? "Dots" : "Grid Off"}
                 </Button>
@@ -635,7 +635,7 @@ export default function FloorPlanEditorPage({ params }) {
             </div>
 
             <div className="flex items-center gap-3">
-              <Button onClick={() => { setIsPreviewMode(true); setSelectedTableId(null); }} variant="outline" className="h-10 px-4 text-stone-700 border-stone-300 font-bold bg-white hover:bg-stone-50">
+              <Button onClick={() => { setIsPreviewMode(true); setSelectedTableId(null); }} variant="outline" className="h-10 px-4 text-stone-700 border-stone-300 font-bold bg-surface hover:bg-surface-muted">
                 <Eye className="mr-2 h-4 w-4" /> Preview
               </Button>
               <Button onClick={saveLayout} className="h-10 px-6 font-bold text-white transition-transform hover:scale-[1.02] shadow-sm" style={{ backgroundColor: "#1e40af" }}>
@@ -652,13 +652,13 @@ export default function FloorPlanEditorPage({ params }) {
 
           {/* LEFT SIDEBAR */}
           {!isPreviewMode && (
-            <aside className="w-80 shrink-0 border-r border-stone-200 bg-[#FCFBF8] flex flex-col h-full overflow-hidden">
+            <aside className="w-80 shrink-0 border-r border-border bg-[#FCFBF8] flex flex-col h-full overflow-hidden">
               {/* Header */}
-              <div className="border-b border-stone-200 px-5 py-2">
-                <h2 className="text-lg font-semibold text-stone-900">
+              <div className="border-b border-border px-5 py-2">
+                <h2 className="text-lg font-semibold text-foreground">
                   Layout Tools
                 </h2>
-                <p className="mt-1 text-xs leading-6 text-stone-500">
+                <p className="mt-1 text-xs leading-6 text-muted-foreground">
                   Add restaurant elements and build your floor layout.
                 </p>
               </div>
@@ -674,27 +674,27 @@ export default function FloorPlanEditorPage({ params }) {
                     <AccordionItem
                       key={category.name}
                       value={category.name}
-                      className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm"
+                      className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
                     >
                       <AccordionTrigger
                         className="
                 px-5
                 py-4
                 hover:no-underline
-                hover:bg-stone-50
+                hover:bg-surface-muted
                 [&>svg]:h-4
                 [&>svg]:w-4
               "
                       >
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50">
-                            <category.icon className="h-5 w-5 text-orange-600" />
+                          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft">
+                            <category.icon className="h-5 w-5 text-primary" />
                           </div>
                           <div className="text-left">
-                            <p className="text-[15px] font-semibold text-stone-900">
+                            <p className="text-[15px] font-semibold text-foreground">
                               {category.name}
                             </p>
-                            <p className="text-xs text-stone-500">
+                            <p className="text-xs text-muted-foreground">
                               {category.items.length} Tools
                             </p>
                           </div>
@@ -714,9 +714,9 @@ export default function FloorPlanEditorPage({ params }) {
               </div>
 
               {/* Footer */}
-              <div className="border-t border-stone-200 bg-white px-6 py-2">
-                <div className="rounded-2xl border border-orange-200 bg-orange-50 p-2">
-                  <p className="text-xs font-semibold text-stone-900">
+              <div className="border-t border-border bg-surface px-6 py-2">
+                <div className="rounded-2xl border border-primary/35 bg-primary-soft p-2">
+                  <p className="text-xs font-semibold text-foreground">
                     💡 Quick Tip
                   </p>
                   <p className="mt-2 text-xs leading-5 text-stone-600">
@@ -771,16 +771,16 @@ export default function FloorPlanEditorPage({ params }) {
 
           {/* RIGHT SIDEBAR: Properties Panel */}
           {!isPreviewMode && (
-            <aside className="w-75 bg-white border-l border-stone-200 shrink-0 z-10 shadow-sm flex flex-col h-full overflow-hidden">
-              <div className="p-5 border-b border-stone-200 bg-stone-50/50">
-                <h2 className="text-[16px] font-bold text-stone-900">Properties</h2>
-                <p className="text-[13px] text-stone-500 mt-1">Configure selected element</p>
+            <aside className="w-75 bg-surface border-l border-border shrink-0 z-10 shadow-sm flex flex-col h-full overflow-hidden">
+              <div className="p-5 border-b border-border bg-stone-50/50">
+                <h2 className="text-[16px] font-bold text-foreground">Properties</h2>
+                <p className="text-[13px] text-muted-foreground mt-1">Configure selected element</p>
               </div>
 
               <div className="flex-1 overflow-y-auto">
                 {!selectedTable ? (
                   <div className="p-5 text-center flex flex-col items-center justify-center h-full text-stone-400">
-                    <div className="w-16 h-16 bg-stone-50 border border-stone-100 rounded-full flex items-center justify-center mb-4 shadow-sm">
+                    <div className="w-16 h-16 bg-surface-muted border border-stone-100 rounded-full flex items-center justify-center mb-4 shadow-sm">
                       <MousePointer2 className="h-6 w-6 text-stone-300" />
                     </div>
                     <h3 className="text-[15px] font-bold text-stone-700 mb-1">No element selected</h3>
@@ -790,8 +790,8 @@ export default function FloorPlanEditorPage({ params }) {
                   <Accordion type="multiple" defaultValue={["general", "appearance", "actions"]} className="w-full">
 
                     {/* General Settings */}
-                    <AccordionItem value="general" className="border-stone-200 px-5">
-                      <AccordionTrigger className="text-[14px] font-bold text-stone-900 hover:no-underline py-4">General</AccordionTrigger>
+                    <AccordionItem value="general" className="border-border px-5">
+                      <AccordionTrigger className="text-[14px] font-bold text-foreground hover:no-underline py-4">General</AccordionTrigger>
                       <AccordionContent className="space-y-5 pb-5">
                         {(() => {
                           const isStructural = ["kitchen", "door", "register", "bar", "wall", "divider"].includes(selectedTable.type);
@@ -805,7 +805,7 @@ export default function FloorPlanEditorPage({ params }) {
                                   <Input
                                     value={selectedTable.name}
                                     onChange={(e) => updateSelectedTable({ name: e.target.value })}
-                                    className="h-10 text-[14px] bg-white border-stone-200 focus:ring-[#1e40af] focus:border-[#1e40af]"
+                                    className="h-10 text-[14px] bg-surface border-border focus:ring-[#1e40af] focus:border-[#1e40af]"
                                   />
                                 ) : selectedTable.isShape ? (
                                   <Select
@@ -814,10 +814,10 @@ export default function FloorPlanEditorPage({ params }) {
                                       if (t) assignTable(t);
                                     }}
                                   >
-                                    <SelectTrigger className="w-full h-10 bg-white focus:ring-[#1e40af]">
+                                    <SelectTrigger className="w-full h-10 bg-surface focus:ring-[#1e40af]">
                                       <SelectValue placeholder="Select a table..." />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                                    <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                                       {unassignedTables.map(t => (
                                         <SelectItem key={t._id} value={t._id}>{t.tableNumber}</SelectItem>
                                       ))}
@@ -827,14 +827,14 @@ export default function FloorPlanEditorPage({ params }) {
                                   <Input
                                     value={selectedTable.name}
                                     disabled
-                                    className="h-10 text-[14px] bg-white border-stone-200 opacity-70"
+                                    className="h-10 text-[14px] bg-surface border-border opacity-70"
                                   />
                                 )}
                               </div>
                               {!isStructural && (
                                 <div className="space-y-2">
                                   <label className="text-[13px] font-bold text-stone-700">Seats</label>
-                                  <Input type="number" value={selectedTable.seats} onChange={(e) => updateSelectedTable({ seats: parseInt(e.target.value) || 0 })} className="h-10 text-[14px] bg-white border-stone-200 focus:ring-[#1e40af] focus:border-[#1e40af]" />
+                                  <Input type="number" value={selectedTable.seats} onChange={(e) => updateSelectedTable({ seats: parseInt(e.target.value) || 0 })} className="h-10 text-[14px] bg-surface border-border focus:ring-[#1e40af] focus:border-[#1e40af]" />
                                 </div>
                               )}
                             </>
@@ -844,38 +844,38 @@ export default function FloorPlanEditorPage({ params }) {
                     </AccordionItem>
 
                     {/* Appearance */}
-                    <AccordionItem value="appearance" className="border-stone-200 px-5">
-                      <AccordionTrigger className="text-[14px] font-bold text-stone-900 hover:no-underline py-4">Appearance</AccordionTrigger>
+                    <AccordionItem value="appearance" className="border-border px-5">
+                      <AccordionTrigger className="text-[14px] font-bold text-foreground hover:no-underline py-4">Appearance</AccordionTrigger>
                       <AccordionContent className="space-y-5 pb-5">
                         <div className="flex items-center gap-3">
                           <div className="space-y-2 flex-1">
                             <label className="text-[13px] font-bold text-stone-700">Width</label>
-                            <Input type="number" value={selectedTable.w} onChange={(e) => updateSelectedTable({ w: parseInt(e.target.value) || 20 })} className="h-10 text-[14px] bg-white border-stone-200 focus:ring-[#1e40af] focus:border-[#1e40af]" />
+                            <Input type="number" value={selectedTable.w} onChange={(e) => updateSelectedTable({ w: parseInt(e.target.value) || 20 })} className="h-10 text-[14px] bg-surface border-border focus:ring-[#1e40af] focus:border-[#1e40af]" />
                           </div>
                           <div className="space-y-2 flex-1">
                             <label className="text-[13px] font-bold text-stone-700">Height</label>
-                            <Input type="number" value={selectedTable.h} onChange={(e) => updateSelectedTable({ h: parseInt(e.target.value) || 20 })} className="h-10 text-[14px] bg-white border-stone-200 focus:ring-[#1e40af] focus:border-[#1e40af]" />
+                            <Input type="number" value={selectedTable.h} onChange={(e) => updateSelectedTable({ h: parseInt(e.target.value) || 20 })} className="h-10 text-[14px] bg-surface border-border focus:ring-[#1e40af] focus:border-[#1e40af]" />
                           </div>
                         </div>
                         <div className="space-y-2">
                           <label className="text-[13px] font-bold text-stone-700">Rotation (deg)</label>
-                          <Input type="number" value={selectedTable.r} onChange={(e) => updateSelectedTable({ r: parseInt(e.target.value) || 0 })} className="h-10 text-[14px] bg-white border-stone-200 focus:ring-[#1e40af] focus:border-[#1e40af]" />
+                          <Input type="number" value={selectedTable.r} onChange={(e) => updateSelectedTable({ r: parseInt(e.target.value) || 0 })} className="h-10 text-[14px] bg-surface border-border focus:ring-[#1e40af] focus:border-[#1e40af]" />
                         </div>
                       </AccordionContent>
                     </AccordionItem>
 
                     {/* Actions */}
                     <AccordionItem value="actions" className="border-transparent px-5">
-                      <AccordionTrigger className="text-[14px] font-bold text-stone-900 hover:no-underline py-4">Actions</AccordionTrigger>
+                      <AccordionTrigger className="text-[14px] font-bold text-foreground hover:no-underline py-4">Actions</AccordionTrigger>
                       <AccordionContent className="space-y-3 pb-5">
-                        <Button variant="outline" onClick={duplicateTable} className="w-full h-10 justify-start text-[14px] font-bold text-stone-700 border-stone-200 hover:bg-stone-50">
+                        <Button variant="outline" onClick={duplicateTable} className="w-full h-10 justify-start text-[14px] font-bold text-stone-700 border-border hover:bg-surface-muted">
                           <Copy className="mr-2 h-4 w-4 text-stone-400" /> Duplicate
                         </Button>
-                        <Button variant="outline" onClick={() => updateSelectedTable({ locked: !selectedTable.locked })} className="w-full h-10 justify-start text-[14px] font-bold text-stone-700 border-stone-200 hover:bg-stone-50">
+                        <Button variant="outline" onClick={() => updateSelectedTable({ locked: !selectedTable.locked })} className="w-full h-10 justify-start text-[14px] font-bold text-stone-700 border-border hover:bg-surface-muted">
                           {selectedTable.locked ? <Unlock className="mr-2 h-4 w-4 text-stone-400" /> : <Lock className="mr-2 h-4 w-4 text-stone-400" />}
                           {selectedTable.locked ? "Unlock" : "Lock"}
                         </Button>
-                        <Button variant="outline" onClick={deleteTable} className="w-full h-10 justify-start text-[14px] font-bold text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700">
+                        <Button variant="outline" onClick={deleteTable} className="w-full h-10 justify-start text-[14px] font-bold text-destructive border-destructive/35 hover:bg-destructive-soft hover:text-red-700">
                           <Trash2 className="mr-2 h-4 w-4" /> Delete Element
                         </Button>
                       </AccordionContent>

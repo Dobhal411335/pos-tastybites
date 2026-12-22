@@ -310,9 +310,9 @@ export default function StockOutPage() {
       />
 
       <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-        <DialogContent className="sm:max-w-lg bg-white">
+        <DialogContent className="sm:max-w-lg bg-surface">
           <DialogHeader>
-            <DialogTitle className="text-[20px] font-bold text-zinc-900">
+            <DialogTitle className="text-[20px] font-bold text-foreground">
               Stock Out Details
             </DialogTitle>
             <DialogDescription>
@@ -321,46 +321,46 @@ export default function StockOutPage() {
           </DialogHeader>
           {viewEntry && (
             <div className="space-y-4">
-              <div className="flex items-center gap-3 rounded-lg border border-red-100 bg-red-50 p-4">
-                <div className="w-12 h-12 rounded-lg bg-red-100 flex items-center justify-center border border-red-200">
-                  <PackageMinus className="w-6 h-6 text-red-600" />
+              <div className="flex items-center gap-3 rounded-lg border border-red-100 bg-destructive-soft p-4">
+                <div className="w-12 h-12 rounded-lg bg-destructive-soft flex items-center justify-center border border-destructive/35">
+                  <PackageMinus className="w-6 h-6 text-destructive" />
                 </div>
                 <div>
-                  <p className="font-bold text-[16px] text-zinc-900">
+                  <p className="font-bold text-[16px] text-foreground">
                     {viewEntry.product?.name || "Unknown"}
                   </p>
-                  <p className="text-[13px] text-zinc-500 font-medium">
+                  <p className="text-[13px] text-muted-foreground font-medium">
                     {viewEntry.product?.category?.name || "Unknown"}
                   </p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Type</p>
-                  <p className="mt-1 text-[14px] font-bold text-zinc-900">
+                <div className="rounded-lg border border-border bg-surface-muted p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Type</p>
+                  <p className="mt-1 text-[14px] font-bold text-foreground">
                     {viewEntry.product?.type?.name || "—"}
                   </p>
                 </div>
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Unit</p>
-                  <p className="mt-1 text-[14px] font-bold text-zinc-900">
+                <div className="rounded-lg border border-border bg-surface-muted p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Unit</p>
+                  <p className="mt-1 text-[14px] font-bold text-foreground">
                     {viewEntry.product?.unit?.name || "—"}
                   </p>
                 </div>
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Date</p>
-                  <p className="mt-1 text-[14px] font-bold text-zinc-900">
+                <div className="rounded-lg border border-border bg-surface-muted p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Date</p>
+                  <p className="mt-1 text-[14px] font-bold text-foreground">
                     {new Date(viewEntry.date).toLocaleDateString()}
                   </p>
                 </div>
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Quantity</p>
-                  <p className="mt-1 text-[14px] font-bold text-zinc-900">
+                <div className="rounded-lg border border-border bg-surface-muted p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Quantity</p>
+                  <p className="mt-1 text-[14px] font-bold text-foreground">
                     {viewEntry.quantity} {viewEntry.product?.unit?.name || ""}
                   </p>
                 </div>
-                <div className="rounded-lg border border-blue-100 bg-blue-50 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">Current Balance</p>
+                <div className="rounded-lg border border-blue-100 bg-secondary-soft p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-secondary">Current Balance</p>
                   <p className="mt-1 text-[14px] font-bold text-blue-900">
                     {viewBalance} {viewEntry.product?.unit?.name || ""}
                   </p>
@@ -375,7 +375,7 @@ export default function StockOutPage() {
         <div className="max-w-300 mx-auto space-y-8 pb-16 font-sans">
 
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>
                 Create Stock Out
@@ -389,9 +389,9 @@ export default function StockOutPage() {
           <form onSubmit={handleSubmit} className="flex flex-col items-center w-full gap-8">
             <div className="space-y-6 w-full">
 
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900 flex items-center gap-2">
+                  <CardTitle className="text-[18px] font-bold text-foreground flex items-center gap-2">
                     <ClipboardList className="w-5 h-5 text-[#1e40af]" /> Product Selection
                   </CardTitle>
                 </CardHeader>
@@ -399,14 +399,14 @@ export default function StockOutPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Stock Menu Head <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Stock Menu Head <span className="text-destructive">*</span>
                       </label>
                       <Select value={formData.menuHead} onValueChange={handleCategoryChange}>
-                        <SelectTrigger className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-2 focus:ring-[#F97316]">
+                        <SelectTrigger className="h-11 text-[15px] bg-surface border-border focus:ring-2 focus:ring-[#F97316]">
                           <SelectValue placeholder="Select Category" />
                         </SelectTrigger>
-                        <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                        <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                           {categories.map((c) => (
                             <SelectItem key={c._id} value={c._id}>{c.name}</SelectItem>
                           ))}
@@ -415,18 +415,18 @@ export default function StockOutPage() {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Product Name <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Product Name <span className="text-destructive">*</span>
                       </label>
                       <Select
                         value={formData.productName}
                         onValueChange={handleProductChange}
                         disabled={!formData.menuHead}
                       >
-                        <SelectTrigger className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-2 focus:ring-[#F97316]">
+                        <SelectTrigger className="h-11 text-[15px] bg-surface border-border focus:ring-2 focus:ring-[#F97316]">
                           <SelectValue placeholder={formData.menuHead ? "Select Product" : "Select Category first"} />
                         </SelectTrigger>
-                        <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                        <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                           {filteredProducts.map((p) => (
                             <SelectItem key={p._id} value={p._id}>
                               {p.name}{p.type?.name ? ` — ${p.type.name}` : ""}
@@ -439,8 +439,8 @@ export default function StockOutPage() {
 
                   {selectedProductDetails && (
                     <div className="flex flex-col sm:flex-row gap-4 pt-2">
-                      <div className="flex-1 bg-zinc-50 border border-zinc-200 rounded-lg p-4 flex flex-col justify-center">
-                        <span className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider mb-1">Product Type / Measure</span>
+                      <div className="flex-1 bg-surface-muted border border-border rounded-lg p-4 flex flex-col justify-center">
+                        <span className="text-[12px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Product Type / Measure</span>
                         <div className="flex gap-2">
                           <span className="px-3 py-1 bg-zinc-200 text-zinc-700 text-[12px] font-bold rounded-md">
                             {selectedProductDetails.type?.name || "Unknown"}
@@ -451,9 +451,9 @@ export default function StockOutPage() {
                         </div>
                       </div>
 
-                      <div className="flex-1 bg-red-50 border border-red-100 rounded-lg p-4 flex flex-col justify-center relative overflow-hidden">
+                      <div className="flex-1 bg-destructive-soft border border-red-100 rounded-lg p-4 flex flex-col justify-center relative overflow-hidden">
                         <TrendingDown className="absolute right-[-10px] bottom-[-10px] w-24 h-24 text-red-100 opacity-50" />
-                        <span className="text-[12px] font-bold text-red-600 uppercase tracking-wider mb-1 relative z-10">Current Balance</span>
+                        <span className="text-[12px] font-bold text-destructive uppercase tracking-wider mb-1 relative z-10">Current Balance</span>
                         <span className="text-[24px] font-bold text-red-900 relative z-10">
                           {openingBalance} {selectedProductDetails.unit?.name}
                         </span>
@@ -464,9 +464,9 @@ export default function StockOutPage() {
                 </CardContent>
               </Card>
 
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900 flex items-center gap-2">
+                  <CardTitle className="text-[18px] font-bold text-foreground flex items-center gap-2">
                     <PackageMinus className="w-5 h-5 text-[#1e40af]" /> Stock Deduction
                   </CardTitle>
                 </CardHeader>
@@ -474,15 +474,15 @@ export default function StockOutPage() {
 
                   <div className="flex flex-col sm:flex-row gap-4 items-end">
                     <div className="space-y-2  flex-1">
-                      <label className="text-[14px] font-semibold text-zinc-900">Date Out <span className="text-red-500">*</span></label>
+                      <label className="text-[14px] font-semibold text-foreground">Date Out <span className="text-destructive">*</span></label>
                       <DatePicker
                         value={formData.stockDate}
                         onChange={(date) => setFormData({ ...formData, stockDate: date })}
-                        className="border-zinc-200 focus:ring-[#F97316]"
+                        className="border-border focus:ring-[#F97316]"
                       />
                     </div>
                     <div className="space-y-2 flex-1 w-full sm:w-40">
-                      <label className="text-[14px] font-semibold text-zinc-900">Quantity <span className="text-red-500">*</span></label>
+                      <label className="text-[14px] font-semibold text-foreground">Quantity <span className="text-destructive">*</span></label>
                       <Input
                         type="number"
                         step="0.01"
@@ -491,11 +491,11 @@ export default function StockOutPage() {
                         placeholder="QTY"
                         value={formData.qty}
                         onChange={handleChange}
-                        className="h-11 text-[15px] bg-white border-zinc-200 focus:ring-[#F97316] font-medium"
+                        className="h-11 text-[15px] bg-surface border-border focus:ring-[#F97316] font-medium"
                       />
                     </div>
                   </div>
-                  <p className="mt-3 text-[13px] text-zinc-500">
+                  <p className="mt-3 text-[13px] text-muted-foreground">
                     Stock out tracks quantity only — no purchase or sale value required.
                   </p>
 
@@ -531,18 +531,18 @@ export default function StockOutPage() {
           </form>
 
           {/* Overview Table */}
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden mt-8">
-            <CardHeader className="px-6 py-5 border-b border-zinc-200 flex flex-row items-center justify-between">
-              <CardTitle className="text-[16px] font-bold text-zinc-900">Recent Stock Out Records</CardTitle>
+          <Card className="shadow-sm border-border bg-surface overflow-hidden mt-8">
+            <CardHeader className="px-6 py-5 border-b border-border flex flex-row items-center justify-between">
+              <CardTitle className="text-[16px] font-bold text-foreground">Recent Stock Out Records</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
-                <TableHeader className="bg-zinc-50">
+                <TableHeader className="bg-surface-muted">
                   <TableRow>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">Product</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">Date</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">Quantity</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Actions</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">Product</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">Date</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">Quantity</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -557,19 +557,19 @@ export default function StockOutPage() {
                     ))
                   ) : stockOuts.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4} className="h-24 text-center text-zinc-500 text-[14px]">No records found.</TableCell>
+                      <TableCell colSpan={4} className="h-24 text-center text-muted-foreground text-[14px]">No records found.</TableCell>
                     </TableRow>
                   ) : (
                     stockOuts.map((s) => (
-                      <TableRow key={s._id} className="h-16 hover:bg-zinc-50 transition-colors">
+                      <TableRow key={s._id} className="h-16 hover:bg-surface-muted transition-colors">
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center border border-red-200">
-                              <PackageMinus className="w-5 h-5 text-red-600" />
+                            <div className="w-10 h-10 rounded-lg bg-destructive-soft flex items-center justify-center border border-destructive/35">
+                              <PackageMinus className="w-5 h-5 text-destructive" />
                             </div>
                             <div className="flex flex-col">
-                              <span className="font-bold text-[15px] text-zinc-900">{s.product?.name || "Unknown"}</span>
-                              <span className="text-[12px] text-zinc-500 font-medium">{s.product?.category?.name || "Unknown"}</span>
+                              <span className="font-bold text-[15px] text-foreground">{s.product?.name || "Unknown"}</span>
+                              <span className="text-[12px] text-muted-foreground font-medium">{s.product?.category?.name || "Unknown"}</span>
                             </div>
                           </div>
                         </TableCell>
@@ -580,9 +580,9 @@ export default function StockOutPage() {
                           </div>
                         </TableCell>
                         <TableCell className="px-6">
-                          <span className="font-bold text-zinc-900 text-[14px]">
+                          <span className="font-bold text-foreground text-[14px]">
                             {s.quantity}{" "}
-                            <span className="text-[12px] text-zinc-500 font-medium">
+                            <span className="text-[12px] text-muted-foreground font-medium">
                               {s.product?.unit?.name}
                             </span>
                           </span>
@@ -590,11 +590,11 @@ export default function StockOutPage() {
                         <TableCell className="px-6 text-center">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer">
+                              <Button variant="ghost" size="icon" className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer">
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-44 bg-white">
+                            <DropdownMenuContent align="end" className="w-44 bg-surface">
                               <DropdownMenuItem
                                 className="text-[14px] font-medium cursor-pointer"
                                 onSelect={() => handleEdit(s)}
@@ -608,7 +608,7 @@ export default function StockOutPage() {
                                 <Eye className="mr-2 h-4 w-4" /> View Stock Out
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                className="text-[14px] font-medium text-red-600 focus:bg-red-500 focus:text-white cursor-pointer"
+                                className="text-[14px] font-medium text-destructive focus:bg-red-500 focus:text-white cursor-pointer"
                                 onSelect={() => openDeleteDialog(s._id)}
                               >
                                 <Trash className="mr-2 h-4 w-4" /> Delete

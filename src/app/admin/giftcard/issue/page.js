@@ -48,7 +48,7 @@ function PaymentModeSelector({ paymentMethod, cardType, onChange, compact = fals
             compact ? "py-2" : "py-2.5"
           } ${
             paymentMethod === "Cash"
-              ? "bg-white text-gray-900 shadow-sm ring-1 ring-gray-200"
+              ? "bg-surface text-foreground shadow-sm ring-1 ring-gray-200"
               : "text-gray-600 hover:text-gray-900"
           }`}
         >
@@ -62,7 +62,7 @@ function PaymentModeSelector({ paymentMethod, cardType, onChange, compact = fals
             compact ? "py-2" : "py-2.5"
           } ${
             paymentMethod === "Card"
-              ? "bg-white text-gray-900 shadow-sm ring-1 ring-gray-200"
+              ? "bg-surface text-foreground shadow-sm ring-1 ring-gray-200"
               : "text-gray-600 hover:text-gray-900"
           }`}
         >
@@ -82,19 +82,19 @@ function PaymentModeSelector({ paymentMethod, cardType, onChange, compact = fals
                 onClick={() => onChange({ paymentMethod: "Card", cardType: card.key })}
                 className={`relative flex flex-col items-center justify-center gap-2 rounded-xl border p-3 transition-all cursor-pointer ${
                   isSelected
-                    ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/20"
-                    : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
+                    ? "border-secondary bg-blue-50/70 ring-2 ring-blue-600/20"
+                    : "border-border bg-surface hover:border-gray-300 hover:bg-surface-muted"
                 }`}
               >
                 {isSelected && (
-                  <CheckCircle2 className="h-4 w-4 text-blue-600 absolute top-2 right-2" />
+                  <CheckCircle2 className="h-4 w-4 text-secondary absolute top-2 right-2" />
                 )}
                 <img
                   src={card.image}
                   alt={card.label}
                   className={compact ? "h-8 w-auto object-contain" : "h-10 w-auto object-contain"}
                 />
-                <span className={`text-xs font-semibold ${isSelected ? "text-blue-700" : "text-gray-700"}`}>
+                <span className={`text-xs font-semibold ${isSelected ? "text-secondary" : "text-gray-700"}`}>
                   {card.label}
                 </span>
               </button>
@@ -459,8 +459,8 @@ export default function IssueGiftCardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900">Issue New Gift Card</h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Issue New Gift Card</h1>
+        <p className="text-sm text-muted-foreground mt-1">
           Allocate a gift card to a specific customer with an initial balance.
         </p>
       </div>
@@ -473,22 +473,22 @@ export default function IssueGiftCardPage() {
       )}
 
       {errorMsg && (
-        <div className="bg-red-50 text-red-700 p-4 rounded-lg flex items-center gap-3 border border-red-100">
+        <div className="bg-destructive-soft text-destructive p-4 rounded-lg flex items-center gap-3 border border-red-100">
           <p className="font-medium text-sm">{errorMsg}</p>
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+      <div className="bg-surface rounded-xl border border-border overflow-hidden shadow-sm">
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Gift Card Details Section */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-900 border-b pb-2 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-foreground border-b pb-2 uppercase tracking-wider">
                 Card Details
               </h3>
               
               <div>
-                <Label className="mb-2 block">Giftcard Number <span className="text-red-500">*</span></Label>
+                <Label className="mb-2 block">Giftcard Number <span className="text-destructive">*</span></Label>
                 <div className="relative">
                   <CreditCard className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                   <Input
@@ -503,7 +503,7 @@ export default function IssueGiftCardPage() {
                       codeLookup.status === "valid"
                         ? "border-emerald-500 focus-visible:ring-emerald-500"
                         : codeLookup.status === "invalid"
-                          ? "border-red-500 focus-visible:ring-red-500"
+                          ? "border-destructive focus-visible:ring-red-500"
                           : ""
                     }`}
                   />
@@ -514,7 +514,7 @@ export default function IssueGiftCardPage() {
                     <CheckCircle2 className="absolute right-3 top-2.5 h-4 w-4 text-emerald-600" />
                   )}
                   {codeLookup.status === "invalid" && (
-                    <AlertCircle className="absolute right-3 top-2.5 h-4 w-4 text-red-500" />
+                    <AlertCircle className="absolute right-3 top-2.5 h-4 w-4 text-destructive" />
                   )}
                 </div>
                 {codeLookup.message && (
@@ -523,8 +523,8 @@ export default function IssueGiftCardPage() {
                       codeLookup.status === "valid"
                         ? "text-emerald-700"
                         : codeLookup.status === "invalid"
-                          ? "text-red-600"
-                          : "text-gray-500"
+                          ? "text-destructive"
+                          : "text-muted-foreground"
                     }`}
                   >
                     {codeLookup.message}
@@ -533,9 +533,9 @@ export default function IssueGiftCardPage() {
               </div>
 
               <div>
-                <Label className="mb-2 block">Amount <span className="text-red-500">*</span></Label>
+                <Label className="mb-2 block">Amount <span className="text-destructive">*</span></Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-gray-500 sm:text-sm">$</span>
+                  <span className="absolute left-3 top-2.5 text-muted-foreground sm:text-sm">$</span>
                   <Input
                     type="number"
                     name="value"
@@ -546,18 +546,18 @@ export default function IssueGiftCardPage() {
                     readOnly={codeLookup.status === "valid"}
                     onChange={handleChange}
                     placeholder="0.00"
-                    className={`pl-8 ${codeLookup.status === "valid" ? "bg-gray-50" : ""}`}
+                    className={`pl-8 ${codeLookup.status === "valid" ? "bg-surface-muted" : ""}`}
                   />
                 </div>
                 {codeLookup.status === "valid" && (
-                  <p className="mt-1.5 text-xs text-gray-500">
+                  <p className="mt-1.5 text-xs text-muted-foreground">
                     Amount loaded from gift card — cannot be changed.
                   </p>
                 )}
               </div>
 
               <div>
-                <Label className="mb-2 block">Issue Date <span className="text-red-500">*</span></Label>
+                <Label className="mb-2 block">Issue Date <span className="text-destructive">*</span></Label>
                 <DatePicker 
                   value={formData.issueDate} 
                   onChange={(date) => setFormData((prev) => ({ ...prev, issueDate: date || new Date() }))}
@@ -567,12 +567,12 @@ export default function IssueGiftCardPage() {
 
             {/* Recipient Details Section */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-900 border-b pb-2 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-foreground border-b pb-2 uppercase tracking-wider">
                 Recipient Details
               </h3>
               
               <div>
-                <Label className="mb-2 block">Name <span className="text-red-500">*</span></Label>
+                <Label className="mb-2 block">Name <span className="text-destructive">*</span></Label>
                 <div className="relative">
                   <User className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                   <Input
@@ -595,7 +595,7 @@ export default function IssueGiftCardPage() {
                       value={formData.countryCode}
                       onValueChange={(val) => setFormData(prev => ({ ...prev, countryCode: val }))}
                     >
-                      <SelectTrigger className="w-full bg-white">
+                      <SelectTrigger className="w-full bg-surface">
                         <SelectValue placeholder="Code" />
                       </SelectTrigger>
                       <SelectContent>
@@ -640,8 +640,8 @@ export default function IssueGiftCardPage() {
 
           {/* Mode of Payment Section */}
           <div className="space-y-4 pt-2">
-            <h3 className="text-sm font-semibold text-gray-900 border-b pb-2 uppercase tracking-wider">
-              Mode of Payment <span className="text-red-500">*</span>
+            <h3 className="text-sm font-semibold text-foreground border-b pb-2 uppercase tracking-wider">
+              Mode of Payment <span className="text-destructive">*</span>
             </h3>
             <PaymentModeSelector
               paymentMethod={formData.paymentMethod}
@@ -661,7 +661,7 @@ export default function IssueGiftCardPage() {
                 !formData.paymentMethod ||
                 (formData.paymentMethod === "Card" && !formData.cardType)
               }
-              className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
+              className="gap-2 bg-secondary hover:bg-secondary-hover text-white"
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -676,49 +676,49 @@ export default function IssueGiftCardPage() {
 
       <div className="space-y-4">
         <div>
-          <h2 className="text-lg font-bold tracking-tight text-gray-900">Allocated Gift Cards</h2>
-          <p className="text-sm text-gray-500">A history of all gift cards issued to customers.</p>
+          <h2 className="text-lg font-bold tracking-tight text-foreground">Allocated Gift Cards</h2>
+          <p className="text-sm text-muted-foreground">A history of all gift cards issued to customers.</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+        <div className="bg-surface rounded-xl border border-border overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+              <thead className="bg-surface-muted">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Code
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Recipient
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Amount
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Payment Mode
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Issue Date
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-surface divide-y divide-gray-200">
                 {fetching ? (
                   <tr>
-                    <td colSpan="7" className="px-6 py-8 text-center text-gray-500">
+                    <td colSpan="7" className="px-6 py-8 text-center text-muted-foreground">
                       <Loader2 className="h-6 w-6 animate-spin mx-auto text-blue-500 mb-2" />
                       Loading records...
                     </td>
                   </tr>
                 ) : giftcards.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="px-6 py-8 text-center text-gray-500">
+                    <td colSpan="7" className="px-6 py-8 text-center text-muted-foreground">
                       No gift cards have been issued yet.
                     </td>
                   </tr>
@@ -727,19 +727,19 @@ export default function IssueGiftCardPage() {
                     const isActive = (gc.status || "Active") === "Active";
                     const isToggling = togglingStatusId === gc._id;
                     return (
-                      <tr key={gc._id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                      <tr key={gc._id} className="hover:bg-surface-muted">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
                           {gc.code}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900 font-medium">
+                          <div className="text-sm text-foreground font-medium">
                             {gc.recipientName || "—"}
                           </div>
-                          <div className="text-xs text-gray-500">
+                          <div className="text-xs text-muted-foreground">
                             {gc.recipientEmail} {gc.recipientEmail && gc.recipientPhone ? "•" : ""} {gc.recipientPhone}
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                           ${(gc.value || 0).toFixed(2)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
@@ -758,7 +758,7 @@ export default function IssueGiftCardPage() {
                             <span>{formatPaymentMode(gc)}</span>
                           )}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
                           {gc.issueDate ? format(new Date(gc.issueDate), "MMM d, yyyy") : format(new Date(gc.createdAt), "MMM d, yyyy")}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -808,18 +808,18 @@ export default function IssueGiftCardPage() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-lg bg-white">
+        <DialogContent className="sm:max-w-lg bg-surface">
           <DialogHeader>
             <DialogTitle>Edit Issued Gift Card</DialogTitle>
             <DialogDescription>
               Update recipient details, issue date, or status for{" "}
-              <span className="font-semibold text-gray-900">{editingCard?.code}</span>.
+              <span className="font-semibold text-foreground">{editingCard?.code}</span>.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSaveEdit} className="space-y-4">
             {editError && (
-              <div className="bg-red-50 text-red-700 p-3 rounded-lg flex items-center gap-2 border border-red-100 text-sm">
+              <div className="bg-destructive-soft text-destructive p-3 rounded-lg flex items-center gap-2 border border-red-100 text-sm">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{editError}</span>
               </div>
@@ -832,18 +832,18 @@ export default function IssueGiftCardPage() {
                   type="text"
                   value={editingCard?.code || ""}
                   readOnly
-                  className="bg-gray-50"
+                  className="bg-surface-muted"
                 />
               </div>
               <div>
                 <Label className="mb-1.5 block">Amount</Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-gray-500 sm:text-sm">$</span>
+                  <span className="absolute left-3 top-2.5 text-muted-foreground sm:text-sm">$</span>
                   <Input
                     type="text"
                     value={editingCard ? Number(editingCard.value || 0).toFixed(2) : ""}
                     readOnly
-                    className="pl-7 bg-gray-50"
+                    className="pl-7 bg-surface-muted"
                   />
                 </div>
               </div>
@@ -851,7 +851,7 @@ export default function IssueGiftCardPage() {
 
             <div>
               <Label className="mb-1.5 block">
-                Recipient Name <span className="text-red-500">*</span>
+                Recipient Name <span className="text-destructive">*</span>
               </Label>
               <div className="relative">
                 <User className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
@@ -878,7 +878,7 @@ export default function IssueGiftCardPage() {
                       setEditFormData((prev) => ({ ...prev, countryCode: val }))
                     }
                   >
-                    <SelectTrigger className="w-full bg-white">
+                    <SelectTrigger className="w-full bg-surface">
                       <SelectValue placeholder="Code" />
                     </SelectTrigger>
                     <SelectContent>
@@ -939,7 +939,7 @@ export default function IssueGiftCardPage() {
                     setEditFormData((prev) => ({ ...prev, status: val }))
                   }
                 >
-                  <SelectTrigger className="w-full bg-white">
+                  <SelectTrigger className="w-full bg-surface">
                     <SelectValue placeholder="Select status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -977,7 +977,7 @@ export default function IssueGiftCardPage() {
               <Button
                 type="submit"
                 disabled={savingEdit}
-                className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
+                className="gap-2 bg-secondary hover:bg-secondary-hover text-white"
               >
                 {savingEdit && <Loader2 className="h-4 w-4 animate-spin" />}
                 {savingEdit ? "Saving..." : "Save Changes"}

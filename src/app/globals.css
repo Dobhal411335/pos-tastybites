@@ -1,15 +1,56 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fbf9f5;
-  --foreground: #1b1c1a;
+  /* Base & Surfaces (Tasty Bites Default) */
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f5;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --header-bg: #f7f6f3;
+  --sidebar-bg: #ffffff;
+
+  /* Primary Brand & CTA (Orange) */
   --primary: #e06d26;
   --primary-hover: #c45a1a;
+  --primary-foreground: #ffffff;
+  --primary-soft: #fff7ed;
+
+  /* Secondary Action / Info (Blue) */
+  --secondary: #0284c7;
+  --secondary-hover: #0369a1;
+  --secondary-foreground: #ffffff;
+  --secondary-soft: #f0f9ff;
+
+  /* Accent (Synced with Primary by default) */
   --accent: #e06d26;
   --accent-hover: #c45a1a;
-  --border: #c6c6cd;
-  --muted: #45464d;
+  --accent-foreground: #ffffff;
+
+  /* Destructive / Danger (Red) */
+  --destructive: #dc2626;
+  --destructive-hover: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fef2f2;
+
+  /* Status Colors */
+  --success: #059669;
+  --success-soft: #ecfdf5;
+  --warning: #d97706;
+  --warning-soft: #fffbeb;
+
+  /* Borders, Inputs & Text */
+  --border: #e4e4e7;
+  --input: #d4d4d8;
+  --ring: #e06d26;
+  --muted: #f4f4f5;
+  --muted-foreground: #64748b;
   --ink: #0f172a;
+
+  /* Customer-facing website surface tokens */
   --customer-surface: #fbf9f5;
   --customer-surface-low: #f5f3ef;
   --customer-surface-container: #efeeea;
@@ -20,11 +61,38 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-soft: var(--secondary-soft);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-header-bg: var(--header-bg);
+  --color-sidebar-bg: var(--sidebar-bg);
   --font-serif: var(--font-display), var(--font-body), "Segoe UI", sans-serif;
   --font-sans: var(--font-body), "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --animate-accordion-down: accordion-down 0.2s ease-out;

@@ -470,11 +470,11 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
 
   if (!isAuthorized) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 p-6">
-        <div className="max-w-md rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-surface-muted p-6">
+        <div className="max-w-md rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
           <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-amber-600" />
-          <h1 className="text-lg font-bold text-zinc-900">Access Restricted</h1>
-          <p className="mt-1 text-sm text-zinc-500">
+          <h1 className="text-lg font-bold text-foreground">Access Restricted</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Only Manager Terminal or Admin roles can manage Today Specials.
           </p>
           <Button
@@ -498,7 +498,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
         <main className="flex-1 p-6 md:p-8">
           <div className="max-w-300 mx-auto space-y-8">
             {/* Top Header & Back Button */}
-            <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+            <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
               <div className="flex items-start gap-3">
                 <SalesNavMenuButton className="mt-1" />
                 <div>
@@ -522,7 +522,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
               <Button
                 variant="outline"
                 asChild
-                className="h-10 px-4 font-semibold text-[15px] gap-2 hover:bg-zinc-50 border-zinc-200 text-zinc-700"
+                className="h-10 px-4 font-semibold text-[15px] gap-2 hover:bg-surface-muted border-border text-zinc-700"
               >
                 <Link href="/sales/today-special">
                   <ArrowLeft className="w-5 h-5" />
@@ -535,9 +535,9 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
               {/* Left Column (Main Form Fields) */}
               <div className="lg:col-span-8 space-y-6">
                 {/* Basic Info Card */}
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">
+                    <CardTitle className="text-[18px] font-bold text-foreground">
                       Basic Information
                     </CardTitle>
                     <CardDescription className="text-[14px]">
@@ -548,23 +548,23 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                   <CardContent className="p-6 space-y-5">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                       <div className="md:col-span-3 space-y-2">
-                        <label className="text-[14px] font-semibold text-zinc-900">
-                          Product Name <span className="text-red-500">*</span>
+                        <label className="text-[14px] font-semibold text-foreground">
+                          Product Name <span className="text-destructive">*</span>
                         </label>
                         <Input
                           placeholder="e.g. Chef's Special Grilled Salmon"
-                          className="h-11 text-[16px] bg-white"
+                          className="h-11 text-[16px] bg-surface"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                         />
                       </div>
                       <div className="md:col-span-1 space-y-2">
-                        <label className="text-[14px] font-semibold text-zinc-900">
+                        <label className="text-[14px] font-semibold text-foreground">
                           Code
                         </label>
                         <Input
                           placeholder="e.g. TS-01"
-                          className="h-11 text-[16px] bg-white"
+                          className="h-11 text-[16px] bg-surface"
                           value={productCode}
                           onChange={(e) => setProductCode(e.target.value)}
                         />
@@ -573,38 +573,38 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <label className="text-[14px] font-semibold text-zinc-900">
-                          Product Type <span className="text-red-500">*</span>
+                        <label className="text-[14px] font-semibold text-foreground">
+                          Product Type <span className="text-destructive">*</span>
                         </label>
                         <Select
                           value={productType || undefined}
                           onValueChange={setProductType}
                         >
-                          <SelectTrigger className="h-11 text-[16px] bg-white w-full">
+                          <SelectTrigger className="h-11 text-[16px] bg-surface w-full">
                             <SelectValue placeholder="Select product type" />
                           </SelectTrigger>
-                          <SelectContent className="bg-white">
+                          <SelectContent className="bg-surface">
                             <SelectItem value="KITCHEN">
                               For Kitchen Item
                             </SelectItem>
                             <SelectItem value="BAR">Bar / Counter</SelectItem>
                           </SelectContent>
                         </Select>
-                        <p className="text-[12px] text-zinc-500">
+                        <p className="text-[12px] text-muted-foreground">
                           Controls whether this item routes to the kitchen KOT
                           or bar/counter ticket.
                         </p>
                       </div>
 
                       <div className="space-y-2">
-                        <label className="text-[14px] font-semibold text-zinc-900">
+                        <label className="text-[14px] font-semibold text-foreground">
                           Status
                         </label>
                         <Select value={status} onValueChange={setStatus}>
-                          <SelectTrigger className="h-11 text-[16px] bg-white w-full">
+                          <SelectTrigger className="h-11 text-[16px] bg-surface w-full">
                             <SelectValue />
                           </SelectTrigger>
-                          <SelectContent className="bg-white">
+                          <SelectContent className="bg-surface">
                             <SelectItem value="Active">Active</SelectItem>
                             <SelectItem value="Inactive">Inactive</SelectItem>
                           </SelectContent>
@@ -613,7 +613,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Product Description
                       </label>
                       <textarea
@@ -621,7 +621,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                         placeholder="Describe the product..."
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        className="w-full h-auto bg-white border border-zinc-200 rounded-md p-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316] focus:border-transparent transition-shadow"
+                        className="w-full h-auto bg-surface border border-border rounded-md p-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316] focus:border-transparent transition-shadow"
                       />
                     </div>
 
@@ -632,7 +632,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                         onChange={(e) =>
                           setPreparationStyleLabel(e.target.value)
                         }
-                        className="h-10 text-[14px] font-semibold text-zinc-900 bg-white border-zinc-200"
+                        className="h-10 text-[14px] font-semibold text-foreground bg-surface border-border"
                       />
                       {preparationStyles.map((style, index) => (
                         <div key={index} className="flex items-center gap-3">
@@ -644,7 +644,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                               newStyles[index] = e.target.value;
                               setPreparationStyles(newStyles);
                             }}
-                            className="flex-1 h-11 bg-white border-zinc-200"
+                            className="flex-1 h-11 bg-surface border-border"
                           />
                           {index === preparationStyles.length - 1 ? (
                             <Button
@@ -668,7 +668,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                 newStyles.splice(index, 1);
                                 setPreparationStyles(newStyles);
                               }}
-                              className="h-11 w-11 shrink-0 text-red-500 hover:text-red-600 hover:bg-red-50 border-zinc-200"
+                              className="h-11 w-11 shrink-0 text-destructive hover:text-red-600 hover:bg-destructive-soft border-border"
                             >
                               <Trash className="h-4 w-4" />
                             </Button>
@@ -680,9 +680,9 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                 </Card>
 
                 {/* Custom Data Card */}
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">
+                    <CardTitle className="text-[18px] font-bold text-foreground">
                       Custom Data
                     </CardTitle>
                     <CardDescription className="text-[14px]">
@@ -692,7 +692,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
                     {customData.length === 0 && (
-                      <p className="text-[13px] text-zinc-500">
+                      <p className="text-[13px] text-muted-foreground">
                         No custom data groups. Add one for name → options
                         (single select).
                       </p>
@@ -700,10 +700,10 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                     {customData.map((group, groupIndex) => (
                       <div
                         key={`custom-data-group-${groupIndex}`}
-                        className="space-y-4 border border-zinc-200 rounded-xl p-4 bg-white"
+                        className="space-y-4 border border-border rounded-xl p-4 bg-surface"
                       >
                         <div className="flex items-center justify-between gap-3">
-                          <label className="text-[14px] font-semibold text-zinc-900">
+                          <label className="text-[14px] font-semibold text-foreground">
                             Custom Data
                           </label>
                           <Button
@@ -714,7 +714,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                 customData.filter((_, i) => i !== groupIndex),
                               );
                             }}
-                            className="h-9 px-3 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                            className="h-9 px-3 shrink-0 text-destructive hover:text-red-700 hover:bg-destructive-soft"
                             aria-label="Delete custom data group"
                           >
                             <Trash2 className="w-4 h-4 mr-1.5" />
@@ -733,10 +733,10 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                             };
                             setCustomData(next);
                           }}
-                          className="h-11 text-[15px] bg-white rounded-full px-5"
+                          className="h-11 text-[15px] bg-surface rounded-full px-5"
                         />
                         <div className="space-y-3">
-                          <label className="text-[14px] font-semibold text-zinc-900">
+                          <label className="text-[14px] font-semibold text-foreground">
                             Options
                           </label>
                           <div className="grid grid-cols-2 gap-3">
@@ -762,7 +762,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                       };
                                       setCustomData(next);
                                     }}
-                                    className="h-10 text-[14px] bg-white rounded-full px-4"
+                                    className="h-10 text-[14px] bg-surface rounded-full px-4"
                                   />
                                   {(group.subChoices || []).length > 1 && (
                                     <Button
@@ -780,7 +780,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                         };
                                         setCustomData(next);
                                       }}
-                                      className="h-10 w-10 p-0 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                      className="h-10 w-10 p-0 shrink-0 text-destructive hover:text-red-700 hover:bg-destructive-soft"
                                       aria-label="Delete option"
                                     >
                                       <Trash2 className="w-4 h-4" />
@@ -835,9 +835,9 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                 </Card>
 
                 {/* Choice Option Card */}
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">
+                    <CardTitle className="text-[18px] font-bold text-foreground">
                       Choice Option
                     </CardTitle>
                     <CardDescription className="text-[14px]">
@@ -854,9 +854,9 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                 </Card>
 
                 {/* Pricing, Size, Addons Card */}
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">
+                    <CardTitle className="text-[18px] font-bold text-foreground">
                       Pricing & Sizes
                     </CardTitle>
                     <CardDescription className="text-[14px]">
@@ -872,9 +872,9 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                         >
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                             <div className="space-y-2">
-                              <label className="text-[14px] font-semibold text-zinc-900">
+                              <label className="text-[14px] font-semibold text-foreground">
                                 Price Amount ($){" "}
-                                <span className="text-red-500">*</span>
+                                <span className="text-destructive">*</span>
                               </label>
                               <Input
                                 type="number"
@@ -886,12 +886,12 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                   newVariants[index].price = e.target.value;
                                   setVariants(newVariants);
                                 }}
-                                className="h-11 text-[16px] bg-white font-medium"
+                                className="h-11 text-[16px] bg-surface font-medium"
                               />
                             </div>
 
                             <div className="space-y-2">
-                              <label className="text-[14px] font-semibold text-zinc-900">
+                              <label className="text-[14px] font-semibold text-foreground">
                                 Size Option
                               </label>
                               <div className="flex gap-2">
@@ -903,10 +903,10 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                     setVariants(newVariants);
                                   }}
                                 >
-                                  <SelectTrigger className="h-11 text-[16px] bg-white flex-1">
+                                  <SelectTrigger className="h-11 text-[16px] bg-surface flex-1">
                                     <SelectValue placeholder="Select Size" />
                                   </SelectTrigger>
-                                  <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                                  <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                                     {sizesList.map((sz, idx) => (
                                       <SelectItem key={idx} value={sz}>
                                         {sz}
@@ -918,7 +918,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                   type="button"
                                   onClick={() => setIsSizeModalOpen(true)}
                                   variant="outline"
-                                  className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-zinc-200"
+                                  className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-border"
                                 >
                                   <Plus className="h-5 w-5" />
                                 </Button>
@@ -926,7 +926,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                   type="button"
                                   variant="outline"
                                   onClick={() => handleDeleteVariant(index)}
-                                  className="h-11 w-11 p-0 shrink-0 text-red-500 hover:text-red-700 border-red-200 hover:bg-red-50"
+                                  className="h-11 w-11 p-0 shrink-0 text-destructive hover:text-red-700 border-destructive/35 hover:bg-destructive-soft"
                                 >
                                   <Trash2 className="h-5 w-5" />
                                 </Button>
@@ -935,7 +935,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                           </div>
 
                           <div className="space-y-2">
-                            <label className="text-[14px] font-semibold text-zinc-900">
+                            <label className="text-[14px] font-semibold text-foreground">
                               Ingredients
                             </label>
                             <div className="flex gap-2">
@@ -945,10 +945,10 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                   addIngredientToVariant(index, val)
                                 }
                               >
-                                <SelectTrigger className="h-11 text-[16px] bg-white flex-1">
+                                <SelectTrigger className="h-11 text-[16px] bg-surface flex-1">
                                   <SelectValue placeholder="Select ingredient" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                                <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                                   {ingredientsList.map((ing, idx) => (
                                     <SelectItem key={idx} value={ing}>
                                       {ing}
@@ -960,7 +960,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                 type="button"
                                 onClick={() => setIsIngredientModalOpen(true)}
                                 variant="outline"
-                                className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-zinc-200"
+                                className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-border"
                               >
                                 <Plus className="h-5 w-5" />
                               </Button>
@@ -970,7 +970,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                 {(variant.ingredients || []).map((ing) => (
                                   <Badge
                                     key={ing}
-                                    className="bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-50 pl-2.5 pr-1 py-1 gap-1 font-medium"
+                                    className="bg-primary-soft text-orange-800 border border-primary/35 hover:bg-primary-soft pl-2.5 pr-1 py-1 gap-1 font-medium"
                                   >
                                     {ing}
                                     <button
@@ -978,7 +978,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                       onClick={() =>
                                         removeIngredientFromVariant(index, ing)
                                       }
-                                      className="ml-0.5 rounded-full p-0.5 hover:bg-orange-100"
+                                      className="ml-0.5 rounded-full p-0.5 hover:bg-primary-soft"
                                       aria-label={`Remove ${ing}`}
                                     >
                                       <X className="h-3 w-3" />
@@ -1027,7 +1027,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
 
                     <div className="space-y-2 pt-6 border-t border-zinc-100">
                       <div className="space-y-4 pt-6 border-t border-zinc-100">
-                        <label className="text-[16px] underline font-semibold text-zinc-900 block">
+                        <label className="text-[16px] underline font-semibold text-foreground block">
                           Link Addons
                         </label>
                         {addons.map((addon, index) => (
@@ -1037,7 +1037,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                           >
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                               <div className="space-y-2">
-                                <label className="text-[13px] font-semibold text-zinc-900">
+                                <label className="text-[13px] font-semibold text-foreground">
                                   Price Amount ($)
                                 </label>
                                 <Input
@@ -1050,11 +1050,11 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                     newAddons[index].price = e.target.value;
                                     setAddons(newAddons);
                                   }}
-                                  className="h-11 text-[16px] bg-white"
+                                  className="h-11 text-[16px] bg-surface"
                                 />
                               </div>
                               <div className="space-y-2">
-                                <label className="text-[13px] font-semibold text-zinc-900">
+                                <label className="text-[13px] font-semibold text-foreground">
                                   Addon Selection
                                 </label>
                                 <div className="flex gap-2">
@@ -1066,10 +1066,10 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                       setAddons(newAddons);
                                     }}
                                   >
-                                    <SelectTrigger className="h-11 text-[16px] bg-white flex-1">
+                                    <SelectTrigger className="h-11 text-[16px] bg-surface flex-1">
                                       <SelectValue placeholder="Select Addon" />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                                    <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                                       {addonsList.map((ad, idx) => (
                                         <SelectItem key={idx} value={ad}>
                                           {ad}
@@ -1081,7 +1081,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                     type="button"
                                     onClick={() => setIsAddonModalOpen(true)}
                                     variant="outline"
-                                    className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-zinc-200"
+                                    className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-border"
                                   >
                                     <Plus className="h-5 w-5" />
                                   </Button>
@@ -1089,7 +1089,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                                     type="button"
                                     variant="outline"
                                     onClick={() => handleDeleteAddon(index)}
-                                    className="h-11 w-11 p-0 shrink-0 text-red-500 hover:text-red-700 border-red-200 hover:bg-red-50"
+                                    className="h-11 w-11 p-0 shrink-0 text-destructive hover:text-red-700 border-destructive/35 hover:bg-destructive-soft"
                                   >
                                     <Trash2 className="h-5 w-5" />
                                   </Button>
@@ -1140,20 +1140,20 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
 
               {/* Right Column (Sidebar Taxes & Save — NO Image Section) */}
               <div className="lg:col-span-4 space-y-6">
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">
+                    <CardTitle className="text-[18px] font-bold text-foreground">
                       Taxes & Fees
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
                     <div className="space-y-3">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Applicable Taxes / Fees
                       </label>
                       {availableTaxes.length > 0 ? (
                         <div className="space-y-4">
-                          <div className="p-3 bg-orange-50 border border-orange-100 rounded-md">
+                          <div className="p-3 bg-primary-soft border border-orange-100 rounded-md">
                             <p className="text-[13px] text-orange-800 font-medium">
                               {availableTaxes.length} active tax
                               {availableTaxes.length !== 1 ? "es" : ""} will be
@@ -1164,9 +1164,9 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                             {availableTaxes.map((tax) => (
                               <div
                                 key={tax._id}
-                                className="flex items-center justify-between p-3 rounded-md border border-zinc-200 bg-zinc-50"
+                                className="flex items-center justify-between p-3 rounded-md border border-border bg-surface-muted"
                               >
-                                <span className="text-[14px] font-medium text-zinc-900">
+                                <span className="text-[14px] font-medium text-foreground">
                                   {tax.name}
                                 </span>
                                 <span className="text-[13px] font-bold text-zinc-600">
@@ -1180,8 +1180,8 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                           </div>
                         </div>
                       ) : (
-                        <div className="p-4 rounded-md border border-zinc-200 bg-zinc-50 text-center">
-                          <p className="text-[13px] text-zinc-500">
+                        <div className="p-4 rounded-md border border-border bg-surface-muted text-center">
+                          <p className="text-[13px] text-muted-foreground">
                             No active taxes configured.
                           </p>
                         </div>
@@ -1190,11 +1190,11 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
 
                     {serviceTax && (
                       <div className="space-y-3">
-                        <label className="text-[14px] font-semibold text-zinc-900">
+                        <label className="text-[14px] font-semibold text-foreground">
                           Server Charge
                         </label>
-                        <div className="flex items-center justify-between p-3 rounded-md border border-zinc-200 bg-zinc-50">
-                          <span className="text-[14px] font-medium text-zinc-900">
+                        <div className="flex items-center justify-between p-3 rounded-md border border-border bg-surface-muted">
+                          <span className="text-[14px] font-medium text-foreground">
                             {serviceTax.name || "Server Charge"}
                           </span>
                           <span className="text-[13px] font-bold text-zinc-600">
@@ -1228,26 +1228,26 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
 
             {/* Overview Tables Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-8">
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
-                <CardHeader className="px-6 py-5 border-b border-zinc-200">
-                  <CardTitle className="text-[16px] font-bold text-zinc-900">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
+                <CardHeader className="px-6 py-5 border-b border-border">
+                  <CardTitle className="text-[16px] font-bold text-foreground">
                     Active Configurations
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   <Table>
-                    <TableHeader className="bg-zinc-50">
+                    <TableHeader className="bg-surface-muted">
                       <TableRow>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 w-[40%]">
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 w-[40%]">
                           Size
                         </TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">
                           Price
                         </TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">
                           Status
                         </TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">
                           Actions
                         </TableHead>
                       </TableRow>
@@ -1257,11 +1257,11 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                         variants.map((det, index) => (
                           <TableRow
                             key={index}
-                            className="h-16 hover:bg-zinc-50 transition-colors"
+                            className="h-16 hover:bg-surface-muted transition-colors"
                           >
                             <TableCell className="px-6">
                               <div className="flex flex-col">
-                                <span className="text-[15px] font-semibold text-zinc-900">
+                                <span className="text-[15px] font-semibold text-foreground">
                                   {det.size}
                                 </span>
                                 {serializeAddonChoiceOptions(det.choiceOptions)
@@ -1301,7 +1301,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                className="h-8 w-8 text-destructive hover:text-red-700 hover:bg-destructive-soft"
                                 onClick={() => handleDeleteVariant(index)}
                               >
                                 <Trash className="h-4 w-4" />
@@ -1313,7 +1313,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                         <TableRow>
                           <TableCell
                             colSpan={4}
-                            className="h-24 text-center text-zinc-500 text-[14px]"
+                            className="h-24 text-center text-muted-foreground text-[14px]"
                           >
                             No configurations found.
                           </TableCell>
@@ -1324,26 +1324,26 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                 </CardContent>
               </Card>
 
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
-                <CardHeader className="px-4 py-5 border-b border-zinc-200">
-                  <CardTitle className="text-[16px] font-bold text-zinc-900">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
+                <CardHeader className="px-4 py-5 border-b border-border">
+                  <CardTitle className="text-[16px] font-bold text-foreground">
                     Active Addons
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   <Table>
-                    <TableHeader className="bg-zinc-50">
+                    <TableHeader className="bg-surface-muted">
                       <TableRow>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 w-[40%]">
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 w-[40%]">
                           Addon / Size
                         </TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">
                           Price
                         </TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">
                           Status
                         </TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">
                           Actions
                         </TableHead>
                       </TableRow>
@@ -1353,14 +1353,14 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                         addons.map((add, index) => (
                           <TableRow
                             key={index}
-                            className="h-16 hover:bg-zinc-50 transition-colors"
+                            className="h-16 hover:bg-surface-muted transition-colors"
                           >
                             <TableCell className="px-4">
                               <div className="flex flex-col">
-                                <span className="text-[15px] font-semibold text-zinc-900">
+                                <span className="text-[15px] font-semibold text-foreground">
                                   {add.name}
                                 </span>
-                                <span className="text-[13px] text-zinc-500 mt-0.5">
+                                <span className="text-[13px] text-muted-foreground mt-0.5">
                                   {add.size}
                                 </span>
                                 {serializeAddonChoiceOptions(add.choiceOptions)
@@ -1400,7 +1400,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                className="h-8 w-8 text-destructive hover:text-red-700 hover:bg-destructive-soft"
                                 onClick={() => handleDeleteAddon(index)}
                               >
                                 <Trash className="h-4 w-4" />
@@ -1412,7 +1412,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                         <TableRow>
                           <TableCell
                             colSpan={4}
-                            className="h-24 text-center text-zinc-500 text-[14px]"
+                            className="h-24 text-center text-muted-foreground text-[14px]"
                           >
                             No addons found.
                           </TableCell>
@@ -1429,7 +1429,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
               <DialogContent className="sm:max-w-106.25">
                 <form onSubmit={handleAddSizeSubmit}>
                   <DialogHeader>
-                    <DialogTitle className="text-[22px] font-bold text-zinc-900">
+                    <DialogTitle className="text-[22px] font-bold text-foreground">
                       Create Size Option
                     </DialogTitle>
                     <DialogDescription className="text-[15px]">
@@ -1438,8 +1438,8 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                   </DialogHeader>
                   <div className="py-6">
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Size Name <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Size Name <span className="text-destructive">*</span>
                       </label>
                       <Input
                         autoFocus
@@ -1477,7 +1477,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
               <DialogContent className="sm:max-w-106.25">
                 <form onSubmit={handleAddAddonSubmit}>
                   <DialogHeader>
-                    <DialogTitle className="text-[22px] font-bold text-zinc-900">
+                    <DialogTitle className="text-[22px] font-bold text-foreground">
                       Create Addon
                     </DialogTitle>
                     <DialogDescription className="text-[15px]">
@@ -1485,8 +1485,8 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-2 py-4">
-                    <label className="text-[14px] font-semibold text-zinc-900">
-                      Addon Name <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground">
+                      Addon Name <span className="text-destructive">*</span>
                     </label>
                     <Input
                       autoFocus
@@ -1526,7 +1526,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
               <DialogContent className="sm:max-w-106.25">
                 <form onSubmit={handleAddIngredientSubmit}>
                   <DialogHeader>
-                    <DialogTitle className="text-[22px] font-bold text-zinc-900">
+                    <DialogTitle className="text-[22px] font-bold text-foreground">
                       Create Ingredient
                     </DialogTitle>
                     <DialogDescription className="text-[15px]">
@@ -1536,8 +1536,8 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                   </DialogHeader>
                   <div className="py-6">
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Ingredient Name <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Ingredient Name <span className="text-destructive">*</span>
                       </label>
                       <Input
                         autoFocus

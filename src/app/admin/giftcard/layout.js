@@ -26,7 +26,7 @@ export default function TablesModuleLayout({ children }) {
   ];
 
   return (
-    <div className={`${isPrintPage ? "h-screen overflow-hidden" : "min-h-screen"} bg-[#FAF9F6] flex flex-col antialiased text-[#1F2937] font-sans`}>
+    <div className={`${isPrintPage ? "h-screen overflow-hidden" : "min-h-screen"} bg-background flex flex-col antialiased text-foreground font-sans`}>
 
       {!isPrintPage && (
         <TopNavbar
@@ -56,7 +56,7 @@ export default function TablesModuleLayout({ children }) {
           </main>
         ) : (
           <main className="flex-1 overflow-y-auto p-4">
-            <div className="mx-auto max-w-6xl bg-white border border-zinc-200 p-6 rounded-xl shadow-xs">
+            <div className="mx-auto max-w-6xl bg-surface border border-border p-6 rounded-xl shadow-xs">
               {children}
             </div>
           </main>

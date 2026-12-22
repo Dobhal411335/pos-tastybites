@@ -30,7 +30,7 @@ export default function TopNavbar({ onMenuToggle }) {
   };
 
   return (
-    <header className="print:hidden sticky top-0 z-40 h-16 border-b border-stone-200 bg-[#F7F7F7]">
+    <header className="print:hidden sticky top-0 z-40 h-16 border-b border-border bg-header-bg">
       <div className="grid h-full grid-cols-[280px_1fr_auto] items-center px-5">
         {/* LEFT */}
         <div className="flex items-center gap-4">
@@ -52,7 +52,7 @@ export default function TopNavbar({ onMenuToggle }) {
               className="object-contain"
             />
 
-            <span className="print:hidden rounded-md bg-orange-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-orange-700">
+            <span className="print:hidden rounded-md bg-primary-soft px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary">
               Admin
             </span>
           </Link>
@@ -67,37 +67,37 @@ export default function TopNavbar({ onMenuToggle }) {
         <div className="flex items-center justify-end gap-3">
           <Link
             href="/admin/dashboard"
-            className="group hidden xl:flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-2 shadow-sm transition hover:border-orange-300 hover:bg-orange-50"
+            className="group hidden xl:flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-2 shadow-sm transition hover:border-primary/40 hover:bg-primary-soft"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-100 group-hover:bg-orange-500">
-              <LayoutDashboard className="h-5 w-5 text-orange-600 group-hover:text-white" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-soft group-hover:bg-primary">
+              <LayoutDashboard className="h-5 w-5 text-primary group-hover:text-primary-foreground" />
             </div>
 
             <div className="leading-tight">
-              <p className="text-[11px] uppercase tracking-wide text-stone-500">
+              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                 Navigation
               </p>
 
-              <p className="text-sm font-semibold text-stone-900">
+              <p className="text-sm font-semibold text-foreground">
                 Back to Dashboard
               </p>
             </div>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-2 shadow-sm">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100">
-              <UserCircle className="h-5 w-5 text-orange-600" />
+          <div className="hidden lg:flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft">
+              <UserCircle className="h-5 w-5 text-primary" />
             </div>
 
             <div className="leading-tight">
-              <p className="text-xs text-zinc-500">Administrator</p>
+              <p className="text-xs text-muted-foreground">Administrator</p>
 
-              <p className="text-sm font-semibold text-zinc-900">
+              <p className="text-sm font-semibold text-foreground">
                 {adminUser?.name || "System Admin"}
               </p>
             </div>
 
-            <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">
+            <Badge className="bg-success-soft text-success hover:bg-success-soft">
               Online
             </Badge>
           </div>
@@ -106,7 +106,7 @@ export default function TopNavbar({ onMenuToggle }) {
             variant="ghost"
             size="icon"
             onClick={handleLogout}
-            className="lg:hidden text-red-600"
+            className="lg:hidden text-destructive"
           >
             <LogOut className="h-5 w-5" />
           </Button>
@@ -114,7 +114,7 @@ export default function TopNavbar({ onMenuToggle }) {
           <Button
             variant="destructive"
             onClick={handleLogout}
-            className="hidden lg:flex h-12 gap-2 rounded-xl px-5 text-white bg-red-500 hover:bg-red-600"
+            className="hidden lg:flex h-12 gap-2 rounded-xl px-5 bg-destructive text-destructive-foreground hover:bg-destructive-hover"
           >
             <LogOut className="h-4 w-4" />
             Logout

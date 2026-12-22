@@ -81,10 +81,10 @@ function printJobSeatLabel(metadata, seatFilter) {
 
 const STATUS_STYLES = {
   QUEUED: "bg-amber-100 text-amber-800 border-amber-200",
-  PRINTING: "bg-blue-100 text-blue-800 border-blue-200",
+  PRINTING: "bg-secondary-soft text-blue-800 border-secondary/35",
   PRINTED: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  FAILED: "bg-red-100 text-red-800 border-red-200",
-  CANCELLED: "bg-zinc-100 text-zinc-600 border-zinc-200",
+  FAILED: "bg-destructive-soft text-red-800 border-destructive/35",
+  CANCELLED: "bg-zinc-100 text-zinc-600 border-border",
 };
 
 const PRINT_TYPE_LABELS = {
@@ -229,14 +229,14 @@ export default function PrintJobDetailPage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
 
   if (!data?.job) {
     return (
-      <div className="p-8 text-center text-zinc-500">
+      <div className="p-8 text-center text-muted-foreground">
         <p className="text-sm">Print job not found.</p>
         <div className="mt-4">
           <Button variant="outline" size="sm" onClick={() => router.push("/sales/print-jobs")}>
@@ -302,7 +302,7 @@ export default function PrintJobDetailPage() {
         : order;
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] bg-zinc-50 p-4">
+    <div className="min-h-[calc(100vh-8rem)] bg-surface-muted p-4">
       <div className="max-w-6xl mx-auto space-y-4">
         {/* Navigation & Header */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -310,14 +310,14 @@ export default function PrintJobDetailPage() {
             <Button
               variant="ghost"
               size="sm"
-              className="text-zinc-500 hover:text-zinc-900 -ml-2"
+              className="text-muted-foreground hover:text-zinc-900 -ml-2"
               onClick={() => router.push("/sales/print-jobs")}
             >
               <ArrowLeft className="w-4 h-4 mr-1" />
               Print Jobs
             </Button>
             <div className="h-4 w-px bg-zinc-300" />
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-muted-foreground">
               Job <span className="font-mono text-zinc-800">#{String(job._id).slice(-6)}</span>
             </span>
           </div>
@@ -332,7 +332,7 @@ export default function PrintJobDetailPage() {
             {isReprint && (
               <Badge
                 variant="outline"
-                className="text-xs border-orange-200 text-orange-700 bg-orange-50 font-medium"
+                className="text-xs border-primary/35 text-primary bg-primary-soft font-medium"
               >
                 Reprint
               </Badge>
@@ -342,9 +342,9 @@ export default function PrintJobDetailPage() {
 
         {/* Reprint Parent Notice */}
         {job.parentPrintJobId && (
-          <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-xs text-orange-800 flex items-center justify-between gap-2">
+          <div className="bg-primary-soft border border-primary/35 rounded-lg p-3 text-xs text-orange-800 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Info className="w-4 h-4 text-orange-600 shrink-0" />
+              <Info className="w-4 h-4 text-primary shrink-0" />
               <span>
                 This print job is a reprint of original job{" "}
                 <span className="font-mono font-semibold">
@@ -353,7 +353,7 @@ export default function PrintJobDetailPage() {
                 .
               </span>
             </div>
-            <Button asChild variant="outline" size="sm" className="h-7 text-xs bg-white text-orange-700 border-orange-300">
+            <Button asChild variant="outline" size="sm" className="h-7 text-xs bg-surface text-primary border-primary/35">
               <Link href={`/sales/print-jobs/${typeof job.parentPrintJobId === "object" ? job.parentPrintJobId._id : job.parentPrintJobId}`}>
                 View Original
                 <ExternalLink className="w-3 h-3 ml-1" />
@@ -367,10 +367,10 @@ export default function PrintJobDetailPage() {
           {/* Left Column: Details & Actions & Order Summary */}
           <div className="lg:col-span-6 space-y-4">
             {/* Job Information Card */}
-            <div className="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs space-y-4">
+            <div className="bg-surface border border-border rounded-xl p-4 shadow-xs space-y-4">
               <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
-                <h2 className="font-semibold text-zinc-900 text-sm flex items-center gap-2">
-                  <Printer className="w-4 h-4 text-orange-500" />
+                <h2 className="font-semibold text-foreground text-sm flex items-center gap-2">
+                  <Printer className="w-4 h-4 text-primary" />
                   Print Job Information
                 </h2>
                 <button
@@ -388,29 +388,29 @@ export default function PrintJobDetailPage() {
                 {isStaffPerformance ? (
                   <>
                     <div className="flex justify-between items-center">
-                      <dt className="text-zinc-500">Employee</dt>
-                      <dd className="font-semibold text-zinc-900">
+                      <dt className="text-muted-foreground">Employee</dt>
+                      <dd className="font-semibold text-foreground">
                         {job.metadata?.employeeName || employeeLabel(job.requestedBy) || "—"}
                       </dd>
                     </div>
                     {job.metadata?.date && (
                       <div className="flex justify-between items-center">
-                        <dt className="text-zinc-500">Report Date</dt>
+                        <dt className="text-muted-foreground">Report Date</dt>
                         <dd className="font-medium text-zinc-800">{job.metadata.date}</dd>
                       </div>
                     )}
                   </>
                 ) : (
                   <div className="flex justify-between items-center">
-                    <dt className="text-zinc-500">Order Number</dt>
-                    <dd className="font-semibold text-zinc-900">#{orderNumber}</dd>
+                    <dt className="text-muted-foreground">Order Number</dt>
+                    <dd className="font-semibold text-foreground">#{orderNumber}</dd>
                   </div>
                 )}
 
                 {(job.metadata?.isSplitReceipt || seatFilter.filter) && (
                   <div className="flex justify-between items-start gap-3">
-                    <dt className="text-zinc-500 shrink-0">Split Slip</dt>
-                    <dd className="font-medium text-zinc-900 text-right">
+                    <dt className="text-muted-foreground shrink-0">Split Slip</dt>
+                    <dd className="font-medium text-foreground text-right">
                       {job.metadata?.splitIndex && job.metadata?.splitTotal
                         ? `${job.metadata.splitIndex}/${job.metadata.splitTotal}`
                         : job.metadata?.isSplitReceipt && job.metadata?.splitName
@@ -426,7 +426,7 @@ export default function PrintJobDetailPage() {
                             : " · Table"
                           : ""}
                       {job.metadata.splitAmount != null && (
-                        <span className="block text-[11px] text-zinc-500 font-normal">
+                        <span className="block text-[11px] text-muted-foreground font-normal">
                           ${(Number(job.metadata.splitAmount) || 0).toFixed(2)}
                           {job.metadata.splitMethod
                             ? ` · ${job.metadata.splitMethod}`
@@ -438,7 +438,7 @@ export default function PrintJobDetailPage() {
                 )}
 
                 <div className="flex justify-between items-center">
-                  <dt className="text-zinc-500">Print Type</dt>
+                  <dt className="text-muted-foreground">Print Type</dt>
                   <dd className="font-medium text-zinc-800">
                     {job.metadata?.isSplitReceipt
                       ? job.metadata.splitIndex && job.metadata.splitTotal
@@ -449,15 +449,15 @@ export default function PrintJobDetailPage() {
                 </div>
 
                 <div className="flex justify-between items-center">
-                  <dt className="text-zinc-500">Target Station</dt>
+                  <dt className="text-muted-foreground">Target Station</dt>
                   <dd className="font-medium text-zinc-800">
                     {printerTargetLabel(job.printerTarget)}
                   </dd>
                 </div>
 
                 <div className="flex justify-between items-center">
-                  <dt className="text-zinc-500">Configured Printer</dt>
-                  <dd className="font-medium text-zinc-900 text-right">
+                  <dt className="text-muted-foreground">Configured Printer</dt>
+                  <dd className="font-medium text-foreground text-right">
                     {printer?.name ? (
                       <div>
                         <span>{printer.name}</span>
@@ -475,7 +475,7 @@ export default function PrintJobDetailPage() {
 
                 {printer?.connectionType && (
                   <div className="flex justify-between items-center">
-                    <dt className="text-zinc-500 flex items-center gap-1">
+                    <dt className="text-muted-foreground flex items-center gap-1">
                       {printer.connectionType === "USB" ? (
                         <Usb className="w-3.5 h-3.5 text-zinc-400" />
                       ) : (
@@ -492,7 +492,7 @@ export default function PrintJobDetailPage() {
                 )}
 
                 <div className="flex justify-between items-center">
-                  <dt className="text-zinc-500 flex items-center gap-1">
+                  <dt className="text-muted-foreground flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-zinc-400" />
                     Created At
                   </dt>
@@ -503,7 +503,7 @@ export default function PrintJobDetailPage() {
 
                 {job.startedAt && (
                   <div className="flex justify-between items-center">
-                    <dt className="text-zinc-500">Started At</dt>
+                    <dt className="text-muted-foreground">Started At</dt>
                     <dd className="text-zinc-700">
                       {formatTimeWithSecondsInRestaurantTz(job.startedAt)}
                     </dd>
@@ -512,7 +512,7 @@ export default function PrintJobDetailPage() {
 
                 {job.printedAt && (
                   <div className="flex justify-between items-center">
-                    <dt className="text-zinc-500">Printed At</dt>
+                    <dt className="text-muted-foreground">Printed At</dt>
                     <dd className="font-medium text-emerald-700">
                       {`${formatDateShortInRestaurantTz(job.printedAt)}, ${formatTimeWithSecondsInRestaurantTz(job.printedAt)}`}
                     </dd>
@@ -520,14 +520,14 @@ export default function PrintJobDetailPage() {
                 )}
 
                 <div className="flex justify-between items-center">
-                  <dt className="text-zinc-500">Print Attempts</dt>
-                  <dd className="font-mono font-medium text-zinc-900">
+                  <dt className="text-muted-foreground">Print Attempts</dt>
+                  <dd className="font-mono font-medium text-foreground">
                     {job.attemptCount || 0}
                   </dd>
                 </div>
 
                 <div className="flex justify-between items-center">
-                  <dt className="text-zinc-500">Requested By</dt>
+                  <dt className="text-muted-foreground">Requested By</dt>
                   <dd className="text-zinc-800">
                     {employeeLabel(job.requestedBy) || serverName || "—"}
                   </dd>
@@ -535,11 +535,11 @@ export default function PrintJobDetailPage() {
 
                 {(tableNoDisplay || seatLabel) && (
                   <div className="flex justify-between items-center gap-3">
-                    <dt className="text-zinc-500 shrink-0">
+                    <dt className="text-muted-foreground shrink-0">
                       {seatLabel ? "Table / Seat" : "Table"}
                     </dt>
                     <dd className="text-right">
-                      <span className="inline-flex max-w-full flex-wrap items-center justify-end gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-900">
+                      <span className="inline-flex max-w-full flex-wrap items-center justify-end gap-1 rounded-md border border-sky-200 bg-secondary-soft px-2 py-0.5 text-xs font-bold text-sky-900">
                         {tableNoDisplay ? (
                           <span>Table {tableNoDisplay}</span>
                         ) : null}
@@ -549,7 +549,7 @@ export default function PrintJobDetailPage() {
                         {seatLabel ? <span>{seatLabel}</span> : null}
                       </span>
                       {job.metadata?.floorName ? (
-                        <span className="mt-0.5 block text-[11px] font-normal text-zinc-500">
+                        <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
                           {job.metadata.floorName}
                         </span>
                       ) : null}
@@ -560,8 +560,8 @@ export default function PrintJobDetailPage() {
 
               {/* Error Callout if Failed */}
               {job.errorMessage && (
-                <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg p-2.5 text-xs text-red-700">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                <div className="flex items-start gap-2 bg-destructive-soft border border-destructive/35 rounded-lg p-2.5 text-xs text-destructive">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-destructive mt-0.5" />
                   <div>
                     <span className="font-semibold block">Print Error:</span>
                     <span>{job.errorMessage}</span>
@@ -572,7 +572,7 @@ export default function PrintJobDetailPage() {
               {/* Primary Action Buttons */}
               <div className="pt-2 flex flex-col sm:flex-row gap-2">
                 <Button
-                  className="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-medium"
+                  className="flex-1 bg-primary hover:bg-primary-hover text-white font-medium"
                   disabled={busy || reprinting}
                   onClick={() => setShowReprintConfirm(true)}
                 >
@@ -583,7 +583,7 @@ export default function PrintJobDetailPage() {
                 {job.status === "FAILED" && (
                   <Button
                     variant="outline"
-                    className="text-red-700 border-red-200 hover:bg-red-50"
+                    className="text-destructive border-destructive/35 hover:bg-destructive-soft"
                     disabled={busy || reprinting}
                     onClick={handleRetry}
                   >
@@ -600,9 +600,9 @@ export default function PrintJobDetailPage() {
 
             {/* Related Staff Performance Summary Card */}
             {isStaffPerformance && staffSummary && (
-              <div className="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs space-y-3">
+              <div className="bg-surface border border-border rounded-xl p-4 shadow-xs space-y-3">
                 <div className="flex items-center justify-between border-b border-zinc-100 pb-2.5">
-                  <h3 className="font-semibold text-zinc-900 text-sm">
+                  <h3 className="font-semibold text-foreground text-sm">
                     Performance Summary
                     {job.metadata?.employeeName ? ` (${job.metadata.employeeName})` : ""}
                   </h3>
@@ -615,12 +615,12 @@ export default function PrintJobDetailPage() {
 
                 {staffSummary.pay && (
                   <div className="space-y-1 text-xs text-zinc-600">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       Attendance &amp; Pay
                     </p>
                     <div className="flex justify-between">
                       <span>Hours Worked</span>
-                      <span className="font-medium text-zinc-900">
+                      <span className="font-medium text-foreground">
                         {staffSummary.pay.hours ?? 0} hrs (Reg {staffSummary.pay.regularHours ?? 0} / OT{" "}
                         {staffSummary.pay.overtimeHours ?? 0})
                       </span>
@@ -637,7 +637,7 @@ export default function PrintJobDetailPage() {
                       <span>Tips Earned</span>
                       <span>${(Number(staffSummary.pay.earnedTips) || 0).toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between font-bold text-zinc-900 border-t border-zinc-200 pt-1 text-sm">
+                    <div className="flex justify-between font-bold text-foreground border-t border-border pt-1 text-sm">
                       <span>Total Due</span>
                       <span>${(Number(staffSummary.pay.totalPayDueToday) || 0).toFixed(2)}</span>
                     </div>
@@ -646,18 +646,18 @@ export default function PrintJobDetailPage() {
 
                 {staffSummary.salesSummary && (
                   <div className="space-y-1 text-xs text-zinc-600 border-t border-zinc-100 pt-2.5">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       Sales Summary
                     </p>
                     <div className="flex justify-between">
                       <span>Completed Orders</span>
-                      <span className="font-medium text-zinc-900">
+                      <span className="font-medium text-foreground">
                         {staffSummary.salesSummary.completedOrders ?? 0}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span>Tables Served</span>
-                      <span className="font-medium text-zinc-900">
+                      <span className="font-medium text-foreground">
                         {staffSummary.salesSummary.tablesServed ?? 0}
                       </span>
                     </div>
@@ -684,9 +684,9 @@ export default function PrintJobDetailPage() {
 
             {/* Related Order Summary Card */}
             {order && (
-              <div className="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs space-y-3">
+              <div className="bg-surface border border-border rounded-xl p-4 shadow-xs space-y-3">
                 <div className="flex items-center justify-between border-b border-zinc-100 pb-2.5">
-                  <h3 className="font-semibold text-zinc-900 text-sm">
+                  <h3 className="font-semibold text-foreground text-sm">
                     Order Summary (#{order.orderNumber})
                   </h3>
                   <Badge variant="outline" className="text-[10px] text-zinc-600">
@@ -705,10 +705,10 @@ export default function PrintJobDetailPage() {
                               {item.qty}x {item.name}
                             </span>
                             {item.size && item.size !== "Standard" && (
-                              <span className="text-zinc-500 ml-1">({item.size})</span>
+                              <span className="text-muted-foreground ml-1">({item.size})</span>
                             )}
                             {item.preparationStyle && (
-                              <span className="text-zinc-500 block text-[11px]">
+                              <span className="text-muted-foreground block text-[11px]">
                                 Style: {item.preparationStyle}
                               </span>
                             )}
@@ -800,7 +800,7 @@ export default function PrintJobDetailPage() {
                             <span>{discountLabel}</span>
                             <span>-${fin.discountTotal.toFixed(2)}</span>
                           </div>
-                          <div className="flex justify-between text-zinc-500">
+                          <div className="flex justify-between text-muted-foreground">
                             <span>Net Subtotal</span>
                             <span>
                               $
@@ -845,7 +845,7 @@ export default function PrintJobDetailPage() {
                           </div>
                         </>
                       )}
-                      <div className="flex justify-between font-bold text-zinc-900 border-t border-zinc-200 pt-1 text-sm">
+                      <div className="flex justify-between font-bold text-foreground border-t border-border pt-1 text-sm">
                         <span>Grand Total</span>
                         <span>
                           $
@@ -855,7 +855,7 @@ export default function PrintJobDetailPage() {
                         </span>
                       </div>
                       {order.paymentMethod && (
-                        <div className="flex justify-between text-[11px] text-zinc-500 pt-0.5">
+                        <div className="flex justify-between text-[11px] text-muted-foreground pt-0.5">
                           <span>Payment Method</span>
                           <span>{order.paymentMethod}</span>
                         </div>
@@ -863,7 +863,7 @@ export default function PrintJobDetailPage() {
                       {Array.isArray(order.paymentSplits) &&
                         order.paymentSplits.length > 0 && (
                           <div className="pt-2 space-y-1 border-t border-zinc-100 mt-1">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                               Payment Splits
                             </p>
                             {order.paymentSplits.map((split, idx) => (
@@ -899,7 +899,7 @@ export default function PrintJobDetailPage() {
           <div className="lg:col-span-6 flex flex-col items-center">
             <div className="w-full max-w-md space-y-2">
               <div className="flex items-center justify-between px-1">
-                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                   <Server className="w-3.5 h-3.5 text-zinc-400" />
                   Print Preview
                 </span>
@@ -909,8 +909,8 @@ export default function PrintJobDetailPage() {
               </div>
 
               {/* Thermal Receipt Sheet */}
-              <div className="bg-white border border-zinc-300 rounded-sm shadow-md overflow-hidden p-1 flex justify-center">
-                <div style={{ width: "80mm" }} className="bg-white">
+              <div className="bg-surface border border-zinc-300 rounded-sm shadow-md overflow-hidden p-1 flex justify-center">
+                <div style={{ width: "80mm" }} className="bg-surface">
                   {isStaffPerformance ? (
                     <StaffPerformanceReceipt
                       metadata={job.metadata || null}
@@ -975,8 +975,8 @@ export default function PrintJobDetailPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-zinc-900">
-              <Printer className="w-5 h-5 text-orange-500" />
+            <AlertDialogTitle className="flex items-center gap-2 text-foreground">
+              <Printer className="w-5 h-5 text-primary" />
               Print this ticket again?
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -984,32 +984,32 @@ export default function PrintJobDetailPage() {
                 <p>
                   A new print job will be queued for this order. The original print job record will remain unchanged for audit and history.
                 </p>
-                <div className="bg-zinc-50 border border-zinc-200 rounded-lg p-3 text-xs space-y-1.5 text-zinc-700 mt-2">
+                <div className="bg-surface-muted border border-border rounded-lg p-3 text-xs space-y-1.5 text-zinc-700 mt-2">
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">
+                    <span className="text-muted-foreground">
                       {isStaffPerformance ? "Employee:" : "Order:"}
                     </span>
-                    <span className="font-semibold text-zinc-900">
+                    <span className="font-semibold text-foreground">
                       {isStaffPerformance
                         ? job.metadata?.employeeName || orderNumber
                         : `#${orderNumber}`}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Type:</span>
-                    <span className="font-semibold text-zinc-900">
+                    <span className="text-muted-foreground">Type:</span>
+                    <span className="font-semibold text-foreground">
                       {PRINT_TYPE_LABELS[job.printType] || job.printType}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Target Station:</span>
-                    <span className="font-semibold text-zinc-900">
+                    <span className="text-muted-foreground">Target Station:</span>
+                    <span className="font-semibold text-foreground">
                       {printerTargetLabel(job.printerTarget)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-zinc-500">Original Job ID:</span>
-                    <span className="font-mono text-zinc-500 text-[11px]">{String(job._id)}</span>
+                    <span className="text-muted-foreground">Original Job ID:</span>
+                    <span className="font-mono text-muted-foreground text-[11px]">{String(job._id)}</span>
                   </div>
                 </div>
               </div>
@@ -1018,7 +1018,7 @@ export default function PrintJobDetailPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={reprinting}>Cancel</AlertDialogCancel>
             <Button
-              className="bg-orange-500 hover:bg-orange-600 text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
               disabled={reprinting}
               onClick={handleConfirmPrintAgain}
             >

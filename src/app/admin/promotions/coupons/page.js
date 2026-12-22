@@ -171,7 +171,7 @@ export default function CouponsConfigPage() {
         <div className="max-w-300 mx-auto space-y-8 pb-16 font-sans">
 
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>
                 Create Discount & Coupon Offer
@@ -186,17 +186,17 @@ export default function CouponsConfigPage() {
 
             {/* Form Section */}
             <div className="space-y-6">
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900">Coupon Details</CardTitle>
+                  <CardTitle className="text-[18px] font-bold text-foreground">Coupon Details</CardTitle>
                   <CardDescription className="text-[14px]">Configure the code, deduction, and validity.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-6 space-y-6">
 
                   {/* Code Input */}
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
-                      Discount Offer Coupon Code <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground">
+                      Discount Offer Coupon Code <span className="text-destructive">*</span>
                     </label>
                     <div className="relative">
                       <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-400" />
@@ -205,7 +205,7 @@ export default function CouponsConfigPage() {
                         placeholder="e.g. SUMMER25"
                         value={code}
                         onChange={(e) => setCode(e.target.value)}
-                        className="pl-10 h-11 text-[16px] bg-white uppercase font-mono font-bold tracking-wider"
+                        className="pl-10 h-11 text-[16px] bg-surface uppercase font-mono font-bold tracking-wider"
                       />
                     </div>
                   </div>
@@ -213,7 +213,7 @@ export default function CouponsConfigPage() {
                   {/* Date inputs */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div className="space-y-2 flex flex-col">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Start Date
                       </label>
                       <DatePicker
@@ -223,7 +223,7 @@ export default function CouponsConfigPage() {
                       />
                     </div>
                     <div className="space-y-2 flex flex-col">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         End Date
                       </label>
                       <DatePicker
@@ -236,22 +236,22 @@ export default function CouponsConfigPage() {
 
                   {/* Deduction Section */}
                   <div className="space-y-3 pt-2 border-t border-zinc-100">
-                    <label className="text-[14px] font-semibold text-zinc-900 mt-4 block">
-                      Deduction Type & Value <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground mt-4 block">
+                      Deduction Type & Value <span className="text-destructive">*</span>
                     </label>
                     <div className="flex flex-col sm:flex-row gap-6">
 
                       {/* Flat Amount Option */}
                       <div
                         onClick={() => setSelectedType("amount")}
-                        className={`flex-1 flex flex-col gap-3 p-4 rounded-xl border-2 cursor-pointer transition-colors ${selectedType === "amount" ? "border-[#F97316] bg-orange-50/30" : "border-zinc-200 hover:border-zinc-300 bg-white"
+                        className={`flex-1 flex flex-col gap-3 p-4 rounded-xl border-2 cursor-pointer transition-colors ${selectedType === "amount" ? "border-[#F97316] bg-orange-50/30" : "border-border hover:border-zinc-300 bg-surface"
                           }`}
                       >
                         <div className="flex items-center gap-2">
                           <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${selectedType === "amount" ? "border-[#F97316]" : "border-zinc-300"}`}>
                             {selectedType === "amount" && <div className="w-2 h-2 rounded-full bg-[#F97316]" />}
                           </div>
-                          <span className="text-[14px] font-bold text-zinc-900">Flat Amount ($)</span>
+                          <span className="text-[14px] font-bold text-foreground">Flat Amount ($)</span>
                         </div>
                         <Input
                           type="number"
@@ -263,21 +263,21 @@ export default function CouponsConfigPage() {
                             setAmountValue(e.target.value);
                             setSelectedType("amount");
                           }}
-                          className={`h-11 text-[16px] bg-white font-medium ${selectedType !== "amount" ? "opacity-50 cursor-pointer" : ""}`}
+                          className={`h-11 text-[16px] bg-surface font-medium ${selectedType !== "amount" ? "opacity-50 cursor-pointer" : ""}`}
                         />
                       </div>
 
                       {/* Percentage Option */}
                       <div
                         onClick={() => setSelectedType("percent")}
-                        className={`flex-1 flex flex-col gap-3 p-4 rounded-xl border-2 cursor-pointer transition-colors ${selectedType === "percent" ? "border-[#F97316] bg-orange-50/30" : "border-zinc-200 hover:border-zinc-300 bg-white"
+                        className={`flex-1 flex flex-col gap-3 p-4 rounded-xl border-2 cursor-pointer transition-colors ${selectedType === "percent" ? "border-[#F97316] bg-orange-50/30" : "border-border hover:border-zinc-300 bg-surface"
                           }`}
                       >
                         <div className="flex items-center gap-2">
                           <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${selectedType === "percent" ? "border-[#F97316]" : "border-zinc-300"}`}>
                             {selectedType === "percent" && <div className="w-2 h-2 rounded-full bg-[#F97316]" />}
                           </div>
-                          <span className="text-[14px] font-bold text-zinc-900">Percentage (%)</span>
+                          <span className="text-[14px] font-bold text-foreground">Percentage (%)</span>
                         </div>
                         <Input
                           type="number"
@@ -288,7 +288,7 @@ export default function CouponsConfigPage() {
                             setPercentValue(e.target.value);
                             setSelectedType("percent");
                           }}
-                          className={`h-11 text-[16px] bg-white font-medium ${selectedType !== "percent" ? "opacity-50 cursor-pointer" : ""}`}
+                          className={`h-11 text-[16px] bg-surface font-medium ${selectedType !== "percent" ? "opacity-50 cursor-pointer" : ""}`}
                         />
                       </div>
 
@@ -328,24 +328,24 @@ export default function CouponsConfigPage() {
           </form>
 
           {/* Coupon List Table */}
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden mt-8">
-            <CardHeader className="px-6 py-5 border-b border-zinc-200">
-              <CardTitle className="text-[16px] font-bold text-zinc-900">Coupon Offer Overview</CardTitle>
+          <Card className="shadow-sm border-border bg-surface overflow-hidden mt-8">
+            <CardHeader className="px-6 py-5 border-b border-border">
+              <CardTitle className="text-[16px] font-bold text-foreground">Coupon Offer Overview</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
-                <TableHeader className="bg-zinc-50">
+                <TableHeader className="bg-surface-muted">
                   <TableRow>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">
                       <div className="flex items-center gap-1 cursor-pointer hover:text-zinc-700">
                         <span>Promotion Code</span>
                         <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Discount Value</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Validity Period</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Status</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-right">Actions</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Discount Value</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Validity Period</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Status</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -365,8 +365,8 @@ export default function CouponsConfigPage() {
                       </TableRow>
                     ))
                   ) : coupons.length > 0 ? coupons.map((c) => (
-                    <TableRow key={c._id} className="h-16 hover:bg-zinc-50 transition-colors">
-                      <TableCell className="px-6 font-bold text-[15px] text-zinc-900 tracking-wide">
+                    <TableRow key={c._id} className="h-16 hover:bg-surface-muted transition-colors">
+                      <TableCell className="px-6 font-bold text-[15px] text-foreground tracking-wide">
                         {c.code}
                       </TableCell>
                       <TableCell className="px-6">
@@ -401,19 +401,19 @@ export default function CouponsConfigPage() {
                       <TableCell className="px-6 text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-40 bg-white">
+                          <DropdownMenuContent align="end" className="w-40 bg-surface">
                             <DropdownMenuItem
-                              className="text-[14px] font-medium text-blue-600 focus:bg-blue-500 focus:text-white cursor-pointer"
+                              className="text-[14px] font-medium text-secondary focus:bg-blue-500 focus:text-white cursor-pointer"
                               onClick={() => handleEditClick(c)}
                             >
                               <Pencil className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="text-[14px] font-medium text-red-600 focus:bg-red-500 focus:text-white cursor-pointer"
+                              className="text-[14px] font-medium text-destructive focus:bg-red-500 focus:text-white cursor-pointer"
                               onClick={() => handleDeleteClick(c._id)}
                             >
                               <Trash2 className="mr-2 h-4 w-4" /> Delete
@@ -424,7 +424,7 @@ export default function CouponsConfigPage() {
                     </TableRow>
                   )) : (
                     <TableRow>
-                      <TableCell colSpan={5} className="h-24 text-center text-zinc-500 text-[14px]">No coupons found.</TableCell>
+                      <TableCell colSpan={5} className="h-24 text-center text-muted-foreground text-[14px]">No coupons found.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>

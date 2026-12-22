@@ -50,11 +50,11 @@ function defaultStatusColor(status) {
     case "KOT":
     case "IN_KITCHEN":
     case "CONFIRMED":
-      return "bg-blue-100 text-blue-700 border-blue-200";
+      return "bg-secondary-soft text-secondary border-secondary/35";
     case "READY":
-      return "bg-sky-100 text-sky-700 border-sky-200";
+      return "bg-secondary-soft text-secondary border-sky-200";
     case "CANCELLED":
-      return "bg-red-100 text-red-700 border-red-200";
+      return "bg-destructive-soft text-destructive border-destructive/35";
     case "WAIVED":
       return "bg-slate-200 text-slate-800 border-slate-300";
     default:
@@ -69,7 +69,7 @@ function defaultPaymentColor(status) {
     case "PARTIAL":
       return "bg-amber-100 text-amber-800 border-amber-200";
     default:
-      return "bg-red-100 text-red-700 border-red-200";
+      return "bg-destructive-soft text-destructive border-destructive/35";
   }
 }
 
@@ -163,7 +163,7 @@ export default function OrderDetailsSidebar({
         label: "Close",
         onClick: onClose,
         className:
-          "h-10 rounded-xl border border-zinc-500 bg-orange-500 text-white hover:bg-orange-600 font-bold shadow-none",
+          "h-10 rounded-xl border border-zinc-500 bg-primary text-white hover:bg-primary-hover font-bold shadow-none",
       },
     ];
   }
@@ -178,35 +178,35 @@ export default function OrderDetailsSidebar({
       ) : null}
 
       <div
-        className={`fixed ${topOffsetClass} bottom-0 right-0 w-full max-w-[400px] xl:max-w-[450px] bg-white border-l border-zinc-200 shadow-2xl transition-transform duration-300 z-50 flex flex-col ${
+        className={`fixed ${topOffsetClass} bottom-0 right-0 w-full max-w-[400px] xl:max-w-[450px] bg-surface border-l border-border shadow-2xl transition-transform duration-300 z-50 flex flex-col ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {loading && !order ? (
           <div className="flex flex-1 flex-col">
-            <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50">
-              <h2 className="text-lg font-bold text-zinc-900">Order Details</h2>
+            <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-surface-muted">
+              <h2 className="text-lg font-bold text-foreground">Order Details</h2>
               <Button
                 variant="ghost"
                 size="icon"
-                className="rounded-md border border-zinc-500 bg-red-500 text-white hover:bg-red-600 hover:text-white shrink-0"
+                className="rounded-md border border-zinc-500 bg-destructive text-white hover:bg-destructive-hover hover:text-white shrink-0"
                 onClick={onClose}
               >
                 <X className="w-5 h-5" />
               </Button>
             </div>
             <div className="flex-1 flex items-center justify-center">
-              <Loader2 className="w-7 h-7 animate-spin text-orange-500" />
+              <Loader2 className="w-7 h-7 animate-spin text-primary" />
             </div>
           </div>
         ) : order ? (
           <>
             {/* Header */}
-            <div className="p-5 border-b border-zinc-100 flex justify-between items-start bg-zinc-50 shrink-0 gap-3">
+            <div className="p-5 border-b border-zinc-100 flex justify-between items-start bg-surface-muted shrink-0 gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <h2 className="text-xl font-bold text-zinc-900">
+                  <h2 className="text-xl font-bold text-foreground">
                     Order #{order.orderNumber}
                   </h2>
                   {order.isPriorDay ? (
@@ -241,7 +241,7 @@ export default function OrderDetailsSidebar({
                     ` · ${getOrderPartyLabel(order)}`}
                 </p>
                 {getPlacerName(order) ? (
-                  <p className="text-xs font-bold text-zinc-900 mt-1">
+                  <p className="text-xs font-bold text-foreground mt-1">
                     By {getPlacerName(order)}
                     {order.processedByRole ? ` (${order.processedByRole})` : ""}
                   </p>
@@ -250,7 +250,7 @@ export default function OrderDetailsSidebar({
               <Button
                 variant="ghost"
                 size="icon"
-                className="rounded-md border border-zinc-500 bg-red-500 text-white hover:bg-red-600 hover:text-white shrink-0"
+                className="rounded-md border border-zinc-500 bg-destructive text-white hover:bg-destructive-hover hover:text-white shrink-0"
                 onClick={onClose}
               >
                 <X className="w-5 h-5" />
@@ -265,7 +265,7 @@ export default function OrderDetailsSidebar({
                 </h3>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between gap-3 font-medium">
-                    <span className="text-zinc-500 shrink-0">Order Type</span>
+                    <span className="text-muted-foreground shrink-0">Order Type</span>
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider ${getOrderTypeBadgeClass(
                         order,
@@ -276,26 +276,26 @@ export default function OrderDetailsSidebar({
                   </div>
                   {shouldShowTable(order) && (
                     <div className="flex justify-between gap-3 font-medium">
-                      <span className="text-zinc-500">Table</span>
-                      <span className="text-zinc-900 font-bold">
+                      <span className="text-muted-foreground">Table</span>
+                      <span className="text-foreground font-bold">
                         {order.tableNo}
                       </span>
                     </div>
                   )}
                   {(order.partyName || order.guestName) && (
                     <div className="flex justify-between gap-3 font-medium">
-                      <span className="text-zinc-500 shrink-0">
+                      <span className="text-muted-foreground shrink-0">
                         {order.source === "STAFF" ? "Staff Member" : "Party"}
                       </span>
-                      <span className="text-zinc-900 font-bold text-right">
+                      <span className="text-foreground font-bold text-right">
                         {order.partyName || order.guestName}
                       </span>
                     </div>
                   )}
                   {isOnlineOrder && order.contactNumber ? (
                     <div className="flex justify-between gap-3 font-medium">
-                      <span className="text-zinc-500 shrink-0">Phone</span>
-                      <span className="text-zinc-900 font-bold tabular-nums text-right">
+                      <span className="text-muted-foreground shrink-0">Phone</span>
+                      <span className="text-foreground font-bold tabular-nums text-right">
                         {order.guestCountryCode
                           ? `${order.guestCountryCode} `
                           : ""}
@@ -305,16 +305,16 @@ export default function OrderDetailsSidebar({
                   ) : null}
                   {isOnlineOrder && order.guestEmail ? (
                     <div className="flex justify-between gap-3 font-medium">
-                      <span className="text-zinc-500 shrink-0">Email</span>
-                      <span className="text-zinc-900 font-bold text-right break-all">
+                      <span className="text-muted-foreground shrink-0">Email</span>
+                      <span className="text-foreground font-bold text-right break-all">
                         {order.guestEmail}
                       </span>
                     </div>
                   ) : null}
                   {isOnlineOrder && onlinePickup ? (
                     <div className="flex justify-between gap-3 font-medium">
-                      <span className="text-zinc-500 shrink-0">Pickup</span>
-                      <span className="text-sky-700 font-bold text-right">
+                      <span className="text-muted-foreground shrink-0">Pickup</span>
+                      <span className="text-secondary font-bold text-right">
                         {onlinePickup.label}
                         {onlinePickup.date ? ` · ${onlinePickup.date}` : ""}
                       </span>
@@ -344,7 +344,7 @@ export default function OrderDetailsSidebar({
                   <div
                     className={`rounded-xl border-2 px-4 py-3 flex justify-between items-center ${
                       orderStatusUpper === "WAIVED"
-                        ? "bg-slate-100 text-slate-800 border-slate-200"
+                        ? "bg-slate-100 text-slate-800 border-border"
                         : paymentBadgeClass
                           ? paymentBadgeClass(order.paymentStatus)
                           : defaultPaymentColor(order.paymentStatus)
@@ -360,8 +360,8 @@ export default function OrderDetailsSidebar({
                     </span>
                   </div>
                   {orderStatusUpper === "WAIVED" && order.waiveReason && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                    <div className="rounded-xl border border-border bg-surface-muted px-4 py-3">
+                      <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1">
                         Waive Reason
                       </span>
                       <p className="text-sm font-semibold text-slate-800 whitespace-pre-wrap">
@@ -370,7 +370,7 @@ export default function OrderDetailsSidebar({
                     </div>
                   )}
                   {order.paymentMethod && (
-                    <div className="flex justify-between text-zinc-500 font-medium">
+                    <div className="flex justify-between text-muted-foreground font-medium">
                       <span>Method</span>
                       <span className="text-zinc-800">
                         {order.paymentMethod}
@@ -390,7 +390,7 @@ export default function OrderDetailsSidebar({
                           >
                             <span className="truncate pr-2">
                               {split.name}
-                              <span className="text-zinc-500 font-medium">
+                              <span className="text-muted-foreground font-medium">
                                 {" "}
                                 ·{" "}
                                 {split.cardType
@@ -405,7 +405,7 @@ export default function OrderDetailsSidebar({
                         ))}
                       </div>
                     )}
-                  <div className="flex justify-between text-zinc-500 font-medium">
+                  <div className="flex justify-between text-muted-foreground font-medium">
                     <span>Tip</span>
                     <span className="text-zinc-800">
                       ${Number(order.tipAmount || 0).toFixed(2)}
@@ -418,7 +418,7 @@ export default function OrderDetailsSidebar({
 
               {/* Order Items grouped by Seat */}
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider mb-4">
+                <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4">
                   Order Items
                 </h3>
                 {(() => {
@@ -442,16 +442,16 @@ export default function OrderDetailsSidebar({
                         className="flex justify-between items-start gap-3"
                       >
                         <div className="flex gap-3 min-w-0">
-                          <span className="text-base font-black text-zinc-900 shrink-0">
+                          <span className="text-base font-black text-foreground shrink-0">
                             {item.qty}x
                           </span>
                           <div className="min-w-0">
-                            <span className="text-base font-bold text-zinc-900 block">
+                            <span className="text-base font-bold text-foreground block">
                               {item.productCode ? `${item.productCode} ` : ""}
                               {item.name}
                             </span>
                             {item.size && item.size !== "Standard" ? (
-                              <span className="text-sm mt-1 text-zinc-900 font-semibold block">
+                              <span className="text-sm mt-1 text-foreground font-semibold block">
                                 Variant: {item.size}
                               </span>
                             ) : null}
@@ -463,7 +463,7 @@ export default function OrderDetailsSidebar({
                                   key={`${line.kind}-${lineIdx}`}
                                   className={`text-sm mt-1 font-semibold block ${
                                     line.kind === "choice-sub-option"
-                                      ? "pl-6 text-sky-700"
+                                      ? "pl-6 text-secondary"
                                       : line.kind === "addon-choice-item" ||
                                           line.kind === "choice-item" ||
                                           line.kind === "custom-data-item"
@@ -474,8 +474,8 @@ export default function OrderDetailsSidebar({
                                               line.kind === "choice"
                                             ? "text-sky-900"
                                             : line.kind === "custom-extra"
-                                              ? "text-zinc-900"
-                                              : "text-zinc-900 italic"
+                                              ? "text-foreground"
+                                              : "text-foreground italic"
                                   }`}
                                 >
                                   {line.text}
@@ -495,25 +495,25 @@ export default function OrderDetailsSidebar({
                           </div>
                         </div>
                         <div className="shrink-0 text-right text-sm tabular-nums space-y-0.5 min-w-[7.5rem]">
-                          <div className="flex justify-between gap-3 text-zinc-500 font-semibold">
+                          <div className="flex justify-between gap-3 text-muted-foreground font-semibold">
                             <span>Base</span>
-                            <span className="text-zinc-900">
+                            <span className="text-foreground">
                               ${baseTotal.toFixed(2)}
                             </span>
                           </div>
-                          <div className="flex justify-between gap-3 text-zinc-500 font-semibold">
+                          <div className="flex justify-between gap-3 text-muted-foreground font-semibold">
                             <span>Tax</span>
-                            <span className="text-zinc-900">
+                            <span className="text-foreground">
                               ${taxTotal.toFixed(2)}
                             </span>
                           </div>
                           {choiceTotal > 0 ? (
-                            <div className="flex justify-between gap-3 text-orange-600 font-semibold">
+                            <div className="flex justify-between gap-3 text-primary font-semibold">
                               <span>Choices</span>
                               <span>+${choiceTotal.toFixed(2)}</span>
                             </div>
                           ) : null}
-                          <div className="flex justify-between gap-3 border-t border-zinc-200 pt-0.5 text-base font-bold text-zinc-900">
+                          <div className="flex justify-between gap-3 border-t border-border pt-0.5 text-base font-bold text-foreground">
                             <span>Total</span>
                             <span>${grandTotal.toFixed(2)}</span>
                           </div>
@@ -534,7 +534,7 @@ export default function OrderDetailsSidebar({
                     <div>
                       {seatGroups.map((group, gIdx) => (
                         <div key={group.seatNumber ?? `table-${gIdx}`}>
-                          {gIdx > 0 ? <hr className="my-4 border-zinc-200" /> : null}
+                          {gIdx > 0 ? <hr className="my-4 border-border" /> : null}
                           <p className="text-xs font-extrabold uppercase tracking-widest text-indigo-600 mb-2.5">
                             {formatSeatLabel(group.seatNumber)}
                           </p>
@@ -611,15 +611,15 @@ export default function OrderDetailsSidebar({
 
                 return (
                   <div className="space-y-2 text-sm">
-                    <div className="flex justify-between text-zinc-500 font-medium">
+                    <div className="flex justify-between text-muted-foreground font-medium">
                       <span className="text-zinc-800">Subtotal</span>
-                      <span className="text-zinc-900">
+                      <span className="text-foreground">
                         ${(order.subTotal || 0).toFixed(2)}
                       </span>
                     </div>
                     {Number(order.discountTotal || 0) > 0 && (
                       <>
-                        <div className="flex justify-between text-zinc-500 font-medium">
+                        <div className="flex justify-between text-muted-foreground font-medium">
                           <span className="text-emerald-700">
                             {discountLabel}
                           </span>
@@ -627,9 +627,9 @@ export default function OrderDetailsSidebar({
                             -${Number(order.discountTotal).toFixed(2)}
                           </span>
                         </div>
-                        <div className="flex justify-between text-zinc-500 font-medium">
+                        <div className="flex justify-between text-muted-foreground font-medium">
                           <span className="text-zinc-800">Net Subtotal</span>
-                          <span className="text-zinc-900">
+                          <span className="text-foreground">
                             $
                             {Math.max(
                               0,
@@ -643,47 +643,47 @@ export default function OrderDetailsSidebar({
                     {(Number(order.taxTotal || 0) > 0 ||
                       (Number(order.discountTotal || 0) > 0 &&
                         totalHstRate > 0)) && (
-                      <div className="flex justify-between text-zinc-500 font-medium">
+                      <div className="flex justify-between text-muted-foreground font-medium">
                         <span className="text-zinc-800">{hstLabel}</span>
-                        <span className="text-zinc-900">
+                        <span className="text-foreground">
                           ${(order.taxTotal || 0).toFixed(2)}
                         </span>
                       </div>
                     )}
                     {Number(order.serviceChargeTotal || 0) > 0 && (
-                      <div className="flex justify-between text-zinc-500 font-medium">
+                      <div className="flex justify-between text-muted-foreground font-medium">
                         <span className="text-zinc-800">
                           {order.serviceChargeName || "Service Charge"}
                         </span>
-                        <span className="text-zinc-900">
+                        <span className="text-foreground">
                           ${Number(order.serviceChargeTotal).toFixed(2)}
                         </span>
                       </div>
                     )}
                     {Number(order.tipAmount || 0) > 0 && (
                       <>
-                        <div className="flex justify-between text-zinc-500 font-medium">
+                        <div className="flex justify-between text-muted-foreground font-medium">
                           <span className="text-zinc-800">Order Total</span>
-                          <span className="text-zinc-900">
+                          <span className="text-foreground">
                             ${Number(order.totalAmount || 0).toFixed(2)}
                           </span>
                         </div>
-                        <div className="flex justify-between text-zinc-500 font-medium">
+                        <div className="flex justify-between text-muted-foreground font-medium">
                           <span className="text-zinc-800">
                             Tip{order.tipMethod ? ` (${order.tipMethod})` : ""}
                           </span>
-                          <span className="text-zinc-900">
+                          <span className="text-foreground">
                             ${Number(order.tipAmount || 0).toFixed(2)}
                           </span>
                         </div>
                       </>
                     )}
-                    <div className="flex justify-between text-lg font-bold text-zinc-900 pt-2 border-t border-zinc-200 mt-2">
+                    <div className="flex justify-between text-lg font-bold text-foreground pt-2 border-t border-border mt-2">
                       <span className="text-zinc-800">Total</span>
                       <span>${getOrderGrandTotal(order).toFixed(2)}</span>
                     </div>
                     {order.paymentMethod && (
-                      <div className="flex justify-between text-xs text-zinc-500 pt-1 border-t border-zinc-100">
+                      <div className="flex justify-between text-xs text-muted-foreground pt-1 border-t border-zinc-100">
                         <span>Payment Method</span>
                         <span className="font-medium text-zinc-700">
                           {order.paymentMethod}
@@ -724,7 +724,7 @@ export default function OrderDetailsSidebar({
             </div>
 
             {/* Footer: 2 buttons per row */}
-            <div className="p-3.5 border-t border-zinc-300 shrink-0 bg-white">
+            <div className="p-3.5 border-t border-zinc-300 shrink-0 bg-surface">
               <div className="grid grid-cols-2 gap-2">
                 {allActions.map((act, idx) => {
                   const Icon = act.icon;

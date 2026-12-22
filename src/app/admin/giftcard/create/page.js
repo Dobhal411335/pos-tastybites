@@ -174,7 +174,7 @@ export default function GiftcardsConfigPage() {
         <div className="max-w-300 mx-auto space-y-8 pb-16 font-sans">
 
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
             <div>
               <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>
                 {editingId ? "Edit Gift Card" : "Create Tasty Bites Gift Card"}
@@ -189,16 +189,16 @@ export default function GiftcardsConfigPage() {
 
             {/* Form Details Section */}
             <div className="lg:col-span-8 space-y-6">
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[18px] font-bold text-zinc-900">Gift Card Configuration</CardTitle>
+                  <CardTitle className="text-[18px] font-bold text-foreground">Gift Card Configuration</CardTitle>
                   <CardDescription className="text-[14px]">Define code prefixes, validity, and monetary value.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-6 space-y-6">
 
                   {/* Giftcard Name */}
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
+                    <label className="text-[14px] font-semibold text-foreground">
                       Gift Card Name
                     </label>
                     <div className="relative">
@@ -208,7 +208,7 @@ export default function GiftcardsConfigPage() {
                         placeholder="e.g. Welcome Gift"
                         value={giftcardName}
                         onChange={(e) => setGiftcardName(e.target.value.toUpperCase())}
-                        className="pl-10 h-11 text-[16px] bg-white font-medium"
+                        className="pl-10 h-11 text-[16px] bg-surface font-medium"
                       />
                     </div>
                   </div>
@@ -216,7 +216,7 @@ export default function GiftcardsConfigPage() {
                   {/* Validity */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div className="space-y-2 flex flex-col">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Valid From
                       </label>
                       <DatePicker
@@ -226,7 +226,7 @@ export default function GiftcardsConfigPage() {
                       />
                     </div>
                     <div className="space-y-2 flex flex-col">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Valid Until
                       </label>
                       <DatePicker
@@ -240,8 +240,8 @@ export default function GiftcardsConfigPage() {
                   {/* Value */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Amount Value ($) <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Amount Value ($) <span className="text-destructive">*</span>
                       </label>
                       <Input
                         type="number"
@@ -249,7 +249,7 @@ export default function GiftcardsConfigPage() {
                         placeholder="0.00"
                         value={discountValue}
                         onChange={(e) => setDiscountValue(e.target.value)}
-                        className="h-11 text-[16px] bg-white font-medium"
+                        className="h-11 text-[16px] bg-surface font-medium"
                       />
                     </div>
                   </div>
@@ -260,17 +260,17 @@ export default function GiftcardsConfigPage() {
 
             {/* Sidebar Batch Generation */}
             <div className="lg:col-span-4 flex flex-col gap-6">
-              <Card className="shadow-sm border-zinc-200 bg-white">
+              <Card className="shadow-sm border-border bg-surface">
                 <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                  <CardTitle className="text-[16px] font-bold text-zinc-900">
+                  <CardTitle className="text-[16px] font-bold text-foreground">
                     {editingId ? "Batch Card Count" : "Batch Options"}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6 space-y-4">
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900 flex justify-between">
+                    <label className="text-[14px] font-semibold text-foreground flex justify-between">
                       <span>{editingId ? "Total Cards" : "Number to Generate"}</span>
-                      <span className="text-zinc-500 font-normal">{stickerCount}</span>
+                      <span className="text-muted-foreground font-normal">{stickerCount}</span>
                     </label>
                     <input
                       type="range"
@@ -318,20 +318,20 @@ export default function GiftcardsConfigPage() {
           </form>
 
           {/* Giftcard Overview table */}
-          <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden mt-8">
-            <CardHeader className="px-6 py-5 border-b border-zinc-200 flex flex-row items-center justify-between">
-              <CardTitle className="text-[16px] font-bold text-zinc-900">Giftcard Overview</CardTitle>
+          <Card className="shadow-sm border-border bg-surface overflow-hidden mt-8">
+            <CardHeader className="px-6 py-5 border-b border-border flex flex-row items-center justify-between">
+              <CardTitle className="text-[16px] font-bold text-foreground">Giftcard Overview</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
-                <TableHeader className="bg-zinc-50">
+                <TableHeader className="bg-surface-muted">
                   <TableRow>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6">Batch Name & Details</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Value</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Validity Period</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Export</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Status</TableHead>
-                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Actions</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6">Batch Name & Details</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Value</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Validity Period</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Export</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Status</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -364,13 +364,13 @@ export default function GiftcardsConfigPage() {
                       </TableRow>
                     ))
                   ) : giftcards.length > 0 ? giftcards.map((g) => (
-                    <TableRow key={g._id} className="h-16 hover:bg-zinc-50 transition-colors">
+                    <TableRow key={g._id} className="h-16 hover:bg-surface-muted transition-colors">
                       <TableCell className="px-6">
                         <div className="flex flex-col">
-                          <span className="font-mono font-bold text-[15px] text-zinc-900 tracking-wide flex items-center gap-2">
+                          <span className="font-mono font-bold text-[15px] text-foreground tracking-wide flex items-center gap-2">
                             <Gift className="w-4 h-4 text-[#F97316]" /> {g.name || "Gift Card Batch"}
                           </span>
-                          <span className="text-[13px] text-zinc-500">{g.count} Card{g.count > 1 ? "s" : ""} generated on {new Date(g.createdAt).toLocaleDateString()}</span>
+                          <span className="text-[13px] text-muted-foreground">{g.count} Card{g.count > 1 ? "s" : ""} generated on {new Date(g.createdAt).toLocaleDateString()}</span>
                         </div>
                       </TableCell>
                       <TableCell className="px-6 text-center font-bold text-[15px] text-[#F97316]">
@@ -398,7 +398,7 @@ export default function GiftcardsConfigPage() {
                           onClick={() => router.push(`/admin/giftcard/create/print/${g._id}`)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-100 text-zinc-700 hover:bg-zinc-200 rounded-md text-[13px] font-semibold transition-all cursor-pointer"
                         >
-                          <Download className="h-4 w-4 text-zinc-500" />
+                          <Download className="h-4 w-4 text-muted-foreground" />
                           <span>PDFs ({g.count})</span>
                         </button>
                       </TableCell>
@@ -424,19 +424,19 @@ export default function GiftcardsConfigPage() {
                       <TableCell className="px-6 text-center">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 border text-zinc-500 hover:text-zinc-900 cursor-pointer">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 border text-muted-foreground hover:text-zinc-900 cursor-pointer">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-40 bg-white">
+                          <DropdownMenuContent align="end" className="w-40 bg-surface">
                             <DropdownMenuItem
-                              className="text-[14px] font-medium text-blue-600 focus:bg-blue-500 focus:text-white cursor-pointer"
+                              className="text-[14px] font-medium text-secondary focus:bg-blue-500 focus:text-white cursor-pointer"
                               onClick={() => handleEditClick(g)}
                             >
                               <Edit className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="text-[14px] font-medium text-red-600 focus:bg-red-500 focus:text-white cursor-pointer"
+                              className="text-[14px] font-medium text-destructive focus:bg-red-500 focus:text-white cursor-pointer"
                               onClick={() => handleDeleteClick(g._id)}
                             >
                               <Trash2 className="mr-2 h-4 w-4" /> Delete
@@ -447,7 +447,7 @@ export default function GiftcardsConfigPage() {
                     </TableRow>
                   )) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-24 text-center text-zinc-500 text-[14px]">No giftcards found.</TableCell>
+                      <TableCell colSpan={6} className="h-24 text-center text-muted-foreground text-[14px]">No giftcards found.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -455,8 +455,8 @@ export default function GiftcardsConfigPage() {
               
               {/* Pagination Controls */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-between px-6 py-4 border-t border-zinc-200 bg-zinc-50">
-                  <p className="text-[13px] text-zinc-500 font-medium">
+                <div className="flex items-center justify-between px-6 py-4 border-t border-border bg-surface-muted">
+                  <p className="text-[13px] text-muted-foreground font-medium">
                     Showing Page {currentPage} of {totalPages}
                   </p>
                   <div className="flex gap-2">

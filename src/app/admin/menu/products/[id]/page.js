@@ -504,7 +504,7 @@ export default function ProductDetailsConfigPage() {
         <main className="flex-1 overflow-y-auto p-4">
           <div className="max-w-300 mx-auto space-y-8">
             {/* Top Header & Back Button */}
-            <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-zinc-200 pb-5">
+            <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-4 border-b border-border pb-5">
               <div>
                 <h1 className="text-[32px] font-bold leading-tight" style={{ color: PALETTE.ink }}>
                   Product Configuration
@@ -513,7 +513,7 @@ export default function ProductDetailsConfigPage() {
                   Configure pricing, available sizes, addons, and tax overrides.
                 </p>
               </div>
-              <Button variant="outline" asChild className="h-10 px-4 font-semibold text-[15px] gap-2 hover:bg-zinc-50 border-zinc-200 text-zinc-700">
+              <Button variant="outline" asChild className="h-10 px-4 font-semibold text-[15px] gap-2 hover:bg-surface-muted border-border text-zinc-700">
                 <Link href="/admin/menu/products">
                   <ArrowLeft className="w-5 h-5" />
                   Back To Products
@@ -526,43 +526,43 @@ export default function ProductDetailsConfigPage() {
               <div className="lg:col-span-8 space-y-6">
 
                 {/* Basic Info Card */}
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">Basic Information</CardTitle>
+                    <CardTitle className="text-[18px] font-bold text-foreground">Basic Information</CardTitle>
                     <CardDescription className="text-[14px]">Update the description for {product?.name}.</CardDescription>
                   </CardHeader>
                   <CardContent className="p-6 space-y-5">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                       <div className="md:col-span-4 space-y-2">
-                        <label className="text-[14px] font-semibold text-zinc-900">
+                        <label className="text-[14px] font-semibold text-foreground">
                           Product Name (Read-Only)
                         </label>
                         <Input
                           disabled
-                          className="h-11 text-[16px] bg-zinc-50 cursor-not-allowed"
+                          className="h-11 text-[16px] bg-surface-muted cursor-not-allowed"
                           value={product?.name || ""}
                         />
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Product Type <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Product Type <span className="text-destructive">*</span>
                       </label>
                       <Select value={productType || undefined} onValueChange={setProductType}>
-                        <SelectTrigger className="h-11 text-[16px] bg-white w-full">
+                        <SelectTrigger className="h-11 text-[16px] bg-surface w-full">
                           <SelectValue placeholder="Select product type" />
                         </SelectTrigger>
-                        <SelectContent className="bg-white">
+                        <SelectContent className="bg-surface">
                           <SelectItem value="KITCHEN">For Kitchen Item</SelectItem>
                           <SelectItem value="BAR">Bar / Counter</SelectItem>
                         </SelectContent>
                       </Select>
-                      <p className="text-[12px] text-zinc-500">
+                      <p className="text-[12px] text-muted-foreground">
                         Controls whether this item routes to the kitchen KOT or bar/counter ticket.
                       </p>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Product Description
                       </label>
                       <textarea
@@ -570,7 +570,7 @@ export default function ProductDetailsConfigPage() {
                         placeholder="Describe the product..."
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        className="w-full h-auto bg-white border border-zinc-200 rounded-md p-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316] focus:border-transparent transition-shadow"
+                        className="w-full h-auto bg-surface border border-border rounded-md p-3 text-[16px] focus:outline-none focus:ring-2 focus:ring-[#F97316] focus:border-transparent transition-shadow"
                       />
                     </div>
                     
@@ -579,7 +579,7 @@ export default function ProductDetailsConfigPage() {
                         placeholder="Section title (e.g. Style of Preparation)"
                         value={preparationStyleLabel}
                         onChange={(e) => setPreparationStyleLabel(e.target.value)}
-                        className="h-10 text-[14px] font-semibold text-zinc-900 bg-white border-zinc-200"
+                        className="h-10 text-[14px] font-semibold text-foreground bg-surface border-border"
                       />
                       {preparationStyles.map((style, index) => (
                         <div key={index} className="flex items-center gap-3">
@@ -591,7 +591,7 @@ export default function ProductDetailsConfigPage() {
                               newStyles[index] = e.target.value;
                               setPreparationStyles(newStyles);
                             }}
-                            className="flex-1 h-11 bg-white border-zinc-200"
+                            className="flex-1 h-11 bg-surface border-border"
                           />
                           {index === preparationStyles.length - 1 ? (
                             <Button 
@@ -613,7 +613,7 @@ export default function ProductDetailsConfigPage() {
                                 newStyles.splice(index, 1);
                                 setPreparationStyles(newStyles);
                               }}
-                              className="h-11 w-11 shrink-0 text-red-500 hover:text-red-600 hover:bg-red-50 border-zinc-200"
+                              className="h-11 w-11 shrink-0 text-destructive hover:text-red-600 hover:bg-destructive-soft border-border"
                             >
                               <Trash className="h-4 w-4" />
                             </Button>
@@ -625,9 +625,9 @@ export default function ProductDetailsConfigPage() {
                 </Card>
 
               
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">Dressing Options</CardTitle>
+                    <CardTitle className="text-[18px] font-bold text-foreground">Dressing Options</CardTitle>
                     <CardDescription className="text-[14px]">
                       Add product-level dressing groups with max selection limits. Customers can pick options across all variants.
                     </CardDescription>
@@ -640,26 +640,26 @@ export default function ProductDetailsConfigPage() {
                   </CardContent>
                 </Card>
 
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">Custom Data</CardTitle>
+                    <CardTitle className="text-[18px] font-bold text-foreground">Custom Data</CardTitle>
                     <CardDescription className="text-[14px]">
                       Add a named group and its option names. Customers pick one option (radio).
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
                     {customData.length === 0 && (
-                      <p className="text-[13px] text-zinc-500">
+                      <p className="text-[13px] text-muted-foreground">
                         No custom data groups. Add one for name → options (single select).
                       </p>
                     )}
                     {customData.map((group, groupIndex) => (
                       <div
                         key={`custom-data-group-${groupIndex}`}
-                        className="space-y-4 border border-zinc-200 rounded-xl p-4 bg-white"
+                        className="space-y-4 border border-border rounded-xl p-4 bg-surface"
                       >
                         <div className="flex items-center justify-between gap-3">
-                          <label className="text-[14px] font-semibold text-zinc-900">
+                          <label className="text-[14px] font-semibold text-foreground">
                             Custom Data
                           </label>
                           <Button
@@ -670,7 +670,7 @@ export default function ProductDetailsConfigPage() {
                                 customData.filter((_, i) => i !== groupIndex),
                               );
                             }}
-                            className="h-9 px-3 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                            className="h-9 px-3 shrink-0 text-destructive hover:text-red-700 hover:bg-destructive-soft"
                             aria-label="Delete custom data group"
                           >
                             <Trash2 className="w-4 h-4 mr-1.5" />
@@ -686,10 +686,10 @@ export default function ProductDetailsConfigPage() {
                             next[groupIndex] = { ...next[groupIndex], name: e.target.value };
                             setCustomData(next);
                           }}
-                          className="h-11 text-[15px] bg-white rounded-full px-5"
+                          className="h-11 text-[15px] bg-surface rounded-full px-5"
                         />
                         <div className="space-y-3">
-                          <label className="text-[14px] font-semibold text-zinc-900">
+                          <label className="text-[14px] font-semibold text-foreground">
                             Options
                           </label>
                           <div className="grid grid-cols-2 gap-3">
@@ -709,7 +709,7 @@ export default function ProductDetailsConfigPage() {
                                     next[groupIndex] = { ...next[groupIndex], subChoices };
                                     setCustomData(next);
                                   }}
-                                  className="h-10 text-[14px] bg-white rounded-full px-4"
+                                  className="h-10 text-[14px] bg-surface rounded-full px-4"
                                 />
                                 {(group.subChoices || []).length > 1 && (
                                   <Button
@@ -722,7 +722,7 @@ export default function ProductDetailsConfigPage() {
                                       next[groupIndex] = { ...next[groupIndex], subChoices };
                                       setCustomData(next);
                                     }}
-                                    className="h-10 w-10 p-0 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                    className="h-10 w-10 p-0 shrink-0 text-destructive hover:text-red-700 hover:bg-destructive-soft"
                                     aria-label="Delete option"
                                   >
                                     <Trash2 className="w-4 h-4" />
@@ -778,9 +778,9 @@ export default function ProductDetailsConfigPage() {
                   </CardContent>
                 </Card>
 
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">Choice Option</CardTitle>
+                    <CardTitle className="text-[18px] font-bold text-foreground">Choice Option</CardTitle>
                     <CardDescription className="text-[14px]">
                       Add named choice groups and their selectable sub-choices.
                     </CardDescription>
@@ -795,9 +795,9 @@ export default function ProductDetailsConfigPage() {
                 </Card>
 
                 {/* Pricing, Size, Addons Card */}
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">Pricing & Sizes</CardTitle>
+                    <CardTitle className="text-[18px] font-bold text-foreground">Pricing & Sizes</CardTitle>
                     <CardDescription className="text-[14px]">Configure pricing variations and link available addons.</CardDescription>
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
@@ -806,8 +806,8 @@ export default function ProductDetailsConfigPage() {
                         <div key={index} className="border border-zinc-100 p-4 rounded-md bg-zinc-50/50 space-y-4">
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                           <div className="space-y-2">
-                            <label className="text-[14px] font-semibold text-zinc-900">
-                              Price Amount ($) <span className="text-red-500">*</span>
+                            <label className="text-[14px] font-semibold text-foreground">
+                              Price Amount ($) <span className="text-destructive">*</span>
                             </label>
                             <Input
                               type="number"
@@ -819,12 +819,12 @@ export default function ProductDetailsConfigPage() {
                                 newVariants[index].price = e.target.value;
                                 setVariants(newVariants);
                               }}
-                              className="h-11 text-[16px] bg-white font-medium"
+                              className="h-11 text-[16px] bg-surface font-medium"
                             />
                           </div>
 
                           <div className="space-y-2">
-                            <label className="text-[14px] font-semibold text-zinc-900">
+                            <label className="text-[14px] font-semibold text-foreground">
                               Size Option
                             </label>
                             <div className="flex gap-2">
@@ -836,10 +836,10 @@ export default function ProductDetailsConfigPage() {
                                   setVariants(newVariants);
                                 }}
                               >
-                                <SelectTrigger className="h-11 text-[16px] bg-white flex-1">
+                                <SelectTrigger className="h-11 text-[16px] bg-surface flex-1">
                                   <SelectValue placeholder="Select Size" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                                <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                                   {sizesList.map((sz, idx) => (
                                     <SelectItem key={idx} value={sz}>{sz}</SelectItem>
                                   ))}
@@ -849,7 +849,7 @@ export default function ProductDetailsConfigPage() {
                                 type="button"
                                 onClick={() => setIsSizeModalOpen(true)}
                                 variant="outline"
-                                className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-zinc-200"
+                                className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-border"
                               >
                                 <Plus className="h-5 w-5" />
                               </Button>
@@ -857,7 +857,7 @@ export default function ProductDetailsConfigPage() {
                                 type="button"
                                 variant="outline"
                                 onClick={() => handleDeleteVariant(index)}
-                                className="h-11 w-11 p-0 shrink-0 text-red-500 hover:text-red-700 border-red-200 hover:bg-red-50"
+                                className="h-11 w-11 p-0 shrink-0 text-destructive hover:text-red-700 border-destructive/35 hover:bg-destructive-soft"
                               >
                                 <Trash2 className="h-5 w-5" />
                               </Button>
@@ -866,7 +866,7 @@ export default function ProductDetailsConfigPage() {
                           </div>
 
                           <div className="space-y-2">
-                            <label className="text-[14px] font-semibold text-zinc-900">
+                            <label className="text-[14px] font-semibold text-foreground">
                               Ingredients
                             </label>
                             <div className="flex gap-2">
@@ -874,10 +874,10 @@ export default function ProductDetailsConfigPage() {
                                 key={`variant-ing-${index}-${(variant.ingredients || []).length}`}
                                 onValueChange={(val) => addIngredientToVariant(index, val)}
                               >
-                                <SelectTrigger className="h-11 text-[16px] bg-white flex-1">
+                                <SelectTrigger className="h-11 text-[16px] bg-surface flex-1">
                                   <SelectValue placeholder="Select ingredient" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                                <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                                   {ingredientsList.map((ing, idx) => (
                                     <SelectItem key={idx} value={ing}>{ing}</SelectItem>
                                   ))}
@@ -887,7 +887,7 @@ export default function ProductDetailsConfigPage() {
                                 type="button"
                                 onClick={() => setIsIngredientModalOpen(true)}
                                 variant="outline"
-                                className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-zinc-200"
+                                className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-border"
                               >
                                 <Plus className="h-5 w-5" />
                               </Button>
@@ -897,13 +897,13 @@ export default function ProductDetailsConfigPage() {
                                 {(variant.ingredients || []).map((ing) => (
                                   <Badge
                                     key={ing}
-                                    className="bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-50 pl-2.5 pr-1 py-1 gap-1 font-medium"
+                                    className="bg-primary-soft text-orange-800 border border-primary/35 hover:bg-primary-soft pl-2.5 pr-1 py-1 gap-1 font-medium"
                                   >
                                     {ing}
                                     <button
                                       type="button"
                                       onClick={() => removeIngredientFromVariant(index, ing)}
-                                      className="ml-0.5 rounded-full p-0.5 hover:bg-orange-100"
+                                      className="ml-0.5 rounded-full p-0.5 hover:bg-primary-soft"
                                       aria-label={`Remove ${ing}`}
                                     >
                                       <X className="h-3 w-3" />
@@ -950,17 +950,17 @@ export default function ProductDetailsConfigPage() {
 
                     <div className="space-y-2 pt-6 border-t border-zinc-100">
                       <div className="space-y-4 pt-6 border-t border-zinc-100">
-                        <label className="text-[16px] underline font-semibold text-zinc-900 block">
+                        <label className="text-[16px] underline font-semibold text-foreground block">
                           Link Addons
                         </label>
                         {addons.map((addon, index) => (
                           <div key={index} className="border border-zinc-100 p-4 rounded-md bg-zinc-50/50 space-y-4 justify-center">
                             <div className="flex flex-col md:flex-row gap-4 md:items-end w-full">
                             <div className="space-y-2 w-full md:w-36 shrink-0">
-                              <label className="text-[13px] font-semibold text-zinc-900 flex items-center gap-2 whitespace-nowrap">
+                              <label className="text-[13px] font-semibold text-foreground flex items-center gap-2 whitespace-nowrap">
                                 Price Amount ($)
                                 {addon.fromCategory && (
-                                  <Badge className="bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-50 text-[10px] uppercase tracking-wide">
+                                  <Badge className="bg-primary-soft text-primary border-primary/35 hover:bg-primary-soft text-[10px] uppercase tracking-wide">
                                     Category
                                   </Badge>
                                 )}
@@ -975,11 +975,11 @@ export default function ProductDetailsConfigPage() {
                                   newAddons[index].price = e.target.value;
                                   setAddons(newAddons);
                                 }}
-                                className="h-11 text-[16px] bg-white w-full"
+                                className="h-11 text-[16px] bg-surface w-full"
                               />
                             </div>
                             <div className="space-y-2 flex-1 min-w-0">
-                              <label className="text-[13px] font-semibold text-zinc-900 block">Addon Selection</label>
+                              <label className="text-[13px] font-semibold text-foreground block">Addon Selection</label>
                               <div className="flex gap-2 w-full">
                                 <Select
                                   value={addon.name || ""}
@@ -990,10 +990,10 @@ export default function ProductDetailsConfigPage() {
                                   }}
                                   disabled={addon.fromCategory}
                                 >
-                                  <SelectTrigger className="h-11 text-[16px] bg-white flex-1 min-w-0 w-full">
+                                  <SelectTrigger className="h-11 text-[16px] bg-surface flex-1 min-w-0 w-full">
                                     <SelectValue placeholder="Select Addon" />
                                   </SelectTrigger>
-                                  <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                                  <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                                     {addonsList.map((ad, idx) => (
                                       <SelectItem key={idx} value={ad}>{ad}</SelectItem>
                                     ))}
@@ -1003,7 +1003,7 @@ export default function ProductDetailsConfigPage() {
                                   type="button"
                                   onClick={() => setIsAddonModalOpen(true)}
                                   variant="outline"
-                                  className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-zinc-200"
+                                  className="h-11 w-11 p-0 shrink-0 text-zinc-600 hover:text-zinc-900 border-border"
                                 >
                                   <Plus className="h-5 w-5" />
                                 </Button>
@@ -1012,7 +1012,7 @@ export default function ProductDetailsConfigPage() {
                                   variant="outline"
                                   onClick={() => handleDeleteAddon(index)}
                                   disabled={addon.fromCategory}
-                                  className="h-11 w-11 p-0 shrink-0 text-red-500 hover:text-red-700 border-red-200 hover:bg-red-50 disabled:opacity-40"
+                                  className="h-11 w-11 p-0 shrink-0 text-destructive hover:text-red-700 border-destructive/35 hover:bg-destructive-soft disabled:opacity-40"
                                 >
                                   <Trash2 className="h-5 w-5" />
                                 </Button>
@@ -1047,18 +1047,18 @@ export default function ProductDetailsConfigPage() {
 
               {/* Right Column (Sidebar Settings) */}
               <div className="lg:col-span-4 space-y-6">
-                <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-zinc-900">Tax & Media</CardTitle>
+                    <CardTitle className="text-[18px] font-bold text-foreground">Tax & Media</CardTitle>
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
                     <div className="space-y-3">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Applicable Taxes / Fees
                       </label>
                       {availableTaxes.length > 0 ? (
                         <div className="space-y-4">
-                          <div className="p-3 bg-orange-50 border border-orange-100 rounded-md">
+                          <div className="p-3 bg-primary-soft border border-orange-100 rounded-md">
                             <p className="text-[13px] text-orange-800 font-medium">
                               {availableTaxes.length} active tax{availableTaxes.length !== 1 ? 'es' : ''} will be automatically applied to this product.
                             </p>
@@ -1067,9 +1067,9 @@ export default function ProductDetailsConfigPage() {
                             {availableTaxes.map((tax) => (
                               <div
                                 key={tax._id}
-                                className="flex items-center justify-between p-3 rounded-md border border-zinc-200 bg-zinc-50"
+                                className="flex items-center justify-between p-3 rounded-md border border-border bg-surface-muted"
                               >
-                                <span className="text-[14px] font-medium text-zinc-900">{tax.name}</span>
+                                <span className="text-[14px] font-medium text-foreground">{tax.name}</span>
                                 <span className="text-[13px] font-bold text-zinc-600">
                                   {tax.type === "percent" || tax.type === "Percent" ? `${tax.value}%` : `$${tax.value.toFixed(2)}`}
                                 </span>
@@ -1078,9 +1078,9 @@ export default function ProductDetailsConfigPage() {
                           </div>
                         </div>
                       ) : (
-                        <div className="p-4 rounded-md border border-zinc-200 bg-zinc-50 text-center">
-                          <p className="text-[13px] text-zinc-500">No taxes configured.</p>
-                          <Link href="/admin/tax/details" className="text-[13px] text-blue-600 font-medium hover:underline mt-1 block">
+                        <div className="p-4 rounded-md border border-border bg-surface-muted text-center">
+                          <p className="text-[13px] text-muted-foreground">No taxes configured.</p>
+                          <Link href="/admin/tax/details" className="text-[13px] text-secondary font-medium hover:underline mt-1 block">
                             Configure Taxes
                           </Link>
                         </div>
@@ -1089,11 +1089,11 @@ export default function ProductDetailsConfigPage() {
 
                     {serviceTax && (
                       <div className="space-y-3">
-                        <label className="text-[14px] font-semibold text-zinc-900">
+                        <label className="text-[14px] font-semibold text-foreground">
                           Server Charge
                         </label>
-                        <div className="flex items-center justify-between p-3 rounded-md border border-zinc-200 bg-zinc-50">
-                          <span className="text-[14px] font-medium text-zinc-900">
+                        <div className="flex items-center justify-between p-3 rounded-md border border-border bg-surface-muted">
+                          <span className="text-[14px] font-medium text-foreground">
                             {serviceTax.name || "Server Charge"}
                           </span>
                           <span className="text-[13px] font-bold text-zinc-600">
@@ -1107,10 +1107,10 @@ export default function ProductDetailsConfigPage() {
                     )}
 
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Online menu image
                       </label>
-                      <p className="text-[12px] text-zinc-500">
+                      <p className="text-[12px] text-muted-foreground">
                         Used on the public / online menu only.
                       </p>
                       <input
@@ -1140,7 +1140,7 @@ export default function ProductDetailsConfigPage() {
                         ) : (
                           <>
                             <div className="h-10 w-10 rounded-full bg-zinc-100 group-hover:bg-orange-100 flex items-center justify-center transition-colors">
-                              <ImageIcon className="h-5 w-5 text-zinc-500 group-hover:text-[#F97316]" />
+                              <ImageIcon className="h-5 w-5 text-muted-foreground group-hover:text-[#F97316]" />
                             </div>
                             <span className="text-[13px] font-medium text-zinc-600 group-hover:text-zinc-900">Click to upload online image</span>
                           </>
@@ -1149,10 +1149,10 @@ export default function ProductDetailsConfigPage() {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
+                      <label className="text-[14px] font-semibold text-foreground">
                         Sales POS image
                       </label>
-                      <p className="text-[12px] text-zinc-500">
+                      <p className="text-[12px] text-muted-foreground">
                         Shown only on Sales create-order tiles and list cards.
                       </p>
                       <input
@@ -1185,7 +1185,7 @@ export default function ProductDetailsConfigPage() {
                         ) : (
                           <>
                             <div className="h-10 w-10 rounded-full bg-zinc-100 group-hover:bg-orange-100 flex items-center justify-center transition-colors">
-                              <ImageIcon className="h-5 w-5 text-zinc-500 group-hover:text-[#F97316]" />
+                              <ImageIcon className="h-5 w-5 text-muted-foreground group-hover:text-[#F97316]" />
                             </div>
                             <span className="text-[13px] font-medium text-zinc-600 group-hover:text-zinc-900">
                               Click to upload sales image
@@ -1212,26 +1212,26 @@ export default function ProductDetailsConfigPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-8">
 
               {/* Table 1: Product Configs */}
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
-                <CardHeader className="px-6 py-5 border-b border-zinc-200">
-                  <CardTitle className="text-[16px] font-bold text-zinc-900">Active Configurations</CardTitle>
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
+                <CardHeader className="px-6 py-5 border-b border-border">
+                  <CardTitle className="text-[16px] font-bold text-foreground">Active Configurations</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   <Table>
-                    <TableHeader className="bg-zinc-50">
+                    <TableHeader className="bg-surface-muted">
                       <TableRow>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 w-[40%]">Size</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Price</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Status</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Actions</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 w-[40%]">Size</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Price</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Status</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {variants.length > 0 ? variants.map((det, index) => (
-                        <TableRow key={index} className="h-16 hover:bg-zinc-50 transition-colors">
+                        <TableRow key={index} className="h-16 hover:bg-surface-muted transition-colors">
                           <TableCell className="px-6">
                             <div className="flex flex-col">
-                              <span className="text-[15px] font-semibold text-zinc-900">{det.size}</span>
+                              <span className="text-[15px] font-semibold text-foreground">{det.size}</span>
                               {serializeAddonChoiceOptions(det.choiceOptions).length > 0 && (
                                 <span className="text-[11px] text-zinc-400 mt-1">
                                   {serializeAddonChoiceOptions(det.choiceOptions).length} choice group(s)
@@ -1265,14 +1265,14 @@ export default function ProductDetailsConfigPage() {
                             </button>
                           </TableCell>
                           <TableCell className="px-6 text-center">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50" onClick={() => handleDeleteVariant(index)}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-red-700 hover:bg-destructive-soft" onClick={() => handleDeleteVariant(index)}>
                               <Trash className="h-4 w-4" />
                             </Button>
                           </TableCell>
                         </TableRow>
                       )) : (
                         <TableRow>
-                          <TableCell colSpan={4} className="h-24 text-center text-zinc-500 text-[14px]">No configurations found.</TableCell>
+                          <TableCell colSpan={4} className="h-24 text-center text-muted-foreground text-[14px]">No configurations found.</TableCell>
                         </TableRow>
                       )}
                     </TableBody>
@@ -1281,34 +1281,34 @@ export default function ProductDetailsConfigPage() {
               </Card>
 
               {/* Table 2: Addons */}
-              <Card className="shadow-sm border-zinc-200 bg-white overflow-hidden">
-                <CardHeader className="px-4 py-5 border-b border-zinc-200">
-                  <CardTitle className="text-[16px] font-bold text-zinc-900">Active Addons</CardTitle>
+              <Card className="shadow-sm border-border bg-surface overflow-hidden">
+                <CardHeader className="px-4 py-5 border-b border-border">
+                  <CardTitle className="text-[16px] font-bold text-foreground">Active Addons</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   <Table>
-                    <TableHeader className="bg-zinc-50">
+                    <TableHeader className="bg-surface-muted">
                       <TableRow>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 w-[40%]">Addon / Size</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Price</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Status</TableHead>
-                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-zinc-500 py-4 px-6 text-center">Actions</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 w-[40%]">Addon / Size</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Price</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Status</TableHead>
+                        <TableHead className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground py-4 px-6 text-center">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {addons.length > 0 ? addons.map((add, index) => (
-                        <TableRow key={index} className="h-16 hover:bg-zinc-50 transition-colors">
+                        <TableRow key={index} className="h-16 hover:bg-surface-muted transition-colors">
                           <TableCell className="px-4">
                             <div className="flex flex-col">
-                              <span className="text-[15px] font-semibold text-zinc-900 flex items-center gap-2">
+                              <span className="text-[15px] font-semibold text-foreground flex items-center gap-2">
                                 {add.name}
                                 {add.fromCategory && (
-                                  <Badge className="bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-50 text-[10px] uppercase tracking-wide">
+                                  <Badge className="bg-primary-soft text-primary border-primary/35 hover:bg-primary-soft text-[10px] uppercase tracking-wide">
                                     Category
                                   </Badge>
                                 )}
                               </span>
-                              <span className="text-[13px] text-zinc-500 mt-0.5">{add.size}</span>
+                              <span className="text-[13px] text-muted-foreground mt-0.5">{add.size}</span>
                               {serializeAddonChoiceOptions(add.choiceOptions).length > 0 && (
                                 <span className="text-[11px] text-zinc-400 mt-1">
                                   {serializeAddonChoiceOptions(add.choiceOptions).length} choice group(s)
@@ -1337,14 +1337,14 @@ export default function ProductDetailsConfigPage() {
                             </button>
                           </TableCell>
                           <TableCell className="px-6 text-center">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-40" onClick={() => handleDeleteAddon(index)} disabled={add.fromCategory}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-red-700 hover:bg-destructive-soft disabled:opacity-40" onClick={() => handleDeleteAddon(index)} disabled={add.fromCategory}>
                               <Trash className="h-4 w-4" />
                             </Button>
                           </TableCell>
                         </TableRow>
                       )) : (
                         <TableRow>
-                          <TableCell colSpan={4} className="h-24 text-center text-zinc-500 text-[14px]">No addons found.</TableCell>
+                          <TableCell colSpan={4} className="h-24 text-center text-muted-foreground text-[14px]">No addons found.</TableCell>
                         </TableRow>
                       )}
                     </TableBody>
@@ -1358,15 +1358,15 @@ export default function ProductDetailsConfigPage() {
               <DialogContent className="sm:max-w-106.25">
                 <form onSubmit={handleAddSizeSubmit}>
                   <DialogHeader>
-                    <DialogTitle className="text-[22px] font-bold text-zinc-900">Create Size Option</DialogTitle>
+                    <DialogTitle className="text-[22px] font-bold text-foreground">Create Size Option</DialogTitle>
                     <DialogDescription className="text-[15px]">
                       Add a new size that can be used for pricing variants.
                     </DialogDescription>
                   </DialogHeader>
                   <div className="py-6">
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Size Name <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Size Name <span className="text-destructive">*</span>
                       </label>
                       <Input
                         autoFocus
@@ -1395,14 +1395,14 @@ export default function ProductDetailsConfigPage() {
               <DialogContent className="sm:max-w-106.25">
                 <form onSubmit={handleAddAddonSubmit}>
                   <DialogHeader>
-                    <DialogTitle className="text-[22px] font-bold text-zinc-900">Create Addon</DialogTitle>
+                    <DialogTitle className="text-[22px] font-bold text-foreground">Create Addon</DialogTitle>
                     <DialogDescription className="text-[15px]">
                       Configure a new supplementary product addon.
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-2">
-                    <label className="text-[14px] font-semibold text-zinc-900">
-                      Addon Name <span className="text-red-500">*</span>
+                    <label className="text-[14px] font-semibold text-foreground">
+                      Addon Name <span className="text-destructive">*</span>
                     </label>
                     <Input
                       autoFocus
@@ -1430,15 +1430,15 @@ export default function ProductDetailsConfigPage() {
               <DialogContent className="sm:max-w-106.25">
                 <form onSubmit={handleAddIngredientSubmit}>
                   <DialogHeader>
-                    <DialogTitle className="text-[22px] font-bold text-zinc-900">Create Ingredient</DialogTitle>
+                    <DialogTitle className="text-[22px] font-bold text-foreground">Create Ingredient</DialogTitle>
                     <DialogDescription className="text-[15px]">
                       Add a new ingredient that can be linked to pricing variants and addons.
                     </DialogDescription>
                   </DialogHeader>
                   <div className="py-6">
                     <div className="space-y-2">
-                      <label className="text-[14px] font-semibold text-zinc-900">
-                        Ingredient Name <span className="text-red-500">*</span>
+                      <label className="text-[14px] font-semibold text-foreground">
+                        Ingredient Name <span className="text-destructive">*</span>
                       </label>
                       <Input
                         autoFocus

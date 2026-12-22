@@ -172,7 +172,7 @@ export default function UpdateProductPricePage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -194,7 +194,7 @@ export default function UpdateProductPricePage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 max-w-md bg-white border border-zinc-500 p-1 h-12 rounded-lg">
+          <TabsList className="grid w-full grid-cols-2 max-w-md bg-surface border border-zinc-500 p-1 h-12 rounded-lg">
             <TabsTrigger
               value="category"
               className="rounded-md font-bold text-[14px] data-[state=active]:bg-zinc-200 data-[state=active]:text-zinc-900"
@@ -211,14 +211,14 @@ export default function UpdateProductPricePage() {
 
           <TabsContent value="category" className="pt-6 space-y-4">
             <div className="space-y-2 max-w-md">
-              <label className="text-[14px] font-semibold text-zinc-900">
-                Category <span className="text-red-500">*</span>
+              <label className="text-[14px] font-semibold text-foreground">
+                Category <span className="text-destructive">*</span>
               </label>
               <Select value={categoryId} onValueChange={handleCategoryChange}>
                 <SelectTrigger className="h-11">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
-                <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                   {categories.map((cat) => (
                     <SelectItem key={cat._id} value={String(cat._id)}>
                       {cat.name}
@@ -227,7 +227,7 @@ export default function UpdateProductPricePage() {
                 </SelectContent>
               </Select>
               {categoryId && (
-                <p className="text-sm text-zinc-500">
+                <p className="text-sm text-muted-foreground">
                   {productsInCategory.length} product(s) in this category will be
                   updated.
                 </p>
@@ -238,14 +238,14 @@ export default function UpdateProductPricePage() {
           <TabsContent value="product" className="pt-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl">
               <div className="space-y-2">
-                <label className="text-[14px] font-semibold text-zinc-900">
-                  Category <span className="text-red-500">*</span>
+                <label className="text-[14px] font-semibold text-foreground">
+                  Category <span className="text-destructive">*</span>
                 </label>
                 <Select value={categoryId} onValueChange={handleCategoryChange}>
                   <SelectTrigger className="h-11">
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                  <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                     {categories.map((cat) => (
                       <SelectItem key={cat._id} value={String(cat._id)}>
                         {cat.name}
@@ -255,8 +255,8 @@ export default function UpdateProductPricePage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <label className="text-[14px] font-semibold text-zinc-900">
-                  Product <span className="text-red-500">*</span>
+                <label className="text-[14px] font-semibold text-foreground">
+                  Product <span className="text-destructive">*</span>
                 </label>
                 <Select
                   value={productId}
@@ -270,7 +270,7 @@ export default function UpdateProductPricePage() {
                       }
                     />
                   </SelectTrigger>
-                  <SelectContent className="bg-white max-h-60 overflow-y-auto">
+                  <SelectContent className="bg-surface max-h-60 overflow-y-auto">
                     {productsInCategory.map((product) => (
                       <SelectItem key={product._id} value={String(product._id)}>
                         {product.name}
@@ -284,8 +284,8 @@ export default function UpdateProductPricePage() {
         </Tabs>
 
         <div className="space-y-2 max-w-md">
-          <label className="text-[14px] font-semibold text-zinc-900">
-            Percent change (%) <span className="text-red-500">*</span>
+          <label className="text-[14px] font-semibold text-foreground">
+            Percent change (%) <span className="text-destructive">*</span>
           </label>
           <div className="relative">
             <Percent className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
@@ -298,24 +298,24 @@ export default function UpdateProductPricePage() {
               className="h-11 pl-9"
             />
           </div>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-muted-foreground">
             Positive = increase, negative = decrease by the same factor (so +10 then
             -10 restores the prior price). Applies to size/variant prices only.
           </p>
         </div>
 
         {previewProducts.length > 0 && (
-          <Card className="border-zinc-200 shadow-none max-w-3xl">
+          <Card className="border-border shadow-none max-w-3xl">
             <CardContent className="pt-6 space-y-3">
-              <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wide mb-4">
+              <h3 className="text-sm font-bold text-foreground uppercase tracking-wide mb-4">
                 Current prices preview
               </h3>
-              <div className="rounded-md border border-zinc-200 overflow-hidden">
+              <div className="rounded-md border border-border overflow-hidden">
                 <Table>
-                  <TableHeader className="bg-zinc-50">
+                  <TableHeader className="bg-surface-muted">
                     <TableRow>
-                      <TableHead className="font-semibold text-zinc-900 w-1/3">Product Name</TableHead>
-                      <TableHead className="font-semibold text-zinc-900">Sizes & Prices</TableHead>
+                      <TableHead className="font-semibold text-foreground w-1/3">Product Name</TableHead>
+                      <TableHead className="font-semibold text-foreground">Sizes & Prices</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -329,7 +329,7 @@ export default function UpdateProductPricePage() {
                             <div className="flex flex-wrap gap-x-4 gap-y-1">
                               {product.variants.map((v, i) => (
                                 <div key={i} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                                  <span className="text-zinc-500">{v.size || "Size"}:</span>
+                                  <span className="text-muted-foreground">{v.size || "Size"}:</span>
                                   <span className="font-medium text-zinc-800">${Number(v.price || 0).toFixed(2)}</span>
                                 </div>
                               ))}
@@ -376,7 +376,7 @@ export default function UpdateProductPricePage() {
           if (!open) setPendingPercent(null);
         }}
       >
-        <DialogContent className="rounded-3xl p-6 border-slate-100 shadow-xl bg-white max-w-md font-sans gap-0">
+        <DialogContent className="rounded-3xl p-6 border-slate-100 shadow-xl bg-surface max-w-md font-sans gap-0">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-xl font-semibold text-slate-800">
               Confirm Price Update
@@ -396,7 +396,7 @@ export default function UpdateProductPricePage() {
               variant="ghost"
               onClick={() => setIsConfirmOpen(false)}
               disabled={submitting}
-              className="h-11 rounded-xl border text-slate-600 hover:bg-slate-100 font-medium"
+              className="h-11 rounded-xl border text-slate-600 hover:bg-surface-muted font-medium"
             >
               Cancel
             </Button>

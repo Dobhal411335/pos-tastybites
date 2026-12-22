@@ -47,6 +47,7 @@ import {
   ChevronsRight,
   ChevronDown,
   Download,
+  Palette,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -215,6 +216,7 @@ const DASHBOARD_QUICK_LINKS = [
   { href: "/admin/tax", label: "Configure Tax And Fees", icon: Percent },
   { href: "/admin/users", label: "Master Admin Users", icon: UserPlus },
   { href: "/admin/settings", label: "System Settings", icon: Settings },
+  { href: "/admin/color-palette", label: "Color Palette", icon: Palette },
   { href: "/admin/downloads", label: "POS Downloads", icon: Download },
   { href: "/admin/stock", label: "Stock Control", icon: Boxes },
   { href: "/admin/web", label: "Web Console", icon: Globe },
@@ -332,11 +334,11 @@ export default function AdminDashboardPage() {
     restaurantHour < 12 ? "Morning" : restaurantHour < 17 ? "Afternoon" : "Evening";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 selection:bg-blue-100 antialiased font-sans">
+    <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-secondary-soft antialiased font-sans">
       {/* ──────────────────────────────────────────
           HEADER (Glassmorphic)
          ────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 border-b border-stone-300 bg-[#F7F6F3]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-border bg-header-bg/95 backdrop-blur-md">
         <div className="mx-auto flex h-18 max-w-360 items-center justify-between px-6 lg:px-8">
           {/* Left */}
           <div className="flex items-center gap-4">
@@ -356,11 +358,11 @@ export default function AdminDashboardPage() {
             <div className="hidden lg:block h-8 w-px bg-stone-300" />
 
             <div className="hidden lg:flex flex-col">
-              <span className="text-sm font-semibold text-zinc-900">
+              <span className="text-sm font-semibold text-foreground">
                 Restaurant Dashboard
               </span>
 
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-muted-foreground">
                 Manage your restaurant operations
               </span>
             </div>
@@ -375,15 +377,15 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-4">
             <NotificationBell />
 
-            <div className="hidden lg:flex items-center gap-3 rounded-xl border border-stone-300 bg-white px-3 py-2 shadow-sm">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100">
-                <UserCircle className="h-5 w-5 text-orange-600" />
+            <div className="hidden lg:flex items-center gap-3 rounded-xl border border-stone-300 bg-surface px-3 py-2 shadow-sm">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft">
+                <UserCircle className="h-5 w-5 text-primary" />
               </div>
 
               <div className="leading-tight">
-                <p className="text-xs text-zinc-500">Administrator</p>
+                <p className="text-xs text-muted-foreground">Administrator</p>
 
-                <p className="text-sm font-semibold text-zinc-900">
+                <p className="text-sm font-semibold text-foreground">
                   {adminUser?.name || "System Admin"}
                 </p>
               </div>
@@ -395,7 +397,7 @@ export default function AdminDashboardPage() {
             <Button
               variant="destructive"
               onClick={handleLogout}
-              className="hidden lg:flex h-12 gap-2 rounded-xl px-5 text-white bg-red-500 hover:bg-red-600"
+              className="hidden lg:flex h-12 gap-2 rounded-xl px-5 bg-destructive text-destructive-foreground hover:bg-destructive-hover"
             >
               <LogOut className="h-4 w-4" />
               Logout
@@ -413,15 +415,15 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2 mb-2">
-                <Badge className="bg-blue-50 text-blue-700 border-none hover:text-white px-3 py-1 text-xs font-bold uppercase tracking-widest shadow-sm">
+                <Badge className="bg-secondary-soft text-secondary border-none hover:text-white px-3 py-1 text-xs font-bold uppercase tracking-widest shadow-sm">
                   Dashboard Overview
                 </Badge>
               </div>
-              <h1 className="text-4xl md:text-5xl font-black tracking-tight text-slate-900 drop-shadow-sm">
+              <h1 className="text-4xl md:text-5xl font-black tracking-tight text-foreground drop-shadow-sm">
                 Good {greeting},{" "}
                 {adminUser?.name?.split(" ").slice(0, 3).join(" ") || ""}
               </h1>
-              <div className="flex items-center gap-3 pt-2 text-slate-500 font-medium text-sm">
+              <div className="flex items-center gap-3 pt-2 text-muted-foreground font-medium text-sm">
                 <CalendarDays className="w-4 h-4 text-blue-500" />
                 {formattedDate}
                 <span className="w-1.5 h-1.5 rounded-full bg-slate-300 mx-1"></span>
@@ -438,15 +440,15 @@ export default function AdminDashboardPage() {
              ────────────────────────────────────────── */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Orders KPI */}
-            <Card className="bg-white border border-slate-400 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden relative group">
+            <Card className="bg-surface border border-slate-400 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden relative group">
               <CardContent className="p-8 pb-4">
                 <div className="flex justify-between items-start z-10 relative">
                   <div>
-                    <div className="flex items-center gap-2 text-slate-500 font-bold tracking-wide uppercase text-xs mb-3">
-                      <ClipboardList className="w-4 h-4 text-orange-500" />{" "}
+                    <div className="flex items-center gap-2 text-muted-foreground font-bold tracking-wide uppercase text-xs mb-3">
+                      <ClipboardList className="w-4 h-4 text-primary" />{" "}
                       Today&apos;s Volume
                     </div>
-                    <div className="text-5xl font-black text-slate-900 tracking-tighter min-h-12 flex items-center">
+                    <div className="text-5xl font-black text-foreground tracking-tighter min-h-12 flex items-center">
                       {statsLoading ? (
                         <Loader2 className="w-8 h-8 animate-spin text-slate-300" />
                       ) : (
@@ -481,7 +483,7 @@ export default function AdminDashboardPage() {
                     <div className="text-slate-400 text-xs font-bold uppercase mb-1">
                       New
                     </div>
-                    <div className="text-slate-900 font-bold">
+                    <div className="text-foreground font-bold">
                       {stats.newCount}
                     </div>
                   </div>
@@ -490,7 +492,7 @@ export default function AdminDashboardPage() {
                     <div className="text-slate-400 text-xs font-bold uppercase mb-1">
                       Pending
                     </div>
-                    <div className="text-orange-600 font-bold">
+                    <div className="text-primary font-bold">
                       {stats.pending}
                     </div>
                   </div>
@@ -508,15 +510,15 @@ export default function AdminDashboardPage() {
             </Card>
 
             {/* Revenue KPI */}
-            <Card className="bg-white border border-slate-400 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden relative group">
+            <Card className="bg-surface border border-slate-400 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl overflow-hidden relative group">
               <CardContent className="p-8 pb-4">
                 <div className="flex justify-between items-start z-10 relative">
                   <div>
-                    <div className="flex items-center gap-2 text-slate-500 font-bold tracking-wide uppercase text-xs mb-3">
+                    <div className="flex items-center gap-2 text-muted-foreground font-bold tracking-wide uppercase text-xs mb-3">
                       <DollarSign className="w-4 h-4 text-emerald-500" />{" "}
                       Today&apos;s Revenue
                     </div>
-                    <div className="text-5xl font-black text-slate-900 tracking-tighter min-h-12 flex items-center">
+                    <div className="text-5xl font-black text-foreground tracking-tighter min-h-12 flex items-center">
                       {statsLoading ? (
                         <Loader2 className="w-8 h-8 animate-spin text-slate-300" />
                       ) : (
@@ -567,7 +569,7 @@ export default function AdminDashboardPage() {
                     <div className="text-slate-400 text-xs font-bold uppercase mb-1">
                       Taxes
                     </div>
-                    <div className="text-slate-900 font-bold">
+                    <div className="text-foreground font-bold">
                       {formatMoney(stats.taxes)}
                     </div>
                   </div>
@@ -576,7 +578,7 @@ export default function AdminDashboardPage() {
                     <div className="text-slate-400 text-xs font-bold uppercase mb-1">
                       Avg Order
                     </div>
-                    <div className="text-blue-600 font-bold">
+                    <div className="text-secondary font-bold">
                       {formatMoney(stats.avgOrder)}
                     </div>
                   </div>
@@ -601,7 +603,7 @@ export default function AdminDashboardPage() {
             <div className="space-y-10">
               <section>
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-black text-slate-900">
+                  <h2 className="text-2xl font-black text-foreground">
                     Dashboard Modules
                   </h2>
                 </div>
@@ -664,17 +666,17 @@ export default function AdminDashboardPage() {
               </section>
 
               {/* Remaining quick links */}
-              <section className="rounded-2xl border border-slate-400 bg-white p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+              <section className="rounded-2xl border border-slate-400 bg-surface p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
                 <div className="flex items-center justify-between gap-3 mb-6">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
                       <Boxes className="w-5 h-5 text-emerald-600" />
                     </div>
                     <div>
-                      <h2 className="text-xl font-black text-slate-900">
+                      <h2 className="text-xl font-black text-foreground">
                         Quick Links
                       </h2>
-                      <p className="text-sm text-slate-500 font-medium">
+                      <p className="text-sm text-muted-foreground font-medium">
                         Instant stock, menu, floor, and staff updates.
                       </p>
                     </div>
@@ -699,7 +701,7 @@ export default function AdminDashboardPage() {
               <Button
                 variant="ghost"
                 onClick={() => setActiveCategory(null)}
-                className="mb-6 px-2 text-white hover:underline border bg-orange-500 hover:bg-orange-600 flex items-center gap-2 font-bold"
+                className="mb-6 px-2 text-primary-foreground hover:underline border border-primary bg-primary hover:bg-primary-hover flex items-center gap-2 font-bold"
               >
                 <ChevronLeft className="w-5 h-5" /> Back to Modules
               </Button>
@@ -707,7 +709,7 @@ export default function AdminDashboardPage() {
               {activeCategory === "core" && (
                 <section>
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-2xl font-black text-slate-900">
+                    <h2 className="text-2xl font-black text-foreground">
                       Core Modules Menu Series
                     </h2>
                   </div>
@@ -785,6 +787,14 @@ export default function AdminDashboardPage() {
                       desc="Configure payment gateways, hardware peripherals, and receipt templates."
                     />
                     <ModuleCard
+                      href="/admin/color-palette"
+                      icon={Palette}
+                      color="orange"
+                      title="Color Palette"
+                      stat="Theme"
+                      desc="Customize global Admin & Sales POS colors with presets and live preview."
+                    />
+                    <ModuleCard
                       href="/admin/printers"
                       icon={Printer}
                       color="slate"
@@ -805,7 +815,7 @@ export default function AdminDashboardPage() {
               )}
               {activeCategory === "quick" && (
                 <section>
-                  <h2 className="text-2xl font-black text-slate-900 mb-6">
+                  <h2 className="text-2xl font-black text-foreground mb-6">
                     Quick Actions And Useful
                   </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
@@ -832,7 +842,7 @@ export default function AdminDashboardPage() {
               )}
               {activeCategory === "web" && (
                 <section>
-                  <h2 className="text-2xl font-black text-slate-900 mb-6">
+                  <h2 className="text-2xl font-black text-foreground mb-6">
                     Web Portal / Useful Link
                   </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -857,7 +867,7 @@ export default function AdminDashboardPage() {
               )}
               {activeCategory === "reports" && (
                 <section>
-                  <h2 className="text-2xl font-black text-slate-900 mb-6">
+                  <h2 className="text-2xl font-black text-foreground mb-6">
                     Report Module
                   </h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -931,10 +941,10 @@ function QuickLinkButton({
       href={href}
       className={`group flex items-center gap-3 rounded-xl border px-4 py-5 text-left text-md font-bold transition-all duration-200 ${
         highlight
-          ? "border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/25 hover:bg-orange-600"
+          ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary-hover"
           : isReport
-            ? "border-slate-400 bg-white text-slate-900 shadow-sm hover:border-rose-300 hover:bg-rose-50 hover:shadow-md"
-            : "border-slate-400 bg-white text-slate-900 shadow-sm hover:border-orange-300 hover:bg-orange-50 hover:shadow-md"
+            ? "border-border bg-surface text-foreground shadow-sm hover:border-destructive/40 hover:bg-destructive-soft hover:shadow-md"
+            : "border-border bg-surface text-foreground shadow-sm hover:border-primary/40 hover:bg-primary-soft hover:shadow-md"
       }`}
     >
       {Icon ? (
@@ -954,13 +964,13 @@ function QuickLinkButton({
       {chevron ? (
         <ChevronsRight
           className={`h-4 w-4 shrink-0 ${
-            highlight ? "text-white/80" : "text-slate-900 group-hover:text-orange-500"
+            highlight ? "text-white/80" : "text-foreground group-hover:text-orange-500"
           }`}
         />
       ) : (
         <ArrowRight
           className={`h-4 w-4 shrink-0 opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5 ${
-            highlight ? "text-white opacity-100" : "text-slate-900"
+            highlight ? "text-white opacity-100" : "text-foreground"
           }`}
         />
       )}
@@ -982,8 +992,8 @@ function ModuleCard({
   actionLabel = "Access Module",
 }) {
   const colorMap = {
-    orange: "text-orange-600 bg-orange-100 group-hover:bg-orange-600",
-    blue: "text-blue-600 bg-blue-100 group-hover:bg-blue-600",
+    orange: "text-primary bg-primary-soft group-hover:bg-orange-600",
+    blue: "text-secondary bg-secondary-soft group-hover:bg-blue-600",
     indigo: "text-indigo-600 bg-indigo-100 group-hover:bg-indigo-600",
     emerald: "text-emerald-600 bg-emerald-100 group-hover:bg-emerald-600",
     rose: "text-rose-600 bg-rose-100 group-hover:bg-rose-600",
@@ -1002,7 +1012,7 @@ function ModuleCard({
   };
 
   const Inner = (
-    <Card className="bg-white border border-slate-400 rounded-2xl h-full transition-all duration-300 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] hover:-translate-y-1 relative overflow-hidden text-left w-full cursor-pointer">
+    <Card className="bg-surface border border-slate-400 rounded-2xl h-full transition-all duration-300 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] hover:-translate-y-1 relative overflow-hidden text-left w-full cursor-pointer">
       {/* Subtle hover gradient background */}
       <div className="absolute inset-0 bg-linear-to-br from-transparent to-slate-50/50 opacity-0 group-hover:opacity-100 transition-opacity" />
 
@@ -1023,12 +1033,12 @@ function ModuleCard({
           </Badge>
         </div>
 
-        <h3 className="text-xl font-black text-slate-900 mb-2">{title}</h3>
-        <p className="text-slate-500 font-medium text-sm leading-relaxed flex-1">
+        <h3 className="text-xl font-black text-foreground mb-2">{title}</h3>
+        <p className="text-muted-foreground font-medium text-sm leading-relaxed flex-1">
           {desc}
         </p>
 
-        <div className="mt-6 flex items-center text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+        <div className="mt-6 flex items-center text-sm font-bold text-foreground group-hover:text-blue-600 transition-colors">
           {actionLabel}
           <ArrowRight className="w-4 h-4 ml-2 transition-transform duration-300 group-hover:translate-x-1" />
         </div>
