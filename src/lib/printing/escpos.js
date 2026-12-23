@@ -73,6 +73,8 @@ function encoder() {
       widthScale = 1;
       heightScale = 1;
       this.raw([ESC, 0x40]);
+      // Explicitly select Black (color 0) on two-color impact printers (e.g. TM-U220 / SP700)
+      this.raw([ESC, 0x72, 0x00]);
       // Explicitly select Font A; skip thermal-only GS L/W on 72mm/impact printers
       this.raw([ESC, 0x4d, 0x00]);
       if (activeWidth > 40) {
@@ -1178,18 +1180,18 @@ function buildKotTicketInner({
           writeGroupedTicketItem(e, entry, {
             qtySep: "x",
             includeSeats: false,
-            itemWidthScale: 2,
+            itemWidthScale: 1,
             itemHeightScale: 2,
-            itemFontB: true,
+            itemFontB: false,
             includeSubOptions: true,
           });
         } else {
           writeTicketItem(e, entry.item, {
             qtySep: "x",
             includeSeats: false,
-            itemWidthScale: 2,
+            itemWidthScale: 1,
             itemHeightScale: 2,
-            itemFontB: true,
+            itemFontB: false,
             includeSubOptions: true,
           });
         }
@@ -1211,7 +1213,6 @@ function buildKotTicketInner({
   e.line(divider("="));
   e.align(1).size(1, 2).line("*** KOT ***");
   e.resetStyle();
-  e.line("");
   e.line("");
   e.line("");
   e.line("");

@@ -75,11 +75,11 @@ const PRINT_TYPE_LABELS = {
 };
 
 const TYPE_STYLES = {
-  RECEIPT: "bg-primary-soft text-primary border-primary/35",
-  KOT: "bg-secondary-soft text-secondary border-secondary/35",
+  RECEIPT: "bg-primary-soft text-foreground border-primary-border",
+  KOT: "bg-secondary-soft text-foreground border-secondary-border",
   BAR_RECEIPT: "bg-purple-50 text-purple-700 border-purple-200",
   SPLIT_RECEIPT: "bg-violet-50 text-violet-800 border-violet-200",
-  STAFF_PERFORMANCE: "bg-secondary-soft text-secondary border-sky-200",
+  STAFF_PERFORMANCE: "bg-secondary-soft text-foreground border-secondary-border",
   GIFT_CARD_RECEIPT: "bg-emerald-50 text-emerald-700 border-emerald-200",
 };
 
@@ -113,7 +113,7 @@ function printTypeLabel(job) {
 
 function printTypeStyle(job) {
   if (job?.metadata?.isSplitReceipt) return TYPE_STYLES.SPLIT_RECEIPT;
-  return TYPE_STYLES[job?.printType] || "bg-surface-muted text-foreground border-border";
+  return TYPE_STYLES[job?.printType] || "bg-surface text-foreground border-border";
 }
 
 export default function PrintJobsPage() {
@@ -543,7 +543,7 @@ export default function PrintJobsPage() {
                 variant="outline"
                 className={`text-[11px] px-1.5 py-0 h-5 font-semibold border ${
                   isViewingToday
-                    ? "border-primary/35 bg-primary-soft text-primary"
+                    ? "border-primary-border bg-primary-soft text-foreground"
                     : isViewingAllDates
                       ? "border-border bg-surface-muted text-muted-foreground"
                       : "border-sky-200 bg-secondary-soft text-sky-800"
@@ -592,7 +592,7 @@ export default function PrintJobsPage() {
                     setDateFilter(todayISO);
                     setPage(1);
                   }}
-                  className="h-8 px-2.5 text-xs font-medium border-primary/35 text-primary hover:bg-primary-soft"
+                  className="h-8 px-2.5 text-xs font-medium border-primary-border text-foreground hover:bg-primary-soft"
                 >
                   Today
                 </Button>
@@ -933,7 +933,7 @@ export default function PrintJobsPage() {
                             {isReprintChild && (
                               <Badge
                                 variant="outline"
-                                className="text-[9px] px-1.5 py-0 h-4 border-primary/35 text-primary bg-primary-soft font-medium"
+                                className="text-[9px] px-1.5 py-0 h-4 border-primary-border text-foreground bg-primary-soft font-medium"
                               >
                                 Reprint
                               </Badge>
@@ -1091,7 +1091,7 @@ export default function PrintJobsPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-8 px-2.5 text-xs font-semibold text-primary border-primary/35 bg-primary-soft hover:bg-primary-soft hover:text-primary"
+                              className="h-8 px-2.5 text-xs font-semibold text-foreground border-primary-border bg-primary-soft hover:bg-surface-muted"
                               disabled={busy || reprinting}
                               onClick={() => setReprintTarget(job)}
                               title="Print this ticket again as a new print job"
