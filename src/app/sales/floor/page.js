@@ -64,7 +64,7 @@ import { cn } from "@/lib/utils";
 const SALES_FLOOR_STORAGE_KEY = "sales-active-floor-id";
 
 const FLOOR_TABLE_LEGEND = [
-  { label: "Available", className: "bg-surface border border-zinc-400" },
+  { label: "Available", className: "bg-surface border border-border" },
   { label: "Serving", className: "bg-sky-400 border border-sky-500" },
   { label: "Payment", className: "bg-emerald-500 border border-emerald-600" },
   { label: "Ordering", className: "bg-primary border border-primary" },
@@ -521,19 +521,19 @@ export default function SalesFloorPage() {
           type="button"
           onClick={() => toggleLinkedTable(tableId, siblingIds)}
           className={`w-full h-12 px-3 rounded-lg border-2 flex items-center gap-3 text-left ${checked
-              ? "border-orange-400 bg-primary-soft"
+              ? "border-primary/60 bg-primary-soft"
               : "border-border bg-surface-muted"
             }`}
         >
           <span
             className={`grid place-content-center h-4 w-4 rounded-sm border shrink-0 ${checked
                 ? "bg-primary border-primary text-white"
-                : "border-zinc-400 bg-surface"
+                : "border-border bg-surface"
               }`}
           >
             {checked ? <Check className="h-3 w-3" /> : null}
           </span>
-          <span className="font-bold text-zinc-800">
+          <span className="font-bold text-foreground">
             Table {table.tableNumber}
           </span>
           <span className="ml-auto text-xs font-semibold text-muted-foreground">
@@ -815,7 +815,7 @@ export default function SalesFloorPage() {
   if (loading && floorData.tables.length === 0) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-zinc-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -848,7 +848,7 @@ export default function SalesFloorPage() {
           />
         </div>
       ) : null}
-      <header className="shrink-0 border-b border-zinc-400 bg-surface px-4 sm:px-5 py-2.5 sm:py-3">
+      <header className="shrink-0 border-b border-border bg-surface px-4 sm:px-5 py-2.5 sm:py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <SalesNavMenuButton />
@@ -889,7 +889,7 @@ export default function SalesFloorPage() {
               size="sm"
               disabled={floorLoading || loading}
               onClick={() => reloadCurrentFloor()}
-              className="h-9 gap-1.5 rounded-lg border-border bg-surface px-3 text-[13px] font-semibold text-stone-700 hover:bg-surface-muted"
+              className="h-9 gap-1.5 rounded-lg border-border bg-surface px-3 text-[13px] font-semibold text-foreground hover:bg-surface-muted"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${floorLoading ? "animate-spin" : ""}`}
@@ -911,7 +911,7 @@ export default function SalesFloorPage() {
               }
               className={`h-9 px-3 rounded-lg text-[13px] font-semibold ${gridMode !== "none"
                   ? "bg-primary shadow-sm text-white hover:bg-primary-hover"
-                  : "text-muted-foreground hover:text-stone-900"
+                  : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               {gridMode === "lines"
@@ -941,7 +941,7 @@ export default function SalesFloorPage() {
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-72 p-0 bg-surface">
-                <div className="border-b border-stone-100 px-3 py-2">
+                <div className="border-b border-border px-3 py-2">
                   <p className="text-sm font-semibold text-foreground">
                     Currently logged in
                   </p>
@@ -951,7 +951,7 @@ export default function SalesFloorPage() {
                 </div>
                 <div className="max-h-64 overflow-y-auto py-1">
                   {onlineStaff.online.length === 0 ? (
-                    <p className="px-3 py-4 text-sm text-stone-400">
+                    <p className="px-3 py-4 text-sm text-muted-foreground">
                       No one online right now.
                     </p>
                   ) : (
@@ -991,7 +991,7 @@ export default function SalesFloorPage() {
         )}
         <div
           ref={floorViewportRef}
-          className="relative flex flex-1 min-h-0 items-center justify-center overflow-hidden bg-zinc-50/80 p-2 sm:p-3"
+          className="relative flex flex-1 min-h-0 items-center justify-center overflow-hidden bg-surface-muted p-2 sm:p-3"
         >
           <div
             className="relative shrink-0"
@@ -1044,7 +1044,7 @@ export default function SalesFloorPage() {
                 const isCombined = Boolean(session?.linkedTableIds?.length);
 
                 let bgClass =
-                  "bg-surface border-border hover:border-zinc-300 hover:shadow-sm";
+                  "bg-surface border-border hover:border-border hover:shadow-sm";
                 let textClass = "text-foreground";
                 let statusLabel = "AVAILABLE";
                 let statusClass = "text-muted-foreground";
@@ -1056,10 +1056,10 @@ export default function SalesFloorPage() {
                   statusLabel = "PAYMENT";
                   statusClass = "text-emerald-700";
                 } else if (isOther) {
-                  bgClass = "bg-red-300 border-destructive hover:border-red-600";
-                  textClass = "text-zinc-800";
+                  bgClass = "bg-surface bg-destructive-soft border-destructive-border hover:border-destructive";
+                  textClass = "text-foreground";
                   statusLabel = "BOOKED";
-                  statusClass = "text-zinc-600";
+                  statusClass = "text-foreground";
                 } else if (isMine && isCombined) {
                   bgClass =
                     "bg-violet-100 border-violet-400 hover:border-violet-500";
@@ -1068,15 +1068,15 @@ export default function SalesFloorPage() {
                   statusClass = "text-violet-700";
                 } else if (isMine && hasOrder) {
                   bgClass =
-                    "bg-primary-soft border-orange-400 hover:border-primary/60";
-                  textClass = "text-orange-950";
+                    "bg-surface border-border hover:border-primary-border shadow-sm";
+                  textClass = "text-foreground";
                   statusLabel = "ORDERING";
-                  statusClass = "text-primary";
+                  statusClass = "text-foreground";
                 } else if (isMine) {
-                  bgClass = "bg-secondary-soft border-sky-400 hover:border-sky-500";
-                  textClass = "text-sky-950";
+                  bgClass = "bg-surface border-border hover:border-secondary-border shadow-sm";
+                  textClass = "text-foreground";
                   statusLabel = "SERVING";
-                  statusClass = "text-secondary";
+                  statusClass = "text-foreground";
                 }
 
                 const employeeFirst =
@@ -1119,7 +1119,7 @@ export default function SalesFloorPage() {
                       {Array.isArray(table.freeSeats) &&
                       session &&
                       table.freeSeats.length > 0 ? (
-                        <span className="mt-0.5 text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1">
+                        <span className="mt-0.5 text-[9px] font-bold text-foreground bg-surface border border-primary-border rounded px-1">
                           {table.freeSeats.length} seat{table.freeSeats.length > 1 ? "s" : ""} free
                         </span>
                       ) : null}
@@ -1188,8 +1188,8 @@ export default function SalesFloorPage() {
           </div>
         </div>
 
-        <aside className="hidden h-full max-h-full min-h-0 w-[260px] shrink-0 flex-col overflow-hidden border-l border-zinc-400 bg-surface lg:flex">
-          <div className="shrink-0 border-b border-zinc-400 px-4 py-2.5">
+        <aside className="hidden h-full max-h-full min-h-0 w-[260px] shrink-0 flex-col overflow-hidden border-l border-border bg-surface lg:flex">
+          <div className="shrink-0 border-b border-border px-4 py-2.5">
             <p className="text-[11px] font-extrabold uppercase tracking-widest text-foreground">
               Needs attention
             </p>
@@ -1205,7 +1205,7 @@ export default function SalesFloorPage() {
                 label: "Take Away",
                 count: orderAttention.takeAwayUnpaid,
                 Icon: ShoppingBag,
-                tone: "border-primary/35 bg-primary-soft text-orange-900",
+                tone: "border-primary/35 bg-primary-soft text-foreground",
                 badge: "bg-primary",
               },
               {
@@ -1277,7 +1277,7 @@ export default function SalesFloorPage() {
                 {item.count !== null ? (
                   <span
                     className={cn(
-                      "rounded-md px-1.5 py-0.5 text-[10px] font-black tabular-nums text-white",
+                      "rounded-md px-1.5 py-0.5 text-[10px] tabular-nums text-primary",
                       item.count > 0 ? item.badge : "bg-zinc-400",
                     )}
                   >
@@ -1303,8 +1303,8 @@ export default function SalesFloorPage() {
             ) : null} */}
           </div>
 
-          <div className="shrink-0 border-t border-zinc-100 bg-surface px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
-            <p className="mb-2 text-[11px] font-extrabold uppercase tracking-widest text-zinc-400">
+          <div className="shrink-0 border-t border-border bg-surface px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+            <p className="mb-2 text-[11px] font-extrabold uppercase tracking-widest text-muted-foreground">
               Table status
             </p>
             <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
@@ -1316,7 +1316,7 @@ export default function SalesFloorPage() {
                       item.className,
                     )}
                   />
-                  <span className="truncate text-[11px] font-semibold text-zinc-600">
+                  <span className="truncate text-[11px] font-semibold text-muted-foreground">
                     {item.label}
                   </span>
                 </div>
@@ -1352,7 +1352,7 @@ export default function SalesFloorPage() {
                 >
                   -
                 </Button>
-                <div className="flex-1 text-center text-4xl font-black text-zinc-800">
+                <div className="flex-1 text-center text-4xl font-black text-foreground">
                   {guestCount}
                 </div>
                 <Button
@@ -1377,7 +1377,7 @@ export default function SalesFloorPage() {
               {renderCombineTableRows(startSessionGroups)}
             </div>
 
-            <p className="text-center text-sm font-semibold text-zinc-600">
+            <p className="text-center text-sm font-semibold text-muted-foreground">
               {guestCount} guest{guestCount === 1 ? "" : "s"} · {combinedSeatTotal || selectedTable?.seats || 0} combined seats
               {guestCount > (combinedSeatTotal || selectedTable?.seats || 0)
                 ? " · party is larger than seats"
@@ -1395,7 +1395,7 @@ export default function SalesFloorPage() {
             <Button
               onClick={handleStartSession}
               disabled={actionLoading}
-              className="h-12 bg-zinc-900 font-bold text-white hover:bg-zinc-800"
+              className="h-12 bg-secondary font-bold text-white hover:bg-secondary-hover"
             >
               {actionLoading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1415,14 +1415,14 @@ export default function SalesFloorPage() {
           if (!open) setPendingTransferEmployee(null);
         }}
       >
-        <DialogContent className="sm:max-w-[450px]">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-[440px] max-h-[98vh] overflow-y-auto p-4 sm:p-5 gap-3">
+          <DialogHeader className="space-y-0">
             {/* Back button: only for sub-views of MAIN, never for READONLY (would allow escalating to full action menu) */}
             {actionView !== "MAIN" && actionView !== "READONLY" && (
               <Button
                 variant="ghost"
                 size="icon"
-                className="absolute left-4 top-4"
+                className="absolute left-3 top-3 h-8 w-8"
                 onClick={() => {
                   if (actionView === "TRANSFER_CONFIRM") {
                     setPendingTransferEmployee(null);
@@ -1432,10 +1432,10 @@ export default function SalesFloorPage() {
                   setActionView("MAIN");
                 }}
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-4 w-4" />
               </Button>
             )}
-            <DialogTitle className="text-xl font-bold tracking-tight text-foreground text-center">
+            <DialogTitle className="text-base sm:text-lg font-bold tracking-tight text-foreground text-center px-6">
               {actionView === "MAIN" &&
                 formatTableLocation(
                   selectedTable?.session?.tableNumbers ||
@@ -1455,12 +1455,12 @@ export default function SalesFloorPage() {
             </DialogTitle>
           </DialogHeader>
 
-          <div className="py-2">
+          <div className="">
             {Array.isArray(selectedTable?.sessions) &&
             selectedTable.sessions.length > 1 &&
             (actionView === "MAIN" || actionView === "READONLY") ? (
-              <div className="mb-3 rounded-lg border border-border bg-surface-muted p-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+              <div className="mb-2 rounded-lg border border-border bg-surface-muted p-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                   Parties at this table ({selectedTable.sessions.length})
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -1481,10 +1481,10 @@ export default function SalesFloorPage() {
                           setSelectedTable((prev) => ({ ...prev, session: s }));
                           setActionView(canManage ? "MAIN" : "READONLY");
                         }}
-                        className={`px-2.5 py-1.5 rounded-md text-xs font-bold border transition-colors ${
+                        className={`px-4 py-2 rounded-md text-[11px] font-bold border transition-colors ${
                           isSelected
-                            ? "bg-primary text-white border-primary"
-                            : "bg-surface text-zinc-800 border-border hover:bg-surface-muted"
+                            ? "bg-primary text-primary-foreground border-primary-border"
+                            : "bg-outline text-outline-foreground border-outline-border hover:bg-outline-hover"
                         }`}
                       >
                         Party {idx + 1} · {s.orderNumber ? `#${s.orderNumber}` : "New"} ({seatLabel})
@@ -1496,22 +1496,20 @@ export default function SalesFloorPage() {
             ) : null}
 
             {actionView === "MAIN" && (
-              <div className="flex flex-col gap-3">
-                <div className="text-center mb-4">
-                  <p className="text-sm font-bold text-foreground">
-                    {activeFloor?.name || "Floor"}
-                  </p>
-                  <p className="text-sm font-bold text-foreground mt-1">
+              <div className="flex flex-col gap-2">
+                <div className="text-center mb-1 space-y-0.5">
+                  <p className="text-xs font-bold text-foreground">
                     {selectedTable?.session?.guestCount} guests in party •{" "}
                     {selectedTable?.session?.effectiveSeatCount ||
                       selectedTable?.seats}{" "}
                     combined seats
                   </p>
-                  <p className="text-sm font-bold text-foreground mt-1">
-                    Assigned to {selectedTable?.session?.assignedEmployeeName}
-                  </p>
-                  <p className="text-xs font-bold text-foreground mt-1">
-                    Open for{" "}
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Assigned to{" "}
+                    <span className="font-bold text-foreground">
+                      {selectedTable?.session?.assignedEmployeeName}
+                    </span>{" "}
+                    • Open{" "}
                     {Math.floor(
                       (new Date() -
                         new Date(selectedTable?.session?.openedAt)) /
@@ -1523,66 +1521,64 @@ export default function SalesFloorPage() {
 
                 <Button
                   variant="outline"
-                  className="h-14 justify-start px-6 font-bold text-foreground border-2 border-border bg-surface-muted hover:bg-orange-400 hover:text-white"
+                  className="h-10 sm:h-11 justify-start px-4 text-sm font-bold text-outline-foreground border border-outline-border bg-outline hover:bg-outline-hover"
                   onClick={() =>
                     router.push(`/sales/orders/${selectedTable?.session?.id}`)
                   }
                 >
-                  <CheckCircle2 className="mr-3 h-5 w-5 text-zinc-600" />
-                  {selectedTable?.session?.hasActiveOrder
-                    ? "Continue Order"
-                    : "Continue Order"}
+                  <CheckCircle2 className="mr-2.5 h-4 w-4 text-muted-foreground" />
+                  Continue Order
                 </Button>
 
                 <Button
                   variant="outline"
-                  className="h-14 justify-start px-6 font-bold text-zinc-700 border-2 border-border bg-surface-muted hover:bg-orange-400 hover:text-white"
+                  className="h-10 sm:h-11 justify-start px-4 text-sm font-bold text-outline-foreground border border-outline-border bg-outline hover:bg-outline-hover"
                   onClick={() => {
                     setGuestCount(selectedTable?.session?.guestCount || 1);
                     setActionView("GUESTS");
                   }}
                 >
-                  <Users className="mr-3 h-5 w-5 text-zinc-400" />
+                  <Users className="mr-2.5 h-4 w-4 text-muted-foreground" />
                   Adjust Guests
                 </Button>
 
                 <Button
                   variant="outline"
-                  className="h-14 justify-start px-6 font-bold text-zinc-700 border-2 border-border bg-surface-muted hover:bg-orange-400 hover:text-white"
+                  className="h-10 sm:h-11 justify-start px-4 text-sm font-bold text-outline-foreground border border-outline-border bg-outline hover:bg-outline-hover"
                   onClick={() => setActionView("TRANSFER")}
                 >
-                  <UserPlus className="mr-3 h-5 w-5 text-zinc-400" />
+                  <UserPlus className="mr-2.5 h-4 w-4 text-muted-foreground" />
                   Transfer Table
                 </Button>
 
                 <Button
                   variant="outline"
-                  className="h-14 justify-start px-6 font-bold text-zinc-700 border-2 border-border bg-surface-muted hover:bg-orange-400 hover:text-white"
+                  className="h-10 sm:h-11 justify-start px-4 text-sm font-bold text-outline-foreground border border-outline-border bg-outline hover:bg-outline-hover"
                   onClick={openReconfigure}
                 >
-                  <Settings2 className="mr-3 h-5 w-5 text-zinc-400" />
+                  <Settings2 className="mr-2.5 h-4 w-4 text-muted-foreground" />
                   Temporary Table Setup
                 </Button>
 
                 <Button
                   variant="outline"
-                  className="h-14 justify-start px-6 font-bold text-destructive border-2 border-red-100 bg-destructive-soft hover:bg-destructive-soft"
+                  className="h-10 sm:h-11 justify-start px-4 text-sm font-bold border border-destructive/30 bg-destructive-soft text-destructive hover:bg-destructive hover:text-destructive-foreground"
                   onClick={() => executeAction("RELEASE")}
                   disabled={actionLoading}
                 >
                   {actionLoading ? (
-                    <Loader2 className="mr-3 h-5 w-5 animate-spin" />
+                    <Loader2 className="mr-2.5 h-4 w-4 animate-spin" />
                   ) : (
-                    <AlertCircle className="mr-3 h-5 w-5" />
+                    <AlertCircle className="mr-2.5 h-4 w-4" />
                   )}
                   Release Table
                 </Button>
 
                 {Array.isArray(selectedTable?.freeSeats) &&
                 selectedTable.freeSeats.length > 0 ? (
-                  <div className="mt-2 rounded-xl border-2 border-emerald-200 bg-emerald-50/70 p-3 space-y-2.5">
+                  <div className="mt-1 rounded-xl border border-border bg-primary p-2.5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground">
                         Empty Seats Available ({selectedTable.freeSeats.length})
                       </span>
                     </div>
@@ -1600,9 +1596,9 @@ export default function SalesFloorPage() {
                                   : [...prev, seatNo].sort((a, b) => a - b),
                               )
                             }
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                            className={`px-3 py-2 rounded-lg text-[11px] font-bold border transition-colors ${
                               checked
-                                ? "bg-emerald-600 text-white border-emerald-700"
+                                ? "bg-success text-success-foreground border-success-border"
                                 : "bg-surface text-emerald-900 border-emerald-200 hover:bg-emerald-100"
                             }`}
                           >
@@ -1615,7 +1611,7 @@ export default function SalesFloorPage() {
                       type="button"
                       onClick={handleStartSharedSession}
                       disabled={actionLoading || selectedSharedSeats.length === 0}
-                      className="w-full h-11 font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                      className="w-full h-9 sm:h-10 text-xs sm:text-sm font-bold bg-primary hover:bg-success-hover text-success-foreground border border-success-border"
                     >
                       <UserPlus className="mr-2 h-4 w-4" />
                       Seat New Customer (Separate Order)
@@ -1626,26 +1622,24 @@ export default function SalesFloorPage() {
             )}
 
             {actionView === "READONLY" && (
-              <div className="flex flex-col gap-3">
-                <div className="text-center mb-4">
-                  <p className="text-sm font-semibold text-muted-foreground">
+              <div className="flex flex-col gap-2.5">
+                <div className="text-center mb-1 space-y-0.5">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     {activeFloor?.name || "Floor"}
                   </p>
-                  <p className="text-sm font-bold text-zinc-700 mt-1">
-                    {selectedTable?.session?.guestCount} Guests
-                  </p>
-                  <p className="text-sm font-semibold text-muted-foreground mt-1">
-                    Assigned to {selectedTable?.session?.assignedEmployeeName}
+                  <p className="text-xs font-bold text-foreground">
+                    {selectedTable?.session?.guestCount} Guests • Assigned to{" "}
+                    {selectedTable?.session?.assignedEmployeeName}
                   </p>
                   {selectedTable?.session?.hasActiveOrder && (
-                    <p className="text-sm font-bold text-secondary mt-1">
+                    <p className="text-xs font-bold text-secondary">
                       Order in progress
                     </p>
                   )}
                 </div>
 
-                <div className="p-4 bg-surface-muted rounded-lg border border-border text-center">
-                  <p className="text-sm font-medium text-zinc-600">
+                <div className="p-3 bg-surface-muted rounded-lg border border-border text-center">
+                  <p className="text-xs font-medium text-muted-foreground">
                     This table is currently being served by{" "}
                     {selectedTable?.session?.assignedEmployeeName}.
                   </p>
@@ -1654,7 +1648,7 @@ export default function SalesFloorPage() {
                 {isSalesAdminRole(currentUser?.role) && (
                   <Button
                     variant="outline"
-                    className="h-12 mt-4 font-bold text-zinc-700 border-2 border-border w-full"
+                    className="h-10 mt-1 text-sm font-bold text-outline-foreground border border-outline-border w-full"
                     onClick={() => setActionView("MAIN")}
                   >
                     Admin Override Actions
@@ -1663,8 +1657,8 @@ export default function SalesFloorPage() {
 
                 {Array.isArray(selectedTable?.freeSeats) &&
                 selectedTable.freeSeats.length > 0 ? (
-                  <div className="mt-2 rounded-xl border-2 border-emerald-200 bg-emerald-50/70 p-3 space-y-2.5">
-                    <span className="block text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+                  <div className="mt-1 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 space-y-2">
+                    <span className="block text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
                       Empty Seats Available ({selectedTable.freeSeats.length})
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -1681,9 +1675,9 @@ export default function SalesFloorPage() {
                                   : [...prev, seatNo].sort((a, b) => a - b),
                               )
                             }
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
                               checked
-                                ? "bg-emerald-600 text-white border-emerald-700"
+                                ? "bg-success text-success-foreground border-success-border"
                                 : "bg-surface text-emerald-900 border-emerald-200 hover:bg-emerald-100"
                             }`}
                           >
@@ -1696,7 +1690,7 @@ export default function SalesFloorPage() {
                       type="button"
                       onClick={handleStartSharedSession}
                       disabled={actionLoading || selectedSharedSeats.length === 0}
-                      className="w-full h-11 font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                      className="w-full h-9 sm:h-10 text-xs sm:text-sm font-bold bg-success hover:bg-success-hover text-success-foreground border border-success-border"
                     >
                       <UserPlus className="mr-2 h-4 w-4" />
                       Seat New Customer (Separate Order)
@@ -1707,8 +1701,8 @@ export default function SalesFloorPage() {
             )}
 
             {actionView === "GUESTS" && (
-              <div className="flex flex-col gap-6 py-4">
-                <div className="space-y-2">
+              <div className="flex flex-col gap-4 py-2">
+                <div className="space-y-1.5">
                   <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-center block">
                     Guests
                   </label>
@@ -1716,18 +1710,18 @@ export default function SalesFloorPage() {
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-12 w-12 rounded-full"
+                      className="h-10 w-10 rounded-full"
                       onClick={() => setGuestCount(Math.max(1, guestCount - 1))}
                     >
                       -
                     </Button>
-                    <div className="flex-1 text-center text-4xl font-black text-zinc-800">
+                    <div className="flex-1 text-center text-3xl font-black text-foreground">
                       {guestCount}
                     </div>
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-12 w-12 rounded-full"
+                      className="h-10 w-10 rounded-full"
                       onClick={() => setGuestCount(guestCount + 1)}
                     >
                       +
@@ -1748,7 +1742,7 @@ export default function SalesFloorPage() {
                     })
                   }
                   disabled={actionLoading}
-                  className="h-12 font-bold w-full mt-4"
+                  className="h-10 font-bold w-full"
                 >
                   Save Guests
                 </Button>
@@ -1756,8 +1750,8 @@ export default function SalesFloorPage() {
             )}
 
             {actionView === "TRANSFER_CONFIRM" && pendingTransferEmployee && (
-              <div className="flex flex-col gap-4 py-2">
-                <p className="text-sm font-semibold text-zinc-600 text-center">
+              <div className="flex flex-col gap-3 py-1">
+                <p className="text-xs sm:text-sm font-semibold text-muted-foreground text-center">
                   Transfer{" "}
                   <span className="text-foreground">
                     {formatTableLocation(
@@ -1772,12 +1766,12 @@ export default function SalesFloorPage() {
                   </span>
                   ?
                 </p>
-                <div className="rounded-xl border border-border bg-surface-muted px-4 py-3 space-y-2">
-                  <p className="text-sm font-semibold text-zinc-700">
+                <div className="rounded-xl border border-border bg-surface-muted px-3 py-2.5 space-y-1.5">
+                  <p className="text-xs sm:text-sm font-semibold text-foreground">
                     They can continue the order and collect payment.
                   </p>
                   {selectedTable?.session?.hasActiveOrder ? (
-                    <p className="text-sm font-bold text-foreground">
+                    <p className="text-xs sm:text-sm font-bold text-foreground">
                       Order credit and tips stay with{" "}
                       {selectedTable.session.orderTakerName ||
                         selectedTable.session.assignedEmployeeName ||
@@ -1785,13 +1779,13 @@ export default function SalesFloorPage() {
                       .
                     </p>
                   ) : (
-                    <p className="text-sm font-bold text-foreground">
+                    <p className="text-xs sm:text-sm font-bold text-foreground">
                       Credit and tips will go to whoever takes the order at this
                       table.
                     </p>
                   )}
                 </div>
-                <div className="flex gap-3 pt-1">
+                <div className="flex gap-2.5 pt-1">
                   <Button
                     variant="outline"
                     disabled={actionLoading}
@@ -1799,7 +1793,7 @@ export default function SalesFloorPage() {
                       setPendingTransferEmployee(null);
                       setActionView("TRANSFER");
                     }}
-                    className="flex-1 h-12 font-bold border-border text-zinc-700"
+                    className="flex-1 h-10 font-bold border-outline-border text-outline-foreground"
                   >
                     Cancel
                   </Button>
@@ -1810,10 +1804,10 @@ export default function SalesFloorPage() {
                         newEmployeeId: pendingTransferEmployee.id,
                       })
                     }
-                    className="flex-1 h-12 font-bold bg-primary hover:bg-primary-hover text-white"
+                    className="flex-1 h-10 font-bold bg-primary hover:bg-primary-hover text-primary-foreground"
                   >
                     {actionLoading ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       "Transfer table"
                     )}
@@ -1823,11 +1817,11 @@ export default function SalesFloorPage() {
             )}
 
             {actionView === "TRANSFER" && (
-              <div className="flex flex-col gap-3 py-2 max-h-80 overflow-y-auto custom-scrollbar pr-2">
+              <div className="flex flex-col gap-2 py-1 max-h-64 overflow-y-auto custom-scrollbar pr-1.5">
                 {activeEmployees.filter(
                   (emp) => emp.id?.toString() !== currentUserId,
                 ).length === 0 ? (
-                  <p className="text-center text-sm text-muted-foreground py-8">
+                  <p className="text-center text-xs text-muted-foreground py-6">
                     No other eligible employees available.
                   </p>
                 ) : (
@@ -1837,22 +1831,22 @@ export default function SalesFloorPage() {
                       <Button
                         key={emp.id}
                         variant="outline"
-                        className="h-14 justify-start px-4 font-bold text-zinc-700"
+                        className="h-11 justify-start px-3 font-bold text-foreground"
                         onClick={() => {
                           setPendingTransferEmployee(emp);
                           setActionView("TRANSFER_CONFIRM");
                         }}
                         disabled={actionLoading}
                       >
-                        <div className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center mr-3 border border-border">
+                        <div className="w-7 h-7 rounded-full bg-surface-muted flex items-center justify-center mr-2.5 border border-border">
                           <span
-                            className="w-4 h-4 rounded-full"
+                            className="w-3.5 h-3.5 rounded-full"
                             style={{ backgroundColor: emp.color || "#ccc" }}
                           ></span>
                         </div>
-                        <div className="flex flex-col items-start">
-                          <span>{emp.name}</span>
-                          <span className="text-[12px] font-semibold text-foreground uppercase">
+                        <div className="flex flex-col items-start leading-tight">
+                          <span className="text-sm">{emp.name}</span>
+                          <span className="text-[10px] font-semibold text-muted-foreground uppercase">
                             {emp.role}
                           </span>
                         </div>
@@ -1863,19 +1857,19 @@ export default function SalesFloorPage() {
             )}
 
             {actionView === "RECONFIGURE" && (
-              <div className="flex flex-col gap-5 py-2">
-                <p className="text-sm text-muted-foreground text-center">
+              <div className="flex flex-col gap-3 py-1">
+                <p className="text-xs text-muted-foreground text-center">
                   Combine empty tables or your booked tables into this session
                   for one order. Seat count is temporary and does not change the
                   admin floor plan.
                 </p>
 
                 {primarySessionTableId && (
-                  <div className="rounded-lg border-2 border-primary/35 bg-primary-soft px-4 py-3">
+                  <div className="rounded-lg border border-primary/35 bg-primary-soft px-3 py-2">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
                       Primary table
                     </p>
-                    <p className="text-sm font-bold text-foreground mt-0.5">
+                    <p className="text-xs font-bold text-foreground mt-0.5">
                       Table{" "}
                       {(floorData.tables || []).find(
                         (table) => String(table.id) === String(primarySessionTableId),
@@ -1891,18 +1885,18 @@ export default function SalesFloorPage() {
 
                 {renderCombineTableRows(reconfigureGroups)}
 
-                <p className="text-center text-xs font-semibold text-zinc-600">
+                <p className="text-center text-xs font-semibold text-muted-foreground">
                   Combined seats: {combinedSeatTotal || selectedTable?.seats || 0}
                   {selectedTable?.session?.guestCount
                     ? ` · ${selectedTable.session.guestCount} guests in party`
                     : ""}
                 </p>
 
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-center block">
                     Extra chairs (optional)
                   </label>
-                  <p className="text-xs text-muted-foreground text-center">
+                  <p className="text-[11px] text-muted-foreground text-center">
                     Defaults to combined table seats. Raise only if you add extra
                     chairs. This is not the guest count.
                   </p>
@@ -1910,7 +1904,7 @@ export default function SalesFloorPage() {
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-12 w-12 rounded-full"
+                      className="h-10 w-10 rounded-full"
                       onClick={() =>
                         setEffectiveSeatCount(
                           Math.max(1, effectiveSeatCount - 1),
@@ -1919,13 +1913,13 @@ export default function SalesFloorPage() {
                     >
                       -
                     </Button>
-                    <div className="flex-1 text-center text-4xl font-black text-zinc-800">
+                    <div className="flex-1 text-center text-3xl font-black text-foreground">
                       {effectiveSeatCount}
                     </div>
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-12 w-12 rounded-full"
+                      className="h-10 w-10 rounded-full"
                       onClick={() =>
                         setEffectiveSeatCount(effectiveSeatCount + 1)
                       }
@@ -1942,7 +1936,7 @@ export default function SalesFloorPage() {
                     })
                   }
                   disabled={actionLoading}
-                  className="h-12 font-bold w-full mt-2"
+                  className="h-10 font-bold w-full"
                 >
                   Confirm Table Setup
                 </Button>
@@ -1961,7 +1955,7 @@ export default function SalesFloorPage() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <p className="text-sm font-semibold text-zinc-600">
+            <p className="text-sm font-semibold text-muted-foreground">
               There are unpaid orders on this table. To forcefully release it,
               please provide a reason.
             </p>
@@ -2086,12 +2080,12 @@ export default function SalesFloorPage() {
             )}
           </div>
 
-          <DialogFooter className="border-t border-zinc-100 bg-zinc-50/80 px-6 py-3.5 flex flex-wrap gap-2 sm:justify-between items-center">
+          <DialogFooter className="border-t border-border bg-surface-muted px-6 py-3.5 flex flex-wrap gap-2 sm:justify-between items-center">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setPriorDayModalDismissed(true)}
-              className="text-xs font-bold text-zinc-600"
+              className="text-xs font-bold text-muted-foreground"
             >
               Dismiss
             </Button>

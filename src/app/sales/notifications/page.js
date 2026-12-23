@@ -263,7 +263,7 @@ export default function NotificationsPage() {
                 <BellRing className="w-5 h-5 text-primary" />
                 Notifications
                 {unreadCount > 0 && (
-                  <Badge className="bg-destructive text-white border-0 text-[10px]">
+                  <Badge className="bg-destructive text-destructive-foreground border-0 text-[10px]">
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </Badge>
                 )}
@@ -308,8 +308,8 @@ export default function NotificationsPage() {
               onClick={() => setFilter(f)}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap ${
                 filter === f
-                  ? "bg-primary text-white"
-                  : "bg-surface border border-border text-zinc-600"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-surface border border-border text-muted-foreground hover:bg-surface-muted"
               }`}
             >
               {f}
@@ -328,7 +328,7 @@ export default function NotificationsPage() {
               {filter !== "All" ? ` in ${filter}` : ""}.
             </div>
           ) : (
-            <ul className="divide-y divide-zinc-100">
+            <ul className="divide-y divide-border">
               {items.map((n) => {
                 const Icon = CAT_ICON[n.category] || BellRing;
                 return (
@@ -338,12 +338,12 @@ export default function NotificationsPage() {
                       onClick={() => markRead(n)}
                       className={`w-full text-left px-4 py-3 flex gap-3 hover:bg-surface-muted transition-colors border-l-4 ${
                         !n.isRead
-                          ? "border-primary bg-orange-50/30"
+                          ? "border-primary bg-primary-soft"
                           : "border-transparent"
                       }`}
                     >
-                      <div className="h-9 w-9 rounded-full bg-zinc-100 border border-border flex items-center justify-center shrink-0">
-                        <Icon className="w-4 h-4 text-zinc-700" />
+                      <div className="h-9 w-9 rounded-full bg-surface-muted border border-border flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4 text-foreground" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
@@ -351,7 +351,7 @@ export default function NotificationsPage() {
                             className={`text-sm ${
                               !n.isRead
                                 ? "font-semibold text-foreground"
-                                : "font-medium text-zinc-800"
+                                : "font-medium text-foreground/80"
                             }`}
                           >
                             {n.title}
@@ -360,7 +360,7 @@ export default function NotificationsPage() {
                             {notificationTimeLabel(n) || relativeTime(n.createdAt)}
                           </span>
                         </div>
-                        <p className="text-xs text-zinc-600 mt-0.5">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                           {notificationMetaLine(n)}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
@@ -370,7 +370,7 @@ export default function NotificationsPage() {
                       {!n.isRead ? (
                         <span className="h-2 w-2 rounded-full bg-primary mt-2 shrink-0" />
                       ) : (
-                        <Check className="w-3.5 h-3.5 text-zinc-300 mt-1.5 shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-muted-foreground/50 mt-1.5 shrink-0" />
                       )}
                     </button>
                   </li>

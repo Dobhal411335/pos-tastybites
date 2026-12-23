@@ -18,54 +18,54 @@ import { useTheme } from "@/components/providers/ThemeProvider";
 
 const TOKEN_GROUPS = [
   {
-    title: "Buttons & Brand Actions",
-    description: "Main CTA buttons, POS price buttons, and destructive actions.",
+    title: "Primary Button",
+    description: "Main CTA buttons (Save, Place Order, Pay Now, Confirm).",
     fields: [
-      {
-        key: "primary",
-        label: "Primary Button & Brand",
-        hint: "Add Product, Save, active tabs, and main highlights.",
-      },
-      {
-        key: "primaryHover",
-        label: "Primary Hover",
-        hint: "Hover state for primary buttons.",
-      },
-      {
-        key: "primaryForeground",
-        label: "Primary Button Text",
-        hint: "Text/icon color inside primary buttons.",
-      },
-      {
-        key: "secondary",
-        label: "Secondary Action (Blue)",
-        hint: "POS price button, info badges, and secondary actions.",
-      },
-      {
-        key: "secondaryHover",
-        label: "Secondary Hover",
-        hint: "Hover state for secondary buttons.",
-      },
-      {
-        key: "secondaryForeground",
-        label: "Secondary Text",
-        hint: "Text color on secondary buttons.",
-      },
-      {
-        key: "destructive",
-        label: "Danger / Options (Red)",
-        hint: "Logout, Delete, Clear All, and Options buttons.",
-      },
-      {
-        key: "destructiveHover",
-        label: "Danger Hover",
-        hint: "Hover state for danger buttons.",
-      },
-      {
-        key: "destructiveForeground",
-        label: "Danger Text",
-        hint: "Text color inside danger buttons.",
-      },
+      { key: "primary", label: "Background", hint: "Default fill color." },
+      { key: "primaryForeground", label: "Text Color", hint: "Label and icon color." },
+      { key: "primaryBorder", label: "Border Color", hint: "Outline around primary button." },
+      { key: "primaryHover", label: "Hover Color", hint: "Background on hover." },
+    ],
+  },
+  {
+    title: "Secondary Button",
+    description: "Secondary actions, POS price buttons, and dark neutral CTAs.",
+    fields: [
+      { key: "secondary", label: "Background", hint: "Default fill color." },
+      { key: "secondaryForeground", label: "Text Color", hint: "Label and icon color." },
+      { key: "secondaryBorder", label: "Border Color", hint: "Outline around secondary button." },
+      { key: "secondaryHover", label: "Hover Color", hint: "Background on hover." },
+    ],
+  },
+  {
+    title: "Destructive / Danger Button",
+    description: "Logout, Delete, Clear All, Remove, and Options buttons.",
+    fields: [
+      { key: "destructive", label: "Background", hint: "Default fill color." },
+      { key: "destructiveForeground", label: "Text Color", hint: "Label and icon color." },
+      { key: "destructiveBorder", label: "Border Color", hint: "Outline around danger button." },
+      { key: "destructiveHover", label: "Hover Color", hint: "Background on hover." },
+    ],
+  },
+  {
+    title: "Outline / Neutral Button",
+    description: "Back, Cancel, View, Edit, and secondary navigation buttons.",
+    fields: [
+      { key: "outlineBg", label: "Background", hint: "Default fill color." },
+      { key: "outlineForeground", label: "Text Color", hint: "Label and icon color." },
+      { key: "outlineBorder", label: "Border Color", hint: "Outline around neutral button." },
+      { key: "outlineHover", label: "Hover Color", hint: "Background on hover." },
+    ],
+  },
+  {
+    title: "Success Button & Status",
+    description: "Pay / Complete actions, Active badges, and Paid indicators.",
+    fields: [
+      { key: "success", label: "Background", hint: "Default fill & active status color." },
+      { key: "successForeground", label: "Text Color", hint: "Label and icon color." },
+      { key: "successBorder", label: "Border Color", hint: "Outline around success button." },
+      { key: "successHover", label: "Hover Color", hint: "Background on hover." },
+      { key: "warning", label: "Warning / Pending", hint: "Pending states and attention badges." },
     ],
   },
   {
@@ -96,22 +96,6 @@ const TOKEN_GROUPS = [
         key: "sidebarBg",
         label: "Sidebar Background",
         hint: "Left module sidebar surface.",
-      },
-    ],
-  },
-  {
-    title: "Status Colors",
-    description: "Operational state indicators for orders, tables, and staff.",
-    fields: [
-      {
-        key: "success",
-        label: "Success / Active",
-        hint: "Active badges, Online indicator, Paid orders.",
-      },
-      {
-        key: "warning",
-        label: "Warning / Pending",
-        hint: "Day Close, pending states, and attention badges.",
       },
     ],
   },
@@ -215,8 +199,10 @@ export default function ColorPaletteManager({ mode = "admin" }) {
       const savedPalette = sanitizePalette(json.data.palette);
       setValues(savedPalette);
       setSelectedPresetId(json.data.presetId || selectedPresetId);
-      applyAndSetTheme(savedPalette, json.data.presetId || selectedPresetId);
-      toast.success("Color palette saved! Admin & Sales colors are now updated.");
+      if (mode === "sales") {
+        applyAndSetTheme(savedPalette, json.data.presetId || selectedPresetId);
+      }
+      toast.success("Color palette saved! Sales POS colors are now updated.");
     } catch {
       toast.error("Failed to save color palette");
     } finally {
@@ -243,8 +229,8 @@ export default function ColorPaletteManager({ mode = "admin" }) {
             Color Palette
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Customize global Admin &amp; Sales POS colors (buttons, surfaces,
-            backgrounds, status, and borders) without editing CSS.
+            Customize Sales POS colors (buttons, surfaces, backgrounds, status,
+            and borders) without affecting the Admin panel.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -631,23 +617,73 @@ export default function ColorPaletteManager({ mode = "admin" }) {
 
                 <div className="grid grid-cols-2 gap-2">
                   <div
-                    className="rounded-lg py-2 text-center text-[11px] font-semibold"
+                    className="rounded-lg border py-2 text-center text-[11px] font-semibold"
                     style={{
                       backgroundColor: values.secondary,
                       color: values.secondaryForeground,
+                      borderColor: values.secondaryBorder,
                     }}
                   >
                     Kitchen / KOT
                   </div>
                   <div
-                    className="rounded-lg py-2 text-center text-[11px] font-semibold"
+                    className="rounded-lg border py-2 text-center text-[11px] font-semibold"
                     style={{
                       backgroundColor: values.primary,
                       color: values.primaryForeground,
+                      borderColor: values.primaryBorder,
                     }}
                   >
                     Pay Now
                   </div>
+                </div>
+
+                {/* All Button Variants Preview */}
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[
+                    {
+                      label: "Primary",
+                      bg: values.primary,
+                      fg: values.primaryForeground,
+                      bd: values.primaryBorder,
+                    },
+                    {
+                      label: "Secondary",
+                      bg: values.secondary,
+                      fg: values.secondaryForeground,
+                      bd: values.secondaryBorder,
+                    },
+                    {
+                      label: "Outline",
+                      bg: values.outlineBg,
+                      fg: values.outlineForeground,
+                      bd: values.outlineBorder,
+                    },
+                    {
+                      label: "Danger",
+                      bg: values.destructive,
+                      fg: values.destructiveForeground,
+                      bd: values.destructiveBorder,
+                    },
+                    {
+                      label: "Success",
+                      bg: values.success,
+                      fg: values.successForeground,
+                      bd: values.successBorder,
+                    },
+                  ].map((btn) => (
+                    <span
+                      key={btn.label}
+                      className="rounded-md border px-2.5 py-1 text-[10px] font-semibold"
+                      style={{
+                        backgroundColor: btn.bg,
+                        color: btn.fg,
+                        borderColor: btn.bd,
+                      }}
+                    >
+                      {btn.label}
+                    </span>
+                  ))}
                 </div>
               </div>
             </CardContent>

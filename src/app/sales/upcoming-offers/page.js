@@ -124,7 +124,7 @@ function statusTone(status) {
   if (s === "COMPLETED") {
     return "bg-emerald-50 text-emerald-800 ring-emerald-200";
   }
-  return "bg-stone-100 text-stone-700 ring-stone-200";
+  return "bg-surface-muted text-foreground ring-border";
 }
 
 function getItemPriceDisplay(item, orderTotal, isSingleItem) {
@@ -162,11 +162,11 @@ function OfferItemAccordion({ item, orderTotal, isSingleItem }) {
   const priceInfo = getItemPriceDisplay(item, orderTotal, isSingleItem);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-stone-200/80 bg-stone-50/70 transition-colors hover:border-stone-300">
+    <div className="overflow-hidden rounded-xl border border-border bg-surface-muted transition-colors hover:border-border">
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-stone-100/70"
+        className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-surface-muted"
         aria-expanded={isOpen}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -180,7 +180,7 @@ function OfferItemAccordion({ item, orderTotal, isSingleItem }) {
           {priceInfo ? (
             <div className="flex items-baseline gap-1 text-right">
               {priceInfo.unitPrice ? (
-                <span className="hidden text-[11px] font-semibold text-stone-400 sm:inline">
+                <span className="hidden text-[11px] font-semibold text-muted-foreground sm:inline">
                   ({priceInfo.unitPrice} each)
                 </span>
               ) : null}
@@ -191,7 +191,7 @@ function OfferItemAccordion({ item, orderTotal, isSingleItem }) {
           ) : null}
           <ChevronDown
             className={cn(
-              "h-4 w-4 shrink-0 text-stone-400 transition-transform duration-200",
+              "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
               isOpen && "rotate-180 text-primary",
             )}
           />
@@ -208,7 +208,7 @@ function OfferItemAccordion({ item, orderTotal, isSingleItem }) {
         <div className="min-h-0 overflow-hidden">
           <div
             className={cn(
-              "border-t border-stone-200/70 bg-white/70 px-3.5 py-3 transition-opacity duration-300",
+              "border-t border-border bg-white/70 px-3.5 py-3 transition-opacity duration-300",
               isOpen ? "opacity-100" : "opacity-0",
             )}
           >
@@ -216,16 +216,16 @@ function OfferItemAccordion({ item, orderTotal, isSingleItem }) {
               <div className="space-y-2.5">
                 {details.map((line, lIdx) => (
                   <div key={`${line.label}-${lIdx}`}>
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-stone-800">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-foreground">
                       {line.label}
                     </p>
                     <ul className="mt-1 space-y-0.5">
                       {(line.values || [line.value]).map((value, vIdx) => (
                         <li
                           key={`${line.label}-${vIdx}`}
-                          className="flex gap-2 text-[13px] leading-snug text-stone-600"
+                          className="flex gap-2 text-[13px] leading-snug text-muted-foreground"
                         >
-                          <span className="mt-[0.45em] h-1 w-1 shrink-0 rounded-full bg-stone-800" />
+                          <span className="mt-[0.45em] h-1 w-1 shrink-0 rounded-full bg-secondary" />
                           <span>{value}</span>
                         </li>
                       ))}
@@ -234,7 +234,7 @@ function OfferItemAccordion({ item, orderTotal, isSingleItem }) {
                 ))}
               </div>
             ) : !item.notes ? (
-              <p className="text-xs italic text-stone-400">
+              <p className="text-xs italic text-muted-foreground">
                 No additional choices or inclusions specified.
               </p>
             ) : null}
@@ -242,7 +242,7 @@ function OfferItemAccordion({ item, orderTotal, isSingleItem }) {
             {item.notes ? (
               <p
                 className={`${
-                  details.length ? "mt-2.5 border-t border-stone-100 pt-2" : ""
+                  details.length ? "mt-2.5 border-t border-border pt-2" : ""
                 } text-xs font-medium italic text-amber-800`}
               >
                 Remark: {item.notes}
@@ -299,7 +299,7 @@ export default function UpcomingOffersPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#F7F7F5]">
-      <div className="shrink-0 border-b border-stone-200/80 bg-white/90 backdrop-blur">
+      <div className="shrink-0 border-b border-border bg-surface/95 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <SalesNavMenuButton className="h-10 w-10" />
@@ -315,7 +315,7 @@ export default function UpcomingOffersPage() {
                 <h1 className="truncate text-xl font-extrabold tracking-tight text-foreground">
                   Upcoming Offers
                 </h1>
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary ring-1 ring-orange-200">
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-foreground ring-1 ring-primary/30">
                   <Gift className="h-3 w-3" />
                   {sortedRows.length} scheduled
                 </span>
@@ -347,9 +347,9 @@ export default function UpcomingOffersPage() {
             Loading upcoming offers…
           </div>
         ) : sortedRows.length === 0 ? (
-          <div className="mx-auto max-w-lg rounded-3xl border border-dashed border-stone-300 bg-surface px-6 py-16 text-center shadow-sm">
+          <div className="mx-auto max-w-lg rounded-3xl border border-dashed border-border bg-surface px-6 py-16 text-center shadow-sm">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-              <CalendarDays className="h-7 w-7" />
+              <CalendarDays className="h-7 w-7 text-foreground" />
             </div>
             <p className="text-base font-extrabold text-foreground">
               No upcoming offer bookings
@@ -380,13 +380,13 @@ export default function UpcomingOffersPage() {
               return (
                 <li
                   key={id}
-                  className="overflow-hidden rounded-2xl border border-stone-200/90 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)]"
+                  className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)]"
                 >
                   <div className="flex flex-col sm:flex-row">
                     {/* Schedule rail */}
-                    <div className="flex shrink-0 items-center gap-3 border-b border-stone-100 bg-gradient-to-br from-orange-50 to-amber-50/40 px-4 py-4 sm:w-[7.5rem] sm:flex-col sm:items-center sm:justify-center sm:gap-2 sm:border-b-0 sm:border-r sm:px-3">
+                    <div className="flex shrink-0 items-center gap-3 border-b border-border bg-gradient-to-br from-primary-soft to-amber-50/40 px-4 py-4 sm:w-[7.5rem] sm:flex-col sm:items-center sm:justify-center sm:gap-2 sm:border-b-0 sm:border-r sm:px-3">
                       <div className="text-center">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-orange-700/80">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
                           {dateParts.weekday}
                         </p>
                         <p className="mt-0.5 text-lg font-black leading-none text-foreground">
@@ -399,12 +399,12 @@ export default function UpcomingOffersPage() {
                         ) : null}
                       </div>
                       <div className="hidden h-px w-10 bg-orange-200/80 sm:block" />
-                      <div className="flex items-center gap-1.5 rounded-xl bg-white/80 px-2.5 py-1.5 ring-1 ring-orange-100 sm:flex-col sm:gap-0.5 sm:px-2 sm:py-2">
+                      <div className="flex items-center gap-1.5 rounded-xl bg-surface/95 px-2.5 py-1.5 ring-1 ring-primary/20 sm:flex-col sm:gap-0.5 sm:px-2 sm:py-2">
                         <Clock3 className="h-3.5 w-3.5 text-primary sm:mb-0.5" />
                         <p className="text-sm font-black tabular-nums text-foreground">
                           {formatTimeLabel(order.pickup?.time)}
                         </p>
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-stone-400">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                           Pickup
                         </p>
                       </div>
@@ -418,20 +418,20 @@ export default function UpcomingOffersPage() {
                             <h2 className="text-lg font-black tracking-tight text-foreground">
                               #{order.orderNumber}
                             </h2>
-                            <span className="text-[15px] font-semibold text-stone-700">
+                            <span className="text-[15px] font-semibold text-foreground">
                               {order.partyName || "Guest"}
                             </span>
                           </div>
-                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[13px] text-stone-600">
+                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[13px] text-muted-foreground">
                             {order.contactNumber ? (
                               <span className="inline-flex items-center gap-1.5 tabular-nums">
-                                <Phone className="h-3.5 w-3.5 text-stone-400" />
+                                <Phone className="h-3.5 w-3.5 text-muted-foreground" />
                                 {order.contactNumber}
                               </span>
                             ) : null}
                             {order.guestEmail ? (
                               <span className="inline-flex min-w-0 items-center gap-1.5">
-                                <Mail className="h-3.5 w-3.5 shrink-0 text-stone-400" />
+                                <Mail className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                                 <span className="truncate">
                                   {order.guestEmail}
                                 </span>

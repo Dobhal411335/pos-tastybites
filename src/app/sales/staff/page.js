@@ -76,9 +76,9 @@ function statusBadgeClass(order) {
     return "bg-secondary-soft text-sky-800 border-sky-200";
   }
   if (status === "CANCELLED" || status === "WAIVED") {
-    return "bg-zinc-100 text-zinc-600 border-border";
+    return "bg-surface-muted text-muted-foreground border-border";
   }
-  return "bg-surface-muted text-zinc-700 border-border";
+  return "bg-surface-muted text-foreground border-border";
 }
 
 function clearStaffResumeKey() {
@@ -369,13 +369,13 @@ export default function StaffOrderHubPage() {
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
         {/* Left: employees sidebar */}
         <aside className="flex max-h-[42vh] w-full shrink-0 flex-col border-b border-border bg-surface md:max-h-none md:w-[320px] md:border-b-0 md:border-r lg:w-[340px]">
-          <div className="shrink-0 border-b border-zinc-100 px-4 py-3">
+          <div className="shrink-0 border-b border-border px-4 py-3">
             <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
               New order
             </p>
             <h2 className="text-base font-extrabold text-foreground">
               Employees
-              <span className="ml-2 text-sm font-bold text-zinc-400">
+              <span className="ml-2 text-sm font-bold text-muted-foreground">
                 ({employees.length})
               </span>
             </h2>
@@ -391,9 +391,9 @@ export default function StaffOrderHubPage() {
                 <p className="text-sm font-semibold">Loading employees…</p>
               </div>
             ) : employees.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-zinc-300 bg-surface-muted px-4 py-10 text-center">
+              <div className="rounded-2xl border border-dashed border-border bg-surface-muted px-4 py-10 text-center">
                 <Users className="mx-auto h-7 w-7 text-indigo-400" />
-                <p className="mt-3 text-sm font-bold text-zinc-700">
+                <p className="mt-3 text-sm font-bold text-foreground">
                   No active employees found
                 </p>
               </div>
@@ -449,7 +449,7 @@ export default function StaffOrderHubPage() {
               </p>
               <h2 className="text-lg font-extrabold text-foreground">
                 {activeFilterMeta.label}
-                <span className="ml-2 text-sm font-bold text-zinc-400">
+                <span className="ml-2 text-sm font-bold text-muted-foreground">
                   ({filtered.length})
                 </span>
               </h2>
@@ -467,7 +467,7 @@ export default function StaffOrderHubPage() {
               <p className="text-sm font-semibold">Loading staff orders…</p>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-zinc-300 bg-surface px-6 py-14 text-center">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-500">
                 <Users className="h-7 w-7" />
               </div>
@@ -527,8 +527,8 @@ export default function StaffOrderHubPage() {
                             Staff
                           </Badge>
                         </div>
-                        <div className="flex items-center gap-1.5 text-sm font-bold text-zinc-800">
-                          <User className="h-3.5 w-3.5 text-zinc-400" />
+                        <div className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+                          <User className="h-3.5 w-3.5 text-muted-foreground" />
                           <span className="truncate">{staffFor}</span>
                         </div>
                       </div>
@@ -550,11 +550,11 @@ export default function StaffOrderHubPage() {
                         : ""}
                     </p>
 
-                    <div className="mt-4 flex flex-wrap gap-2 border-t border-zinc-100 pt-4">
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
                       {open ? (
                         <>
                           <Button
-                            className="h-10 flex-1 rounded-xl bg-zinc-900 font-bold text-white hover:bg-zinc-800"
+                            className="h-10 flex-1 rounded-xl bg-secondary font-bold text-white hover:bg-secondary-hover"
                             onClick={() => continueOrder(order)}
                           >
                             Continue

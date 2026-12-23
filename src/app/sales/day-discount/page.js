@@ -517,7 +517,7 @@ export default function DayDiscountPage() {
         <h1 className="text-xl font-black text-foreground">
           Manager Terminal Access Only
         </h1>
-        <p className="max-w-md text-sm font-medium text-zinc-600">
+        <p className="max-w-md text-sm font-medium text-muted-foreground">
           Day Discount configuration is restricted to Manager Terminal and Admin
           roles. Staff roles cannot modify day discounts.
         </p>
@@ -532,7 +532,7 @@ export default function DayDiscountPage() {
   return (
     <div className="flex min-h-screen flex-col bg-surface-muted">
       {/* Top Header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-300 bg-surface px-4 py-3 shadow-xs">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface px-4 py-3 shadow-xs">
         <div className="flex items-center gap-3">
           <SalesNavMenuButton />
           <Button
@@ -570,7 +570,7 @@ export default function DayDiscountPage() {
           <Button
             type="button"
             onClick={handleAddDaySection}
-            className="gap-1.5 bg-zinc-900 text-white hover:bg-zinc-800 font-bold"
+            className="gap-1.5 bg-secondary text-white hover:bg-secondary-hover font-bold"
           >
             <Plus className="h-4 w-4" />
             Add Day Section
@@ -582,7 +582,7 @@ export default function DayDiscountPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
         <form onSubmit={handleOpenSubmitModal} className="space-y-5">
           {sections.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-surface px-6 py-14 text-center">
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-surface px-6 py-14 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 mb-3">
                 <Percent className="h-6 w-6" />
               </div>
@@ -595,7 +595,7 @@ export default function DayDiscountPage() {
               <Button
                 type="button"
                 onClick={handleAddDaySection}
-                className="mt-4 gap-1.5 bg-zinc-900 text-white hover:bg-zinc-800 font-bold"
+                className="mt-4 gap-1.5 bg-secondary text-white hover:bg-secondary-hover font-bold"
               >
                 <Plus className="h-4 w-4" />
                 Add Day Section
@@ -609,18 +609,18 @@ export default function DayDiscountPage() {
               className={cn(
                 "overflow-hidden rounded-2xl border bg-surface shadow-xs transition-opacity",
                 section.isActive === false
-                  ? "border-zinc-300 opacity-75"
-                  : "border-zinc-300",
+                  ? "border-border opacity-75"
+                  : "border-border",
               )}
             >
               {/* Sub-section header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-zinc-100/80 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-muted px-4 py-3">
                 <div className="flex items-center gap-3">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-xs font-black text-white">
                     {secIdx + 1}
                   </span>
                   <div className="flex items-center gap-2">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-zinc-600">
+                    <label className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
                       Day:
                     </label>
                     <Select
@@ -629,7 +629,7 @@ export default function DayDiscountPage() {
                         handleSectionDayChange(section.sectionKey, val)
                       }
                     >
-                      <SelectTrigger className="w-[150px] bg-surface font-bold text-foreground border-zinc-300">
+                      <SelectTrigger className="w-[150px] bg-surface font-bold text-foreground border-border">
                         <SelectValue placeholder="Select day" />
                       </SelectTrigger>
                       <SelectContent>
@@ -648,7 +648,7 @@ export default function DayDiscountPage() {
                     </span>
                   ) : null}
                   {section.isActive === false ? (
-                    <span className="rounded-full bg-zinc-200 px-2.5 py-0.5 text-[11px] font-extrabold text-zinc-700">
+                    <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-extrabold text-foreground">
                       Inactive
                     </span>
                   ) : null}
@@ -663,7 +663,7 @@ export default function DayDiscountPage() {
                     className={cn(
                       "font-bold",
                       section.isActive === false
-                        ? "border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                        ? "border-border bg-surface-muted text-foreground hover:bg-surface-muted"
                         : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
                     )}
                   >
@@ -695,18 +695,18 @@ export default function DayDiscountPage() {
               </div>
 
               {/* Rules inside this day */}
-              <div className="divide-y divide-zinc-200 p-4 space-y-4">
+              <div className="divide-y divide-border p-4 space-y-4">
                 {section.items.map((item, itemIdx) => (
                   <div
                     key={item.localKey}
                     className={cn(
-                      "rounded-xl border border-border bg-zinc-50/70 p-4",
+                      "rounded-xl border border-border bg-surface-muted p-4",
                       itemIdx > 0 && "mt-4",
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       {/* 2 Tabs: Select by Category | Select by Product */}
-                      <div className="inline-flex rounded-lg border border-zinc-300 bg-surface p-0.5">
+                      <div className="inline-flex rounded-lg border border-border bg-surface p-0.5">
                         <button
                           type="button"
                           onClick={() =>
@@ -719,7 +719,7 @@ export default function DayDiscountPage() {
                             "rounded-md px-3 py-1.5 text-xs font-extrabold transition-colors",
                             item.targetType === "category"
                               ? "bg-emerald-600 text-white"
-                              : "text-zinc-600 hover:text-zinc-900",
+                              : "text-muted-foreground hover:text-foreground",
                           )}
                         >
                           Select by Category
@@ -736,7 +736,7 @@ export default function DayDiscountPage() {
                             "rounded-md px-3 py-1.5 text-xs font-extrabold transition-colors",
                             item.targetType === "product"
                               ? "bg-emerald-600 text-white"
-                              : "text-zinc-600 hover:text-zinc-900",
+                              : "text-muted-foreground hover:text-foreground",
                           )}
                         >
                           Select by Product
@@ -757,7 +757,7 @@ export default function DayDiscountPage() {
                           className={cn(
                             "h-7 px-2.5 text-[11px] font-bold",
                             item.isActive === false
-                              ? "border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
+                              ? "border-border bg-surface-muted text-foreground hover:bg-surface-muted"
                               : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
                           )}
                         >
@@ -778,7 +778,7 @@ export default function DayDiscountPage() {
                           onClick={() =>
                             handleRemoveRule(section.sectionKey, item.localKey)
                           }
-                          className="rounded-lg p-1.5 text-zinc-400 hover:bg-destructive-soft hover:text-red-600"
+                          className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive-soft hover:text-red-600"
                           title="Remove this discount row"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -789,7 +789,7 @@ export default function DayDiscountPage() {
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                       {/* Target selector */}
                       <div className="sm:col-span-6">
-                        <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-zinc-600">
+                        <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
                           {item.targetType === "category"
                             ? "Select Category (applies to whole category)"
                             : "Select Product"}
@@ -805,7 +805,7 @@ export default function DayDiscountPage() {
                               )
                             }
                           >
-                            <SelectTrigger className="w-full bg-surface font-semibold text-foreground border-zinc-300">
+                            <SelectTrigger className="w-full bg-surface font-semibold text-foreground border-border">
                               <SelectValue placeholder="-- Choose Category --" />
                             </SelectTrigger>
                             <SelectContent>
@@ -830,7 +830,7 @@ export default function DayDiscountPage() {
                               )
                             }
                           >
-                            <SelectTrigger className="w-full bg-surface font-semibold text-foreground border-zinc-300">
+                            <SelectTrigger className="w-full bg-surface font-semibold text-foreground border-border">
                               <SelectValue placeholder="-- Choose Product --" />
                             </SelectTrigger>
                             <SelectContent>
@@ -852,7 +852,7 @@ export default function DayDiscountPage() {
 
                       {/* Discount Type */}
                       <div className="sm:col-span-3">
-                        <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-zinc-600">
+                        <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
                           Discount By
                         </label>
                         <Select
@@ -863,7 +863,7 @@ export default function DayDiscountPage() {
                             })
                           }
                         >
-                          <SelectTrigger className="w-full bg-surface font-semibold text-foreground border-zinc-300">
+                          <SelectTrigger className="w-full bg-surface font-semibold text-foreground border-border">
                             <SelectValue placeholder="Discount type" />
                           </SelectTrigger>
                           <SelectContent>
@@ -879,7 +879,7 @@ export default function DayDiscountPage() {
 
                       {/* Discount Value */}
                       <div className="sm:col-span-3">
-                        <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-zinc-600">
+                        <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
                           {item.discountType === "percent"
                             ? "Discount %"
                             : "Amount Off ($)"}
@@ -910,8 +910,8 @@ export default function DayDiscountPage() {
 
           {/* Sticky Footer Submit */}
           {sections.length > 0 ? (
-            <div className="sticky bottom-4 flex items-center justify-between rounded-2xl border border-zinc-300 bg-surface px-5 py-3.5 shadow-lg">
-              <p className="text-xs font-semibold text-zinc-600">
+            <div className="sticky bottom-4 flex items-center justify-between rounded-2xl border border-border bg-surface px-5 py-3.5 shadow-lg">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Saved discounts appear directly in this form and update in-place.
               </p>
               <Button
@@ -942,7 +942,7 @@ export default function DayDiscountPage() {
           </DialogHeader>
 
           <div className="space-y-3 py-2">
-            <p className="text-sm font-medium text-zinc-600">
+            <p className="text-sm font-medium text-muted-foreground">
               Choose how long these day discounts should apply:
             </p>
 
@@ -972,13 +972,13 @@ export default function DayDiscountPage() {
                     "flex flex-col items-start rounded-xl border-2 p-3 text-left transition-colors",
                     scheduleType === opt.id
                       ? "border-emerald-600 bg-emerald-50/70"
-                      : "border-border hover:border-zinc-300",
+                      : "border-border hover:border-border",
                   )}
                 >
                   <span className="text-sm font-extrabold text-foreground">
                     {opt.title}
                   </span>
-                  <span className="text-xs font-medium text-zinc-600">
+                  <span className="text-xs font-medium text-muted-foreground">
                     {opt.desc}
                   </span>
                 </button>
@@ -987,12 +987,12 @@ export default function DayDiscountPage() {
 
             {scheduleType === "custom" && (
               <div className="rounded-xl border border-border bg-surface-muted p-3 space-y-2.5">
-                <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600">
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
                   Select Date Range
                 </label>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-zinc-600">
+                    <label className="mb-1 block text-[11px] font-bold text-muted-foreground">
                       Start Date
                     </label>
                     <Input
@@ -1003,7 +1003,7 @@ export default function DayDiscountPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-zinc-600">
+                    <label className="mb-1 block text-[11px] font-bold text-muted-foreground">
                       End Date
                     </label>
                     <Input
@@ -1053,7 +1053,7 @@ export default function DayDiscountPage() {
           </DialogHeader>
 
           <div className="space-y-4 py-2">
-            <p className="text-sm font-semibold text-zinc-700">
+            <p className="text-sm font-semibold text-foreground">
               Some selected products or categories already have an active discount.
               Choose how you want to proceed:
             </p>
@@ -1129,16 +1129,16 @@ export default function DayDiscountPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => submitWithPolicy("remove_previous", true)}
-                className="flex flex-col justify-between rounded-xl border-2 border-primary/35 bg-orange-50/70 p-3.5 text-left transition-colors hover:border-primary/60"
+                className="flex flex-col justify-between rounded-xl border-2 border-primary/35 bg-primary-soft p-3.5 text-left transition-colors hover:border-primary/60"
               >
                 <div>
                   <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-black text-white mb-2">
                     3
                   </span>
-                  <h3 className="text-sm font-black text-orange-950">
+                  <h3 className="text-sm font-black text-foreground">
                     Remove Previous & Apply New
                   </h3>
-                  <p className="mt-1 text-xs font-medium text-orange-800">
+                  <p className="mt-1 text-xs font-medium text-primary">
                     Previous conflicting discounts will be removed/deactivated and
                     the new discount will be applied.
                   </p>

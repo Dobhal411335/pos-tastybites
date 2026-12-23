@@ -53,9 +53,9 @@ function statusBadge(status) {
   if (s === "ACCEPTED") return "bg-emerald-100 text-emerald-800 border-emerald-200";
   if (s === "SEATED") return "bg-secondary-soft text-sky-800 border-sky-200";
   if (s === "DECLINED" || s === "CANCELLED" || s === "NO_SHOW") {
-    return "bg-zinc-100 text-zinc-600 border-border";
+    return "bg-surface-muted text-muted-foreground border-border";
   }
-  return "bg-zinc-100 text-zinc-700 border-border";
+  return "bg-surface-muted text-foreground border-border";
 }
 
 function formatTimeLabel(time) {
@@ -383,27 +383,27 @@ export default function SalesReservationsPage() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 border-t border-zinc-100 px-4 py-3 sm:grid-cols-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3 sm:grid-cols-4 lg:grid-cols-5">
           {[
             { label: "Pending", value: counts.PENDING, tone: "text-amber-700 bg-amber-50 border-amber-100" },
             { label: "Accepted", value: counts.ACCEPTED, tone: "text-emerald-700 bg-emerald-50 border-emerald-100" },
             { label: "Seated", value: counts.SEATED, tone: "text-secondary bg-secondary-soft border-sky-100" },
-            { label: "Closed", value: counts.DONE, tone: "text-zinc-600 bg-surface-muted border-border" },
-            { label: "Upcoming", value: counts.ALL, tone: "text-primary bg-primary-soft border-orange-100 hidden lg:flex" },
+            { label: "Closed", value: counts.DONE, tone: "text-muted-foreground bg-surface-muted border-border" },
+            { label: "Upcoming", value: counts.ALL, tone: "text-primary bg-primary-soft border-primary/20 hidden lg:flex" },
           ].map((stat) => (
             <div
               key={stat.label}
               className={`flex flex-col rounded-xl border px-3 py-2 ${stat.tone}`}
             >
-              <span className="text-[10px] font-bold uppercase tracking-wide opacity-80">
+              <span className="text-[10px] font-bold uppercase tracking-wide opacity-80 text-foreground">
                 {stat.label}
               </span>
-              <span className="text-xl font-black tabular-nums">{stat.value}</span>
+              <span className="text-xl font-black text-foreground tabular-nums">{stat.value}</span>
             </div>
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-zinc-100 px-4 py-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 border-t border-border px-4 py-3 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
             {FILTERS.map((f) => {
               const count = counts[f.id] ?? 0;
@@ -413,10 +413,10 @@ export default function SalesReservationsPage() {
                   key={f.id}
                   type="button"
                   onClick={() => setTab(f.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-md border border-zinc-600 bg-surface-muted text-zinc-600 px-3.5 py-2 text-md font-bold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border border-zinc-600 bg-surface-muted text-muted-foreground px-3.5 py-2 text-md font-bold transition ${
                     active
                       ? "bg-primary text-white shadow-sm"
-                      : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
+                      : "bg-surface-muted text-muted-foreground hover:bg-surface-muted"
                   }`}
                 >
                   {f.label}
@@ -432,7 +432,7 @@ export default function SalesReservationsPage() {
             })}
           </div>
           <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -450,9 +450,9 @@ export default function SalesReservationsPage() {
             Loading bookings…
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-300 bg-surface px-6 py-16 text-center">
-            <CalendarDays className="mx-auto mb-3 h-10 w-10 text-zinc-300" />
-            <p className="font-semibold text-zinc-800">No bookings in this filter</p>
+          <div className="rounded-2xl border border-dashed border-border bg-surface px-6 py-16 text-center">
+            <CalendarDays className="mx-auto mb-3 h-10 w-10 text-muted-foreground/60" />
+            <p className="font-semibold text-foreground">No bookings in this filter</p>
             <p className="mt-1 text-sm text-muted-foreground">
               New verified online requests land under Pending.
             </p>
@@ -469,12 +469,12 @@ export default function SalesReservationsPage() {
                   className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
                 >
                   <div className="flex flex-col gap-4 p-4 lg:flex-row lg:items-stretch">
-                    <div className="flex shrink-0 flex-row items-center gap-3 lg:w-32 lg:flex-col lg:items-start lg:justify-center lg:border-r lg:border-zinc-100 lg:pr-4">
+                    <div className="flex shrink-0 flex-row items-center gap-3 lg:w-32 lg:flex-col lg:items-start lg:justify-center lg:border-r lg:border-border lg:pr-4">
                       <div className="rounded-xl bg-primary-soft px-3 py-2 text-center">
                         <p className="text-[10px] font-bold uppercase tracking-wide text-primary">
                           {formatDateLabel(r.date)}
                         </p>
-                        <p className="text-lg font-black tabular-nums text-orange-800">
+                        <p className="text-lg font-black tabular-nums text-primary">
                           {formatTimeLabel(r.time)}
                         </p>
                       </div>
@@ -489,18 +489,18 @@ export default function SalesReservationsPage() {
                       <h2 className="text-lg font-bold text-foreground">
                         {r.guestName}
                       </h2>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-zinc-600">
+                      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
                         <span className="inline-flex items-center gap-1.5">
-                          <Users className="h-3.5 w-3.5 text-zinc-400" />
+                          <Users className="h-3.5 w-3.5 text-muted-foreground" />
                           {r.guests} guest{r.guests === 1 ? "" : "s"}
                         </span>
                         <span className="inline-flex items-center gap-1.5 tabular-nums">
-                          <Phone className="h-3.5 w-3.5 text-zinc-400" />
+                          <Phone className="h-3.5 w-3.5 text-muted-foreground" />
                           {formatPhone(r.phone, r.countryCode)}
                         </span>
                         {r.email ? (
                           <span className="inline-flex items-center gap-1.5">
-                            <Mail className="h-3.5 w-3.5 text-zinc-400" />
+                            <Mail className="h-3.5 w-3.5 text-muted-foreground" />
                             {r.email}
                           </span>
                         ) : null}
@@ -512,14 +512,14 @@ export default function SalesReservationsPage() {
                         ) : null}
                       </div>
                       {r.reasonForVisit ? (
-                        <p className="text-sm text-zinc-700">
+                        <p className="text-sm text-foreground">
                           <span className="font-semibold text-foreground">Reason:</span>{" "}
                           {r.reasonForVisit}
                         </p>
                       ) : null}
                       {r.specialRequest || r.notes ? (
-                        <p className="text-sm text-zinc-600">
-                          <span className="font-semibold text-zinc-800">Special request:</span>{" "}
+                        <p className="text-sm text-muted-foreground">
+                          <span className="font-semibold text-foreground">Special request:</span>{" "}
                           {r.specialRequest || r.notes}
                         </p>
                       ) : null}
@@ -553,7 +553,7 @@ export default function SalesReservationsPage() {
                             className={
                               isFuture
                                 ? "h-15 bg-destructive font-bold text-md text-white hover:bg-destructive-hover shadow-sm"
-                                : "h-15 border-zinc-300 font-bold text-md"
+                                : "h-15 border-border font-bold text-md"
                             }
                           >
                             <X className="mr-1 h-5 w-5" /> Decline
@@ -574,7 +574,7 @@ export default function SalesReservationsPage() {
                             disabled={busy}
                             variant="outline"
                             onClick={() => patchReservation(id, "no-show")}
-                            className="h-15 border-zinc-300 font-bold"
+                            className="h-15 border-border font-bold"
                           >
                             No-show
                           </Button>
@@ -603,7 +603,7 @@ export default function SalesReservationsPage() {
                             {ord ? (
                               <div className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="font-bold text-zinc-700">
+                                  <span className="font-bold text-foreground">
                                     #{ord.orderNumber || "Order"}
                                   </span>
                                   <span
@@ -724,7 +724,7 @@ export default function SalesReservationsPage() {
                     {seatDialogReservation.guests} {seatDialogReservation.guests === 1 ? "Guest" : "Guests"}
                   </Badge>
                 </div>
-                <div className="mt-1 flex items-center gap-3 text-xs text-zinc-600">
+                <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
                   <span>{formatDateLabel(seatDialogReservation.date)}</span>
                   <span>·</span>
                   <span>{formatTimeLabel(seatDialogReservation.time)}</span>
@@ -736,7 +736,7 @@ export default function SalesReservationsPage() {
                   ) : null}
                 </div>
                 {seatDialogReservation.specialRequest || seatDialogReservation.reasonForVisit ? (
-                  <p className="mt-2 text-xs italic text-zinc-600 border-t border-sky-100/80 pt-1.5">
+                  <p className="mt-2 text-xs italic text-muted-foreground border-t border-sky-100/80 pt-1.5">
                     Note: {seatDialogReservation.specialRequest || seatDialogReservation.reasonForVisit}
                   </p>
                 ) : null}
@@ -780,13 +780,13 @@ export default function SalesReservationsPage() {
                             className={`flex items-center justify-between p-3 rounded-xl border-2 transition-all cursor-pointer ${
                               isSelected
                                 ? "border-sky-600 bg-sky-50/70 shadow-sm"
-                                : "border-border bg-surface hover:border-zinc-300 hover:bg-zinc-50/60"
+                                : "border-border bg-surface hover:border-border hover:bg-surface-muted"
                             }`}
                           >
                             <div className="flex items-center gap-3">
                               <div
                                 className={`h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                                  isSelected ? "border-sky-600" : "border-zinc-300"
+                                  isSelected ? "border-sky-600" : "border-border"
                                 }`}
                               >
                                 {isSelected ? (
@@ -830,7 +830,7 @@ export default function SalesReservationsPage() {
 
                 <p className="text-[11px] text-muted-foreground pt-1">
                   Assigning will book this table on the floor plan, set dining capacity to{" "}
-                  <strong className="text-zinc-800">{seatDialogReservation.guests} seats</strong>, and create an active session ready for orders.
+                  <strong className="text-foreground">{seatDialogReservation.guests} seats</strong>, and create an active session ready for orders.
                 </p>
               </div>
 

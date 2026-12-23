@@ -379,7 +379,7 @@ export default function AdminDashboardPage() {
 
             <div className="hidden lg:flex items-center gap-3 rounded-xl border border-stone-300 bg-surface px-3 py-2 shadow-sm">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft">
-                <UserCircle className="h-5 w-5 text-primary" />
+                <UserCircle className="h-5 w-5 text-foreground" />
               </div>
 
               <div className="leading-tight">
@@ -415,7 +415,7 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2 mb-2">
-                <Badge className="bg-secondary-soft text-secondary border-none hover:text-white px-3 py-1 text-xs font-bold uppercase tracking-widest shadow-sm">
+                <Badge className="bg-secondary-soft text-foreground border-none hover:text-white px-3 py-1 text-xs font-bold uppercase tracking-widest shadow-sm">
                   Dashboard Overview
                 </Badge>
               </div>
@@ -939,9 +939,9 @@ function QuickLinkButton({
   return (
     <Link
       href={href}
-      className={`group flex items-center gap-3 rounded-xl border px-4 py-5 text-left text-md font-bold transition-all duration-200 ${
+      className={`group flex items-center gap-3 rounded-xl border border-border px-4 py-5 text-left text-md font-bold transition-all duration-200 ${
         highlight
-          ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary-hover"
+          ? "border bg-primary text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary-hover"
           : isReport
             ? "border-border bg-surface text-foreground shadow-sm hover:border-destructive/40 hover:bg-destructive-soft hover:shadow-md"
             : "border-border bg-surface text-foreground shadow-sm hover:border-primary/40 hover:bg-primary-soft hover:shadow-md"
@@ -949,7 +949,7 @@ function QuickLinkButton({
     >
       {Icon ? (
         <span
-          className={`flex h-9 w-9 shrink-0 items-center border justify-center rounded-lg ${
+          className={`flex h-9 w-9 shrink-0 items-center border justify-center  rounded-lg ${
             highlight
               ? "bg-white/20 text-white"
               : isReport
@@ -957,7 +957,7 @@ function QuickLinkButton({
                 : "bg-slate-100 text-slate-700 group-hover:bg-orange-100 group-hover:text-orange-600"
           }`}
         >
-          <Icon className="h-4 w-4" />
+          <Icon className="h-4 w-4 text-foreground" />
         </span>
       ) : null}
       <span className="flex-1 leading-snug">{label}</span>
@@ -1022,7 +1022,7 @@ function ModuleCard({
             className={`w-14 h-14 border rounded-2xl flex items-center justify-center transition-colors duration-300 ${colorMap[color]}`}
           >
             <Icon
-              className={`w-7 h-7 transition-colors duration-300 ${textHoverMap[color] || "group-hover:text-white"}`}
+              className={`w-7 h-7 text-foreground transition-colors duration-300 ${textHoverMap[color] || "group-hover:text-white"}`}
             />
           </div>
           <Badge

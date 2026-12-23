@@ -3,15 +3,27 @@ export const DEFAULT_COLOR_PALETTE = {
   primary: "#e06d26",
   primaryHover: "#c45a1a",
   primaryForeground: "#ffffff",
+  primaryBorder: "#e06d26",
   secondary: "#0284c7",
   secondaryHover: "#0369a1",
   secondaryForeground: "#ffffff",
+  secondaryBorder: "#0284c7",
   destructive: "#dc2626",
   destructiveHover: "#b91c1c",
   destructiveForeground: "#ffffff",
+  destructiveBorder: "#dc2626",
 
-  // Status
+  // Outline / Neutral Button
+  outlineBg: "#ffffff",
+  outlineHover: "#f4f4f5",
+  outlineForeground: "#0f172a",
+  outlineBorder: "#e4e4e7",
+
+  // Status & Success Button
   success: "#059669",
+  successHover: "#047857",
+  successForeground: "#ffffff",
+  successBorder: "#059669",
   warning: "#d97706",
 
   // Backgrounds & Surfaces
@@ -25,6 +37,51 @@ export const DEFAULT_COLOR_PALETTE = {
   foreground: "#0f172a",
   mutedForeground: "#64748b",
   border: "#e4e4e7",
+};
+
+export const SOFT_MODERN_PALETTE = {
+  // Primary brand
+  primary: "#c66b3d",
+  primaryHover: "#a95732",
+  primaryForeground: "#ffffff",
+  primaryBorder: "#c66b3d",
+
+  // Secondary actions
+  secondary: "#64748b",
+  secondaryHover: "#475569",
+  secondaryForeground: "#ffffff",
+  secondaryBorder: "#64748b",
+
+  // Destructive
+  destructive: "#b42318",
+  destructiveHover: "#912018",
+  destructiveForeground: "#ffffff",
+  destructiveBorder: "#b42318",
+
+  // Outline / Neutral Button
+  outlineBg: "#ffffff",
+  outlineHover: "#f0f0ec",
+  outlineForeground: "#252923",
+  outlineBorder: "#e5e4de",
+
+  // Status & Success Button
+  success: "#25845a",
+  successHover: "#1d6b48",
+  successForeground: "#ffffff",
+  successBorder: "#25845a",
+  warning: "#b7791f",
+
+  // Backgrounds
+  background: "#f7f7f4",
+  surface: "#ffffff",
+  surfaceMuted: "#f0f0ec",
+  headerBg: "#f5f3ef",
+  sidebarBg: "#ffffff",
+
+  // Typography and borders
+  foreground: "#252923",
+  mutedForeground: "#73766f",
+  border: "#e5e4de",
 };
 
 export const PALETTE_TOKEN_KEYS = Object.keys(DEFAULT_COLOR_PALETTE);
@@ -96,13 +153,23 @@ function createPreset({
       primary: p,
       primaryHover: adjustHexBrightness(p, 0.82),
       primaryForeground: contrastText(p),
+      primaryBorder: p,
       secondary: s,
       secondaryHover: adjustHexBrightness(s, 0.82),
       secondaryForeground: contrastText(s),
+      secondaryBorder: s,
       destructive: destructive.toLowerCase(),
       destructiveHover: adjustHexBrightness(destructive, 0.82),
       destructiveForeground: "#ffffff",
+      destructiveBorder: destructive.toLowerCase(),
+      outlineBg: surf,
+      outlineHover: mixHex(bg, acc, 0.35),
+      outlineForeground: fg,
+      outlineBorder: mixHex(bg, fg, 0.14),
       success: success.toLowerCase(),
+      successHover: adjustHexBrightness(success, 0.84),
+      successForeground: contrastText(success),
+      successBorder: success.toLowerCase(),
       warning: warning.toLowerCase(),
       background: bg,
       surface: surf,
@@ -116,7 +183,64 @@ function createPreset({
   };
 }
 
+export const BLACK_AND_WHITE_PALETTE = {
+  // Primary button (White bg, Black text, Black border)
+  primary: "#ffffff",
+  primaryHover: "#f2f2f2",
+  primaryForeground: "#111111",
+  primaryBorder: "#111111",
+
+  // Secondary button (White bg, Black text, Black border)
+  secondary: "#ffffff",
+  secondaryHover: "#f2f2f2",
+  secondaryForeground: "#111111",
+  secondaryBorder: "#111111",
+
+  // Destructive button (White bg, Black text, Black border)
+  destructive: "#ffffff",
+  destructiveHover: "#f2f2f2",
+  destructiveForeground: "#111111",
+  destructiveBorder: "#111111",
+
+  // Outline / Neutral button (White bg, Black text, Black border)
+  outlineBg: "#ffffff",
+  outlineHover: "#f2f2f2",
+  outlineForeground: "#111111",
+  outlineBorder: "#111111",
+
+  // Success button (White bg, Black text, Black border)
+  success: "#ffffff",
+  successHover: "#f2f2f2",
+  successForeground: "#111111",
+  successBorder: "#111111",
+  warning: "#525252",
+
+  // Monochrome Light Surfaces
+  background: "#f7f7f7",
+  surface: "#ffffff",
+  surfaceMuted: "#f2f2f2",
+  headerBg: "#ffffff",
+  sidebarBg: "#ffffff",
+
+  // Typography & Card Borders
+  foreground: "#111111",
+  mutedForeground: "#666666",
+  border: "#e5e5e5",
+};
+
 export const COLOR_PALETTE_PRESETS = [
+  {
+    id: "black-and-white",
+    name: "Black and White",
+    description: "Minimalist monochrome POS with white buttons, crisp black borders, and black text.",
+    palette: { ...BLACK_AND_WHITE_PALETTE },
+  },
+  {
+    id: "tasty-bites-soft-modern",
+    name: "Tasty Bites Soft Modern",
+    description: "Warm muted terracotta primary, slate secondary, and soft neutral light surfaces.",
+    palette: { ...SOFT_MODERN_PALETTE },
+  },
   {
     id: "tasty-bites-classic",
     name: "Tasty Bites Classic",
@@ -583,6 +707,32 @@ export const COLOR_PALETTE_PRESETS = [
       border: "#3a4750",
     },
   },
+  {
+    id: "nexus-minimal-slate",
+    name: "Nexus Minimal Slate",
+    description: "Clean minimalist white base with soft slate panels, dark navy CTAs, and crisp gray borders.",
+    palette: {
+      primary: "#1e293b",
+      primaryHover: "#0f172a",
+      primaryForeground: "#ffffff",
+      secondary: "#64748b",
+      secondaryHover: "#475569",
+      secondaryForeground: "#ffffff",
+      destructive: "#dc2626",
+      destructiveHover: "#b91c1c",
+      destructiveForeground: "#ffffff",
+      success: "#059669",
+      warning: "#d97706",
+      background: "#f8fafc",
+      surface: "#ffffff",
+      surfaceMuted: "#f1f5f9",
+      headerBg: "#ffffff",
+      sidebarBg: "#ffffff",
+      foreground: "#0f172a",
+      mutedForeground: "#64748b",
+      border: "#e2e8f0",
+    },
+  },
 ];
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -606,9 +756,43 @@ export function hexToSoftTint(hex, alpha = 0.1) {
 }
 
 export function sanitizePalette(input = {}) {
+  const base = {};
+  for (const key of PALETTE_TOKEN_KEYS) {
+    if (isValidHexColor(input?.[key])) {
+      base[key] = normalizeHexColor(input[key], DEFAULT_COLOR_PALETTE[key]);
+    }
+  }
+  const primary = base.primary || DEFAULT_COLOR_PALETTE.primary;
+  const secondary = base.secondary || DEFAULT_COLOR_PALETTE.secondary;
+  const destructive = base.destructive || DEFAULT_COLOR_PALETTE.destructive;
+  const success = base.success || DEFAULT_COLOR_PALETTE.success;
+  const background = base.background || DEFAULT_COLOR_PALETTE.background;
+  const surface = base.surface || DEFAULT_COLOR_PALETTE.surface;
+  const surfaceMuted = base.surfaceMuted || DEFAULT_COLOR_PALETTE.surfaceMuted;
+  const foreground = base.foreground || DEFAULT_COLOR_PALETTE.foreground;
+  const border = base.border || DEFAULT_COLOR_PALETTE.border;
+
+  const derived = {
+    primaryBorder: primary,
+    secondaryBorder: secondary,
+    destructiveBorder: destructive,
+    successBorder: success,
+    successHover: adjustHexBrightness(success, 0.84),
+    successForeground: contrastText(success),
+    outlineBg: surface,
+    outlineHover: surfaceMuted,
+    outlineForeground: foreground,
+    outlineBorder: border,
+    background,
+    surface,
+    surfaceMuted,
+    foreground,
+    border,
+  };
+
   const next = {};
   for (const key of PALETTE_TOKEN_KEYS) {
-    next[key] = normalizeHexColor(input?.[key], DEFAULT_COLOR_PALETTE[key]);
+    next[key] = base[key] || derived[key] || DEFAULT_COLOR_PALETTE[key];
   }
   return next;
 }
@@ -617,11 +801,10 @@ export function validatePalettePayload(input = {}) {
   if (!input || typeof input !== "object") {
     return { error: "Invalid palette payload" };
   }
-  const palette = {};
+  const partial = {};
   for (const key of PALETTE_TOKEN_KEYS) {
     const raw = input[key];
     if (raw === undefined || raw === null || raw === "") {
-      palette[key] = DEFAULT_COLOR_PALETTE[key];
       continue;
     }
     if (!isValidHexColor(raw)) {
@@ -629,9 +812,9 @@ export function validatePalettePayload(input = {}) {
         error: `Invalid hex color for "${key}": expected format #RRGGBB`,
       };
     }
-    palette[key] = String(raw).trim().toLowerCase();
+    partial[key] = String(raw).trim().toLowerCase();
   }
-  return { palette };
+  return { palette: sanitizePalette(partial) };
 }
 
 export function paletteToCssVars(palette) {
@@ -650,6 +833,7 @@ export function paletteToCssVars(palette) {
     "--primary": p.primary,
     "--primary-hover": p.primaryHover,
     "--primary-foreground": p.primaryForeground,
+    "--primary-border": p.primaryBorder,
     "--primary-soft": hexToSoftTint(p.primary, 0.1),
     "--accent": p.primary,
     "--accent-hover": p.primaryHover,
@@ -657,12 +841,21 @@ export function paletteToCssVars(palette) {
     "--secondary": p.secondary,
     "--secondary-hover": p.secondaryHover,
     "--secondary-foreground": p.secondaryForeground,
+    "--secondary-border": p.secondaryBorder,
     "--secondary-soft": hexToSoftTint(p.secondary, 0.1),
     "--destructive": p.destructive,
     "--destructive-hover": p.destructiveHover,
     "--destructive-foreground": p.destructiveForeground,
+    "--destructive-border": p.destructiveBorder,
     "--destructive-soft": hexToSoftTint(p.destructive, 0.1),
+    "--outline-bg": p.outlineBg,
+    "--outline-hover": p.outlineHover,
+    "--outline-foreground": p.outlineForeground,
+    "--outline-border": p.outlineBorder,
     "--success": p.success,
+    "--success-hover": p.successHover,
+    "--success-foreground": p.successForeground,
+    "--success-border": p.successBorder,
     "--success-soft": hexToSoftTint(p.success, 0.12),
     "--warning": p.warning,
     "--warning-soft": hexToSoftTint(p.warning, 0.12),
@@ -675,11 +868,24 @@ export function paletteToCssVars(palette) {
   };
 }
 
-export function applyPaletteToDocument(palette) {
+export function applyPaletteToDocument(palette, presetId) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
+  if (presetId) {
+    root.dataset.themePreset = presetId;
+  }
   const vars = paletteToCssVars(palette);
   for (const [name, value] of Object.entries(vars)) {
     root.style.setProperty(name, value);
+  }
+}
+
+export function clearPaletteFromDocument() {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  delete root.dataset.themePreset;
+  const vars = paletteToCssVars(DEFAULT_COLOR_PALETTE);
+  for (const name of Object.keys(vars)) {
+    root.style.removeProperty(name);
   }
 }

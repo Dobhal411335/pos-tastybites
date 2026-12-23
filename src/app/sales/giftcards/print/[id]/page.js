@@ -106,7 +106,7 @@ export default function SalesPrintGiftCardsPage({ params }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-200 text-black">
+    <div className="min-h-screen bg-surface-muted text-foreground">
       <div className="sticky top-0 z-50 flex items-center justify-between border-b border-border bg-surface p-4 shadow-sm print:hidden">
         <div className="flex items-center gap-4">
           <Button variant="outline" onClick={() => router.back()}>

@@ -210,7 +210,7 @@ export default function SalesPaymentPage() {
     return (
       <div className="flex h-full min-h-0 items-center justify-center bg-surface-muted">
         <div className="flex flex-col items-center gap-3 text-muted-foreground">
-          <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+          <Loader2 className="h-8 w-8 animate-spin text-secondary-foreground" />
           <p className="text-sm font-semibold">Loading payment…</p>
         </div>
       </div>
@@ -228,7 +228,7 @@ export default function SalesPaymentPage() {
         <button
           type="button"
           onClick={() => goBack()}
-          className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-bold text-white"
+          className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary-hover"
         >
           Go back
         </button>
@@ -239,11 +239,11 @@ export default function SalesPaymentPage() {
   if (error && order?.paymentStatus === "PAID") {
     return (
       <div className="flex h-full min-h-0 flex-col items-center justify-center gap-4 bg-surface-muted px-4">
-        <p className="text-sm font-bold text-zinc-700">{error}</p>
+        <p className="text-sm font-bold text-foreground">{error}</p>
         <button
           type="button"
           onClick={() => goBack()}
-          className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-bold text-white"
+          className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary-hover"
         >
           Go back
         </button>

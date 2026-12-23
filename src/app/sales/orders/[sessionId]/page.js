@@ -206,7 +206,7 @@ function normalizeCartSeatNumber(value) {
 
 /** Header styles for Table + Seat accordions (cycles after Seat 4). */
 const SEAT_ACCORDION_STYLES = [
-  { header: "bg-primary text-white", badge: "bg-white/20 text-white" }, // Table
+  { header: "bg-primary text-primary-foreground", badge: "bg-white/20 text-primary-foreground" }, // Table
   { header: "bg-[#9CA36A] text-white", badge: "bg-white/20 text-white" }, // Seat 1
   { header: "bg-teal-400 text-white", badge: "bg-white/25 text-white" }, // Seat 2
   { header: "bg-slate-400 text-white", badge: "bg-white/25 text-white" }, // Seat 3
@@ -2119,7 +2119,7 @@ function OrderPageContent() {
                 {grp.subChoices.map((choice) => (
                   <span
                     key={`${grp.name}-${choice.name}-${choice.subOption || ""}`}
-                    className="inline-flex items-center rounded-full border border-orange-100 bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-orange-800"
+                    className="inline-flex items-center rounded-full border border-primary/20 bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary"
                   >
                     {formatChoiceChipLabel(choice)}
                     {choice.subOption ? ` (${choice.subOption})` : ""}
@@ -2181,7 +2181,7 @@ function OrderPageContent() {
                 key={`g-extra-${extra.name}-${extraIdx}`}
                 className="flex items-center justify-between gap-2"
               >
-                <p className="text-[11px] font-semibold text-zinc-600">
+                <p className="text-[11px] font-semibold text-muted-foreground">
                   + {extra.name}
                   {extra.qty > 1 ? ` ×${extra.qty}` : ""}{" "}
                   <span className="text-muted-foreground">
@@ -2193,7 +2193,7 @@ function OrderPageContent() {
                   onClick={() =>
                     removeCustomExtraFromCartItem(it.cartId || it.id, extraIdx)
                   }
-                  className="text-[10px] font-bold text-zinc-400 hover:text-red-500"
+                  className="text-[10px] font-bold text-muted-foreground hover:text-red-500"
                   aria-label={`Remove ${extra.name}`}
                 >
                   Remove
@@ -2203,7 +2203,7 @@ function OrderPageContent() {
           })}
 
           {(noteWithout || noteAdd) && (
-            <div className="text-[10px] font-semibold text-zinc-600 space-y-0.5 pt-0.5">
+            <div className="text-[10px] font-semibold text-muted-foreground space-y-0.5 pt-0.5">
               {noteWithout ? <p>Without: {noteWithout}</p> : null}
               {noteAdd ? <p>Add: {noteAdd}</p> : null}
             </div>
@@ -2215,7 +2215,7 @@ function OrderPageContent() {
     return (
       <div
         key={groupKey}
-        className="bg-surface rounded-lg p-3 border border-zinc-400 shadow-sm"
+        className="bg-surface rounded-lg p-3 border border-border shadow-sm"
       >
         {/* Header */}
         <div className="flex justify-between items-start gap-2 pb-2 border-b border-border">
@@ -2232,7 +2232,7 @@ function OrderPageContent() {
               ${groupTotal.toFixed(2)}
             </span>
             {hasDiscount ? (
-              <span className="block text-[11px] font-semibold text-zinc-400 line-through tabular-nums">
+              <span className="block text-[11px] font-semibold text-muted-foreground line-through tabular-nums">
                 ${groupOriginalTotal.toFixed(2)}
               </span>
             ) : null}
@@ -2263,10 +2263,10 @@ function OrderPageContent() {
               return (
                 <div
                   key={rowKey}
-                  className="rounded-md bg-surface-muted border border-zinc-200/90 px-2.5 py-2"
+                  className="rounded-md bg-surface-muted border border-border px-2.5 py-2"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-[12px] font-semibold text-zinc-800 leading-snug min-w-0">
+                    <p className="text-[12px] font-semibold text-foreground leading-snug min-w-0">
                       {label}
                       {Number(it.qty) > 1 ? (
                         <span className="ml-1.5 text-[11px] font-bold text-primary">
@@ -2274,7 +2274,7 @@ function OrderPageContent() {
                         </span>
                       ) : null}
                     </p>
-                    <span className="shrink-0 text-[11px] font-bold text-zinc-700 tabular-nums">
+                    <span className="shrink-0 text-[11px] font-bold text-foreground tabular-nums">
                       ${rowTotal.toFixed(2)}
                     </span>
                   </div>
@@ -2304,7 +2304,7 @@ function OrderPageContent() {
                       <button
                         type="button"
                         onClick={() => updateQty(it.cartId || it.id, -1)}
-                        className="w-7 h-7 rounded flex items-center justify-center text-zinc-700 hover:bg-surface-muted"
+                        className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
                         aria-label={`Decrease ${it.name} ${it.size || ""}`}
                       >
                         <Minus className="w-3.5 h-3.5" />
@@ -2315,7 +2315,7 @@ function OrderPageContent() {
                       <button
                         type="button"
                         onClick={() => updateQty(it.cartId || it.id, 1)}
-                        className="w-7 h-7 rounded flex items-center justify-center text-zinc-700 hover:bg-surface-muted"
+                        className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
                         aria-label={`Increase ${it.name} ${it.size || ""}`}
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -2330,7 +2330,7 @@ function OrderPageContent() {
 
         {/* Addons / Extras rows */}
         {extraItems.length > 0 && (
-          <div className="mt-2 pt-2 border-t border-dashed border-zinc-300 space-y-1.5">
+          <div className="mt-2 pt-2 border-t border-dashed border-border space-y-1.5">
             {extraItems.map((it, eIdx) => {
               const rowKey = it.cartId || `${it.id}-extra-${eIdx}`;
               const rowTotal = getItemLineTotal(it);
@@ -2338,11 +2338,11 @@ function OrderPageContent() {
               return (
                 <div
                   key={rowKey}
-                  className="rounded-md bg-orange-50/40 border border-orange-100 px-2.5 py-1.5"
+                  className="rounded-md bg-primary-soft border border-primary/20 px-2.5 py-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex items-center gap-1.5">
-                      <span className="text-[12px] font-bold text-zinc-800 truncate">
+                      <span className="text-[12px] font-bold text-foreground truncate">
                         + {it.name}
                       </span>
                       {Number(it.qty) > 1 ? (
@@ -2379,7 +2379,7 @@ function OrderPageContent() {
                         <button
                           type="button"
                           onClick={() => updateQty(it.cartId || it.id, -1)}
-                          className="w-7 h-7 rounded flex items-center justify-center text-zinc-700 hover:bg-surface-muted"
+                          className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
                           aria-label={`Decrease ${it.name}`}
                         >
                           <Minus className="w-3.5 h-3.5" />
@@ -2390,7 +2390,7 @@ function OrderPageContent() {
                         <button
                           type="button"
                           onClick={() => updateQty(it.cartId || it.id, 1)}
-                          className="w-7 h-7 rounded flex items-center justify-center text-zinc-700 hover:bg-surface-muted"
+                          className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
                           aria-label={`Increase ${it.name}`}
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -2416,7 +2416,7 @@ function OrderPageContent() {
             <button
               type="button"
               onClick={() => toggleModifiedRequest(groupKey)}
-              className="inline-flex items-center border border-zinc-800 bg-surface-muted px-2 py-1 rounded-md gap-1 text-[12px] font-bold uppercase tracking-wider text-zinc-800 hover:text-zinc-800"
+              className="inline-flex items-center border border-secondary bg-surface-muted px-2 py-1 rounded-md gap-1 text-[12px] font-bold uppercase tracking-wider text-foreground hover:text-foreground"
               aria-expanded={isModifiedRequestOpen}
               aria-controls={`pos-cart-modified-${groupKey}`}
             >
@@ -2424,7 +2424,7 @@ function OrderPageContent() {
               <span
                 className={`inline-flex h-4 w-4 items-center justify-center rounded border ${isModifiedRequestOpen
                   ? "border-primary/35 bg-primary-soft text-primary"
-                  : "border-zinc-300 bg-surface text-zinc-600"
+                  : "border-border bg-surface text-muted-foreground"
                   }`}
               >
                 {isModifiedRequestOpen ? (
@@ -2448,7 +2448,7 @@ function OrderPageContent() {
               <div className="flex items-center gap-2">
                 <label
                   htmlFor={`pos-cart-note-without-${groupKey}`}
-                  className="w-14 shrink-0 text-[12px] font-bold text-zinc-800"
+                  className="w-14 shrink-0 text-[12px] font-bold text-foreground"
                 >
                   Without
                 </label>
@@ -2477,13 +2477,13 @@ function OrderPageContent() {
                   onKeyDown={(e) => e.stopPropagation()}
                   maxLength={80}
                   placeholder="Type Here"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-zinc-800 placeholder:text-zinc-400 focus:border-orange-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-orange-400"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary/60"
                 />
               </div>
               <div className="flex items-center gap-2">
                 <label
                   htmlFor={`pos-cart-note-add-${groupKey}`}
-                  className="w-14 shrink-0 text-[12px] font-bold text-zinc-800"
+                  className="w-14 shrink-0 text-[12px] font-bold text-foreground"
                 >
                   Add
                 </label>
@@ -2512,7 +2512,7 @@ function OrderPageContent() {
                   onKeyDown={(e) => e.stopPropagation()}
                   maxLength={80}
                   placeholder="Type Here"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-zinc-800 placeholder:text-zinc-400 focus:border-orange-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-orange-400"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary/60"
                 />
               </div>
             </div>
@@ -2520,7 +2520,7 @@ function OrderPageContent() {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between mt-2 pt-2 border-t border-zinc-100">
+        <div className="flex items-center justify-between mt-2 pt-2 border-t border-border">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -2565,7 +2565,7 @@ function OrderPageContent() {
     return (
       <div
         key={itemKey}
-        className="bg-surface rounded-lg p-3 border border-zinc-400 shadow-sm"
+        className="bg-surface rounded-lg p-3 border border-border shadow-sm"
       >
         <div className="flex justify-between items-start">
           <div className="pr-2 min-w-0">
@@ -2630,7 +2630,7 @@ function OrderPageContent() {
                         {group.subChoices.map((choice) => (
                           <span
                             key={`${group.name}-${choice.name}-${choice.subOption || ""}`}
-                            className="inline-flex items-center rounded-full border border-orange-100 bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-orange-800"
+                            className="inline-flex items-center rounded-full border border-primary/20 bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary"
                           >
                             {formatChoiceChipLabel(choice)}
                             {choice.subOption ? ` (${choice.subOption})` : ""}
@@ -2714,7 +2714,7 @@ function OrderPageContent() {
                         key={`${extra.name}-${extraIdx}`}
                         className="flex items-center justify-between gap-2"
                       >
-                        <p className="text-[11px] font-semibold text-zinc-600">
+                        <p className="text-[11px] font-semibold text-muted-foreground">
                           + {extra.name}
                           {extra.qty > 1 ? ` ×${extra.qty}` : ""}{" "}
                           <span className="text-muted-foreground">
@@ -2729,7 +2729,7 @@ function OrderPageContent() {
                               extraIdx,
                             )
                           }
-                          className="text-[10px] font-bold text-zinc-400 hover:text-red-500"
+                          className="text-[10px] font-bold text-muted-foreground hover:text-red-500"
                           aria-label={`Remove ${extra.name}`}
                         >
                           Remove
@@ -2746,7 +2746,7 @@ function OrderPageContent() {
               ${lineTotal.toFixed(2)}
             </span>
             {item.originalPrice != null && Number(item.originalPrice) > Number(item.price || 0) ? (
-              <span className="block text-[11px] font-semibold text-zinc-400 line-through">
+              <span className="block text-[11px] font-semibold text-muted-foreground line-through">
                 ${(Number(item.originalPrice) * Math.max(1, Number(item.qty || 1)) + choiceUnit).toFixed(2)}
               </span>
             ) : null}
@@ -2767,7 +2767,7 @@ function OrderPageContent() {
             <button
               type="button"
               onClick={() => toggleModifiedRequest(itemKey)}
-              className="inline-flex items-center border border-zinc-800 bg-surface-muted px-2 py-1 rounded-md gap-1 text-[12px] font-bold uppercase tracking-wider text-zinc-800 hover:text-zinc-800"
+              className="inline-flex items-center border border-secondary bg-surface-muted px-2 py-1 rounded-md gap-1 text-[12px] font-bold uppercase tracking-wider text-foreground hover:text-foreground"
               aria-expanded={isModifiedRequestOpen}
               aria-controls={`pos-cart-modified-${itemKey}`}
             >
@@ -2775,7 +2775,7 @@ function OrderPageContent() {
               <span
                 className={`inline-flex h-4 w-4 items-center justify-center rounded border ${isModifiedRequestOpen
                   ? "border-primary/35 bg-primary-soft text-primary"
-                  : "border-zinc-300 bg-surface text-zinc-600"
+                  : "border-border bg-surface text-muted-foreground"
                   }`}
               >
                 {isModifiedRequestOpen ? (
@@ -2799,7 +2799,7 @@ function OrderPageContent() {
               <div className="flex items-center gap-2">
                 <label
                   htmlFor={`pos-cart-note-without-${itemKey}`}
-                  className="w-14 shrink-0 text-[12px] font-bold text-zinc-800"
+                  className="w-14 shrink-0 text-[12px] font-bold text-foreground"
                 >
                   Without
                 </label>
@@ -2822,13 +2822,13 @@ function OrderPageContent() {
                   onKeyDown={(e) => e.stopPropagation()}
                   maxLength={80}
                   placeholder="Type Here"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-zinc-800 placeholder:text-zinc-400 focus:border-orange-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-orange-400"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary/60"
                 />
               </div>
               <div className="flex items-center gap-2">
                 <label
                   htmlFor={`pos-cart-note-add-${itemKey}`}
-                  className="w-14 shrink-0 text-[12px] font-bold text-zinc-800"
+                  className="w-14 shrink-0 text-[12px] font-bold text-foreground"
                 >
                   Add
                 </label>
@@ -2851,7 +2851,7 @@ function OrderPageContent() {
                   onKeyDown={(e) => e.stopPropagation()}
                   maxLength={80}
                   placeholder="Type Here"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-zinc-800 placeholder:text-zinc-400 focus:border-orange-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-orange-400"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary/60"
                 />
               </div>
             </div>
@@ -2894,11 +2894,11 @@ function OrderPageContent() {
               </button>
             )}
           </div>
-          <div className="flex items-center gap-2 bg-zinc-100 rounded-md p-0.5">
+          <div className="flex items-center gap-2 bg-surface-muted rounded-md p-0.5">
             <button
               type="button"
               onClick={() => updateQty(item.cartId || item.id, -1)}
-              className="w-8 h-8 rounded bg-surface shadow-sm flex items-center justify-center text-zinc-700 hover:bg-surface-muted"
+              className="w-8 h-8 rounded bg-surface shadow-sm flex items-center justify-center text-foreground hover:bg-surface-muted"
             >
               <Minus className="w-3.5 h-3.5" />
             </button>
@@ -2908,7 +2908,7 @@ function OrderPageContent() {
             <button
               type="button"
               onClick={() => updateQty(item.cartId || item.id, 1)}
-              className="w-8 h-8 rounded bg-surface shadow-sm flex items-center justify-center text-zinc-700 hover:bg-surface-muted"
+              className="w-8 h-8 rounded bg-surface shadow-sm flex items-center justify-center text-foreground hover:bg-surface-muted"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -4627,7 +4627,7 @@ function OrderPageContent() {
     <button
       type="button"
       onClick={openSalesNav}
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black bg-surface text-zinc-800 shadow-sm hover:bg-surface-muted cursor-pointer ${className}`}
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black bg-surface text-foreground shadow-sm hover:bg-surface-muted cursor-pointer ${className}`}
       aria-label="Open navigation menu"
       title="Open navigation menu"
     >
@@ -4640,45 +4640,41 @@ function OrderPageContent() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-primary text-white shadow-sm hover:bg-primary/90"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-primary-border bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover"
           title={`Layout options · ${layoutSummaryLabel}`}
           aria-label={`Layout options · ${layoutSummaryLabel}`}
         >
           <SlidersHorizontal className="h-4 w-4" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52 bg-surface">
+      <DropdownMenuContent align="end" className="w-52 border border-border bg-surface text-foreground">
         <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">
           Screens
         </DropdownMenuLabel>
         <DropdownMenuItem
           onClick={() => setPanelLayoutMode("2")}
           className={`font-semibold ${panelLayout === "2"
-            ? "bg-primary text-white focus:bg-orange-600 focus:text-white"
-            : ""
+            ? "border border-primary-border bg-primary text-primary-foreground focus:bg-primary-hover focus:text-primary-foreground"
+            : "text-foreground focus:bg-surface-muted focus:text-foreground"
             }`}
         >
-          <Columns2
-            className={`h-4 w-4 ${panelLayout === "2" ? "text-white" : ""}`}
-          />
+          <Columns2 className="h-4 w-4" />
           2 panels
           {panelLayout === "2" ? (
-            <Check className="ml-auto h-4 w-4 text-white" />
+            <Check className="ml-auto h-4 w-4" />
           ) : null}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => setPanelLayoutMode("3")}
           className={`font-semibold ${panelLayout === "3"
-            ? "bg-primary text-white focus:bg-orange-600 focus:text-white"
-            : ""
+            ? "border border-primary-border bg-primary text-primary-foreground focus:bg-primary-hover focus:text-primary-foreground"
+            : "text-foreground focus:bg-surface-muted focus:text-foreground"
             }`}
         >
-          <Columns3
-            className={`h-4 w-4 ${panelLayout === "3" ? "text-white" : ""}`}
-          />
+          <Columns3 className="h-4 w-4" />
           3 panels
           {panelLayout === "3" ? (
-            <Check className="ml-auto h-4 w-4 text-white" />
+            <Check className="ml-auto h-4 w-4" />
           ) : null}
         </DropdownMenuItem>
 
@@ -4691,13 +4687,13 @@ function OrderPageContent() {
             key={n}
             onClick={() => setGridCols(n)}
             className={`font-semibold ${gridCols === n
-              ? "bg-primary text-white focus:bg-orange-600 focus:text-white"
-              : ""
+              ? "border border-primary-border bg-primary text-primary-foreground focus:bg-primary-hover focus:text-primary-foreground"
+              : "text-foreground focus:bg-surface-muted focus:text-foreground"
               }`}
           >
             {n} columns
             {gridCols === n ? (
-              <Check className="ml-auto h-4 w-4 text-white" />
+              <Check className="ml-auto h-4 w-4" />
             ) : null}
           </DropdownMenuItem>
         ))}
@@ -4709,18 +4705,18 @@ function OrderPageContent() {
         <DropdownMenuItem
           onClick={() => setHideProductImages((prev) => !prev)}
           className={`font-semibold ${!hideProductImages
-            ? "bg-primary text-white focus:bg-orange-600 focus:text-white"
-            : ""
+            ? "border border-primary-border bg-primary text-primary-foreground focus:bg-primary-hover focus:text-primary-foreground"
+            : "text-foreground focus:bg-surface-muted focus:text-foreground"
             }`}
         >
           {hideProductImages ? (
             <ImageIcon className="h-4 w-4" />
           ) : (
-            <ImageOff className="h-4 w-4 text-white" />
+            <ImageOff className="h-4 w-4" />
           )}
           {hideProductImages ? "Show images" : "Hide images"}
           {!hideProductImages ? (
-            <Check className="ml-auto h-4 w-4 text-white" />
+            <Check className="ml-auto h-4 w-4" />
           ) : null}
         </DropdownMenuItem>
 
@@ -4731,18 +4727,18 @@ function OrderPageContent() {
         <DropdownMenuItem
           onClick={() => setHideOptionPrices((prev) => !prev)}
           className={`font-semibold ${hideOptionPrices
-            ? "bg-primary text-white focus:bg-orange-600 focus:text-white"
-            : ""
+            ? "border border-primary-border bg-primary text-primary-foreground focus:bg-primary-hover focus:text-primary-foreground"
+            : "text-foreground focus:bg-surface-muted focus:text-foreground"
             }`}
         >
           {hideOptionPrices ? (
-            <Eye className="h-4 w-4 text-white" />
+            <Eye className="h-4 w-4" />
           ) : (
             <EyeOff className="h-4 w-4" />
           )}
           {hideOptionPrices ? "Show prices" : "Hide prices"}
           {hideOptionPrices ? (
-            <Check className="ml-auto h-4 w-4 text-white" />
+            <Check className="ml-auto h-4 w-4" />
           ) : null}
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -4765,9 +4761,9 @@ function OrderPageContent() {
               key={cat}
               type="button"
               onClick={() => setActiveCategory(cat)}
-              className={`w-full px-3 py-5 text-left border-b border-zinc-800 gap-2 items-center transition-colors border-l-4 ${isActive
-                ? "border-l-orange-500 bg-primary-soft text-orange-800"
-                : "border-l-transparent text-zinc-700 hover:bg-surface-muted"
+              className={`w-full px-3 py-5 text-left border-b border-secondary gap-2 items-center transition-colors border-l-4 ${isActive
+                ? "border-l-orange-500 bg-primary-soft text-primary"
+                : "border-l-transparent text-foreground hover:bg-surface-muted"
                 }`}
             >
               <span className="text-[14px] font-bold leading-tight line-clamp-2">
@@ -4832,13 +4828,13 @@ function OrderPageContent() {
             key={head._id}
             type="button"
             onClick={() => setActiveHead(head.name)}
-            className={`flex flex-col items-center justify-center min-w-[72px] rounded-lg transition-all border px-1 py-1.5 ${isActive
-              ? "border-primary shadow-sm ring-2 ring-primary bg-primary-soft text-primary"
-              : "border-border bg-zinc-100 text-zinc-700 hover:bg-zinc-200 hover:border-zinc-300"
+            className={`flex flex-col items-center justify-start h-[80px] min-w-[70px] rounded-lg transition-all border px-1.5 pt-1.5 pb-1 ${isActive
+              ? "border-primary-border shadow-sm ring-2 ring-primary bg-primary-soft text-foreground"
+              : "border-border bg-surface-muted text-foreground hover:bg-surface-muted hover:border-border"
               }`}
           >
             {imageUrl ? (
-              <span className="relative block w-[64px] h-[40px] rounded-md overflow-hidden bg-zinc-200 shrink-0">
+              <span className="relative block w-[64px] h-[40px] rounded-md overflow-hidden bg-surface-muted shrink-0">
                 <Image
                   src={imageUrl}
                   alt=""
@@ -4852,7 +4848,7 @@ function OrderPageContent() {
                 {getHeadIcon(head.name)}
               </span>
             )}
-            <span className="mt-1 px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight">
+            <span className="mt-1 flex flex-1 items-center justify-center px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight line-clamp-2">
               {head.name}
             </span>
           </button>
@@ -4862,7 +4858,7 @@ function OrderPageContent() {
         <button
           type="button"
           onClick={() => setActiveHead(DAY_DISCOUNT_HEAD)}
-          className={`flex flex-col items-center justify-center min-w-[72px] rounded-lg transition-all border px-1 py-1.5 ${activeHead === DAY_DISCOUNT_HEAD
+          className={`flex flex-col items-center justify-start h-[80px] shrink-0 min-w-[76px] rounded-lg transition-all border px-1.5 pt-1.5 pb-1 ${activeHead === DAY_DISCOUNT_HEAD
             ? "border-emerald-600 shadow-sm ring-2 ring-emerald-600 bg-emerald-50 text-emerald-800"
             : "border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300"
             }`}
@@ -4870,7 +4866,7 @@ function OrderPageContent() {
           <span className="flex items-center justify-center w-[64px] h-[40px] shrink-0">
             <Percent className="w-5 h-5 text-emerald-700" />
           </span>
-          <span className="mt-1 px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight">
+          <span className="mt-1 flex flex-1 items-center justify-center px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight line-clamp-2">
             {dayDiscountContext?.weekday || "Today"}
           </span>
         </button>
@@ -4879,7 +4875,7 @@ function OrderPageContent() {
         <button
           type="button"
           onClick={() => setActiveHead(TODAY_SPECIAL_HEAD)}
-          className={`flex flex-col items-center justify-center min-w-[72px] rounded-lg transition-all border px-1 py-1.5 ${activeHead === TODAY_SPECIAL_HEAD
+          className={`flex flex-col items-center justify-start h-[80px] shrink-0 min-w-[76px] rounded-lg transition-all border px-1.5 pt-1.5 pb-1 ${activeHead === TODAY_SPECIAL_HEAD
             ? "border-rose-600 shadow-sm ring-2 ring-rose-600 bg-rose-50 text-rose-800"
             : "border-rose-200 bg-rose-50/60 text-rose-800 hover:bg-rose-100 hover:border-rose-300"
             }`}
@@ -4887,7 +4883,7 @@ function OrderPageContent() {
           <span className="flex items-center justify-center w-[64px] h-[40px] shrink-0">
             <Sparkles className="w-5 h-5 text-rose-700" />
           </span>
-          <span className="mt-1 px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight">
+          <span className="mt-1 flex flex-1 items-center justify-center px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight line-clamp-2">
             Today Special
           </span>
         </button>
@@ -4914,7 +4910,7 @@ function OrderPageContent() {
         className={`relative flex flex-col items-stretch overflow-hidden rounded border-2 text-left shadow-sm transition-colors ${theme.bg}`}
       >
         {imageUrl ? (
-          <span className="relative block w-full aspect-[16/11] shrink-0 bg-zinc-100 border-b border-zinc-200/80">
+          <span className="relative block w-full aspect-[16/11] shrink-0 bg-surface-muted border-b border-border">
             <Image
               src={imageUrl}
               alt=""
@@ -4936,7 +4932,7 @@ function OrderPageContent() {
           <span className="w-full px-2.5 py-2 text-[13px] font-extrabold text-foreground text-center leading-snug line-clamp-2">
             {offer.name}
           </span>
-          <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-zinc-200/80">
+          <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-border">
             <span className="flex min-w-0 items-center justify-center bg-sky-700 px-2 py-2 text-sm font-black tabular-nums text-white">
               ${totalPrice.toFixed(2)}
             </span>
@@ -4978,10 +4974,10 @@ function OrderPageContent() {
         type="button"
         disabled={!isAvailable}
         onClick={onAdd}
-        className={`relative flex flex-col justify-between overflow-hidden rounded-md border-2 text-left shadow-sm transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${theme.bg}`}
+        className={`relative flex flex-col justify-between overflow-hidden rounded border-2 text-left shadow-sm transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${theme.bg}`}
       >
         {imageUrl ? (
-          <span className="relative block w-full aspect-[16/10] shrink-0 bg-zinc-100 border-b border-zinc-200/80">
+          <span className="relative block w-full aspect-[16/10] shrink-0 bg-surface-muted border-b border-border">
             <Image
               src={imageUrl}
               alt=""
@@ -4996,7 +4992,7 @@ function OrderPageContent() {
             Out
           </span>
         ) : hasDayDiscount ? (
-          <span className="absolute top-1.5 right-1.5 z-10 rounded-full border border-zinc-300 bg-white/95 px-2 py-0.5 text-[10px] font-black text-foreground shadow-xs">
+          <span className="absolute top-1.5 right-1.5 z-10 rounded-full border border-border bg-surface/95 px-2 py-0.5 text-[10px] font-black text-foreground shadow-xs">
             {formatDayDiscountBadge(dayRule)}
           </span>
         ) : null}
@@ -5006,7 +5002,7 @@ function OrderPageContent() {
         >
           <span className="inline-flex w-full items-center gap-1.5 px-2.5 py-3 text-[13px] font-extrabold text-foreground text-left leading-snug line-clamp-2">
             {code ? (
-              <span className="shrink-0 text-white bg-primary border border-orange-800 rounded-md px-1 py-0.5 text-[11px]">
+              <span className="shrink-0 text-white bg-primary border rounded-md px-1 py-0.5 text-[11px]">
                 {code}
               </span>
             ) : null}
@@ -5017,8 +5013,8 @@ function OrderPageContent() {
               </span>
             ) : null}
           </span>
-          <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-zinc-200/80">
-            <span className="flex min-w-0 flex-col items-center justify-center bg-sky-700 px-2 py-2.5 text-sm font-black tabular-nums text-white">
+          <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-border">
+            <span className="flex min-w-0 flex-col items-center justify-center bg-primary border border-border px-2 py-2.5 text-sm font-black tabular-nums text-white">
               <span>${Number(hasDayDiscount ? discountedBasePrice : basePrice).toFixed(2)}</span>
               {hasDayDiscount ? (
                 <span className="text-[10px] font-semibold line-through opacity-80">
@@ -5027,7 +5023,7 @@ function OrderPageContent() {
               ) : null}
             </span>
             {hasOptions ? (
-              <span className="flex min-w-0 items-center justify-center bg-destructive px-2 py-2 text-xs font-bold text-white">
+              <span className="flex min-w-0 items-center justify-center bg-destructive border border-border px-2 py-2 text-xs font-bold text-white">
                 Options
               </span>
             ) : (
@@ -5075,7 +5071,7 @@ function OrderPageContent() {
               Out
             </span>
           ) : product.productType ? (
-            <span className="rounded border border-rose-200 bg-white/90 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-800">
+            <span className="rounded border border-rose-200 bg-surface/95 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-800">
               {product.productType}
             </span>
           ) : null}
@@ -5084,7 +5080,7 @@ function OrderPageContent() {
         <div className="flex w-full flex-1 flex-col items-start justify-center">
           <span className="inline-flex w-full items-center gap-1.5 px-2.5 py-2.5 text-[13px] font-extrabold leading-snug text-foreground line-clamp-2">
             {code ? (
-              <span className="shrink-0 rounded-md border border-orange-800 bg-primary px-1 py-0.5 text-[11px] text-white">
+              <span className="shrink-0 rounded-md border border-primary-hover bg-primary px-1 py-0.5 text-[11px] text-white">
                 {code}
               </span>
             ) : null}
@@ -5178,7 +5174,7 @@ function OrderPageContent() {
                   <button
                     type="button"
                     onClick={goToTakeAwayHub}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-zinc-700 hover:bg-surface-muted"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-foreground hover:bg-surface-muted"
                     aria-label="Back to takeaway orders"
                   >
                     <ArrowLeft className="h-4 w-4" />
@@ -5188,7 +5184,7 @@ function OrderPageContent() {
                   <button
                     type="button"
                     onClick={goToStaffHub}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-zinc-700 hover:bg-surface-muted"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-foreground hover:bg-surface-muted"
                     aria-label="Back to staff orders"
                   >
                     <ArrowLeft className="h-4 w-4" />
@@ -5198,7 +5194,7 @@ function OrderPageContent() {
                   <h2 className="text-[17px] font-black text-foreground">
                     Create Order For
                   </h2>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-zinc-800">
+                  <p className="mt-0.5 truncate text-xs font-semibold text-foreground">
                     {isTakeAway
                       ? "Takeaway Customer"
                       : isStaffOrder
@@ -5216,7 +5212,7 @@ function OrderPageContent() {
               <div className="flex items-center gap-2 flex-wrap justify-end">
                 {hasTableSession && tableActiveSessions.length > 1 && (
                   <div
-                    className="flex items-center gap-1 rounded-lg border border-zinc-500 bg-surface-muted p-0.5"
+                    className="flex items-center gap-1 rounded-lg border border-border bg-surface-muted p-0.5"
                     role="tablist"
                     aria-label="Orders on this table"
                   >
@@ -5233,7 +5229,7 @@ function OrderPageContent() {
                           }}
                           className={`rounded-md px-5 border py-2 text-[13px] font-extrabold transition-colors whitespace-nowrap ${isCurrent
                             ? "bg-primary text-white shadow-xs px-5"
-                            : "text-zinc-700 hover:bg-zinc-200/70 px-5"
+                            : "text-foreground hover:bg-surface-muted px-5"
                             }`}
                           title={
                             sess.orderNumber
@@ -5252,7 +5248,7 @@ function OrderPageContent() {
                   <button
                     type="button"
                     onClick={handleOpenAdjustSeatsModal}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-500 bg-surface px-3 py-2 text-sm font-extrabold text-zinc-800 hover:bg-surface-muted"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-extrabold text-foreground hover:bg-surface-muted"
                     title="Adjust table total seats and guests"
                   >
                     <Settings2 className="h-3.5 w-3.5 text-foreground" />
@@ -5289,7 +5285,7 @@ function OrderPageContent() {
                 placeholder="Search menu items..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-3 h-10 bg-surface-muted border-zinc-300 rounded-lg text-sm font-semibold focus-visible:ring-blue-500"
+                className="pl-9 pr-3 h-10 bg-surface-muted border-border rounded-lg text-sm font-semibold focus-visible:ring-ring"
               />
             </div>
             <DropdownMenu>
@@ -5298,9 +5294,9 @@ function OrderPageContent() {
                   type="button"
                   variant="outline"
                   size="icon"
-                  className={`h-10 w-10 shrink-0 rounded-lg border-zinc-300 ${productSortOrder !== "default"
-                    ? "bg-primary-soft border-orange-400 text-primary"
-                    : "bg-surface-muted text-zinc-700 hover:bg-surface-muted"
+                  className={`h-10 w-10 shrink-0 rounded-lg border-border ${productSortOrder !== "default"
+                    ? "bg-primary-soft border-primary/60 text-primary"
+                    : "bg-surface-muted text-foreground hover:bg-surface-muted"
                     }`}
                   title="Sort products"
                   aria-label="Sort products"
@@ -5356,7 +5352,7 @@ function OrderPageContent() {
                   value={activeCategory}
                   onValueChange={setActiveCategory}
                 >
-                  <SelectTrigger className="w-full h-10 border-border rounded-lg font-bold text-foreground focus:ring-blue-500">
+                  <SelectTrigger className="w-full h-10 border-border rounded-lg font-bold text-foreground focus:ring-ring">
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -5378,7 +5374,7 @@ function OrderPageContent() {
           {/* Heads under search (2 + 3 panel) — images shown by default when available */}
           {useHeadsNav ? renderHeadsChips() : null}
 
-          <div className="flex-1 bg-zinc-50/50 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 bg-surface-muted overflow-y-auto custom-scrollbar">
             <div className={productGridClass}>{renderMenuItems()}</div>
           </div>
         </div>
@@ -5390,7 +5386,7 @@ function OrderPageContent() {
               <div className="relative">
                 <ShoppingCart className="w-5 h-5 text-foreground" />
                 {cart.length > 0 && (
-                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-primary text-white text-[10px] font-bold leading-none">
+                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 border flex items-center justify-center rounded-full bg-primary text-prinary text-[10px] font-bold leading-none">
                     {cart.reduce((sum, item) => sum + item.qty, 0)}
                   </span>
                 )}
@@ -5432,7 +5428,7 @@ function OrderPageContent() {
                   </button>
                 )}
                 <button
-                  className="text-destructive hover:text-red-600 text-[13px] font-bold disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
                   onClick={() => setIsClearOrderModalOpen(true)}
                   disabled={cart.length === 0}
                 >
@@ -5500,19 +5496,28 @@ function OrderPageContent() {
                     return (
                       <div
                         key={section.label}
-                        className="rounded-xl overflow-hidden border border-zinc-200/80 shadow-sm"
+                        className="rounded-xl overflow-hidden border border-border shadow-sm"
                       >
                         <div
-                          className={`flex items-center justify-between gap-2 px-3.5 py-2.5 ${style.header}`}
+                          className={`seat-accordion-header flex items-center justify-between gap-2 px-3.5 py-2.5 ${style.header}`}
                         >
-                          <button
-                            type="button"
+                          <div
+                            role="button"
+                            tabIndex={0}
                             onClick={() =>
                               setActiveSeatNumber(
                                 normalizeCartSeatNumber(section.seatNumber),
                               )
                             }
-                            className="min-w-0 flex-1 flex items-center justify-between gap-2 text-left"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setActiveSeatNumber(
+                                  normalizeCartSeatNumber(section.seatNumber),
+                                );
+                              }
+                            }}
+                            className="seat-accordion-trigger min-w-0 flex-1 flex items-center justify-between gap-2 text-left cursor-pointer"
                           >
                             <span className="text-sm font-black tracking-wide">
                               {section.label}
@@ -5540,7 +5545,7 @@ function OrderPageContent() {
                                 <ChevronDown className="w-5 h-5 opacity-90" />
                               )}
                             </span>
-                          </button>
+                          </div>
                           {canPayThisSeat ? (
                             <button
                               type="button"
@@ -5569,9 +5574,9 @@ function OrderPageContent() {
                           ) : null}
                         </div>
                         {isOpen ? (
-                          <div className="bg-zinc-50/80 p-2.5 space-y-2">
+                          <div className="bg-surface-muted p-2.5 space-y-2">
                             {sectionItems.length === 0 ? (
-                              <div className="flex flex-col items-center justify-center py-8 text-zinc-400 px-3">
+                              <div className="flex flex-col items-center justify-center py-8 text-muted-foreground px-3">
                                 <p className="font-bold text-sm text-foreground">
                                   No items added
                                 </p>
@@ -5598,7 +5603,7 @@ function OrderPageContent() {
                   })}
                 </div>
               ) : cart.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 text-zinc-400">
+                <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
                   <p className="font-bold text-sm text-foreground">
                     No items added
                   </p>
@@ -5618,7 +5623,7 @@ function OrderPageContent() {
 
               {cart.length > 0 && (
                 <div className="space-y-3 pt-1">
-                  <div className="h-px bg-zinc-200" />
+                  <div className="h-px bg-surface-muted" />
                   <div className="space-y-1.5">
                     <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                       Order Notes
@@ -5627,7 +5632,7 @@ function OrderPageContent() {
                       value={orderNote}
                       onChange={(e) => setOrderNote(e.target.value)}
                       placeholder="e.g. Nut allergy..."
-                      className="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm font-medium text-foreground placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none shadow-sm"
+                      className="w-full bg-surface border border-border rounded-lg px-3 py-2.5 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none shadow-sm"
                       rows={2}
                     />
                   </div>
@@ -5691,7 +5696,7 @@ function OrderPageContent() {
                   ${(hasSentKot ? billingTaxTotal : totalTax).toFixed(2)}
                 </span>
               </div>
-              <div className="flex justify-between items-center pt-1.5 border-t border-zinc-100">
+              <div className="flex justify-between items-center pt-1.5 border-t border-border">
                 <span className="text-base font-bold text-foreground">Total</span>
                 <span className="text-2xl font-black text-foreground leading-none">
                   ${(hasSentKot ? billingTotal : total).toFixed(2)}
@@ -5724,7 +5729,7 @@ function OrderPageContent() {
               <Button
                 onClick={handleSendToKitchen}
                 disabled={cart.length === 0 || isSubmitting || hasSentKot}
-                className="flex-1 h-14 bg-secondary hover:bg-secondary-hover text-white font-bold text-sm rounded-xl shadow-none disabled:opacity-50"
+                className="flex-1 h-14 border border-secondary-border bg-secondary hover:bg-secondary-hover text-secondary-foreground font-bold text-sm rounded-xl shadow-none disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -5738,7 +5743,7 @@ function OrderPageContent() {
                 <Button
                   onClick={() => handleReleaseTable(true)}
                   disabled={isReleasingTable}
-                  className="flex-1 h-14 bg-primary hover:bg-primary-hover text-white font-bold text-sm rounded-xl shadow-none"
+                  className="flex-1 h-14 border border-primary-border bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm rounded-xl shadow-none"
                 >
                   {isReleasingTable ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -5750,7 +5755,7 @@ function OrderPageContent() {
                 <Button
                   onClick={openPaymentModal}
                   disabled={!canPayBill}
-                  className="flex-1 h-14 bg-destructive hover:bg-destructive-hover text-white font-bold text-sm rounded-xl shadow-none disabled:opacity-50"
+                  className="flex-1 h-14 border border-destructive-border bg-destructive hover:bg-destructive-hover text-destructive-foreground font-bold text-sm rounded-xl shadow-none disabled:opacity-50"
                 >
                   {isPaid
                     ? "Paid"
@@ -5768,7 +5773,7 @@ function OrderPageContent() {
               <Button
                 type="button"
                 onClick={handlePrintBill}
-                className="w-full h-12 mt-2 bg-primary hover:bg-primary-hover text-white font-bold text-sm rounded-xl shadow-none gap-2"
+                className="w-full h-12 mt-2 border border-primary-border bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm rounded-xl shadow-none gap-2"
               >
                 <Printer className="w-4 h-4" />
                 Print Bill
@@ -5782,7 +5787,7 @@ function OrderPageContent() {
       {isKitchenModalOpen && !isStaffOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 bg-zinc-900/50 backdrop-blur-sm">
           <div className="bg-surface rounded-2xl w-full max-w-md shadow-2xl flex max-h-[calc(100dvh-1rem)] flex-col">
-            <div className="p-5 border-b border-zinc-100 flex items-center justify-between">
+            <div className="p-5 border-b border-border flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-foreground">
                   {isTakeAway ? "Bill under whose name?" : "Party Name"}
@@ -5795,7 +5800,7 @@ function OrderPageContent() {
               </div>
               <button
                 onClick={() => setIsKitchenModalOpen(false)}
-                className="w-8 h-8 bg-zinc-100 rounded-full flex items-center justify-center text-muted-foreground hover:bg-zinc-200"
+                className="w-8 h-8 bg-surface-muted rounded-full flex items-center justify-center text-muted-foreground hover:bg-surface-muted"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -5805,7 +5810,7 @@ function OrderPageContent() {
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5" /> Customer / Party Name
-                  <span className="text-zinc-400 font-semibold normal-case">
+                  <span className="text-muted-foreground font-semibold normal-case">
                     (optional)
                   </span>
                 </label>
@@ -5813,14 +5818,14 @@ function OrderPageContent() {
                   placeholder="e.g. John Doe"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  className="h-12 border-border rounded-lg text-sm font-semibold focus-visible:ring-blue-500"
+                  className="h-12 border-border rounded-lg text-sm font-semibold focus-visible:ring-ring"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                   <Phone className="w-3.5 h-3.5" /> Phone
-                  <span className="text-zinc-400 font-semibold normal-case">
+                  <span className="text-muted-foreground font-semibold normal-case">
                     (optional)
                   </span>
                 </label>
@@ -5846,7 +5851,7 @@ function OrderPageContent() {
                     placeholder="e.g. 5551234567"
                     value={guestPhone}
                     onChange={(e) => setGuestPhone(e.target.value)}
-                    className="h-12 border-border rounded-l-none text-sm font-semibold focus-visible:ring-blue-500 flex-1"
+                    className="h-12 border-border rounded-l-none text-sm font-semibold focus-visible:ring-ring flex-1"
                   />
                 </div>
               </div>
@@ -5854,7 +5859,7 @@ function OrderPageContent() {
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5" /> Email
-                  <span className="text-zinc-400 font-semibold normal-case">
+                  <span className="text-muted-foreground font-semibold normal-case">
                     (optional)
                   </span>
                 </label>
@@ -5863,7 +5868,7 @@ function OrderPageContent() {
                   placeholder="e.g. guest@email.com"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
-                  className="h-12 border-border rounded-lg text-sm font-semibold focus-visible:ring-blue-500"
+                  className="h-12 border-border rounded-lg text-sm font-semibold focus-visible:ring-ring"
                 />
               </div>
 
@@ -5871,7 +5876,7 @@ function OrderPageContent() {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5" /> Table Number
-                    <span className="text-zinc-400 font-semibold normal-case">
+                    <span className="text-muted-foreground font-semibold normal-case">
                       (if no name)
                     </span>
                   </label>
@@ -5879,13 +5884,13 @@ function OrderPageContent() {
                     placeholder="e.g. T-01"
                     value={guestTable}
                     onChange={(e) => setGuestTable(e.target.value)}
-                    className="h-12 border-border rounded-lg text-sm font-semibold focus-visible:ring-blue-500"
+                    className="h-12 border-border rounded-lg text-sm font-semibold focus-visible:ring-ring"
                   />
                 </div>
               )}
 
               {hasTableSession && (
-                <div className="bg-surface-muted border border-border rounded-xl p-3 text-sm font-semibold text-zinc-600 space-y-1">
+                <div className="bg-surface-muted border border-border rounded-xl p-3 text-sm font-semibold text-muted-foreground space-y-1">
                   {getDisplayTableNo() && (
                     <div>
                       {" "}
@@ -5906,7 +5911,7 @@ function OrderPageContent() {
               )}
             </div>
 
-            <div className="p-5 border-t border-zinc-100 flex gap-3">
+            <div className="p-5 border-t border-border flex gap-3">
               <Button
                 variant="outline"
                 onClick={() => setIsKitchenModalOpen(false)}
@@ -6091,7 +6096,7 @@ function OrderPageContent() {
                 ? "grid h-full min-h-0 grid-cols-1 gap-3 md:grid-cols-2"
                 : "grid h-full min-h-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3";
           const accordionItemClass =
-            "min-w-0 overflow-hidden rounded-lg border border-zinc-400 bg-surface shadow-none";
+            "min-w-0 overflow-hidden rounded border border-border bg-surface shadow-none";
           const accordionTriggerClass =
             "px-3 py-3 text-md font-bold text-foreground hover:no-underline hover:bg-surface-muted";
           const accordionContentClass = "min-w-0 px-2.5 pt-2.5 pb-2.5";
@@ -6106,7 +6111,7 @@ function OrderPageContent() {
               <div
                 className={`bg-surface rounded-2xl w-[calc(100vw-2rem)] ${modalMaxWidthClass} h-[85dvh] max-h-[calc(100dvh-1rem)] shadow-2xl flex flex-col animate-in zoom-in-95 duration-200`}
               >
-                <div className="p-4 bg-surface-muted border-b border-zinc-100 flex items-center justify-between shrink-0 rounded-t-2xl">
+                <div className="p-4 bg-surface-muted border-b border-border flex items-center justify-between shrink-0 rounded-t-2xl">
                   <div>
                     <h2 className="text-lg font-bold text-foreground">
                       {isOffer ? (
@@ -6114,7 +6119,7 @@ function OrderPageContent() {
                           OFFER
                         </span>
                       ) : selectedProduct.productCode ? (
-                        <span className="text-white bg-primary border-2 px-2 py-1 rounded mr-2">
+                        <span className="text-white bg-secondary-foreground border-2 px-2 py-1 rounded mr-2">
                           {selectedProduct.productCode}
                         </span>
                       ) : null}
@@ -6141,7 +6146,7 @@ function OrderPageContent() {
                   </div>
                   <button
                     onClick={closeOptionsModal}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-600 hover:bg-zinc-200 transition-colors"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-muted-foreground hover:bg-surface-muted transition-colors"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -6185,11 +6190,11 @@ function OrderPageContent() {
                                             className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${selectedOfferInclusions.includes(
                                               item,
                                             )
-                                              ? "border-primary bg-orange-50/30"
+                                              ? "border-primary bg-primary-soft"
                                               : "border-border hover:border-primary/60"
                                               }`}
                                           >
-                                            <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
+                                            <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-foreground">
                                               <input
                                                 type="checkbox"
                                                 checked={selectedOfferInclusions.includes(
@@ -6237,11 +6242,11 @@ function OrderPageContent() {
                                           <label
                                             key={choice}
                                             className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${selectedOfferChoices[0] === choice
-                                              ? "border-primary bg-orange-50/30"
+                                              ? "border-primary bg-primary-soft"
                                               : "border-border hover:border-primary/60"
                                               }`}
                                           >
-                                            <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
+                                            <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-foreground">
                                               <input
                                                 type="radio"
                                                 name="offer-choice"
@@ -6291,11 +6296,11 @@ function OrderPageContent() {
                                           <label
                                             key={drink}
                                             className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${selectedOfferDrinks[0] === drink
-                                              ? "border-primary bg-orange-50/30"
+                                              ? "border-primary bg-primary-soft"
                                               : "border-border hover:border-primary/60"
                                               }`}
                                           >
-                                            <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
+                                            <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-foreground">
                                               <input
                                                 type="radio"
                                                 name="offer-drink"
@@ -6343,7 +6348,7 @@ function OrderPageContent() {
                                         );
                                         return (
                                           <>
-                                            <div className="flex min-w-0 overflow-hidden text-[10px] font-bold uppercase tracking-wider text-foreground mb-2 border-b border-zinc-400 pb-2 px-1 gap-1">
+                                            <div className="flex min-w-0 overflow-hidden text-[10px] font-bold uppercase tracking-wider text-foreground mb-2 border-b border-border pb-2 px-1 gap-1">
                                               <div className="flex-1 min-w-0">
                                                 Option
                                               </div>
@@ -6405,13 +6410,13 @@ function OrderPageContent() {
                                                     <div
                                                       key={variantKey}
                                                       className={`min-w-0 overflow-hidden border p-3 rounded-lg transition-colors gap-1 ${isChecked
-                                                        ? "border-primary bg-orange-50/30"
-                                                        : "border-zinc-400"
+                                                        ? "border-primary bg-primary-soft"
+                                                        : "border-border"
                                                         }`}
                                                     >
                                                       <div className="flex min-w-0 items-center gap-1 overflow-hidden">
                                                         <div
-                                                          className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-foreground" : "text-zinc-700"}`}
+                                                          className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-foreground" : "text-foreground"}`}
                                                         >
                                                           <span className="line-clamp-2 wrap-break-word">
                                                             {v.size}
@@ -6426,7 +6431,7 @@ function OrderPageContent() {
                                                                 qty - 1,
                                                               )
                                                             }
-                                                            className="w-8 h-8 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
+                                                            className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
                                                             aria-label={`Decrease ${v.size}`}
                                                           >
                                                             <Minus className="w-3.5 h-3.5" />
@@ -6442,7 +6447,7 @@ function OrderPageContent() {
                                                                 qty + 1,
                                                               )
                                                             }
-                                                            className="w-8 h-8 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
+                                                            className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
                                                             aria-label={`Increase ${v.size}`}
                                                           >
                                                             <Plus className="w-3.5 h-3.5" />
@@ -6452,7 +6457,7 @@ function OrderPageContent() {
                                                           <div className="w-15 text-center font-bold text-[12px] text-foreground">
                                                             <div>${discountedPrice.toFixed(2)}</div>
                                                             {discountAmount > 0 ? (
-                                                              <div className="text-[10px] font-semibold text-zinc-400 line-through">
+                                                              <div className="text-[10px] font-semibold text-muted-foreground line-through">
                                                                 ${Number(v.price || 0).toFixed(2)}
                                                               </div>
                                                             ) : null}
@@ -6480,8 +6485,8 @@ function OrderPageContent() {
                                                         )
                                                           return null;
                                                         return (
-                                                          <div className="mt-3 space-y-3 border-t border-zinc-400 pt-3">
-                                                            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-800">
+                                                          <div className="mt-3 space-y-3 border-t border-border pt-3">
+                                                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">
                                                               Choice Options
                                                             </div>
                                                             {variantChoiceGroups.map(
@@ -6500,7 +6505,7 @@ function OrderPageContent() {
                                                                       group.name
                                                                     }
                                                                   >
-                                                                    <div className="text-[13px] font-semibold text-zinc-800">
+                                                                    <div className="text-[13px] font-semibold text-foreground">
                                                                       {group.name}
                                                                     </div>
                                                                     <div className="grid gap-2 grid-cols-1">
@@ -6533,8 +6538,8 @@ function OrderPageContent() {
                                                                           <div key={optName} className="space-y-1.5">
                                                                             <label
                                                                               className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-2.5 text-sm font-semibold ${checked
-                                                                                ? "border-primary bg-orange-50/30"
-                                                                                : "border-zinc-400"
+                                                                                ? "border-primary bg-primary-soft"
+                                                                                : "border-border"
                                                                                 }`}
                                                                             >
                                                                               <span className="flex items-center gap-3 min-w-0">
@@ -6561,7 +6566,7 @@ function OrderPageContent() {
                                                                               </span>
                                                                               {optPrice >
                                                                                 0 ? (
-                                                                                <span className="shrink-0 tabular-nums text-zinc-700">
+                                                                                <span className="shrink-0 tabular-nums text-foreground">
                                                                                   +$
                                                                                   {optPrice.toFixed(
                                                                                     2,
@@ -6586,14 +6591,14 @@ function OrderPageContent() {
                                                                                         )
                                                                                       }
                                                                                       className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${isSubSelected
-                                                                                        ? "border-primary bg-orange-50/40 text-orange-900"
-                                                                                        : "border-zinc-300 bg-surface text-zinc-700 hover:border-primary/60"
+                                                                                        ? "border-primary bg-primary-soft text-foreground"
+                                                                                        : "border-border bg-surface text-foreground hover:border-primary/60"
                                                                                         }`}
                                                                                     >
                                                                                       <span
                                                                                         className={`h-3.5 w-3.5 rounded-full border flex items-center justify-center shrink-0 ${isSubSelected
                                                                                           ? "border-primary"
-                                                                                          : "border-zinc-400"
+                                                                                          : "border-border"
                                                                                           }`}
                                                                                       >
                                                                                         {isSubSelected ? (
@@ -6623,7 +6628,7 @@ function OrderPageContent() {
                                                         )
                                                           return null;
                                                         return (
-                                                          <div className="mt-3 space-y-3 border-t border-zinc-400 pt-3">
+                                                          <div className="mt-3 space-y-3 border-t border-border pt-3">
                                                             {variantDressingGroups.map(
                                                               (group, groupIndex) => {
                                                                 const groupMap =
@@ -6647,11 +6652,11 @@ function OrderPageContent() {
                                                                     className="space-y-2.5"
                                                                   >
                                                                     <div className="flex items-center justify-between gap-2">
-                                                                      <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-800">
+                                                                      <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">
                                                                         {group.name}
                                                                       </div>
                                                                       {maxSelect > 0 ? (
-                                                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-300">
+                                                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-muted text-foreground border border-border">
                                                                           Max {maxSelect} ({totalChecked}/{maxSelect})
                                                                         </span>
                                                                       ) : null}
@@ -6675,7 +6680,7 @@ function OrderPageContent() {
                                                                               key={`variant-${variantKey}-dressing-${groupIndex}-opt-${optIndex}`}
                                                                               className="space-y-1.5"
                                                                             >
-                                                                              <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-zinc-800">
+                                                                              <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-foreground">
                                                                                 <span>{opt.name}</span>
                                                                                 {optPrice > 0 ? (
                                                                                   <span className="shrink-0 tabular-nums text-emerald-700 text-xs font-bold">
@@ -6701,8 +6706,8 @@ function OrderPageContent() {
                                                                                         className={`flex items-center gap-2.5 rounded-lg border p-2 text-xs font-semibold transition-colors ${isSubChecked
                                                                                           ? "border-emerald-500 bg-emerald-50/40 text-emerald-950 cursor-pointer"
                                                                                           : isLimitReached
-                                                                                            ? "border-border bg-surface-muted text-zinc-400 cursor-not-allowed"
-                                                                                            : "border-zinc-300 bg-surface text-zinc-800 hover:border-emerald-300 cursor-pointer"
+                                                                                            ? "border-border bg-surface-muted text-muted-foreground cursor-not-allowed"
+                                                                                            : "border-border bg-surface text-foreground hover:border-emerald-300 cursor-pointer"
                                                                                           }`}
                                                                                       >
                                                                                         <input
@@ -6780,11 +6785,11 @@ function OrderPageContent() {
                                                 key={style}
                                                 className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${selectedPreparationStyle ===
                                                   style
-                                                  ? "border-primary bg-orange-50/30"
-                                                  : "border-zinc-400 hover:border-primary/60"
+                                                  ? "border-primary bg-primary-soft"
+                                                  : "border-border hover:border-primary/60"
                                                   }`}
                                               >
-                                                <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-zinc-800">
+                                                <div className="min-w-0 flex-1 flex items-center gap-3 text-[13px] font-bold text-foreground">
                                                   <input
                                                     type="radio"
                                                     name="preparationStyle"
@@ -6811,7 +6816,7 @@ function OrderPageContent() {
                                           onClick={() =>
                                             setSelectedPreparationStyle("")
                                           }
-                                          className="text-left text-xs font-semibold text-muted-foreground hover:text-zinc-800 px-1"
+                                          className="text-left text-xs font-semibold text-muted-foreground hover:text-foreground px-1"
                                         >
                                           Clear style
                                         </button>
@@ -6851,7 +6856,7 @@ function OrderPageContent() {
                                             {group.name}
                                           </span>
                                           {maxSelect > 0 ? (
-                                            <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-300">
+                                            <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-muted text-foreground border border-border">
                                               Max {maxSelect} ({totalChecked}/
                                               {maxSelect})
                                             </span>
@@ -6879,7 +6884,7 @@ function OrderPageContent() {
                                                   key={`product-dressing-${groupIndex}-opt-${optIndex}`}
                                                   className="space-y-1.5"
                                                 >
-                                                  <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-zinc-800">
+                                                  <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-foreground">
                                                     <span>{opt.name}</span>
                                                     {optPrice > 0 ? (
                                                       <span className="shrink-0 tabular-nums text-emerald-700 text-xs font-bold">
@@ -6906,8 +6911,8 @@ function OrderPageContent() {
                                                               isSubChecked
                                                                 ? "border-emerald-500 bg-emerald-50/40 text-emerald-950 cursor-pointer"
                                                                 : isLimitReached
-                                                                  ? "border-border bg-surface-muted text-zinc-400 cursor-not-allowed"
-                                                                  : "border-zinc-300 bg-surface text-zinc-800 hover:border-emerald-300 cursor-pointer"
+                                                                  ? "border-border bg-surface-muted text-muted-foreground cursor-not-allowed"
+                                                                  : "border-border bg-surface text-foreground hover:border-emerald-300 cursor-pointer"
                                                             }`}
                                                           >
                                                             <input
@@ -6976,10 +6981,10 @@ function OrderPageContent() {
                                                 key={`${group.name}-${choice}`}
                                                 className={`flex items-center border p-3 rounded-lg cursor-pointer transition-colors ${selected
                                                   ? "border-violet-500 bg-violet-50/30"
-                                                  : "border-zinc-400 hover:border-violet-300"
+                                                  : "border-border hover:border-violet-300"
                                                   }`}
                                               >
-                                                <div className="flex-1 flex items-center gap-3 text-[14px] font-bold text-zinc-800">
+                                                <div className="flex-1 flex items-center gap-3 text-[14px] font-bold text-foreground">
                                                   <input
                                                     type="radio"
                                                     name={`custom-data-${groupIndex}-${group.name}`}
@@ -7047,11 +7052,11 @@ function OrderPageContent() {
                                             <div key={`${group.name}-${optName}`} className="space-y-1.5">
                                               <label
                                                 className={`flex items-center justify-between border p-3 rounded-lg cursor-pointer transition-colors ${selected
-                                                  ? "border-primary bg-orange-50/30"
-                                                  : "border-zinc-400 hover:border-primary/60"
+                                                  ? "border-primary bg-primary-soft"
+                                                  : "border-border hover:border-primary/60"
                                                   }`}
                                               >
-                                                <div className="flex-1 flex items-center gap-3 text-[14px] font-bold text-zinc-800 min-w-0">
+                                                <div className="flex-1 flex items-center gap-3 text-[14px] font-bold text-foreground min-w-0">
                                                   <input
                                                     type="checkbox"
                                                     checked={selected}
@@ -7068,7 +7073,7 @@ function OrderPageContent() {
                                                   </span>
                                                 </div>
                                                 {optPrice > 0 ? (
-                                                  <span className="shrink-0 text-[13px] font-bold tabular-nums text-zinc-700">
+                                                  <span className="shrink-0 text-[13px] font-bold tabular-nums text-foreground">
                                                     +${optPrice.toFixed(2)}
                                                   </span>
                                                 ) : null}
@@ -7089,14 +7094,14 @@ function OrderPageContent() {
                                                           )
                                                         }
                                                         className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${isSubSelected
-                                                          ? "border-primary bg-orange-50/40 text-orange-900"
-                                                          : "border-zinc-300 bg-surface text-zinc-700 hover:border-primary/60"
+                                                          ? "border-primary bg-primary-soft text-foreground"
+                                                          : "border-border bg-surface text-foreground hover:border-primary/60"
                                                           }`}
                                                       >
                                                         <span
                                                           className={`h-3.5 w-3.5 rounded-full border flex items-center justify-center shrink-0 ${isSubSelected
                                                             ? "border-primary"
-                                                            : "border-zinc-400"
+                                                            : "border-border"
                                                             }`}
                                                         >
                                                           {isSubSelected ? (
@@ -7132,7 +7137,7 @@ function OrderPageContent() {
                                     <AccordionContent
                                       className={accordionContentClass}
                                     >
-                                      <div className="flex min-w-0 overflow-hidden text-[10px] font-bold uppercase tracking-wider text-foreground mb-2 border-b border-zinc-400 pb-2 px-1 gap-1">
+                                      <div className="flex min-w-0 overflow-hidden text-[10px] font-bold uppercase tracking-wider text-foreground mb-2 border-b border-border pb-2 px-1 gap-1">
                                         <div className="flex-1 min-w-0">
                                           Option
                                         </div>
@@ -7178,19 +7183,19 @@ function OrderPageContent() {
                                             <div
                                               key={addonKey}
                                               className={`border rounded-lg transition-colors ${isChecked
-                                                ? "border-primary bg-orange-50/30"
-                                                : "border-zinc-400"
+                                                ? "border-primary bg-primary-soft"
+                                                : "border-border"
                                                 }`}
                                             >
                                               <div className="flex items-center p-3">
                                                 <div
-                                                  className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-foreground" : "text-zinc-700"}`}
+                                                  className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-foreground" : "text-foreground"}`}
                                                 >
                                                   <div className="line-clamp-2 break-words">
                                                     {addon.name}
                                                   </div>
                                                   {addon.fromCategory ? (
-                                                    <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-zinc-700">
+                                                    <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wide text-foreground">
                                                       Linked from category
                                                     </span>
                                                   ) : null}
@@ -7204,7 +7209,7 @@ function OrderPageContent() {
                                                         qty - 1,
                                                       )
                                                     }
-                                                    className="w-8 h-8 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
+                                                    className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
                                                     aria-label={`Decrease ${addon.name}`}
                                                   >
                                                     <Minus className="w-3.5 h-3.5" />
@@ -7220,7 +7225,7 @@ function OrderPageContent() {
                                                         qty + 1,
                                                       )
                                                     }
-                                                    className="w-8 h-8 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200"
+                                                    className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
                                                     aria-label={`Increase ${addon.name}`}
                                                   >
                                                     <Plus className="w-3.5 h-3.5" />
@@ -7249,7 +7254,7 @@ function OrderPageContent() {
                                         /> */}
                                               </div>
                                               {addonChoiceGroups.length > 0 && (
-                                                <div className="px-3 pb-3 pt-1 space-y-4 border-t border-zinc-100/80">
+                                                <div className="px-3 pb-3 pt-1 space-y-4 border-t border-border">
                                                   {qty <= 0 ? (
                                                     <p className="text-[11px] font-semibold text-muted-foreground">
                                                       Set addon quantity above to choose options
@@ -7278,7 +7283,7 @@ function OrderPageContent() {
                                                           className="space-y-2"
                                                         >
                                                           <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <span className="text-[12px] font-bold text-zinc-800">
+                                                            <span className="text-[12px] font-bold text-foreground">
                                                               {group.name}
                                                             </span>
                                                             <span
@@ -7339,11 +7344,11 @@ function OrderPageContent() {
                                                                   <div
                                                                     key={`${addonKey}-${group.name}-${optName}`}
                                                                     className={`flex flex-wrap items-center justify-between gap-2 border p-2.5 rounded-lg transition-colors ${subQty > 0
-                                                                      ? "border-primary bg-orange-50/30"
+                                                                      ? "border-primary bg-primary-soft"
                                                                       : "border-border"
                                                                       } ${qty <= 0 ? "opacity-50" : ""}`}
                                                                   >
-                                                                    <span className="flex-1 min-w-0 text-[13px] font-bold text-zinc-800 line-clamp-2 break-words">
+                                                                    <span className="flex-1 min-w-0 text-[13px] font-bold text-foreground line-clamp-2 break-words">
                                                                       {formatAddonSubChoiceLabel(
                                                                         choice,
                                                                       )}
@@ -7369,7 +7374,7 @@ function OrderPageContent() {
                                                                             1,
                                                                           )
                                                                         }
-                                                                        className="w-8 h-8 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200 disabled:opacity-40"
+                                                                        className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted disabled:opacity-40"
                                                                         aria-label={`Decrease ${optName}`}
                                                                       >
                                                                         <Minus className="w-3.5 h-3.5" />
@@ -7394,7 +7399,7 @@ function OrderPageContent() {
                                                                             1,
                                                                           )
                                                                         }
-                                                                        className="w-8 h-8 rounded border bg-zinc-100 flex items-center justify-center text-zinc-700 hover:bg-zinc-200 disabled:opacity-40"
+                                                                        className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted disabled:opacity-40"
                                                                         aria-label={`Increase ${optName}`}
                                                                       >
                                                                         <Plus className="w-3.5 h-3.5" />
@@ -7433,11 +7438,11 @@ function OrderPageContent() {
                   </div>
                 </div>
 
-                <div className="p-4 bg-zinc-50/50 border-t border-zinc-100 flex gap-3 shrink-0 rounded-b-2xl">
+                <div className="p-4 bg-surface-muted border-t border-border flex gap-3 shrink-0 rounded-b-2xl">
                   <Button
                     onClick={closeOptionsModal}
                     variant="outline"
-                    className="flex-1 h-12 border-zinc-400 font-bold text-white cursor-pointer bg-destructive shadow-none hover:bg-destructive-hover hover:text-white"
+                    className="flex-1 h-12 border-border font-bold text-white cursor-pointer bg-destructive shadow-none hover:bg-destructive-hover hover:text-white"
                   >
                     Cancel
                   </Button>
@@ -7457,7 +7462,7 @@ function OrderPageContent() {
       {customExtraModal && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-4 bg-zinc-900/50 backdrop-blur-sm">
           <div className="bg-surface rounded-2xl w-full max-w-md max-h-[calc(100dvh-1rem)] shadow-2xl flex flex-col overflow-hidden">
-            <div className="p-5 border-b border-zinc-100 bg-surface-muted flex items-center justify-between">
+            <div className="p-5 border-b border-border bg-surface-muted flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-bold text-foreground">
                   Add custom item
@@ -7469,7 +7474,7 @@ function OrderPageContent() {
               <button
                 type="button"
                 onClick={closeCustomExtraModal}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-600 hover:bg-zinc-200"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-muted-foreground hover:bg-surface-muted"
                 aria-label="Close"
               >
                 <X className="w-5 h-5" />
@@ -7479,7 +7484,7 @@ function OrderPageContent() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="pos-cart-custom-extra-name"
-                  className="text-[12px] font-bold text-zinc-700 block"
+                  className="text-[12px] font-bold text-foreground block"
                 >
                   Name <span className="text-destructive">*</span>
                 </label>
@@ -7497,7 +7502,7 @@ function OrderPageContent() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="pos-cart-custom-extra-price"
-                    className="text-[12px] font-bold text-zinc-700 block"
+                    className="text-[12px] font-bold text-foreground block"
                   >
                     Price <span className="text-destructive">*</span>
                   </label>
@@ -7515,7 +7520,7 @@ function OrderPageContent() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="pos-cart-custom-extra-qty"
-                    className="text-[12px] font-bold text-zinc-700 block"
+                    className="text-[12px] font-bold text-foreground block"
                   >
                     Qty <span className="text-destructive">*</span>
                   </label>
@@ -7543,11 +7548,11 @@ function OrderPageContent() {
                 const nameLabel =
                   String(customExtraName || "").trim() || "Custom item";
                 return (
-                  <div className="rounded-xl border border-orange-100 bg-orange-50/80 px-3 py-2.5 text-sm">
-                    <p className="font-semibold text-zinc-800 truncate">
+                  <div className="rounded-xl border border-primary/20 bg-primary-soft px-3 py-2.5 text-sm">
+                    <p className="font-semibold text-foreground truncate">
                       {nameLabel}
                     </p>
-                    <p className="mt-0.5 text-zinc-600 font-medium">
+                    <p className="mt-0.5 text-muted-foreground font-medium">
                       ${unit.toFixed(2)} × {qty} ={" "}
                       <span className="font-bold text-foreground">
                         ${total.toFixed(2)}
@@ -7557,12 +7562,12 @@ function OrderPageContent() {
                 );
               })()}
             </div>
-            <div className="p-4 bg-surface-muted border-t border-zinc-100 flex gap-3">
+            <div className="p-4 bg-surface-muted border-t border-border flex gap-3">
               <Button
                 type="button"
                 variant="outline"
                 onClick={closeCustomExtraModal}
-                className="flex-1 h-11 border-zinc-300 font-bold text-zinc-700 shadow-none"
+                className="flex-1 h-11 border-border font-bold text-foreground shadow-none"
               >
                 Cancel
               </Button>
@@ -7583,7 +7588,7 @@ function OrderPageContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-surface rounded-2xl p-6 w-full max-w-sm shadow-xl text-center">
             <div className="w-12 h-12 rounded-full bg-destructive-soft mx-auto flex items-center justify-center mb-4">
-              <Trash2 className="w-6 h-6 text-destructive" />
+              <Trash2 className="w-6 h-6 text-primary-foreground" />
             </div>
             <h3 className="text-xl font-black text-foreground mb-2">
               Clear Order?
@@ -7614,7 +7619,7 @@ function OrderPageContent() {
       {seatReleaseTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm">
           <div className="bg-surface rounded-2xl w-full max-w-md shadow-2xl">
-            <div className="p-5 border-b border-zinc-100">
+            <div className="p-5 border-b border-border">
               <h2 className="text-lg font-bold text-foreground">
                 Release {seatReleaseTarget.label}?
               </h2>
@@ -7628,7 +7633,7 @@ function OrderPageContent() {
                 variant="outline"
                 disabled={isReleasingSeat}
                 onClick={() => setSeatReleaseTarget(null)}
-                className="flex-1 h-12 rounded-xl font-bold border-border text-zinc-700 shadow-none"
+                className="flex-1 h-12 rounded-xl font-bold border-border text-foreground shadow-none"
               >
                 Not now
               </Button>
@@ -7651,7 +7656,7 @@ function OrderPageContent() {
       {isReleaseModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm">
           <div className="bg-surface rounded-2xl w-full max-w-md shadow-2xl">
-            <div className="p-5 border-b border-zinc-100">
+            <div className="p-5 border-b border-border">
               <h2 className="text-lg font-bold text-foreground">
                 Release Table?
               </h2>
@@ -7669,7 +7674,7 @@ function OrderPageContent() {
                 variant="outline"
                 disabled={isReleasingTable}
                 onClick={() => setIsReleaseModalOpen(false)}
-                className="flex-1 h-12 rounded-xl font-bold border-border text-zinc-700 shadow-none text-xs sm:text-sm"
+                className="flex-1 h-12 rounded-xl font-bold border-border text-foreground shadow-none text-xs sm:text-sm"
               >
                 Stay on Order
               </Button>
@@ -7677,7 +7682,7 @@ function OrderPageContent() {
                 variant="outline"
                 disabled={isReleasingTable}
                 onClick={() => handleReleaseTable(false)}
-                className="flex-1 h-12 rounded-xl font-bold border-zinc-300 text-zinc-800 shadow-none text-xs sm:text-sm"
+                className="flex-1 h-12 rounded-xl font-bold border-border text-foreground shadow-none text-xs sm:text-sm"
               >
                 No, Go to Floor
               </Button>
@@ -7720,7 +7725,7 @@ function OrderPageContent() {
               <button
                 type="button"
                 onClick={() => setShiftTargetItem(null)}
-                className="p-1.5 text-zinc-400 hover:text-zinc-700"
+                className="p-1.5 text-muted-foreground hover:text-foreground"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -7728,14 +7733,14 @@ function OrderPageContent() {
 
             {Number(shiftTargetItem.qty) > 1 && (
               <div className="flex items-center justify-between rounded-xl border border-border bg-surface-muted px-4 py-3">
-                <span className="text-sm font-bold text-zinc-700">
+                <span className="text-sm font-bold text-foreground">
                   Quantity to shift (of {shiftTargetItem.qty})
                 </span>
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setShiftQty((q) => Math.max(1, q - 1))}
-                    className="h-9 w-9 rounded-lg bg-surface border border-zinc-300 text-base font-bold text-zinc-800"
+                    className="h-9 w-9 rounded-lg bg-surface border border-border text-base font-bold text-foreground"
                   >
                     -
                   </button>
@@ -7749,7 +7754,7 @@ function OrderPageContent() {
                         Math.min(Number(shiftTargetItem.qty) || 1, q + 1),
                       )
                     }
-                    className="h-9 w-9 rounded-lg bg-surface border border-zinc-300 text-base font-bold text-zinc-800"
+                    className="h-9 w-9 rounded-lg bg-surface border border-border text-base font-bold text-foreground"
                   >
                     +
                   </button>
@@ -7767,7 +7772,7 @@ function OrderPageContent() {
                 }}
                 className={`py-4 rounded-xl text-sm font-extrabold border ${shiftTab === "SAME_TABLE"
                   ? "bg-primary text-white border-primary"
-                  : "bg-surface-muted text-zinc-700 border-border"
+                  : "bg-surface-muted text-foreground border-border"
                   }`}
               >
                 Same Table Seat
@@ -7780,7 +7785,7 @@ function OrderPageContent() {
                 }}
                 className={`py-4 rounded-lg text-xs font-extrabold border ${shiftTab === "OTHER_TABLE"
                   ? "bg-primary text-white border-primary"
-                  : "bg-surface-muted text-zinc-700 border-border"
+                  : "bg-surface-muted text-foreground border-border"
                   }`}
               >
                 Another Table / Party
@@ -7789,7 +7794,7 @@ function OrderPageContent() {
 
             {shiftTab === "SAME_TABLE" ? (
               <div className="space-y-2">
-                <p className="text-xs font-bold text-zinc-600">Select target seat:</p>
+                <p className="text-xs font-bold text-muted-foreground">Select target seat:</p>
                 <div className="flex flex-wrap gap-2">
                   {[null, ...sessionSeatNumbers].map((seatNo) => {
                     const isCurrent =
@@ -7807,10 +7812,10 @@ function OrderPageContent() {
                         disabled={disabled}
                         onClick={() => setShiftTargetSeat(seatNo)}
                         className={`px-5 py-3 rounded-lg text-[14px] font-bold border transition-colors ${disabled
-                          ? "bg-zinc-100 text-zinc-400 border-border cursor-not-allowed"
+                          ? "bg-surface-muted text-muted-foreground border-border cursor-not-allowed"
                           : selected
                             ? "bg-indigo-600 text-white border-indigo-700"
-                            : "bg-surface text-zinc-800 border-zinc-300 hover:bg-surface-muted"
+                            : "bg-surface text-foreground border-border hover:bg-surface-muted"
                           }`}
                       >
                         {formatSeatAccordionLabel(seatNo)}
@@ -7830,7 +7835,7 @@ function OrderPageContent() {
                 ) : (
                   <>
                     <div className="space-y-1.5">
-                      <p className="text-xs font-bold text-zinc-600">
+                      <p className="text-xs font-bold text-muted-foreground">
                         Select target table:
                       </p>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -7869,7 +7874,7 @@ function OrderPageContent() {
                                 </span>
                                 <span
                                   className={`text-[11px] font-bold px-1.5 py-1 rounded ${tblSessions.length > 0
-                                    ? "bg-primary-soft text-orange-800"
+                                    ? "bg-primary-soft text-primary"
                                     : "bg-emerald-100 text-emerald-800"
                                     }`}
                                 >
@@ -7927,7 +7932,7 @@ function OrderPageContent() {
                             <>
                               {tblSessions.length > 0 && (
                                 <div className="space-y-1">
-                                  <p className="text-[12px] font-bold text-zinc-600">
+                                  <p className="text-[12px] font-bold text-muted-foreground">
                                     Target party / new order:
                                   </p>
                                   <div className="flex flex-wrap gap-1.5">
@@ -7941,7 +7946,7 @@ function OrderPageContent() {
                                         }}
                                         className={`px-5 py-2 rounded text-[13px] font-bold border ${shiftTargetSessionId === String(s.id)
                                           ? "bg-indigo-600 text-white border-indigo-700"
-                                          : "bg-surface text-zinc-800 border-zinc-300"
+                                          : "bg-surface text-foreground border-border"
                                           }`}
                                       >
                                         Party {idx + 1} {s.orderNumber ? `#${s.orderNumber}` : ""}
@@ -7968,7 +7973,7 @@ function OrderPageContent() {
                               )}
 
                               {!shiftTargetSessionId && freeSeats.length > 0 && (
-                                <label className="flex items-center gap-2 text-xs font-bold text-zinc-800 cursor-pointer pt-1">
+                                <label className="flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer pt-1">
                                   <input
                                     type="checkbox"
                                     checked={shiftLinkOverflow}
@@ -7993,7 +7998,7 @@ function OrderPageContent() {
 
                               {!shiftLinkOverflow && (
                                 <div className="space-y-1">
-                                  <p className="text-[11px] font-bold text-zinc-600">
+                                  <p className="text-[11px] font-bold text-muted-foreground">
                                     Target seat:
                                   </p>
                                   <div className="flex flex-wrap gap-1.5">
@@ -8004,7 +8009,7 @@ function OrderPageContent() {
                                         onClick={() => setShiftTargetSeat(sNo)}
                                         className={`px-5 py-2 rounded text-sm font-bold border ${shiftTargetSeat === sNo
                                           ? "bg-indigo-600 text-white border-indigo-700"
-                                          : "bg-surface text-zinc-800 border-zinc-300"
+                                          : "bg-surface text-foreground border-border"
                                           }`}
                                       >
                                         {formatSeatAccordionLabel(sNo)}
@@ -8065,7 +8070,7 @@ function OrderPageContent() {
               <button
                 type="button"
                 onClick={() => setIsSeatNewCustomerOpen(false)}
-                className="p-1.5 text-zinc-400 hover:text-zinc-700"
+                className="p-1.5 text-muted-foreground hover:text-foreground"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -8105,7 +8110,7 @@ function OrderPageContent() {
                   ) : (
                     <div className="space-y-4">
                       <div className="space-y-1">
-                        <p className="text-sm font-bold text-zinc-800">
+                        <p className="text-sm font-bold text-foreground">
                           How many new customers are sitting at this table?
                         </p>
                         <p className="text-xs font-semibold text-muted-foreground">
@@ -8121,7 +8126,7 @@ function OrderPageContent() {
                             setNewCustomerSeats(free.slice(0, next));
                           }}
                           disabled={count <= 1}
-                          className="h-12 w-12 rounded-xl border border-zinc-300 bg-surface flex items-center justify-center text-zinc-800 hover:bg-surface-muted disabled:opacity-40"
+                          className="h-12 w-12 rounded-xl border border-border bg-surface flex items-center justify-center text-foreground hover:bg-surface-muted disabled:opacity-40"
                           aria-label="Decrease customers"
                         >
                           <Minus className="w-5 h-5" />
@@ -8142,7 +8147,7 @@ function OrderPageContent() {
                             setNewCustomerSeats(free.slice(0, next));
                           }}
                           disabled={count >= maxCount}
-                          className="h-12 w-12 rounded-xl border border-zinc-300 bg-surface flex items-center justify-center text-zinc-800 hover:bg-surface-muted disabled:opacity-40"
+                          className="h-12 w-12 rounded-xl border border-border bg-surface flex items-center justify-center text-foreground hover:bg-surface-muted disabled:opacity-40"
                           aria-label="Increase customers"
                         >
                           <Plus className="w-5 h-5" />
@@ -8206,7 +8211,7 @@ function OrderPageContent() {
               <button
                 type="button"
                 onClick={() => setIsAdjustSeatsOpen(false)}
-                className="p-1.5 text-zinc-400 hover:text-zinc-700"
+                className="p-1.5 text-muted-foreground hover:text-foreground"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -8228,7 +8233,7 @@ function OrderPageContent() {
                     onClick={() =>
                       setAdjustTableSeats((n) => Math.max(1, n - 1))
                     }
-                    className="h-11 w-11 rounded-xl border border-zinc-300 bg-surface flex items-center justify-center text-zinc-800 hover:bg-surface-muted"
+                    className="h-11 w-11 rounded-xl border border-border bg-surface flex items-center justify-center text-foreground hover:bg-surface-muted"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
@@ -8238,7 +8243,7 @@ function OrderPageContent() {
                   <button
                     type="button"
                     onClick={() => setAdjustTableSeats((n) => n + 1)}
-                    className="h-11 w-11 rounded-xl border border-zinc-300 bg-surface flex items-center justify-center text-zinc-800 hover:bg-surface-muted"
+                    className="h-11 w-11 rounded-xl border border-border bg-surface flex items-center justify-center text-foreground hover:bg-surface-muted"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -8260,7 +8265,7 @@ function OrderPageContent() {
                     onClick={() =>
                       setAdjustGuestCount((n) => Math.max(1, n - 1))
                     }
-                    className="h-11 w-11 rounded-xl border border-zinc-300 bg-surface flex items-center justify-center text-zinc-800 hover:bg-surface-muted"
+                    className="h-11 w-11 rounded-xl border border-border bg-surface flex items-center justify-center text-foreground hover:bg-surface-muted"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
@@ -8270,7 +8275,7 @@ function OrderPageContent() {
                   <button
                     type="button"
                     onClick={() => setAdjustGuestCount((n) => n + 1)}
-                    className="h-11 w-11 rounded-xl border border-zinc-300 bg-surface flex items-center justify-center text-zinc-800 hover:bg-surface-muted"
+                    className="h-11 w-11 rounded-xl border border-border bg-surface flex items-center justify-center text-foreground hover:bg-surface-muted"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -8321,7 +8326,7 @@ function OrderPageContent() {
               <button
                 type="button"
                 onClick={() => setIsMoveOrderOpen(false)}
-                className="p-2 border rounded text-white bg-destructive hover:text-zinc-700"
+                className="p-2 border rounded text-white bg-destructive hover:text-foreground"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -8329,7 +8334,7 @@ function OrderPageContent() {
 
             {isLoadingFloorSnapshot ? (
               <div className="flex justify-center py-6">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                <Loader2 className="w-6 h-6 animate-spin text-secondary-foreground" />
               </div>
             ) : (
               <div className="space-y-3">
@@ -8370,7 +8375,7 @@ function OrderPageContent() {
                           </span>
                           <span
                             className={`text-[11px] font-bold px-1.5 py-1 rounded ${tblSessions.length > 0
-                              ? "bg-primary-soft text-orange-800"
+                              ? "bg-primary-soft text-primary"
                               : "bg-emerald-100 text-emerald-800"
                               }`}
                           >
@@ -8425,7 +8430,7 @@ function OrderPageContent() {
                     <div className="space-y-2 rounded-xl border border-border bg-surface-muted p-3">
                       {tblSessions.length > 0 && (
                         <div className="space-y-1">
-                          <p className="text-[13px] font-bold text-zinc-600">
+                          <p className="text-[13px] font-bold text-muted-foreground">
                             Target Order / Party:
                           </p>
                           <div className="flex flex-wrap gap-1.5">
@@ -8438,8 +8443,8 @@ function OrderPageContent() {
                                   setMoveTargetSeat(s.occupiedSeats?.[0] ?? null);
                                 }}
                                 className={`px-4 py-2 rounded-lg text-[12px] font-bold border ${moveTargetSessionId === String(s.id)
-                                  ? "bg-primary text-white border-orange-700"
-                                  : "bg-surface text-zinc-800 border-zinc-300"
+                                  ? "bg-primary text-white border-primary"
+                                  : "bg-surface text-foreground border-border"
                                   }`}
                               >
                                 Party {idx + 1}
@@ -8454,7 +8459,7 @@ function OrderPageContent() {
                                   setMoveTargetSeat(freeSeats[0]);
                                 }}
                                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${!moveTargetSessionId
-                                  ? "bg-primary text-white border-orange-700"
+                                  ? "bg-primary text-white border-primary"
                                   : "bg-surface text-black border-2 border-gray-500"
                                   }`}
                               >
@@ -8466,7 +8471,7 @@ function OrderPageContent() {
                       )}
 
                       <div className="space-y-1">
-                        <p className="text-[12px] font-bold text-zinc-600">
+                        <p className="text-[12px] font-bold text-muted-foreground">
                           Target Seat:
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -8476,8 +8481,8 @@ function OrderPageContent() {
                               type="button"
                               onClick={() => setMoveTargetSeat(sNo)}
                               className={`px-3 py-2 rounded-lg text-[12px] font-bold border ${moveTargetSeat === sNo
-                                ? "bg-primary text-white border-orange-700"
-                                : "bg-surface text-zinc-800 border-zinc-300"
+                                ? "bg-primary text-white border-primary"
+                                : "bg-surface text-foreground border-border"
                                 }`}
                             >
                               {formatSeatAccordionLabel(sNo)}

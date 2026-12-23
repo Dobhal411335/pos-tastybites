@@ -992,7 +992,7 @@ export default function EditOrderPage() {
     return (
       <div className="min-h-screen bg-surface-muted flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-muted-foreground">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <Loader2 className="w-8 h-8 animate-spin text-foreground" />
           <span className="text-sm font-semibold">Loading order...</span>
         </div>
       </div>
@@ -1007,7 +1007,7 @@ export default function EditOrderPage() {
           <h1 className="text-xl font-bold text-foreground">
             Admin or Terminal Manager Only
           </h1>
-          <p className="text-sm text-zinc-600">
+          <p className="text-sm text-muted-foreground">
             Only Admin or Manager Terminal accounts can edit orders.
           </p>
           <Button
@@ -1092,9 +1092,9 @@ export default function EditOrderPage() {
           <div className="max-w-4xl mx-auto space-y-6 pb-8">
           {/* Order & Customer Details */}
           <section className="bg-surface rounded-2xl border border-border p-5 space-y-4 shadow-xs">
-            <div className="flex items-center gap-2 border-b border-zinc-100 pb-3">
+            <div className="flex items-center gap-2 border-b border-border pb-3">
               <User className="w-4 h-4 text-primary" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-800">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
                 Order & Customer Details
               </h2>
             </div>
@@ -1215,10 +1215,10 @@ export default function EditOrderPage() {
 
           {/* Order Items */}
           <section className="bg-surface rounded-2xl border border-border p-5 space-y-4 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <UtensilsCrossed className="w-4 h-4 text-primary" />
-                <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-800">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
                   Order Items ({items.length})
                 </h2>
               </div>
@@ -1236,7 +1236,7 @@ export default function EditOrderPage() {
 
             {/* Search Menu to Add Item */}
             <div className="relative">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
               <Input
                 value={menuSearch}
                 onChange={(e) => setMenuSearch(e.target.value)}
@@ -1244,7 +1244,7 @@ export default function EditOrderPage() {
                 className="pl-9"
               />
               {filteredCatalog.length > 0 && (
-                <div className="absolute z-20 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-surface border border-border rounded-xl shadow-lg divide-y divide-zinc-100">
+                <div className="absolute z-20 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-surface border border-border rounded-xl shadow-lg divide-y divide-border">
                   {filteredCatalog.map((entry) => (
                     <button
                       key={entry.key}
@@ -1310,7 +1310,7 @@ export default function EditOrderPage() {
                   <Button
                     type="button"
                     onClick={handleAddCustomItem}
-                    className="w-full bg-zinc-900 hover:bg-zinc-800 text-white font-bold"
+                    className="w-full bg-secondary hover:bg-secondary-hover text-white font-bold"
                   >
                     Add
                   </Button>
@@ -1325,12 +1325,12 @@ export default function EditOrderPage() {
                 return (
                   <div
                     key={item._localId}
-                    className="rounded-xl border border-border p-3.5 space-y-3 bg-zinc-50/40"
+                    className="rounded-xl border border-border p-3.5 space-y-3 bg-surface-muted"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2">
                         <div className="sm:col-span-6">
-                          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-0.5">
+                          <label className="block text-[10px] font-bold uppercase text-muted-foreground mb-0.5">
                             Item Name
                           </label>
                           <Input
@@ -1342,7 +1342,7 @@ export default function EditOrderPage() {
                           />
                         </div>
                         <div className="sm:col-span-3">
-                          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-0.5">
+                          <label className="block text-[10px] font-bold uppercase text-muted-foreground mb-0.5">
                             Variant / Size
                           </label>
                           <Input
@@ -1354,7 +1354,7 @@ export default function EditOrderPage() {
                           />
                         </div>
                         <div className="sm:col-span-3">
-                          <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-0.5">
+                          <label className="block text-[10px] font-bold uppercase text-muted-foreground mb-0.5">
                             Unit Price ($)
                           </label>
                           <Input
@@ -1377,7 +1377,7 @@ export default function EditOrderPage() {
                       <button
                         type="button"
                         onClick={() => removeItem(item._localId)}
-                        className="p-2 text-zinc-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 mt-4"
+                        className="p-2 text-muted-foreground hover:text-rose-600 rounded-lg hover:bg-rose-50 mt-4"
                         title="Remove item"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1453,7 +1453,7 @@ export default function EditOrderPage() {
           </section>
           {/* Totals, Discount, Tax, Service Charge */}
           <section className="bg-surface rounded-2xl border border-border p-5 space-y-4 shadow-xs">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-800 border-b border-zinc-100 pb-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-foreground border-b border-border pb-3">
               Totals & Adjustments
             </h2>
 
@@ -1518,8 +1518,8 @@ export default function EditOrderPage() {
               </Button>
             </div>
 
-            <div className="pt-2 border-t border-zinc-100 space-y-2 text-sm">
-              <div className="flex justify-between text-zinc-600">
+            <div className="pt-2 border-t border-border space-y-2 text-sm">
+              <div className="flex justify-between text-muted-foreground">
                 <span>Subtotal</span>
                 <span className="font-bold text-foreground">
                   ${subTotal.toFixed(2)}
@@ -1535,7 +1535,7 @@ export default function EditOrderPage() {
                   </span>
                 </div>
               )}
-              <div className="flex items-center justify-between gap-2 text-zinc-600">
+              <div className="flex items-center justify-between gap-2 text-muted-foreground">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1565,7 +1565,7 @@ export default function EditOrderPage() {
                 )}
               </div>
               {parsedServiceCharge > 0 && (
-                <div className="flex justify-between text-zinc-600">
+                <div className="flex justify-between text-muted-foreground">
                   <span>{serviceChargeName || "Service Charge"}</span>
                   <span className="font-bold text-foreground">
                     ${parsedServiceCharge.toFixed(2)}
@@ -1585,9 +1585,9 @@ export default function EditOrderPage() {
 
           {/* Payment Details */}
           <section className="bg-surface rounded-2xl border border-border p-5 space-y-4 shadow-xs">
-            <div className="flex items-center gap-2 border-b border-zinc-100 pb-3">
+            <div className="flex items-center gap-2 border-b border-border pb-3">
               <CreditCard className="w-4 h-4 text-primary" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-800">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
                 Payment Details
               </h2>
             </div>
@@ -1607,7 +1607,7 @@ export default function EditOrderPage() {
                       className={`px-3 py-2 rounded-xl border text-xs font-bold transition-colors ${
                         active
                           ? "bg-primary border-primary text-white"
-                          : "bg-surface border-border text-zinc-700 hover:bg-surface-muted"
+                          : "bg-surface border-border text-foreground hover:bg-surface-muted"
                       }`}
                     >
                       {method}
@@ -1630,8 +1630,8 @@ export default function EditOrderPage() {
                       onClick={() => setCardType(ct)}
                       className={`px-3 py-2 rounded-xl border text-xs font-bold transition-colors ${
                         cardType === ct
-                          ? "bg-zinc-900 border-zinc-900 text-white"
-                          : "bg-surface border-border text-zinc-700 hover:bg-surface-muted"
+                          ? "bg-secondary border-secondary text-white"
+                          : "bg-surface border-border text-foreground hover:bg-surface-muted"
                       }`}
                     >
                       {ct}
@@ -1731,7 +1731,7 @@ export default function EditOrderPage() {
             </div>
 
             {/* Payment Splits */}
-            <div className="pt-3 border-t border-zinc-100 space-y-3">
+            <div className="pt-3 border-t border-border space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-violet-700 inline-flex items-center gap-1.5">
                   <Split className="w-3.5 h-3.5" />
@@ -1795,7 +1795,7 @@ export default function EditOrderPage() {
                     <button
                       type="button"
                       onClick={() => removeSplitRow(split._localId)}
-                      className="p-1.5 text-zinc-400 hover:text-rose-600"
+                      className="p-1.5 text-muted-foreground hover:text-rose-600"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1872,7 +1872,7 @@ export default function EditOrderPage() {
         </form>
 
         {/* Right Side: Fixed Live Bill Preview */}
-        <aside className="w-full lg:w-[390px] xl:w-[430px] shrink-0 border-t lg:border-t-0 lg:border-l border-border bg-zinc-100 flex flex-col min-h-0">
+        <aside className="w-full lg:w-[390px] xl:w-[430px] shrink-0 border-t lg:border-t-0 lg:border-l border-border bg-surface-muted flex flex-col min-h-0">
           <div className="shrink-0 px-5 py-3.5 bg-surface border-b border-border flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-black uppercase tracking-wider text-foreground">

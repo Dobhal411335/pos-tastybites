@@ -74,9 +74,9 @@ function statusBadgeClass(order) {
     return "bg-secondary-soft text-sky-800 border-sky-200";
   }
   if (status === "CANCELLED" || status === "WAIVED") {
-    return "bg-zinc-100 text-zinc-600 border-border";
+    return "bg-surface-muted text-muted-foreground border-border";
   }
-  return "bg-surface-muted text-zinc-700 border-border";
+  return "bg-surface-muted text-foreground border-border";
 }
 
 const TAKEAWAY_RESUME_KEY = "direct-order-takeaway";
@@ -121,11 +121,11 @@ const STAT_CARDS = [
     hint: "Today total",
     Icon: LayoutGrid,
     tone: {
-      idle: "border-primary/35 bg-orange-50/80 hover:bg-primary-soft",
-      active: "border-primary bg-primary-soft ring-1 ring-orange-200",
+      idle: "border-primary/35 bg-primary-soft hover:bg-primary-soft",
+      active: "border-primary bg-primary-soft ring-1 ring-primary/30",
       icon: "bg-primary text-white",
-      value: "text-orange-950",
-      label: "text-orange-800",
+      value: "text-foreground",
+      label: "text-primary",
     },
   },
 ];
@@ -249,7 +249,7 @@ export default function TakeAwayHubPage() {
             <Button
               variant="outline"
               size="icon"
-              className="h-10 w-10 shrink-0 rounded-xl cursor-pointer border border-zinc-400"
+              className="h-10 w-10 shrink-0 rounded-xl cursor-pointer border border-border"
               onClick={() => router.push("/floor")}
               aria-label="Back to Floor"
             >
@@ -369,7 +369,7 @@ export default function TakeAwayHubPage() {
               </p>
               <h2 className="text-lg font-extrabold text-foreground">
                 {activeFilterMeta.label}
-                <span className="ml-2 text-sm font-bold text-zinc-400">
+                <span className="ml-2 text-sm font-bold text-muted-foreground">
                   ({filtered.length})
                 </span>
               </h2>
@@ -387,7 +387,7 @@ export default function TakeAwayHubPage() {
               <p className="text-sm font-semibold">Loading Takeaway orders…</p>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-zinc-300 bg-surface px-6 py-16 text-center">
+            <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border bg-surface px-6 py-16 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
                 <ShoppingBag className="h-7 w-7" />
               </div>
@@ -454,8 +454,8 @@ export default function TakeAwayHubPage() {
                             Takeaway
                           </Badge>
                         </div>
-                        <div className="flex items-center gap-1.5 text-sm font-bold text-zinc-800">
-                          <User className="h-3.5 w-3.5 text-zinc-400" />
+                        <div className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+                          <User className="h-3.5 w-3.5 text-muted-foreground" />
                           <span className="truncate">{party}</span>
                         </div>
                       </div>
@@ -477,11 +477,11 @@ export default function TakeAwayHubPage() {
                         : ""}
                     </p>
 
-                    <div className="mt-4 flex flex-wrap gap-2 border-t border-zinc-100 pt-4">
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
                       {open ? (
                         <>
                           <Button
-                            className="h-10 flex-1 rounded-xl bg-zinc-900 font-bold text-white hover:bg-zinc-800"
+                            className="h-10 flex-1 rounded-xl bg-secondary font-bold text-white hover:bg-secondary-hover"
                             onClick={() => continueOrder(order)}
                           >
                             Continue

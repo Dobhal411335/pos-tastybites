@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   DEFAULT_COLOR_PALETTE,
   applyPaletteToDocument,
+  clearPaletteFromDocument,
   sanitizePalette,
 } from "@/lib/theme/colorPalette";
 import { employeeFetch } from "@/lib/employeeFetch";
@@ -20,16 +21,28 @@ export function ThemeProvider({ children, mode = "admin", enabled = true }) {
   const [palette, setPalette] = useState(DEFAULT_COLOR_PALETTE);
   const [presetId, setPresetId] = useState("tasty-bites-classic");
   const [loading, setLoading] = useState(false);
+  const applyToDocument = mode === "sales";
 
-  const applyAndSetTheme = useCallback((nextPalette, nextPresetId = "custom") => {
-    const clean = sanitizePalette(nextPalette);
-    setPalette(clean);
-    setPresetId(nextPresetId);
-    applyPaletteToDocument(clean);
-  }, []);
+  const applyAndSetTheme = useCallback(
+    (nextPalette, nextPresetId = "custom") => {
+      const clean = sanitizePalette(nextPalette);
+      setPalette(clean);
+      setPresetId(nextPresetId);
+      if (applyToDocument) {
+        applyPaletteToDocument(clean, nextPresetId);
+      } else {
+        clearPaletteFromDocument();
+      }
+    },
+    [applyToDocument]
+  );
 
   const refreshTheme = useCallback(async () => {
     if (!enabled) return;
+    if (!applyToDocument) {
+      clearPaletteFromDocument();
+      return;
+    }
     setLoading(true);
     try {
       const fetcher = mode === "sales" ? employeeFetch : fetch;
@@ -44,9 +57,13 @@ export function ThemeProvider({ children, mode = "admin", enabled = true }) {
     } finally {
       setLoading(false);
     }
-  }, [enabled, mode, applyAndSetTheme]);
+  }, [enabled, applyToDocument, mode, applyAndSetTheme]);
 
   useEffect(() => {
+    if (!applyToDocument) {
+      clearPaletteFromDocument();
+      return undefined;
+    }
     if (!enabled) return undefined;
     let active = true;
     const fetcher = mode === "sales" ? employeeFetch : fetch;
@@ -66,7 +83,7 @@ export function ThemeProvider({ children, mode = "admin", enabled = true }) {
     return () => {
       active = false;
     };
-  }, [enabled, mode, applyAndSetTheme]);
+  }, [enabled, applyToDocument, mode, applyAndSetTheme]);
 
   return (
     <ThemeContext.Provider

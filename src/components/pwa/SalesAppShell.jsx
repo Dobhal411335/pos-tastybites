@@ -121,7 +121,7 @@ export default function SalesAppShell({ children }) {
         <ThemeProvider mode="sales" enabled={Boolean(employeeUser)}>
           <ThemeSocketSync />
           <SalesNavProvider openSalesNav={openSalesNav}>
-            <div className="h-dvh max-h-dvh overflow-hidden bg-background flex flex-col antialiased text-foreground font-sans">
+            <div className="sales-theme-scope h-dvh max-h-dvh overflow-hidden bg-background flex flex-col antialiased text-foreground font-sans">
               {!usesInPageNavButton ? (
                 <Button
                   type="button"

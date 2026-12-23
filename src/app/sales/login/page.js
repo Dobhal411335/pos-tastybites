@@ -224,7 +224,7 @@ export default function SalesLoginPage() {
       <div className="flex-1 flex flex-col h-screen overflow-y-auto">
         <div className="flex justify-end p-6 w-full shrink-0">
           <div className="flex items-center gap-3 sm:gap-4">
-            <div className="flex items-center gap-2 sm:gap-3 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded shadow-md border border-border">
+            <div className="flex items-center gap-2 sm:gap-3 bg-surface/90 backdrop-blur-md px-3 py-1.5 rounded shadow-md border border-border">
               <span className="hidden sm:inline-block text-[10px] sm:text-xs font-bold uppercase tracking-widest text-muted-foreground">
                 {new Intl.DateTimeFormat("en-CA", {
                   timeZone: getRestaurantTimezone(),
@@ -233,7 +233,7 @@ export default function SalesLoginPage() {
                   day: "numeric",
                 }).format(currentTime)}
               </span>
-              <span className="font-mono font-bold text-xs sm:text-sm text-zinc-800 bg-surface px-2 py-1 rounded-md border border-slate-100 shadow-sm">
+              <span className="font-mono font-bold text-xs sm:text-sm text-foreground bg-surface px-2 py-1 rounded-md border border-border shadow-sm">
                 {formatTimeWithSecondsInRestaurantTz(currentTime)}
               </span>
             </div>
@@ -244,10 +244,10 @@ export default function SalesLoginPage() {
         <NotificationSoundPrompt />
 
         <div className="flex-1 flex flex-col items-center justify-center">
-          <div className="w-full max-w-105 space-y-4 bg-surface border border-[#ECECEC] p-6 sm:p-8 md:p-10 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+          <div className="w-full max-w-105 space-y-4 bg-surface border border-border p-6 sm:p-8 md:p-10 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
             <div className="text-center space-y-1">
               <Image src="/TransparentBannerImage.png" alt="Tasty Bites Logo" width={400} height={200} className="h-24" />
-              <p className="text-xs text-zinc-800 pt-2 font-medium uppercase tracking-wider">
+              <p className="text-xs text-foreground pt-2 font-medium uppercase tracking-wider">
                 Clock in to start your shift
               </p>
             </div>
@@ -261,7 +261,7 @@ export default function SalesLoginPage() {
                   id="employeeId"
                   type="text"
                   placeholder="e.g. EMP-001"
-                  className="bg-surface-muted border-border rounded-lg h-11 focus:ring-blue-500 focus:border-blue-500 text-sm font-medium"
+                  className="bg-surface-muted border-border rounded-lg h-11 focus:ring-ring focus:border-primary text-sm font-medium"
                   {...register("employeeId")}
                 />
               </div>
@@ -271,20 +271,20 @@ export default function SalesLoginPage() {
                   <Label htmlFor="emp-password" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
                     <Lock className="h-3.5 w-3.5 text-secondary" /> PIN / Password
                   </Label>
-                  <span className="text-[10px] font-bold text-zinc-400 uppercase cursor-not-allowed">Forgot?</span>
+                  <span className="text-[10px] font-bold text-muted-foreground/70 uppercase cursor-not-allowed">Forgot?</span>
                 </div>
                 <div className="relative">
                   <Input
                     id="emp-password"
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
-                    className="bg-surface-muted border-border rounded-lg h-11 focus:ring-blue-500 focus:border-blue-500 text-sm font-medium pr-10"
+                    className="bg-surface-muted border-border rounded-lg h-11 focus:ring-ring focus:border-primary text-sm font-medium pr-10"
                     {...register("password")}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-blue-600 transition-colors focus:outline-none"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors focus:outline-none"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -296,7 +296,7 @@ export default function SalesLoginPage() {
                   id="remember"
                   checked={rememberDevice}
                   onCheckedChange={(checked) => setRememberDevice(checked)}
-                  className="border-zinc-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600 rounded"
+                  className="border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary rounded"
                 />
                 <label htmlFor="remember" className="text-xs font-semibold text-muted-foreground cursor-pointer select-none uppercase tracking-wide">
                   Remember me on this terminal
@@ -310,7 +310,7 @@ export default function SalesLoginPage() {
                       <div className="w-full border-t border-border" />
                     </div>
                     <div className="relative flex justify-center">
-                      <span className="bg-surface px-3 text-[10px] font-bold uppercase tracking-widest text-zinc-800">
+                      <span className="bg-surface px-3 text-[10px] font-bold uppercase tracking-widest text-foreground">
                         Or
                       </span>
                     </div>
@@ -329,12 +329,12 @@ export default function SalesLoginPage() {
                         placeholder="••••"
                         value={passcode}
                         onChange={(e) => setPasscode(e.target.value)}
-                        className="bg-surface-muted border-border rounded-lg h-11 focus:ring-blue-500 focus:border-blue-500 text-sm font-medium tracking-widest pr-10"
+                        className="bg-surface-muted border-border rounded-lg h-11 focus:ring-ring focus:border-primary text-sm font-medium tracking-widest pr-10"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPasscode(!showPasscode)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-blue-600 transition-colors focus:outline-none"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary transition-colors focus:outline-none"
                         aria-label={showPasscode ? "Hide passcode" : "Show passcode"}
                       >
                         {showPasscode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -348,10 +348,10 @@ export default function SalesLoginPage() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-secondary hover:bg-secondary-hover text-white rounded-xl h-12 text-xs uppercase tracking-widest font-bold flex justify-center items-center gap-2 transition-all shadow-md hover:shadow-lg"
+                  className="w-full bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl h-12 text-xs uppercase tracking-widest font-bold flex justify-center items-center gap-2 transition-all shadow-md hover:shadow-lg"
                 >
                   {loading ? (
-                    <><Loader2 className="h-4 w-4 animate-spin text-white" /><span>Authenticating...</span></>
+                    <><Loader2 className="h-4 w-4 animate-spin text-primary-foreground" /><span>Authenticating...</span></>
                   ) : (
                     <><ArrowRight className="h-4 w-4" /><span>Clock In</span></>
                   )}
@@ -378,7 +378,7 @@ export default function SalesLoginPage() {
           </DialogHeader>
           <form onSubmit={handleActivationSubmit} className="space-y-4 pt-4">
             <div className="space-y-2">
-              <Label htmlFor="activationCode" className="text-xs font-bold text-zinc-600 uppercase tracking-wider">
+              <Label htmlFor="activationCode" className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 Activation Code
               </Label>
               <Input
@@ -386,7 +386,7 @@ export default function SalesLoginPage() {
                 value={activationCode}
                 onChange={(e) => setActivationCode(e.target.value)}
                 placeholder="EMP-XXXX-XXXX"
-                className="bg-surface-muted border-border h-12 uppercase tracking-widest font-mono text-center text-lg focus:ring-blue-500 focus:border-blue-500"
+                className="bg-surface-muted border-border h-12 uppercase tracking-widest font-mono text-center text-lg focus:ring-ring focus:border-primary"
                 required
               />
             </div>
@@ -403,7 +403,7 @@ export default function SalesLoginPage() {
               <Button
                 type="submit"
                 disabled={activating}
-                className="bg-secondary hover:bg-secondary-hover text-white rounded-lg h-10 font-bold"
+                className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-lg h-10 font-bold"
               >
                 {activating ? (
                   <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Activating...</>

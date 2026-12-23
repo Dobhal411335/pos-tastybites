@@ -229,7 +229,7 @@ export default function OrderDetailsSidebar({
                       statusBadgeClass
                         ? statusBadgeClass(order)
                         : defaultStatusColor(order.status)
-                    } text-[10px] uppercase font-bold px-2 py-0.5 border-none shadow-none`}
+                    } text-[10px] text-foreground uppercase font-bold px-2 py-0.5 border-none shadow-none`}
                   >
                     {statusLabel || order.status}
                   </Badge>

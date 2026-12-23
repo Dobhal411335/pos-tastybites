@@ -93,7 +93,13 @@ function isBarOrderItem(it) {
   );
 }
 
-const COLORS = ["#f97316", "#3b82f6", "#10b981", "#8b5cf6", "#ec4899"];
+const COLORS = [
+  "var(--primary)",
+  "var(--secondary)",
+  "var(--success)",
+  "var(--warning)",
+  "var(--destructive)",
+];
 
 const STATUS_OPTIONS = [
   "All",
@@ -108,36 +114,36 @@ const STATUS_OPTIONS = [
 
 const STATUS_FILTER_STYLES = {
   All: {
-    active: "bg-zinc-900 text-white border-zinc-900",
-    idle: "bg-surface text-zinc-700 border-zinc-300 hover:border-zinc-500 hover:bg-surface-muted",
+    active: "bg-secondary text-secondary-foreground border-secondary-border",
+    idle: "bg-outline text-outline-foreground border-outline-border hover:bg-outline-hover",
   },
   PAID: {
-    active: "bg-emerald-600 text-white border-emerald-600",
-    idle: "bg-emerald-50 text-emerald-800 border-emerald-300 hover:border-emerald-500",
+    active: "bg-success text-success-foreground border-success-border",
+    idle: "bg-success-soft text-success border-success/30 hover:border-success",
   },
   PARTIAL: {
-    active: "bg-amber-500 text-white border-amber-500",
-    idle: "bg-amber-50 text-amber-900 border-amber-300 hover:border-amber-500",
+    active: "bg-warning text-white border-warning",
+    idle: "bg-warning-soft text-warning border-warning/35 hover:border-warning",
   },
   UNPAID: {
-    active: "bg-rose-600 text-white border-rose-600",
-    idle: "bg-rose-50 text-rose-800 border-rose-300 hover:border-rose-500",
+    active: "bg-destructive text-destructive-foreground border-destructive-border",
+    idle: "bg-destructive-soft text-destructive border-destructive/30 hover:border-destructive",
   },
   PENDING: {
-    active: "bg-primary text-white border-primary",
-    idle: "bg-primary-soft text-orange-900 border-primary/35 hover:border-primary/60",
+    active: "bg-primary text-foreground-foreground border-primary-border",
+    idle: "bg-primary-soft text-foreground border-primary/35 hover:border-primary/60",
   },
   CONFIRMED: {
-    active: "bg-secondary text-white border-sky-600",
-    idle: "bg-secondary-soft text-sky-800 border-sky-300 hover:border-sky-500",
+    active: "bg-secondary text-secondary-foreground border-secondary-border",
+    idle: "bg-secondary-soft text-secondary border-secondary/35 hover:border-secondary",
   },
   WAIVED: {
-    active: "bg-slate-600 text-white border-slate-600",
-    idle: "bg-surface-muted text-slate-800 border-slate-300 hover:border-slate-500",
+    active: "bg-secondary text-secondary-foreground border-secondary-border",
+    idle: "bg-surface-muted text-muted-foreground border-border hover:border-secondary/50",
   },
   CANCELLED: {
-    active: "bg-destructive text-white border-destructive",
-    idle: "bg-destructive-soft text-red-800 border-destructive/35 hover:border-red-500",
+    active: "bg-destructive text-destructive-foreground border-destructive-border",
+    idle: "bg-destructive-soft text-destructive border-destructive/35 hover:border-destructive",
   },
 };
 
@@ -195,7 +201,7 @@ function getPaymentType(order) {
     return {
       label: "Waived",
       Icon: Wallet,
-      className: "bg-surface-muted text-slate-700 border-border",
+      className: "bg-surface-muted text-foreground border-border",
       isSplit: false,
       splitCount: 0,
     };
@@ -364,7 +370,7 @@ function getPaymentType(order) {
   return {
     label: fallbackLabel,
     Icon: Wallet,
-    className: "bg-zinc-100 text-zinc-700 border-border",
+    className: "bg-surface-muted text-foreground border-border",
     isSplit: false,
     splitCount: 0,
   };
@@ -377,7 +383,7 @@ const getStatusBadge = (status) => {
     case "CANCELLED":
       return "bg-destructive-soft text-destructive border-destructive/35";
     case "WAIVED":
-      return "bg-slate-100 text-slate-700 border-border";
+      return "bg-surface-muted text-foreground border-border";
     case "PENDING":
       return "bg-amber-100 text-amber-700 border-amber-200";
     case "PAID":
@@ -389,7 +395,7 @@ const getStatusBadge = (status) => {
     case "COMPLETED":
       return "bg-emerald-100 text-emerald-700 border-emerald-200";
     default:
-      return "bg-zinc-100 text-zinc-700 border-border";
+      return "bg-surface-muted text-foreground border-border";
   }
 };
 
@@ -747,8 +753,8 @@ export default function EmployeeSalesPage() {
                 onClick={() => handleDateRangeChange(range)}
                 className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                   dateRange === range 
-                    ? "bg-zinc-900 text-white shadow-xs" 
-                    : "text-zinc-600 hover:bg-surface-muted"
+                    ? "bg-secondary text-white shadow-xs" 
+                    : "text-muted-foreground hover:bg-surface-muted"
                 }`}
               >
                 {range}
@@ -772,7 +778,7 @@ export default function EmployeeSalesPage() {
       {/* STATS ROW */}
       {loading ? (
         <div className="flex justify-center items-center py-10">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <Loader2 className="w-8 h-8 animate-spin text-foreground" />
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -780,7 +786,7 @@ export default function EmployeeSalesPage() {
             <Card key={i} className="rounded-2xl border-border shadow-xs bg-surface">
               <CardContent className="p-5">
                 <div className="flex justify-between items-start mb-3">
-                  <div className="p-2.5 bg-primary-soft text-primary rounded-xl">
+                  <div className="p-2.5 bg-primary-soft text-foreground rounded-xl">
                     <stat.icon className="w-5 h-5" />
                   </div>
                   <Badge variant="outline" className="border-none font-bold text-xs bg-emerald-50 text-emerald-700">
@@ -800,24 +806,24 @@ export default function EmployeeSalesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Sales Over Time (Line Chart) */}
         <Card className="rounded-2xl border-border shadow-xs lg:col-span-2 bg-surface">
-          <CardHeader className="pb-2 border-b border-zinc-100 flex flex-row items-center justify-between">
+          <CardHeader className="pb-2 border-b border-border flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
-              <DollarSign className="w-4 h-4 text-primary" />
+              <DollarSign className="w-4 h-4 text-foreground" />
               <span>Sales Over Time</span>
             </CardTitle>
-            <span className="text-xs text-zinc-400 font-medium">{dateRange}</span>
+            <span className="text-xs text-muted-foreground font-medium">{dateRange}</span>
           </CardHeader>
           <CardContent className="pt-4">
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartSalesData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fill: "#71717a", fontSize: 11 }} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: "#71717a", fontSize: 11 }} />
+                  <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} dy={10} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
                   <Tooltip 
-                    contentStyle={{ borderRadius: "12px", border: "1px solid #e4e4e7", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
+                    contentStyle={{ borderRadius: "12px", border: "1px solid var(--border)", backgroundColor: "var(--surface)", color: "var(--foreground)", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
                     formatter={(val) => [`$${Number(val).toFixed(2)}`, "Sales"]}
                   />
-                  <Line type="monotone" dataKey="sales" stroke="#f97316" strokeWidth={3} dot={{ r: 4, fill: "#f97316", strokeWidth: 2, stroke: "#fff" }} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="sales" stroke="var(--primary)" strokeWidth={3} dot={{ r: 4, fill: "var(--primary)", strokeWidth: 2, stroke: "var(--surface)" }} activeDot={{ r: 6 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -827,9 +833,9 @@ export default function EmployeeSalesPage() {
         {/* Top Items & Order Type */}
         <div className="space-y-6">
           <Card className="rounded-2xl border-border shadow-xs bg-surface">
-            <CardHeader className="pb-2 border-b border-zinc-100">
+            <CardHeader className="pb-2 border-b border-border">
               <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-primary" />
+                <ShoppingBag className="w-4 h-4 text-foreground" />
                 <span>Top Selling Items</span>
               </CardTitle>
             </CardHeader>
@@ -838,11 +844,11 @@ export default function EmployeeSalesPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartTopItemsData} layout="vertical" margin={{ top: 0, right: 10, left: -20, bottom: 0 }}>
                     <XAxis type="number" hide />
-                    <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: "#3f3f46", fontSize: 11, fontWeight: 600 }} width={110} />
-                    <Tooltip cursor={{ fill: "#f4f4f5" }} contentStyle={{ borderRadius: "8px" }} />
-                    <Bar dataKey="count" fill="#e4e4e7" radius={[0, 4, 4, 0]}>
+                    <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: "var(--foreground)", fontSize: 11, fontWeight: 600 }} width={110} />
+                    <Tooltip cursor={{ fill: "var(--surface-muted)" }} contentStyle={{ borderRadius: "8px", border: "1px solid var(--border)", backgroundColor: "var(--surface)", color: "var(--foreground)" }} />
+                    <Bar dataKey="count" fill="var(--border)" radius={[0, 4, 4, 0]}>
                       {chartTopItemsData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={index === 0 ? "#f97316" : "#cbd5e1"} />
+                        <Cell key={`cell-${index}`} fill={index === 0 ? "var(--primary)" : "var(--border)"} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -852,7 +858,7 @@ export default function EmployeeSalesPage() {
           </Card>
 
           <Card className="rounded-2xl border-border shadow-xs bg-surface">
-            <CardHeader className="pb-1 pt-3 border-b border-zinc-100">
+            <CardHeader className="pb-1 pt-3 border-b border-border">
               <CardTitle className="text-sm font-bold text-foreground text-center">
                 Order Type Distribution
               </CardTitle>
@@ -874,7 +880,7 @@ export default function EmployeeSalesPage() {
                 {chartOrderTypeData.map((entry, index) => (
                   <div key={entry.name} className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                    <span className="text-[10px] font-bold text-zinc-600 uppercase">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase">
                       {entry.name} ({entry.value})
                     </span>
                   </div>
@@ -888,10 +894,10 @@ export default function EmployeeSalesPage() {
       {/* ORDER HISTORY TABLE */}
       <Card className="rounded-2xl border-border shadow-xs overflow-hidden bg-surface">
         {/* Table Controls Header */}
-        <div className="p-4 sm:p-5 border-b border-zinc-100 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-surface">
+        <div className="p-4 sm:p-5 border-b border-border flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-surface">
           <div className="flex items-center gap-3">
             <h2 className="text-lg font-bold text-foreground">Recent Transactions</h2>
-            <Badge variant="secondary" className="font-mono text-xs px-2 py-0.5 bg-zinc-100 text-zinc-700 border border-border font-semibold">
+            <Badge variant="secondary" className="font-mono text-xs px-2 py-0.5 bg-surface-muted text-foreground border border-border font-semibold">
               {filteredOrders.length} {filteredOrders.length === 1 ? "order" : "orders"}
             </Badge>
           </div>
@@ -919,7 +925,7 @@ export default function EmployeeSalesPage() {
 
             {/* Search Input */}
             <div className="relative w-full sm:w-60">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <Input 
                 type="text" 
                 placeholder="Search order #, table, guest, split..." 
@@ -931,7 +937,7 @@ export default function EmployeeSalesPage() {
                 <button
                   type="button"
                   onClick={() => handleSearchChange("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -944,40 +950,40 @@ export default function EmployeeSalesPage() {
         <div className="overflow-x-auto min-h-75">
           {loading ? (
             <div className="flex justify-center items-center h-56">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              <Loader2 className="w-8 h-8 animate-spin text-foreground" />
             </div>
           ) : (
             <Table>
               <TableHeader className="bg-surface-muted border-b border-border">
                 <TableRow className="hover:bg-transparent border-b border-border">
-                  <TableHead className="py-3 px-4 text-[11px] font-bold uppercase tracking-wider text-zinc-600 min-w-36">
+                  <TableHead className="py-3 px-4 text-[11px] font-bold uppercase tracking-wider text-muted-foreground min-w-36">
                     Order #
                   </TableHead>
-                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-600 min-w-44">
+                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground min-w-44">
                     Table / Guest
                   </TableHead>
-                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-600 min-w-28">
+                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground min-w-28">
                     Items
                   </TableHead>
-                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-600 min-w-28">
+                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground min-w-28">
                     Total
                   </TableHead>
-                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-600 min-w-36">
+                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground min-w-36">
                     Payment
                   </TableHead>
-                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-600 min-w-28">
+                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground min-w-28">
                     Time
                   </TableHead>
-                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-600 min-w-28 text-center">
+                  <TableHead className="py-3 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground min-w-28 text-center">
                     Status
                   </TableHead>
-                  <TableHead className="py-3 px-4 text-[11px] font-bold uppercase tracking-wider text-zinc-600 min-w-24 text-right">
+                  <TableHead className="py-3 px-4 text-[11px] font-bold uppercase tracking-wider text-muted-foreground min-w-24 text-right">
                     Action
                   </TableHead>
                 </TableRow>
               </TableHeader>
 
-              <TableBody className="divide-y divide-zinc-100">
+              <TableBody className="divide-y divide-border">
                 {currentOrders.map((order, i) => {
                   const payment = getPaymentType(order);
                   const PaymentIcon = payment.Icon;
@@ -994,8 +1000,8 @@ export default function EmployeeSalesPage() {
                       onClick={() => setSelectedOrderId(order._id)}
                       className={`cursor-pointer transition-colors ${
                         isSelected 
-                          ? "bg-orange-50/70 hover:bg-primary-soft" 
-                          : "hover:bg-zinc-50/80"
+                          ? "bg-primary-soft hover:bg-primary-soft" 
+                          : "hover:bg-surface-muted"
                       }`}
                     >
                       {/* Order # */}
@@ -1018,7 +1024,7 @@ export default function EmployeeSalesPage() {
                       {/* Table / Guest */}
                       <TableCell className="py-3 px-3 align-middle">
                         <div className="text-xs">
-                          <span className="font-bold text-zinc-800 block">
+                          <span className="font-bold text-foreground block">
                             {order.tableNo ? `Table ${order.tableNo}` : "Takeaway / Counter"}
                           </span>
                           {(order.partyName || order.guestName) && (
@@ -1038,8 +1044,8 @@ export default function EmployeeSalesPage() {
                       </TableCell>
 
                       {/* Items */}
-                      <TableCell className="py-3 px-3 align-middle text-xs text-zinc-600 font-medium">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 font-semibold text-[11px]">
+                      <TableCell className="py-3 px-3 align-middle text-xs text-muted-foreground font-medium">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-muted text-foreground font-semibold text-[11px]">
                           {totalItems} {totalItems === 1 ? "item" : "items"}
                         </span>
                       </TableCell>
@@ -1078,14 +1084,14 @@ export default function EmployeeSalesPage() {
                       {/* Time */}
                       <TableCell className="py-3 px-3 align-middle text-xs text-muted-foreground font-medium whitespace-nowrap">
                         <div className="flex items-center gap-1 font-mono">
-                          <Clock className="w-3 h-3 text-zinc-400" />
+                          <Clock className="w-3 h-3 text-muted-foreground" />
                           <span>{formatTimeInRestaurantTz(order.createdAt)}</span>
                         </div>
                       </TableCell>
 
                       {/* Status */}
                       <TableCell className="py-3 px-3 align-middle text-center">
-                        <Badge className={`${getStatusBadge(displayStatus)} border px-2 py-0.5 shadow-none font-bold uppercase text-[10px] tracking-wider`}>
+                        <Badge className={`${getStatusBadge(displayStatus)} border px-2 py-0.5 shadow-none font-bold uppercase text-foreground text-[10px] tracking-wider`}>
                           {displayStatus}
                         </Badge>
                       </TableCell>
@@ -1095,7 +1101,7 @@ export default function EmployeeSalesPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-7 px-2 text-xs font-semibold text-primary hover:text-primary-hover hover:bg-primary-soft"
+                          className="h-7 px-2 text-xs font-semibold text-foreground hover:text-foreground-hover hover:bg-primary-soft"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedOrderId(order._id);
@@ -1123,7 +1129,7 @@ export default function EmployeeSalesPage() {
         
         {/* PAGINATION */}
         {!loading && filteredOrders.length > 0 && (
-          <div className="p-3.5 border-t border-zinc-100 flex items-center justify-between bg-surface-muted text-xs text-zinc-600">
+          <div className="p-3.5 border-t border-border flex items-center justify-between bg-surface-muted text-xs text-muted-foreground">
             <span>
               Showing <span className="font-semibold text-foreground">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
               <span className="font-semibold text-foreground">{Math.min(currentPage * itemsPerPage, filteredOrders.length)}</span> of{" "}
@@ -1208,7 +1214,7 @@ export default function EmployeeSalesPage() {
                 onClick: () => {
                   void openPrintPreview("kot");
                 },
-                className: "border-border text-zinc-800 hover:bg-surface-muted",
+                className: "border-border text-foreground hover:bg-surface-muted",
               },
               hasBarItems && {
                 key: "bar",
@@ -1220,7 +1226,7 @@ export default function EmployeeSalesPage() {
                 onClick: () => {
                   void openPrintPreview("bar");
                 },
-                className: "border-border text-zinc-800 hover:bg-surface-muted",
+                className: "border-border text-foreground hover:bg-surface-muted",
               },
             ]}
           />

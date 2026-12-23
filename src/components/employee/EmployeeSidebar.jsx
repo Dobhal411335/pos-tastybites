@@ -51,12 +51,12 @@ const NAV_SECTIONS = [
   {
     title: "Operations",
     tone: {
-      shell: "border-orange-200/80 bg-orange-50/70",
-      label: "text-primary",
-      dot: "bg-primary",
-      iconIdle: "bg-primary-soft text-primary",
-      itemHover: "hover:bg-orange-100/80 hover:text-orange-950",
-      active: "bg-primary text-white shadow-sm shadow-orange-500/25",
+      shell: "border-border bg-surface-muted/70",
+      label: "text-foreground",
+      dot: "bg-foreground",
+      iconIdle: "bg-surface text-foreground border border-border",
+      itemHover: "hover:bg-surface hover:text-foreground",
+      active: "border border-primary-border bg-primary text-primary-foreground shadow-sm",
     },
     items: [
       { label: "Floor", href: "/floor", icon: Grid2X2 },
@@ -83,12 +83,12 @@ const NAV_SECTIONS = [
   {
     title: "Reports",
     tone: {
-      shell: "border-sky-200/80 bg-sky-50/70",
-      label: "text-secondary",
+      shell: "border-border bg-surface-muted/70",
+      label: "text-foreground",
       dot: "bg-secondary",
-      iconIdle: "bg-secondary-soft text-secondary",
-      itemHover: "hover:bg-sky-100/80 hover:text-sky-950",
-      active: "bg-secondary text-white shadow-sm shadow-sky-500/25",
+      iconIdle: "bg-surface text-foreground border border-border",
+      itemHover: "hover:bg-surface hover:text-foreground",
+      active: "border border-secondary-border bg-secondary text-secondary-foreground shadow-sm",
     },
     items: [
       {
@@ -111,12 +111,12 @@ const NAV_SECTIONS = [
   {
     title: "Tools",
     tone: {
-      shell: "border-emerald-200/80 bg-emerald-50/70",
-      label: "text-emerald-700",
-      dot: "bg-emerald-500",
-      iconIdle: "bg-emerald-100 text-emerald-600",
-      itemHover: "hover:bg-emerald-100/80 hover:text-emerald-950",
-      active: "bg-emerald-500 text-white shadow-sm shadow-emerald-500/25",
+      shell: "border-border bg-surface-muted/70",
+      label: "text-foreground",
+      dot: "bg-success",
+      iconIdle: "bg-surface text-foreground border border-border",
+      itemHover: "hover:bg-surface hover:text-foreground",
+      active: "border border-success-border bg-success text-success-foreground shadow-sm",
     },
     items: [
       {
@@ -373,9 +373,9 @@ export default function EmployeeSidebar({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="left"
-          className="flex w-[min(320px,100vw)] flex-col gap-0 border-r border-border bg-[linear-gradient(180deg,#fff7ed_0%,#f8fafc_28%,#f1f5f9_100%)] p-0 sm:max-w-xs"
+          className="flex w-[min(320px,100vw)] flex-col gap-0 border-r border-border bg-sidebar-bg p-0 sm:max-w-xs"
         >
-          <SheetHeader className="space-y-3 border-b border-orange-100/80 bg-white/80 px-2 py-4 pr-12 text-left backdrop-blur-sm">
+          <SheetHeader className="space-y-3 border-b border-border bg-header-bg px-2 py-4 pr-12 text-left">
             <div className="flex min-w-0 items-center gap-2.5 px-2">
               <Image
                 src="/BannerImage.png"
@@ -387,7 +387,7 @@ export default function EmployeeSidebar({
               />
               <Badge
                 variant="secondary"
-                className="h-6 shrink-0 bg-primary-soft px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary hover:bg-primary-soft"
+                className="h-6 shrink-0 border border-border bg-surface-muted px-2 py-0.5 text-[10px] uppercase tracking-wider text-foreground hover:bg-surface-muted"
               >
                 Sales POS
               </Badge>
@@ -401,19 +401,19 @@ export default function EmployeeSidebar({
             </div>
           </SheetHeader>
 
-          <div className="border-b border-orange-100/80 bg-linear-to-r from-orange-50 to-amber-50/60 px-4 py-3">
+          <div className="border-b border-border bg-surface-muted/60 px-4 py-3">
             <div className="flex items-center gap-3">
               <div className="relative shrink-0">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-orange-500 to-orange-600 text-sm font-bold text-white">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full border border-primary-border bg-primary text-sm font-bold text-primary-foreground">
                   {employeeName?.charAt(0)?.toUpperCase() || "E"}
                 </div>
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-foreground">
                   {employeeName || "Employee"}
                 </p>
-                <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-orange-700/80">
+                <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   {employeeRole}
                 </p>
               </div>
@@ -459,13 +459,13 @@ export default function EmployeeSidebar({
                           className={`flex min-h-11 items-center gap-3 rounded-xl px-2.5 text-sm font-semibold transition-colors ${
                             active
                               ? section.tone.active
-                              : `text-stone-700 ${section.tone.itemHover}`
+                              : `border border-transparent text-foreground ${section.tone.itemHover}`
                           }`}
                         >
                           <span
                             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                               active
-                                ? "bg-white/20 text-white"
+                                ? "bg-surface/20"
                                 : section.tone.iconIdle
                             }`}
                           >
@@ -474,10 +474,10 @@ export default function EmployeeSidebar({
                           <span className="flex-1 truncate">{item.label}</span>
                           {badgeCount > 0 ? (
                             <span
-                              className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
+                              className={`inline-flex min-w-5 items-center justify-center rounded-full border px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
                                 active
-                                  ? "bg-surface text-stone-800"
-                                  : "bg-destructive text-white"
+                                  ? "border-border bg-surface text-foreground"
+                                  : "border-destructive-border bg-destructive text-destructive-foreground"
                               }`}
                             >
                               {badgeCount > 99 ? "99+" : badgeCount}
@@ -492,14 +492,14 @@ export default function EmployeeSidebar({
             </div>
           </nav>
 
-          <div className="shrink-0 space-y-2 border-t border-stone-200/80 bg-white/90 p-3 backdrop-blur-sm">
+          <div className="shrink-0 space-y-2 border-t border-border bg-surface p-3">
             <button
               type="button"
               disabled={loggingOut || closingRestaurant || checkingClose}
               onClick={handleDayCloseClick}
-              className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-amber-200/80 bg-amber-50 px-2.5 text-sm font-semibold text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-50"
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-warning/35 bg-warning-soft px-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-50"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-warning/30 bg-surface text-warning">
                 {checkingClose ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -512,9 +512,9 @@ export default function EmployeeSidebar({
               type="button"
               disabled={loggingOut || closingRestaurant}
               onClick={handleLogout}
-              className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-rose-200/80 bg-rose-50 px-2.5 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-50"
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-destructive/30 bg-destructive-soft px-2.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-destructive/25 bg-surface text-destructive">
                 {loggingOut ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -612,7 +612,7 @@ export default function EmployeeSidebar({
             {closeBlockers?.bookedTableCount > 0 ? (
               <Button
                 asChild
-                className="bg-primary hover:bg-primary-hover text-white"
+                className="border border-primary-border bg-primary hover:bg-primary-hover text-primary-foreground"
               >
                 <Link
                   href="/floor"
@@ -646,7 +646,7 @@ export default function EmployeeSidebar({
                 handleCloseRestaurant();
               }}
               disabled={closingRestaurant}
-              className="bg-destructive hover:bg-destructive-hover text-white"
+              className="border border-destructive-border bg-destructive hover:bg-destructive-hover text-destructive-foreground"
             >
               Close Restaurant
             </AlertDialogAction>

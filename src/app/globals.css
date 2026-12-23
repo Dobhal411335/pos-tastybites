@@ -17,12 +17,14 @@
   --primary: #e06d26;
   --primary-hover: #c45a1a;
   --primary-foreground: #ffffff;
+  --primary-border: #e06d26;
   --primary-soft: #fff7ed;
 
   /* Secondary Action / Info (Blue) */
   --secondary: #0284c7;
   --secondary-hover: #0369a1;
   --secondary-foreground: #ffffff;
+  --secondary-border: #0284c7;
   --secondary-soft: #f0f9ff;
 
   /* Accent (Synced with Primary by default) */
@@ -34,10 +36,20 @@
   --destructive: #dc2626;
   --destructive-hover: #b91c1c;
   --destructive-foreground: #ffffff;
+  --destructive-border: #dc2626;
   --destructive-soft: #fef2f2;
 
-  /* Status Colors */
+  /* Outline / Neutral Button */
+  --outline-bg: #ffffff;
+  --outline-hover: #f4f4f5;
+  --outline-foreground: #0f172a;
+  --outline-border: #e4e4e7;
+
+  /* Status Colors & Success Button */
   --success: #059669;
+  --success-hover: #047857;
+  --success-foreground: #ffffff;
+  --success-border: #059669;
   --success-soft: #ecfdf5;
   --warning: #d97706;
   --warning-soft: #fffbeb;
@@ -70,10 +82,12 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-border: var(--primary-border);
   --color-primary-soft: var(--primary-soft);
   --color-secondary: var(--secondary);
   --color-secondary-hover: var(--secondary-hover);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-border: var(--secondary-border);
   --color-secondary-soft: var(--secondary-soft);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
@@ -81,8 +95,16 @@
   --color-destructive: var(--destructive);
   --color-destructive-hover: var(--destructive-hover);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-border: var(--destructive-border);
   --color-destructive-soft: var(--destructive-soft);
+  --color-outline: var(--outline-bg);
+  --color-outline-hover: var(--outline-hover);
+  --color-outline-foreground: var(--outline-foreground);
+  --color-outline-border: var(--outline-border);
   --color-success: var(--success);
+  --color-success-hover: var(--success-hover);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-border: var(--success-border);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
@@ -142,10 +164,10 @@ html.smooth-scroll {
   font-variant-numeric: tabular-nums;
 }
 
-/* Orange scrollbar — every page and overflow container */
+/* Subtle theme-aware scrollbar — every page and overflow container */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--primary) #f4f4f5;
+  scrollbar-color: color-mix(in srgb, var(--primary) 45%, var(--muted-foreground)) var(--surface-muted);
 }
 
 *::-webkit-scrollbar {
@@ -154,23 +176,23 @@ html.smooth-scroll {
 }
 
 *::-webkit-scrollbar-track {
-  background: #f4f4f5;
+  background: var(--surface-muted);
   border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-thumb {
-  background: var(--primary);
+  background: color-mix(in srgb, var(--primary) 45%, var(--muted-foreground));
   border-radius: 9999px;
-  border: 1px solid #f4f4f5;
+  border: 1px solid var(--surface-muted);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: var(--primary-hover);
+  background: color-mix(in srgb, var(--primary-hover) 70%, var(--muted-foreground));
 }
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: var(--primary) #f4f4f5;
+  scrollbar-color: color-mix(in srgb, var(--primary) 45%, var(--muted-foreground)) var(--surface-muted);
 }
 
 .no-scrollbar,
@@ -241,4 +263,136 @@ html.smooth-scroll {
 
 .sheet-body-in {
   animation: sheet-body-in 380ms ease-out both;
+}
+
+/* ── Scoped Black & White Theme (Sales POS only) ──
+   Ensures all buttons render as crisp white background, black border,
+   and black text strictly when the "black-and-white" preset is active. */
+[data-theme-preset="black-and-white"] {
+  --primary-border: #111111 !important;
+  --secondary-border: #111111 !important;
+  --destructive-border: #111111 !important;
+  --outline-border: #111111 !important;
+  --success-border: #111111 !important;
+  --primary-soft: #f2f2f2 !important;
+  --secondary-soft: #f2f2f2 !important;
+  --destructive-soft: #f2f2f2 !important;
+  --success-soft: #f2f2f2 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope {
+  background-color: #f7f7f7;
+  color: #111111;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope * {
+  scrollbar-color: #9ca3af #f2f2f2;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope *::-webkit-scrollbar-track {
+  background: #f2f2f2;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope *::-webkit-scrollbar-thumb {
+  background: #9ca3af;
+  border-color: #f2f2f2;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope *::-webkit-scrollbar-thumb:hover {
+  background: #525252;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger),
+[data-theme-preset="black-and-white"] .sales-theme-scope a[role="button"],
+[data-theme-preset="black-and-white"] [role="dialog"] button,
+[data-theme-preset="black-and-white"] .sheet-panel-right button {
+  background-color: #ffffff !important;
+  color: #111111 !important;
+  border: 1px solid #111111 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger):hover,
+[data-theme-preset="black-and-white"] .sales-theme-scope a[role="button"]:hover,
+[data-theme-preset="black-and-white"] [role="dialog"] button:hover,
+[data-theme-preset="black-and-white"] .sheet-panel-right button:hover {
+  background-color: #f2f2f2 !important;
+  color: #111111 !important;
+  border-color: #111111 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger) *,
+[data-theme-preset="black-and-white"] .sales-theme-scope a[role="button"] *,
+[data-theme-preset="black-and-white"] [role="dialog"] button *,
+[data-theme-preset="black-and-white"] .sheet-panel-right button * {
+  color: #111111 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger) svg,
+[data-theme-preset="black-and-white"] .sales-theme-scope a[role="button"] svg,
+[data-theme-preset="black-and-white"] [role="dialog"] button svg,
+[data-theme-preset="black-and-white"] .sheet-panel-right button svg {
+  color: #111111 !important;
+}
+
+/* Monochrome right-panel quick action link cards on Floor page */
+[data-theme-preset="black-and-white"] .sales-theme-scope aside a {
+  background-color: #ffffff !important;
+  color: #111111 !important;
+  border: 1px solid #111111 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope aside a:hover {
+  background-color: #f2f2f2 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope aside a * {
+  color: #111111 !important;
+}
+
+/* Keep inverted dark icons (e.g. Thank You checkmark circle) crisp black with white icon */
+[data-theme-preset="black-and-white"] .sales-theme-scope .bw-invert-surface {
+  background-color: #111111 !important;
+  color: #ffffff !important;
+  border-color: #111111 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope .bw-invert-surface svg {
+  color: #ffffff !important;
+}
+
+[data-theme-preset="black-and-white"] [role="menu"] {
+  border-color: #111111 !important;
+  background-color: #ffffff !important;
+  color: #111111 !important;
+}
+
+/* Monochrome Table / Seat accordion headers (matches B&W Order mockup) */
+[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header {
+  background-color: #111111 !important;
+  color: #ffffff !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header .seat-accordion-trigger,
+[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header .seat-accordion-trigger:hover {
+  background-color: transparent !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header .seat-accordion-trigger *,
+[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header .seat-accordion-trigger svg {
+  color: #ffffff !important;
+}
+
+/* Active payment tabs stand out clearly in Black & White theme */
+[data-theme-preset="black-and-white"] .sales-theme-scope button.payment-tab-active,
+[data-theme-preset="black-and-white"] .sales-theme-scope button.payment-tab-active:hover {
+  background-color: #111111 !important;
+  color: #ffffff !important;
+  border: 1px solid #111111 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope button.payment-tab-active *,
+[data-theme-preset="black-and-white"] .sales-theme-scope button.payment-tab-active svg {
+  color: #ffffff !important;
 }

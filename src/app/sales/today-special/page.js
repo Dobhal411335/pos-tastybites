@@ -304,7 +304,7 @@ export default function TodaySpecialPage() {
   if (authLoading || loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface-muted">
-        <Loader2 className="h-8 w-8 animate-spin text-zinc-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -387,7 +387,7 @@ export default function TodaySpecialPage() {
                 "gap-1.5 font-semibold",
                 isWholeTodayActive
                   ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                  : "border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200",
+                  : "border-border bg-surface-muted text-foreground hover:bg-surface-muted",
               )}
             >
               {togglingWholeToday ? (
@@ -429,7 +429,7 @@ export default function TodaySpecialPage() {
         </div>
         {/* Selected for Today Summary Card */}
         <Card className="border-border bg-surface shadow-xs">
-          <CardHeader className="flex flex-col gap-3 border-b border-zinc-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <CardHeader className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="text-base font-bold text-foreground">
                 Selected for {todayWeekday} ({selectedForTodayIds.length})
@@ -478,14 +478,14 @@ export default function TodaySpecialPage() {
                           "relative flex flex-col justify-between overflow-hidden rounded-md border-2 text-left shadow-sm transition-colors",
                           isActive
                             ? "border-emerald-300 bg-emerald-50/70"
-                            : "border-zinc-300 bg-zinc-100/80 opacity-75",
+                            : "border-border bg-surface-muted opacity-75",
                         )}
                       >
                         {/* Top: Code badge + Product Name + Remove button */}
                         <div className="flex min-h-[68px] items-start justify-between gap-1.5 px-2.5 py-3">
                           <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-extrabold leading-snug text-foreground">
                             {code ? (
-                              <span className="shrink-0 rounded-md border border-orange-800 bg-primary px-1 py-0.5 text-[11px] text-white">
+                              <span className="shrink-0 rounded-md border border-primary-hover bg-primary px-1 py-0.5 text-[11px] text-white">
                                 {code}
                               </span>
                             ) : null}
@@ -496,7 +496,7 @@ export default function TodaySpecialPage() {
                           <button
                             type="button"
                             onClick={() => toggleSelectForToday(s._id)}
-                            className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-white/80 hover:text-zinc-900"
+                            className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-surface/95 hover:text-foreground"
                             aria-label={`Remove ${s.name} from today`}
                           >
                             <X className="h-3.5 w-3.5" />
@@ -504,7 +504,7 @@ export default function TodaySpecialPage() {
                         </div>
 
                         {/* Bottom 2-column bar: Price | Status */}
-                        <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-zinc-200/80">
+                        <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-border">
                           <span className="flex min-w-0 items-center justify-center bg-sky-700 px-2 py-2 text-sm font-black tabular-nums text-white">
                             {getVariantPriceSummary(s)}
                           </span>
@@ -531,7 +531,7 @@ export default function TodaySpecialPage() {
 
         {/* All Existing Today Special Products Table */}
         <Card className="border-border bg-surface shadow-xs overflow-hidden">
-          <CardHeader className="flex flex-col gap-3 border-b border-zinc-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <CardHeader className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="text-base font-bold text-foreground">
                 All Today Special Products ({specials.length})
@@ -542,7 +542,7 @@ export default function TodaySpecialPage() {
               </CardDescription>
             </div>
             <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search specials..."
                 value={searchQuery}
@@ -620,7 +620,7 @@ export default function TodaySpecialPage() {
                                 "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer",
                                 isSelected
                                   ? "border-rose-500 bg-rose-600 text-white"
-                                  : "border-zinc-300 bg-surface text-zinc-700 hover:bg-surface-muted",
+                                  : "border-border bg-surface text-foreground hover:bg-surface-muted",
                               )}
                             >
                               {isSelected ? (
@@ -669,7 +669,7 @@ export default function TodaySpecialPage() {
                                       "rounded px-1.5 py-0.5 text-[10px] font-bold uppercase",
                                       day === todayWeekday
                                         ? "bg-rose-100 text-rose-800"
-                                        : "bg-zinc-100 text-zinc-600",
+                                        : "bg-surface-muted text-muted-foreground",
                                     )}
                                   >
                                     {day.slice(0, 3)}
@@ -677,7 +677,7 @@ export default function TodaySpecialPage() {
                                 ))}
                               </div>
                             ) : (
-                              <span className="text-xs text-zinc-400">
+                              <span className="text-xs text-muted-foreground">
                                 Not scheduled
                               </span>
                             )}
@@ -693,7 +693,7 @@ export default function TodaySpecialPage() {
                                   Active
                                 </Badge>
                               ) : (
-                                <Badge className="border-none bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-200">
+                                <Badge className="border-none bg-surface-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:bg-surface-muted">
                                   Inactive
                                 </Badge>
                               )}
@@ -745,7 +745,7 @@ export default function TodaySpecialPage() {
               <CalendarDays className="h-5 w-5 text-rose-600" />
               Continue Today Specials for Other Days?
             </DialogTitle>
-            <DialogDescription className="text-sm text-zinc-600">
+            <DialogDescription className="text-sm text-muted-foreground">
               Select the days of the week (Sunday to Saturday) you want these{" "}
               <span className="font-bold text-foreground">
                 {selectedForTodayIds.length}
@@ -768,7 +768,7 @@ export default function TodaySpecialPage() {
                     "flex flex-col items-center justify-center rounded-xl border px-3 py-3 text-center transition-all cursor-pointer",
                     active
                       ? "border-rose-600 bg-rose-50 text-rose-900 ring-2 ring-rose-500/30"
-                      : "border-border bg-surface text-zinc-700 hover:bg-surface-muted",
+                      : "border-border bg-surface text-foreground hover:bg-surface-muted",
                   )}
                 >
                   <span className="text-xs font-bold">{day}</span>

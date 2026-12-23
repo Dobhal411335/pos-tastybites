@@ -26,14 +26,6 @@ import {
   getOrderPartyLabel,
   shouldShowTable,
 } from "@/utils/orderDisplay";
-import {
-  getReceiptModifierLines,
-  getItemBaseTotal,
-  getItemChoiceTotal,
-  getItemTaxTotal,
-  getItemGrandTotal,
-  formatReceiptModifierPriceSuffix,
-} from "@/utils/productChoices";
 import { isOfferItem } from "@/utils/offerDetails";
 import {
   formatSeatLabel,
@@ -88,7 +80,7 @@ function getPaymentType(order) {
     return {
       label: "Waived",
       Icon: Wallet,
-      className: "bg-surface-muted text-slate-700 border-border",
+      className: "bg-surface-muted text-foreground border-border",
     };
   }
 
@@ -219,7 +211,7 @@ function getPaymentType(order) {
   return {
     label: fallbackLabel,
     Icon: Wallet,
-    className: "bg-zinc-100 text-zinc-700 border-border",
+    className: "bg-surface-muted text-foreground border-border",
   };
 }
 
@@ -468,10 +460,10 @@ function TodayOrdersPageContent() {
       case "PENDING": return "bg-amber-100 text-amber-700";
       case "CONFIRMED": return "bg-emerald-100 text-emerald-700";
       case "CANCELLED": return "bg-destructive-soft text-destructive";
-      case "WAIVED": return "bg-slate-100 text-slate-700";
+      case "WAIVED": return "bg-surface-muted text-foreground";
       case "PAID": return "bg-secondary-soft text-secondary";
       case "COMPLETED": return "bg-emerald-100 text-emerald-700";
-      default: return "bg-zinc-100 text-zinc-700";
+      default: return "bg-surface-muted text-foreground";
     }
   };
 
@@ -888,7 +880,7 @@ function TodayOrdersPageContent() {
                   className={`h-8 rounded-lg px-2.5 text-xs font-bold transition-colors ${
                     isViewingToday
                       ? "bg-primary text-white"
-                      : "text-zinc-600 hover:bg-zinc-200/70"
+                      : "text-muted-foreground hover:bg-surface-muted"
                   }`}
                 >
                   Today
@@ -902,7 +894,7 @@ function TodayOrdersPageContent() {
                   className={`h-8 rounded-lg px-2.5 text-xs font-bold transition-colors ${
                     selectedDate === yesterdayStr
                       ? "bg-primary text-white"
-                      : "text-zinc-600 hover:bg-zinc-200/70"
+                      : "text-muted-foreground hover:bg-surface-muted"
                   }`}
                 >
                   Yesterday
@@ -917,7 +909,7 @@ function TodayOrdersPageContent() {
                     setSelectedDate(e.target.value);
                   }}
                   aria-label="Filter orders by date"
-                  className="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-bold text-zinc-800 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  className="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 />
               </div>
               <Button
@@ -930,7 +922,7 @@ function TodayOrdersPageContent() {
                 <span className="hidden sm:inline">Refresh</span>
               </Button>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   placeholder="Search ID, name, table..."
                   className="pl-9 w-40 md:w-56 bg-surface-muted border border-primary font-semibold rounded-xl h-10 text-sm focus-visible:ring-1 focus-visible:ring-ring"
@@ -946,7 +938,7 @@ function TodayOrdersPageContent() {
               {stats.map((stat) => (
                 <div key={stat.label} className="flex items-center gap-2.5 rounded-xl border border-zinc-500 bg-surface-muted px-3 py-2.5 min-w-0">
                   <div className="p-2 bg-primary text-white rounded-lg shrink-0">
-                    <stat.icon className="w-6 h-6" />
+                    <stat.icon className="w-6 h-6 text-foreground" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[11px] font-bold text-foreground uppercase tracking-wide truncate">{stat.short}</p>
@@ -957,7 +949,7 @@ function TodayOrdersPageContent() {
               {paymentStats.map((stat) => (
                 <div key={stat.key} className="flex items-center gap-2.5 rounded-xl border border-zinc-500 bg-surface-muted px-3 py-2.5 min-w-0">
                   <div className={`p-2 rounded-lg shrink-0 bg-primary text-white ${stat.iconColor}`}>
-                    <stat.icon className="w-6 h-6" />
+                    <stat.icon className="w-6 h-6 text-foreground" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[11px] font-bold text-foreground uppercase tracking-wide truncate">
@@ -978,8 +970,8 @@ function TodayOrdersPageContent() {
                 type="button"
                 onClick={() => selectTab(status)}
                 className={`px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-colors ${activeTab === status
-                    ? "bg-zinc-900 text-white shadow-sm"
-                    : "bg-zinc-200 text-foreground border hover:bg-zinc-300"
+                    ? "bg-secondary text-white shadow-sm"
+                    : "bg-surface-muted text-foreground border hover:bg-zinc-300"
                   }`}
               >
                 {status}
@@ -1005,7 +997,7 @@ function TodayOrdersPageContent() {
               </div>
             ) : filteredOrders.length === 0 ? (
               <div className="text-center py-20 bg-surface rounded-2xl border border-border border-dashed">
-                <ShoppingBag className="w-12 h-12 text-zinc-300 mx-auto mb-3" />
+                <ShoppingBag className="w-12 h-12 text-muted-foreground/60 mx-auto mb-3" />
                 <h3 className="text-lg font-bold text-foreground">
                   {isViewingToday
                     ? "No orders found today"
@@ -1097,7 +1089,7 @@ function TodayOrdersPageContent() {
                           )}
                         </div>
                         <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                          <span className="font-bold text-zinc-600">{locationLabel}</span>
+                          <span className="font-bold text-muted-foreground">{locationLabel}</span>
                           {partyLabel && (
                             <>
                               <span className="w-1 h-1 rounded-full bg-zinc-300"></span>
@@ -1118,7 +1110,7 @@ function TodayOrdersPageContent() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 sm:gap-4 justify-between sm:justify-end border-t sm:border-none pt-3 sm:pt-0 border-zinc-100 mt-2 sm:mt-0">
+                    <div className="flex items-center gap-3 sm:gap-4 justify-between sm:justify-end border-t sm:border-none pt-3 sm:pt-0 border-border mt-2 sm:mt-0">
                       <div className="text-right">
                         <div className="font-bold text-lg text-foreground">${getOrderGrandTotal(order).toFixed(2)}</div>
                       </div>
@@ -1126,10 +1118,10 @@ function TodayOrdersPageContent() {
                         <PaymentIcon className="w-3.5 h-3.5 shrink-0" />
                         {paymentType.label}
                       </span>
-                      <Badge className={`${getStatusColor(order.status)} px-3 py-1 text-[11px] font-bold uppercase tracking-wider border-none shadow-none`}>
+                      <Badge className={`${getStatusColor(order.status)} px-3 py-1 text-[11px] font-bold uppercase text-foreground tracking-wider border shadow-none`}>
                         {order.status}
                       </Badge>
-                      <ChevronRight className="w-5 h-5 text-zinc-300 group-hover:text-orange-500 transition-colors hidden sm:block" />
+                      <ChevronRight className="w-5 h-5 text-foreground group-hover:text-primary transition-colors hidden sm:block" />
                     </div>
                   </div>
                 );
@@ -1179,7 +1171,7 @@ function TodayOrdersPageContent() {
               setPendingReleaseAfterPrint(false);
               setIsPrintModalOpen(true);
             },
-            className: "border-secondary/35 bg-secondary-soft text-blue-800 hover:bg-secondary-soft",
+            className: "border border-outline-border bg-outline text-outline-foreground hover:bg-outline-hover",
           },
           canEditOrders &&
             selectedOrder?._id && {
@@ -1190,20 +1182,20 @@ function TodayOrdersPageContent() {
                 router.push(
                   `/sales/edit-order/${selectedOrder._id}?returnTo=${encodeURIComponent("/sales/today")}`,
                 ),
-              className: "bg-zinc-900 hover:bg-zinc-800 text-white",
+              className: "border border-secondary-border bg-secondary hover:bg-secondary-hover text-secondary-foreground",
             },
           showPayNow && {
             key: "pay-now",
             label: canPayOnline ? "Pay / Print Bill" : "Pay Now",
             onClick: openPaymentModal,
-            className: "bg-destructive hover:bg-destructive-hover text-white",
+            className: "border border-destructive-border bg-destructive hover:bg-destructive-hover text-destructive-foreground",
           },
           canPrintPrePaymentBill && {
             key: "print-bill",
             label: "Print Bill",
             icon: Printer,
             onClick: handlePrintBill,
-            className: "bg-primary hover:bg-primary-hover text-white",
+            className: "border border-primary-border bg-primary hover:bg-primary-hover text-primary-foreground",
           },
           canWaive && {
             key: "waive",
@@ -1211,14 +1203,14 @@ function TodayOrdersPageContent() {
             variant: "outline",
             onClick: openWaiveModal,
             className:
-              "border-slate-400 bg-slate-700 text-white hover:bg-slate-800 hover:text-white",
+              "border border-outline-border bg-outline text-outline-foreground hover:bg-outline-hover",
           },
           canShiftOrder && {
             key: "shift-order",
             label: "Shift Order",
             icon: ArrowRightLeft,
             onClick: () => setIsShiftSidebarOpen(true),
-            className: "bg-indigo-600 hover:bg-indigo-700 text-white",
+            className: "border border-secondary-border bg-secondary hover:bg-secondary-hover text-secondary-foreground",
           },
           canReleaseTable && {
             key: "release-table",
@@ -1228,7 +1220,7 @@ function TodayOrdersPageContent() {
               setReleaseOrder(selectedOrder);
               setIsReleaseModalOpen(true);
             },
-            className: "bg-primary hover:bg-primary-hover text-white",
+            className: "border border-primary-border bg-primary hover:bg-primary-hover text-primary-foreground",
           },
         ]}
       />
@@ -1282,7 +1274,7 @@ function TodayOrdersPageContent() {
       {isReleaseModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm">
           <div className="bg-surface rounded-2xl w-full max-w-md shadow-2xl">
-            <div className="p-5 border-b border-zinc-100">
+            <div className="p-5 border-b border-border">
               <h2 className="text-lg font-bold text-foreground">Release Table?</h2>
               <p className="text-sm font-semibold text-muted-foreground mt-1">
                 Payment is complete
@@ -1295,7 +1287,7 @@ function TodayOrdersPageContent() {
                 variant="outline"
                 disabled={isReleasingTable}
                 onClick={() => handleReleaseTable(false)}
-                className="flex-1 h-12 rounded-xl font-bold border-border text-zinc-700 shadow-none"
+                className="flex-1 h-12 rounded-xl font-bold border-border text-foreground shadow-none"
               >
                 Stay on Order
               </Button>
@@ -1318,7 +1310,7 @@ function TodayOrdersPageContent() {
       {isWaiveModalOpen && selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm">
           <div className="bg-surface rounded-2xl w-full max-w-md shadow-2xl">
-            <div className="p-5 border-b border-zinc-100">
+            <div className="p-5 border-b border-border">
               <h2 className="text-lg font-bold text-foreground">Waive Off Bill?</h2>
               <p className="text-sm font-semibold text-muted-foreground mt-1">
                 Order #{selectedOrder.orderNumber}
@@ -1334,7 +1326,7 @@ function TodayOrdersPageContent() {
                 onChange={(e) => setWaiveReason(e.target.value)}
                 rows={4}
                 placeholder="e.g. Customer refused to pay after food was served"
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm font-medium text-foreground placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-slate-400 resize-none"
+                className="w-full rounded-xl border border-border px-3 py-2.5 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-slate-400 resize-none"
                 disabled={isWaiving}
               />
             </div>
@@ -1346,14 +1338,14 @@ function TodayOrdersPageContent() {
                   setIsWaiveModalOpen(false);
                   setWaiveReason("");
                 }}
-                className="flex-1 h-12 rounded-xl font-bold border-border text-zinc-700 shadow-none"
+                className="flex-1 h-12 rounded-xl font-bold border-border text-foreground shadow-none"
               >
                 Cancel
               </Button>
               <Button
                 disabled={isWaiving || !waiveReason.trim()}
                 onClick={handleWaiveBill}
-                className="flex-1 h-12 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-bold shadow-none disabled:opacity-50"
+                className="flex-1 h-12 rounded-xl bg-secondary-hover hover:bg-secondary text-white font-bold shadow-none disabled:opacity-50"
               >
                 {isWaiving ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
