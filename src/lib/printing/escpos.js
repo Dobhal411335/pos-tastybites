@@ -863,14 +863,17 @@ function writeGroupedTicketItem(
   const wrapCols = itemFontB
     ? Math.max(12, Math.floor((effectiveCols * 12) / (9 * itemWidthScale)))
     : Math.max(12, Math.floor(effectiveCols / itemWidthScale));
-  if (itemFontB) e.font(1);
-  e.size(itemWidthScale, itemHeightScale).bold(true);
-  writeWrapped(e, entry.header, wrapCols);
-  if (itemFontB) e.font(0);
-  e.bold(false);
-  if (itemWidthScale !== 1 || itemHeightScale !== 1) {
-    e.size(1, itemHeightScale);
-  }
+
+  const writeHeader = () => {
+    if (itemFontB) e.font(1);
+    e.size(itemWidthScale, itemHeightScale).bold(true);
+    writeWrapped(e, entry.header, wrapCols);
+    if (itemFontB) e.font(0);
+    e.bold(false);
+    if (itemWidthScale !== 1 || itemHeightScale !== 1) {
+      e.size(1, itemHeightScale);
+    }
+  };
 
   const writeSubLine = (item, isExtra) => {
     const qty = item.qty ?? item.quantity ?? 1;
@@ -883,7 +886,7 @@ function writeGroupedTicketItem(
       includeSeats && item.seatNumber != null && item.seatNumber !== ""
         ? ` (S${String(item.seatNumber).replace(/^S/i, "")})`
         : "";
-    const prefix = isExtra ? `  + ${qty} ${qtySep} ` : `  ${qty} ${qtySep} `;
+    const prefix = isExtra ? `  + ${qty} ${qtySep} ` : `${qty} ${qtySep} `;
     e.bold(true);
     writeWrapped(e, `${prefix}${toPrinterText(rawName)}${seatSuffix}`);
     e.bold(false);
@@ -911,19 +914,15 @@ function writeGroupedTicketItem(
     }
   };
 
-  for (const it of entry.mainItems) writeSubLine(it, false);
+  entry.mainItems.forEach((it, idx) => {
+    if (idx > 0) e.line("");
+    writeHeader();
+    writeSubLine(it, false);
+  });
   for (const it of entry.extraItems) writeSubLine(it, true);
 }
 
 function writeGroupedReceiptItem(e, entry) {
-  const groupTotal = entry.items.reduce(
-    (sum, it) => sum + itemLineTotalForPrint(it),
-    0,
-  );
-  e.bold(true);
-  e.line(formatTwoColumnLine(entry.header, money(groupTotal)));
-  e.bold(false);
-
   const writeSubReceipt = (item, isExtra) => {
     const qty = item.qty ?? 1;
     const rawName = isExtra
@@ -931,15 +930,18 @@ function writeGroupedReceiptItem(e, entry) {
       : item.size && item.size !== "Standard"
         ? item.size
         : item.name || item.productName || "Item";
-    const leftBase = isExtra
-      ? qty > 1
-        ? `  + ${qty} x ${rawName}`
-        : `  + ${rawName}`
-      : qty > 1
-        ? `  ${qty} x ${rawName}`
-        : `  ${rawName}`;
-    const right = money(itemLineTotalForPrint(item));
-    e.line(formatTwoColumnLine(leftBase, right));
+    if (!isExtra) {
+      const right = money(itemLineTotalForPrint(item));
+      e.bold(true);
+      e.line(formatTwoColumnLine(entry.header, right));
+      e.bold(false);
+      writeWrapped(e, `${qty} x ${rawName}`);
+    } else {
+      const leftBase =
+        qty > 1 ? `  + ${qty} x ${rawName}` : `  + ${rawName}`;
+      const right = money(itemLineTotalForPrint(item));
+      e.line(formatTwoColumnLine(leftBase, right));
+    }
     for (const line of getReceiptModifierLines(item, {
       includeGroupNames: false,
       includeDressingOptions: true,

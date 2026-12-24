@@ -920,6 +920,7 @@ export default function IssueGiftCardTab() {
               <div>
                 <Label className="mb-1.5 block">Issue Date</Label>
                 <DatePicker
+                  modal
                   value={editFormData.issueDate}
                   onChange={(date) =>
                     setEditFormData((prev) => ({ ...prev, issueDate: date || prev.issueDate }))

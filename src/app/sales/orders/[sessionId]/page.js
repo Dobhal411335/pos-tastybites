@@ -2094,7 +2094,7 @@ function OrderPageContent() {
         <div className="mt-1.5 pl-2.5 border-l-2 border-primary/35 space-y-1">
           {customDataGroups.map((grp) => (
             <div key={`g-custom-${grp.name}`} className="space-y-0.5">
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide">
+              <p className="text-[10px] font-bold text-foreground uppercase tracking-wide">
                 {grp.name}
               </p>
               <div className="flex flex-wrap gap-1">
@@ -2112,14 +2112,14 @@ function OrderPageContent() {
 
           {choiceGroups.map((grp) => (
             <div key={`g-choice-${grp.name}`} className="space-y-0.5">
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide">
+              <p className="text-[10px] font-bold text-foreground uppercase tracking-wide">
                 {grp.name}
               </p>
               <div className="flex flex-wrap gap-1">
                 {grp.subChoices.map((choice) => (
                   <span
                     key={`${grp.name}-${choice.name}-${choice.subOption || ""}`}
-                    className="inline-flex items-center rounded-full border border-primary/20 bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary"
+                    className="inline-flex items-center rounded-full border border-border bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-foreground"
                   >
                     {formatChoiceChipLabel(choice)}
                     {choice.subOption ? ` (${choice.subOption})` : ""}
@@ -2131,7 +2131,7 @@ function OrderPageContent() {
 
           {addonChoiceGroups.map((grp) => (
             <div key={`g-addon-${grp.name}`} className="space-y-0.5">
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide">
+              <p className="text-[10px] font-bold text-foreground uppercase tracking-wide">
                 {grp.name}
               </p>
               <div className="flex flex-wrap gap-1">
@@ -2155,7 +2155,7 @@ function OrderPageContent() {
                 );
                 return (
                   <div key={`dressing-${grp.name}-${opt.name}`}>
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wide">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-foreground uppercase tracking-wide">
                       <span>
                         {visibleSubs.length > 0
                           ? `${opt.name} (${visibleSubs.join(", ")})`
@@ -2181,10 +2181,10 @@ function OrderPageContent() {
                 key={`g-extra-${extra.name}-${extraIdx}`}
                 className="flex items-center justify-between gap-2"
               >
-                <p className="text-[11px] font-semibold text-muted-foreground">
+                <p className="text-[11px] font-semibold text-foreground">
                   + {extra.name}
                   {extra.qty > 1 ? ` ×${extra.qty}` : ""}{" "}
-                  <span className="text-muted-foreground">
+                  <span className="text-foreground">
                     (+${extraLine.toFixed(2)})
                   </span>
                 </p>
@@ -2193,7 +2193,7 @@ function OrderPageContent() {
                   onClick={() =>
                     removeCustomExtraFromCartItem(it.cartId || it.id, extraIdx)
                   }
-                  className="text-[10px] font-bold text-muted-foreground hover:text-red-500"
+                  className="text-[10px] font-bold text-foreground hover:text-red-500"
                   aria-label={`Remove ${extra.name}`}
                 >
                   Remove
@@ -2222,7 +2222,7 @@ function OrderPageContent() {
           <div className="min-w-0">
             <h4 className="font-bold text-foreground text-sm leading-tight">
               {displayCode ? (
-                <span className="text-primary mr-1.5">{displayCode}</span>
+                <span className="text-foreground mr-1.5">{displayCode}</span>
               ) : null}
               {displayName}
             </h4>
@@ -2243,7 +2243,7 @@ function OrderPageContent() {
               </span>
             ) : null}
             {groupChoiceTotal > 0 ? (
-              <span className="block text-[10px] font-semibold text-primary tabular-nums">
+              <span className="block text-[10px] font-semibold text-foreground tabular-nums">
                 incl. choices +${groupChoiceTotal.toFixed(2)}
               </span>
             ) : null}
@@ -2269,7 +2269,7 @@ function OrderPageContent() {
                     <p className="text-[12px] font-semibold text-foreground leading-snug min-w-0">
                       {label}
                       {Number(it.qty) > 1 ? (
-                        <span className="ml-1.5 text-[11px] font-bold text-primary">
+                        <span className="ml-1.5 text-[11px] font-bold text-foreground">
                           ×{it.qty}
                         </span>
                       ) : null}
@@ -2346,7 +2346,7 @@ function OrderPageContent() {
                         + {it.name}
                       </span>
                       {Number(it.qty) > 1 ? (
-                        <span className="text-[11px] font-bold text-primary shrink-0">
+                        <span className="text-[11px] font-bold text-foreground shrink-0">
                           ×{it.qty}
                         </span>
                       ) : null}
@@ -2575,7 +2575,7 @@ function OrderPageContent() {
                   OFFER
                 </span>
               ) : item.productCode ? (
-                <span className="text-primary mr-1.5">
+                <span className="text-foreground mr-1.5">
                   {item.productCode}
                 </span>
               ) : null}
@@ -2630,7 +2630,7 @@ function OrderPageContent() {
                         {group.subChoices.map((choice) => (
                           <span
                             key={`${group.name}-${choice.name}-${choice.subOption || ""}`}
-                            className="inline-flex items-center rounded-full border border-primary/20 bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary"
+                            className="inline-flex items-center rounded-full border border-border bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-foreground"
                           >
                             {formatChoiceChipLabel(choice)}
                             {choice.subOption ? ` (${choice.subOption})` : ""}
@@ -2756,7 +2756,7 @@ function OrderPageContent() {
               </span>
             ) : null}
             {choiceUnit > 0 ? (
-              <span className="block text-[10px] font-semibold text-primary">
+              <span className="block text-[10px] font-semibold text-muted-foreground">
                 incl. choices +${choiceUnit.toFixed(2)}
               </span>
             ) : null}
@@ -5386,7 +5386,7 @@ function OrderPageContent() {
               <div className="relative">
                 <ShoppingCart className="w-5 h-5 text-foreground" />
                 {cart.length > 0 && (
-                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 border flex items-center justify-center rounded-full bg-primary text-prinary text-[10px] font-bold leading-none">
+                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 border flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
                     {cart.reduce((sum, item) => sum + item.qty, 0)}
                   </span>
                 )}
@@ -5710,7 +5710,7 @@ function OrderPageContent() {
                       ${getOrderPaidAmount(activeOrder?.paymentSplits).toFixed(2)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-primary">
+                  <div className="flex justify-between text-amber-800">
                     <span>Remaining Unpaid</span>
                     <span>
                       $

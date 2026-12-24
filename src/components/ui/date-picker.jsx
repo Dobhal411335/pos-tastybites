@@ -13,11 +13,20 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-export function DatePicker({ value, onChange, placeholder = "Pick a date", className }) {
+export function DatePicker({
+  value,
+  onChange,
+  placeholder = "Pick a date",
+  className,
+  modal = false,
+}) {
+  const [open, setOpen] = React.useState(false);
+
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen} modal={modal}>
       <PopoverTrigger asChild>
         <Button
+          type="button"
           variant={"outline"}
           className={cn(
             "w-full h-11 justify-start text-left font-normal bg-white",
@@ -29,11 +38,14 @@ export function DatePicker({ value, onChange, placeholder = "Pick a date", class
           {value ? format(value, "PPP") : <span>{placeholder}</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 bg-white" align="start">
+      <PopoverContent className="z-[60] w-auto p-0 bg-white" align="start">
         <Calendar
           mode="single"
           selected={value}
-          onSelect={onChange}
+          onSelect={(date) => {
+            onChange?.(date);
+            if (date) setOpen(false);
+          }}
           initialFocus
         />
       </PopoverContent>
