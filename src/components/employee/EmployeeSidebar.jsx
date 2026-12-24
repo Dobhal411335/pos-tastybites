@@ -85,10 +85,10 @@ const NAV_SECTIONS = [
     tone: {
       shell: "border-border bg-surface-muted/70",
       label: "text-foreground",
-      dot: "bg-secondary",
+      dot: "bg-foreground",
       iconIdle: "bg-surface text-foreground border border-border",
       itemHover: "hover:bg-surface hover:text-foreground",
-      active: "border border-secondary-border bg-secondary text-secondary-foreground shadow-sm",
+      active: "border border-primary-border bg-primary text-primary-foreground shadow-sm",
     },
     items: [
       {
@@ -113,7 +113,7 @@ const NAV_SECTIONS = [
     tone: {
       shell: "border-border bg-surface-muted/70",
       label: "text-foreground",
-      dot: "bg-success",
+      dot: "bg-foreground",
       iconIdle: "bg-surface text-foreground border border-border",
       itemHover: "hover:bg-surface hover:text-foreground",
       active: "border border-success-border bg-success text-success-foreground shadow-sm",

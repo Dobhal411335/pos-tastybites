@@ -181,7 +181,7 @@ function getPaymentType(order) {
     return {
       label: `${cardPart} + Cash`,
       Icon: CreditCard,
-      className: "bg-secondary-soft text-secondary border-sky-200",
+      className: "bg-secondary-soft text-foreground border-secondary-border",
     };
   }
 
@@ -190,7 +190,7 @@ function getPaymentType(order) {
     return {
       label: cardBrand ? `Card · ${cardBrand}` : "Card",
       Icon: CreditCard,
-      className: "bg-secondary-soft text-secondary border-sky-200",
+      className: "bg-secondary-soft text-foreground border-secondary-border",
     };
   }
 
@@ -489,11 +489,11 @@ function TodayOrdersPageContent() {
 
   const getTypeIconBg = (order) => {
     const source = order?.source || "POS";
-    if (source === "WALK_IN") return "bg-primary";
-    if (source === "STAFF") return "bg-indigo-500";
-    if (source === "ONLINE") return "bg-secondary";
-    if (order?.tableSession || order?.tableNo) return "bg-emerald-500";
-    return "bg-orange-400";
+    if (source === "WALK_IN") return "bg-yellow-500 text-primary-foreground border border-primary-border";
+    if (source === "STAFF") return "bg-indigo-500 text-white";
+    if (source === "ONLINE") return "bg-secondary text-secondary-foreground border border-secondary-border";
+    if (order?.tableSession || order?.tableNo) return "bg-emerald-500 text-white";
+    return "bg-primary text-primary-foreground border border-primary-border";
   };
 
   const filteredOrders = orders
@@ -1034,7 +1034,7 @@ function TodayOrdersPageContent() {
                       }`}
                   >
                     <div className="flex items-center gap-4 min-w-0 flex-1">
-                      <div className={`w-12 h-12 rounded-xl text-white flex items-center justify-center shrink-0 ${getTypeIconBg(order)}`}>
+                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${getTypeIconBg(order)}`}>
                         {getTypeIcon(order)}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -1051,7 +1051,7 @@ function TodayOrdersPageContent() {
                             {orderTypeLabel}
                           </span>
                           {firstOfferName && (
-                            <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-md border border-primary/35 bg-primary-soft text-[12px] font-bold uppercase tracking-wider text-primary">
+                            <span className="inline-flex items-center gap-0.5 px-2 py-1 rounded-md border border-primary-border bg-primary-soft text-[12px] font-bold uppercase tracking-wider text-foreground">
                               <Gift className="w-3 h-3" />
                               Offer
                             </span>
@@ -1104,7 +1104,7 @@ function TodayOrdersPageContent() {
                           </span>
                           {placerName && <span className="normal-case tracking-normal">{placerName}</span>}
                           <span>{order.items?.length || 0} Items</span>
-                          {tip > 0 && <span className="text-primary normal-case tracking-normal">Tip ${tip.toFixed(2)}</span>}
+                          {tip > 0 && <span className="text-foreground normal-case tracking-normal">Tip ${tip.toFixed(2)}</span>}
                         </div>
                        
                       </div>

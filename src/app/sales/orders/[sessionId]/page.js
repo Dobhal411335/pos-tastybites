@@ -5007,11 +5007,11 @@ function OrderPageContent() {
               </span>
             ) : null}
             <span className="min-w-0 flex-1">{product.name}</span>
-            {hasDayDiscount ? (
+            {/* {hasDayDiscount ? (
               <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
                 {dayRule.dayOfWeek}
               </span>
-            ) : null}
+            ) : null} */}
           </span>
           <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-border">
             <span className="flex min-w-0 flex-col items-center justify-center bg-primary border border-border px-2 py-2.5 text-sm font-black tabular-nums text-white">
@@ -5059,19 +5059,19 @@ function OrderPageContent() {
         type="button"
         disabled={!isAvailable}
         onClick={onAdd}
-        className="relative flex min-h-[140px] flex-col justify-between overflow-hidden rounded-md border-2 border-rose-300 bg-rose-50/80 text-left shadow-sm transition-colors hover:bg-rose-100/70 disabled:cursor-not-allowed disabled:opacity-45"
+        className="relative flex min-h-[100px] flex-col justify-between overflow-hidden rounded border-2 border-border bg-surface text-left shadow-sm transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-45"
       >
         <div className="flex w-full items-center justify-between gap-1.5 px-2.5 pt-2">
-          <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
+          <span className="inline-flex items-center gap-1 rounded border border-primary-border bg-primary-soft px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-foreground">
             <Sparkles className="h-2.5 w-2.5" />
             Today Special
           </span>
           {!isAvailable ? (
-            <span className="rounded bg-destructive px-1.5 py-0.5 text-[10px] font-black text-white">
+            <span className="rounded bg-destructive px-1.5 py-0.5 text-[10px] font-black text-destructive-foreground">
               Out
             </span>
           ) : product.productType ? (
-            <span className="rounded border border-rose-200 bg-surface/95 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-800">
+            <span className="rounded border border-border bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold uppercase text-foreground">
               {product.productType}
             </span>
           ) : null}
@@ -5080,22 +5080,22 @@ function OrderPageContent() {
         <div className="flex w-full flex-1 flex-col items-start justify-center">
           <span className="inline-flex w-full items-center gap-1.5 px-2.5 py-2.5 text-[13px] font-extrabold leading-snug text-foreground line-clamp-2">
             {code ? (
-              <span className="shrink-0 rounded-md border border-primary-hover bg-primary px-1 py-0.5 text-[11px] text-white">
+              <span className="shrink-0 rounded-md border border-primary-border bg-primary px-1 py-0.5 text-[11px] text-primary-foreground">
                 {code}
               </span>
             ) : null}
             <span className="min-w-0 flex-1">{product.name}</span>
           </span>
-          <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-rose-200/80">
-            <span className="flex min-w-0 items-center justify-center bg-sky-700 px-2 py-2.5 text-sm font-black tabular-nums text-white">
+          <div className="mt-auto grid w-full grid-cols-2 gap-0 border-t border-border">
+            <span className="flex min-w-0 items-center justify-center bg-primary border border-border px-2 py-2.5 text-sm font-black tabular-nums text-primary-foreground">
               ${Number(basePrice).toFixed(2)}
             </span>
             {hasOptions ? (
-              <span className="flex min-w-0 items-center justify-center bg-destructive px-2 py-2 text-xs font-bold text-white">
+              <span className="flex min-w-0 items-center justify-center bg-destructive border border-border px-2 py-2 text-xs font-bold text-destructive-foreground">
                 Options
               </span>
             ) : (
-              <span className="flex min-w-0 items-center justify-center bg-primary px-2 py-2 text-xs font-bold text-white">
+              <span className="flex min-w-0 items-center justify-center bg-primary border border-border px-2 py-2 text-xs font-bold text-primary-foreground">
                 Add
               </span>
             )}
