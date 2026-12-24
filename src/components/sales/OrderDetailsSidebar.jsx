@@ -314,7 +314,7 @@ export default function OrderDetailsSidebar({
                   {isOnlineOrder && onlinePickup ? (
                     <div className="flex justify-between gap-3 font-medium">
                       <span className="text-muted-foreground shrink-0">Pickup</span>
-                      <span className="text-secondary font-bold text-right">
+                      <span className="text-foreground font-bold text-right">
                         {onlinePickup.label}
                         {onlinePickup.date ? ` · ${onlinePickup.date}` : ""}
                       </span>

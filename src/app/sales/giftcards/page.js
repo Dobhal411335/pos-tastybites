@@ -54,7 +54,7 @@ export default function SalesGiftCardsPage() {
         <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              <Gift className="h-7 w-7 text-primary" />
+              <Gift className="h-7 w-7 text-foreground" />
               Create / Issue Gift Card
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">

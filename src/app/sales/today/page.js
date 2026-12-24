@@ -491,7 +491,7 @@ function TodayOrdersPageContent() {
     const source = order?.source || "POS";
     if (source === "WALK_IN") return "bg-yellow-500 text-primary-foreground border border-primary-border";
     if (source === "STAFF") return "bg-indigo-500 text-white";
-    if (source === "ONLINE") return "bg-secondary text-secondary-foreground border border-secondary-border";
+    if (source === "ONLINE") return "bg-blue-500 text-primary-foreground border border-secondary-border";
     if (order?.tableSession || order?.tableNo) return "bg-emerald-500 text-white";
     return "bg-primary text-primary-foreground border border-primary-border";
   };
