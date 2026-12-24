@@ -2,7 +2,6 @@ import { sendSuccess } from "@/utils/apiResponse";
 import { sendError } from "@/utils/errorHandler";
 import { getPublicRestaurantProfile } from "@/lib/public/resolveRestaurant";
 import { sendOrderEmailOtp } from "@/lib/public/orderEmailOtp";
-import { verifyTurnstileToken } from "@/lib/public/verifyTurnstile";
 import {
   checkRateLimit,
   clientIpFromRequest,
@@ -33,11 +32,6 @@ export async function POST(request, { params }) {
     const body = await request.json();
     const email = body?.email || body?.guestEmail;
     const guestName = body?.fullName || body?.partyName || body?.guestName;
-
-    await verifyTurnstileToken({
-      token: body?.turnstileToken,
-      remoteIp: ip,
-    });
 
     const emailKey = String(email || "")
       .trim()

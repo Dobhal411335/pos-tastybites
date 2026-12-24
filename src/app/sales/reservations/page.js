@@ -389,7 +389,7 @@ export default function SalesReservationsPage() {
             { label: "Accepted", value: counts.ACCEPTED, tone: "text-emerald-700 bg-emerald-50 border-emerald-100" },
             { label: "Seated", value: counts.SEATED, tone: "text-secondary bg-secondary-soft border-sky-100" },
             { label: "Closed", value: counts.DONE, tone: "text-muted-foreground bg-surface-muted border-border" },
-            { label: "Upcoming", value: counts.ALL, tone: "text-primary bg-primary-soft border-primary/20 hidden lg:flex" },
+            { label: "Upcoming", value: counts.ALL, tone: "text-primary-foreground bg-primary-soft border-primary/20 hidden lg:flex" },
           ].map((stat) => (
             <div
               key={stat.label}
@@ -471,10 +471,10 @@ export default function SalesReservationsPage() {
                   <div className="flex flex-col gap-4 p-4 lg:flex-row lg:items-stretch">
                     <div className="flex shrink-0 flex-row items-center gap-3 lg:w-32 lg:flex-col lg:items-start lg:justify-center lg:border-r lg:border-border lg:pr-4">
                       <div className="rounded-xl bg-primary-soft px-3 py-2 text-center">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-primary">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
                           {formatDateLabel(r.date)}
                         </p>
-                        <p className="text-lg font-black tabular-nums text-primary">
+                        <p className="text-lg font-black tabular-nums text-primary-foreground">
                           {formatTimeLabel(r.time)}
                         </p>
                       </div>

@@ -14,9 +14,6 @@ import { Label } from "@/components/ui/label";
 import { useCart } from "@/context/CartContext";
 import { useRestaurantPublic } from "@/context/RestaurantPublicContext";
 import { publicApiBase } from "@/lib/public/clientConfig";
-import TurnstileWidget, {
-  isTurnstileClientEnabled,
-} from "@/components/common/TurnstileWidget";
 import {
   getItemLineTotal,
   getProductChoiceDetailLines,
@@ -37,9 +34,6 @@ export default function CheckoutPage() {
   const [digits, setDigits] = useState(["", "", "", ""]);
   const inputsRef = useRef([]);
   const [seconds, setSeconds] = useState(42);
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
-  const turnstileRequired = isTurnstileClientEnabled();
 
   const slots = restaurant?.pickupSlots || [];
   const brandName = restaurant?.name || "Tasty Bites";
@@ -127,10 +121,6 @@ export default function CheckoutPage() {
   }, [quote, displaySubtotal]);
 
   const sendOtp = async (data) => {
-    if (turnstileRequired && !turnstileToken) {
-      toast.error('Please complete the "I am not a robot" check first.');
-      return;
-    }
     setSendingOtp(true);
     try {
       const res = await fetch(`${publicApiBase(slug)}/orders/send-otp`, {
@@ -139,7 +129,6 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           email: data.email,
           fullName: data.fullName,
-          turnstileToken: turnstileToken || undefined,
         }),
       });
       const json = await res.json();
@@ -157,10 +146,6 @@ export default function CheckoutPage() {
       toast.error(err.message || "Could not send verification code");
     } finally {
       setSendingOtp(false);
-      if (turnstileRequired) {
-        setTurnstileToken("");
-        setTurnstileResetKey((k) => k + 1);
-      }
     }
   };
 
@@ -413,19 +398,9 @@ export default function CheckoutPage() {
               <p className="text-[11px] text-zinc-400">Payment due at pickup · UNPAID online</p>
             </div>
 
-            <TurnstileWidget
-              onVerify={setTurnstileToken}
-              resetKey={turnstileResetKey}
-            />
             <Button
               type="submit"
-              disabled={
-                sendingOtp ||
-                quoting ||
-                slots.length === 0 ||
-                !quote ||
-                (turnstileRequired && !turnstileToken)
-              }
+              disabled={sendingOtp || quoting || slots.length === 0 || !quote}
               className="h-12 w-full bg-primary text-sm font-bold text-white hover:bg-primary-hover"
             >
               <Lock className="mr-2 h-4 w-4" />

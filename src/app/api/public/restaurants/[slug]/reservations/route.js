@@ -12,7 +12,6 @@ import {
 } from "@/lib/rateLimit";
 import { normalizeGuestPhone } from "@/lib/public/cartPayload";
 import { assertAndConsumeEmailVerified } from "@/lib/public/orderEmailOtp";
-import { verifyTurnstileToken } from "@/lib/public/verifyTurnstile";
 
 /**
  * Public table booking (today or future dates).
@@ -42,11 +41,6 @@ export async function POST(request, { params }) {
 
     const body = await request.json();
     const email = body?.email || body?.guestEmail;
-
-    await verifyTurnstileToken({
-      token: body?.turnstileToken,
-      remoteIp: ip,
-    });
 
     await assertAndConsumeEmailVerified({
       restaurantId: profile.id,
