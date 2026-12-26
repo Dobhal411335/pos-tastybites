@@ -177,9 +177,7 @@ const BarReceipt = ({
                     <span className="receipt-bold leading-tight">
                       {isExtra
                         ? it.name || it.productName || "Extra"
-                        : it.size && it.size !== "Standard"
-                          ? it.size
-                          : it.name || it.productName || "Item"}
+                        : it.size || "Standard"}
                       {seatBits.length > 0
                         ? ` (${seatBits.map((s) => `S${String(s).replace(/^S/i, "")}`).join(", ")})`
                         : ""}

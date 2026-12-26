@@ -22,6 +22,7 @@ const OrderItemSchema = new mongoose.Schema({
   serviceCharge: { type: Number, default: 0 },
   options: [{ type: String }],
   preparationStyle: { type: String, default: null },
+  preparationStyleLabel: { type: String, default: null },
   productType: { type: String, enum: ['KITCHEN', 'BAR'], default: 'KITCHEN' },
   isOffer: { type: Boolean, default: false },
   isTodaySpecial: { type: Boolean, default: false },
@@ -243,7 +244,8 @@ OrderSchema.index({
 
 if (
   mongoose.models.Order &&
-  !mongoose.models.Order.schema.path('items')?.schema?.path('groupSectionId')
+  (!mongoose.models.Order.schema.path('items')?.schema?.path('groupSectionId') ||
+    !mongoose.models.Order.schema.path('items')?.schema?.path('preparationStyleLabel'))
 ) {
   delete mongoose.models.Order;
 }

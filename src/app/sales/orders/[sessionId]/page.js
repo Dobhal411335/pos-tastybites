@@ -338,6 +338,7 @@ function buildCartFromOrderItems(items = []) {
           ? String(item.size).split(", ").filter(Boolean)
           : []),
       preparationStyle: style,
+      preparationStyleLabel: item.preparationStyleLabel || null,
       options: item.options || [],
       productType: item.productType === "BAR" ? "BAR" : "KITCHEN",
       isOffer: offer,
@@ -1218,7 +1219,7 @@ function OrderPageContent() {
       }
       const matchesCat = useCategoryFilter
         ? activeCategory === "All" ||
-          (p.category && p.category.name === activeCategory)
+        (p.category && p.category.name === activeCategory)
         : true;
       return matchesHead && matchesCat;
     }),
@@ -2057,12 +2058,6 @@ function OrderPageContent() {
     });
   };
 
-  const formatSizeLabel = (sizes) => {
-    if (Array.isArray(sizes) && sizes.length > 0) return sizes.join(", ");
-    if (typeof sizes === "string" && sizes.trim()) return sizes;
-    return "Standard";
-  };
-
   const productNeedsOptions = (product) => {
     const hasVariants = product.variants && product.variants.length > 0;
     const hasAddons = product.addons && product.addons.length > 0;
@@ -2112,12 +2107,12 @@ function OrderPageContent() {
       const qty = Math.max(1, Number(it.qty) || 1);
       const base =
         it.originalPrice != null &&
-        Number(it.originalPrice) > Number(it.price || 0)
+          Number(it.originalPrice) > Number(it.price || 0)
           ? Number(it.originalPrice) * qty
           : Number(it.price || 0) * qty;
       const choiceAbs =
         (choiceSelectionsUnitTotal(it) + dressingSelectionsUnitTotal(it)) *
-          qty +
+        qty +
         addonChoiceSelectionsLineTotal(it);
       return sum + base + choiceAbs;
     }, 0);
@@ -2131,7 +2126,7 @@ function OrderPageContent() {
       return (
         sum +
         (choiceSelectionsUnitTotal(it) + dressingSelectionsUnitTotal(it)) *
-          qty +
+        qty +
         addonChoiceSelectionsLineTotal(it)
       );
     }, 0);
@@ -2188,15 +2183,15 @@ function OrderPageContent() {
           ))}
 
           {choiceGroups.map((grp) => (
-            <div key={`g-choice-${grp.name}`} className="space-y-0.5">
-              <p className="text-[10px] font-bold text-foreground uppercase tracking-wide">
+            <div key={`g-choice-${grp.name}`} className="space-y-1">
+              <p className="text-[11px] font-bold text-foreground uppercase tracking-wide">
                 {grp.name}
               </p>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1.5">
                 {grp.subChoices.map((choice) => (
                   <span
                     key={`${grp.name}-${choice.name}-${choice.subOption || ""}`}
-                    className="inline-flex items-center rounded-full border border-border bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-foreground"
+                    className="inline-flex items-center rounded-full border border-border bg-primary-soft px-2.5 py-1 text-[12px] font-bold text-foreground"
                   >
                     {formatChoiceChipLabel(choice)}
                     {choice.subOption ? ` (${choice.subOption})` : ""}
@@ -2481,83 +2476,83 @@ function OrderPageContent() {
               {unlinkedExtras.length > 0 && (
                 <div className="mt-2 pt-2 border-t border-dashed border-border space-y-1.5">
                   {unlinkedExtras.map((it, eIdx) => {
-              const rowKey = it.cartId || `${it.id}-extra-${eIdx}`;
-              const rowTotal = getItemLineTotal(it);
-              const extraModifier = getVisibleCartModifier(it);
-              return (
-                <div
-                  key={rowKey}
-                  className="rounded-md bg-primary-soft border border-primary/20 px-2.5 py-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0 flex items-center gap-1.5">
-                      <span className="text-[12px] font-bold text-foreground truncate">
-                        + {it.name}
-                      </span>
-                      {Number(it.qty) > 1 ? (
-                        <span className="text-[11px] font-bold text-foreground shrink-0">
-                          ×{it.qty}
-                        </span>
-                      ) : null}
-                      <span className="text-[11px] font-semibold text-muted-foreground tabular-nums shrink-0">
-                        (${rowTotal.toFixed(2)})
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {canEditCartItem(it) && (
-                        <button
-                          type="button"
-                          onClick={() => handleEditCartItem(it)}
-                          className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200"
-                          title={`Edit ${it.name}`}
-                          aria-label={`Edit ${it.name}`}
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => removeFromCart(it.cartId || it.id)}
-                        className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-destructive-soft text-destructive hover:bg-destructive-soft border border-destructive/35"
-                        title={`Remove ${it.name}`}
-                        aria-label={`Remove ${it.name}`}
+                    const rowKey = it.cartId || `${it.id}-extra-${eIdx}`;
+                    const rowTotal = getItemLineTotal(it);
+                    const extraModifier = getVisibleCartModifier(it);
+                    return (
+                      <div
+                        key={rowKey}
+                        className="rounded-md bg-primary-soft border border-primary/20 px-2.5 py-1.5"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                      <div className="flex items-center gap-1.5 bg-surface border border-border rounded-md px-1 py-0.5">
-                        <button
-                          type="button"
-                          onClick={() => updateQty(it.cartId || it.id, -1)}
-                          className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
-                          aria-label={`Decrease ${it.name}`}
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-                        <span className="font-bold text-xs w-5 text-center text-foreground tabular-nums">
-                          {it.qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => updateQty(it.cartId || it.id, 1)}
-                          className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
-                          aria-label={`Increase ${it.name}`}
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0 flex items-center gap-1.5">
+                            <span className="text-[12px] font-bold text-foreground truncate">
+                              + {it.name}
+                            </span>
+                            {Number(it.qty) > 1 ? (
+                              <span className="text-[11px] font-bold text-foreground shrink-0">
+                                ×{it.qty}
+                              </span>
+                            ) : null}
+                            <span className="text-[11px] font-semibold text-muted-foreground tabular-nums shrink-0">
+                              (${rowTotal.toFixed(2)})
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {canEditCartItem(it) && (
+                              <button
+                                type="button"
+                                onClick={() => handleEditCartItem(it)}
+                                className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200"
+                                title={`Edit ${it.name}`}
+                                aria-label={`Edit ${it.name}`}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeFromCart(it.cartId || it.id)}
+                              className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-destructive-soft text-destructive hover:bg-destructive-soft border border-destructive/35"
+                              title={`Remove ${it.name}`}
+                              aria-label={`Remove ${it.name}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                            <div className="flex items-center gap-1.5 bg-surface border border-border rounded-md px-1 py-0.5">
+                              <button
+                                type="button"
+                                onClick={() => updateQty(it.cartId || it.id, -1)}
+                                className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
+                                aria-label={`Decrease ${it.name}`}
+                              >
+                                <Minus className="w-3.5 h-3.5" />
+                              </button>
+                              <span className="font-bold text-xs w-5 text-center text-foreground tabular-nums">
+                                {it.qty}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => updateQty(it.cartId || it.id, 1)}
+                                className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
+                                aria-label={`Increase ${it.name}`}
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        {extraModifier ? (
+                          <p className="mt-0.5 text-[10px] font-semibold text-muted-foreground pl-3">
+                            {extraModifier}
+                          </p>
+                        ) : null}
+                        {renderSelectionsForLine(it)}
                       </div>
-                    </div>
-                  </div>
-                  {extraModifier ? (
-                    <p className="mt-0.5 text-[10px] font-semibold text-muted-foreground pl-3">
-                      {extraModifier}
-                    </p>
-                  ) : null}
-                  {renderSelectionsForLine(it)}
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
-        )}
+              )}
             </>
           );
         })()}
@@ -3267,7 +3262,14 @@ function OrderPageContent() {
 
     for (const l of main) {
       if (l.preparationStyle) {
-        addToGroup("Style", [l.preparationStyle]);
+        const rawStyleLabel = String(
+          l.preparationStyleLabel || selectedProduct?.preparationStyleLabel || "",
+        ).trim();
+        const styleGroupLabel =
+          rawStyleLabel && !/^style of preparation$/i.test(rawStyleLabel)
+            ? rawStyleLabel
+            : "Style";
+        addToGroup(styleGroupLabel, [l.preparationStyle]);
       }
       for (const cg of l.choiceSelections || []) {
         const sub = (cg.subChoices || [])
@@ -3576,8 +3578,16 @@ function OrderPageContent() {
         const unitPrice = Math.max(0, rawUnitPrice - dayDiscAmt);
         const options = [];
         if (selectedPreparationStyle) options.push(selectedPreparationStyle);
+        const rawStyleLabel = String(
+          selectedProduct.preparationStyleLabel || "",
+        ).trim();
+        const displayStyle = selectedPreparationStyle
+          ? rawStyleLabel && !/^style of preparation$/i.test(rawStyleLabel)
+            ? `${rawStyleLabel}: ${selectedPreparationStyle}`
+            : selectedPreparationStyle
+          : "";
         const parts = [`Size: ${size}`];
-        if (selectedPreparationStyle) parts.push(selectedPreparationStyle);
+        if (displayStyle) parts.push(displayStyle);
         const choiceSelections = mergeChoiceSelections(
           productChoiceSelections,
           buildVariantChoiceSelections(variantKey, variant),
@@ -3620,6 +3630,9 @@ function OrderPageContent() {
           size,
           sizes: [size],
           preparationStyle: selectedPreparationStyle || null,
+          preparationStyleLabel: selectedPreparationStyle
+            ? selectedProduct.preparationStyleLabel || null
+            : null,
           options,
           productType:
             selectedProduct.productType === "BAR" ? "BAR" : "KITCHEN",
@@ -3681,9 +3694,18 @@ function OrderPageContent() {
         size: "Standard",
         sizes: [],
         preparationStyle: selectedPreparationStyle || null,
+        preparationStyleLabel: selectedPreparationStyle
+          ? selectedProduct.preparationStyleLabel || null
+          : null,
         options,
         productType: selectedProduct.productType === "BAR" ? "BAR" : "KITCHEN",
-        modifier: selectedPreparationStyle || undefined,
+        modifier: (() => {
+          if (!selectedPreparationStyle) return undefined;
+          const lbl = String(selectedProduct.preparationStyleLabel || "").trim();
+          return lbl && !/^style of preparation$/i.test(lbl)
+            ? `${lbl}: ${selectedPreparationStyle}`
+            : selectedPreparationStyle;
+        })(),
         choiceSelections: productChoiceSelections,
         dressingSelections: productDressingSelections,
         customDataSelections,
@@ -4473,8 +4495,8 @@ function OrderPageContent() {
             currentSession.floor?.name || currentSession.floorName || null;
           const sessionFloorId = persistSalesFloorId(
             currentSession.floorId ||
-              currentSession.floor?._id ||
-              currentSession.floor,
+            currentSession.floor?._id ||
+            currentSession.floor,
           );
           if (sessionFloorId) sessionFloorIdRef.current = sessionFloorId;
           setSessionData({
@@ -5029,7 +5051,7 @@ function OrderPageContent() {
         if (!active || !json?.success) return;
         setHideOptionQty(Boolean(json.data?.hideOptionQty));
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -7008,7 +7030,7 @@ function OrderPageContent() {
                                       <span className="flex items-center gap-2">
                                         <span>Variants</span>
                                         {hideOptionQty &&
-                                        Number(selectedProduct.maxVariants) >
+                                          Number(selectedProduct.maxVariants) >
                                           0 ? (
                                           <span className="rounded-full bg-surface-muted border border-border px-2 py-0.5 text-[10px] font-bold text-foreground">
                                             Max {selectedProduct.maxVariants} (
@@ -7104,9 +7126,9 @@ function OrderPageContent() {
                                                         onClick={
                                                           hideOptionQty
                                                             ? () =>
-                                                                toggleHideQtyVariant(
-                                                                  variantKey,
-                                                                )
+                                                              toggleHideQtyVariant(
+                                                                variantKey,
+                                                              )
                                                             : undefined
                                                         }
                                                         role={
@@ -7122,17 +7144,17 @@ function OrderPageContent() {
                                                         onKeyDown={
                                                           hideOptionQty
                                                             ? (e) => {
-                                                                if (
-                                                                  e.key ===
-                                                                    "Enter" ||
-                                                                  e.key === " "
-                                                                ) {
-                                                                  e.preventDefault();
-                                                                  toggleHideQtyVariant(
-                                                                    variantKey,
-                                                                  );
-                                                                }
+                                                              if (
+                                                                e.key ===
+                                                                "Enter" ||
+                                                                e.key === " "
+                                                              ) {
+                                                                e.preventDefault();
+                                                                toggleHideQtyVariant(
+                                                                  variantKey,
+                                                                );
                                                               }
+                                                            }
                                                             : undefined
                                                         }
                                                         className={`flex min-w-0 items-center gap-1 overflow-hidden ${hideOptionQty ? "cursor-pointer select-none" : ""}`}
@@ -7611,7 +7633,7 @@ function OrderPageContent() {
                                               const optPrice =
                                                 Math.round(
                                                   (Number(opt.price) || 0) *
-                                                    100,
+                                                  100,
                                                 ) / 100;
                                               return (
                                                 <div
@@ -7637,17 +7659,16 @@ function OrderPageContent() {
                                                           !isSubChecked &&
                                                           maxSelect > 0 &&
                                                           totalChecked >=
-                                                            maxSelect;
+                                                          maxSelect;
                                                         return (
                                                           <label
                                                             key={`${opt.name}-${subOpt}`}
-                                                            className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-xs font-semibold transition-colors ${
-                                                              isSubChecked
+                                                            className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-xs font-semibold transition-colors ${isSubChecked
                                                                 ? "border-emerald-500 bg-emerald-50/40 text-emerald-950 cursor-pointer"
                                                                 : isLimitReached
                                                                   ? "border-border bg-surface-muted text-muted-foreground cursor-not-allowed"
                                                                   : "border-border bg-surface text-foreground hover:border-emerald-300 cursor-pointer"
-                                                            }`}
+                                                              }`}
                                                           >
                                                             <input
                                                               type="checkbox"
@@ -7927,9 +7948,9 @@ function OrderPageContent() {
                                                 onClick={
                                                   hideOptionQty
                                                     ? () =>
-                                                        toggleHideQtyAddon(
-                                                          addon,
-                                                        )
+                                                      toggleHideQtyAddon(
+                                                        addon,
+                                                      )
                                                     : undefined
                                                 }
                                                 role={
@@ -7943,16 +7964,16 @@ function OrderPageContent() {
                                                 onKeyDown={
                                                   hideOptionQty
                                                     ? (e) => {
-                                                        if (
-                                                          e.key === "Enter" ||
-                                                          e.key === " "
-                                                        ) {
-                                                          e.preventDefault();
-                                                          toggleHideQtyAddon(
-                                                            addon,
-                                                          );
-                                                        }
+                                                      if (
+                                                        e.key === "Enter" ||
+                                                        e.key === " "
+                                                      ) {
+                                                        e.preventDefault();
+                                                        toggleHideQtyAddon(
+                                                          addon,
+                                                        );
                                                       }
+                                                    }
                                                     : undefined
                                                 }
                                                 className={`flex items-center p-3 ${hideOptionQty ? "cursor-pointer select-none" : ""}`}
@@ -8266,7 +8287,7 @@ function OrderPageContent() {
                                     </button>
                                   </div>
                                   {Array.isArray(draft.groups) &&
-                                  draft.groups.length > 0 ? (
+                                    draft.groups.length > 0 ? (
                                     <div className="mt-2 space-y-1 border-t border-border/60 pt-2">
                                       {draft.groups.map((grp, gIdx) => (
                                         <div
@@ -8307,46 +8328,107 @@ function OrderPageContent() {
                   </div>
                 </div>
 
-                <div className="p-4 bg-surface-muted border-t border-border flex flex-wrap gap-3 shrink-0 rounded-b-2xl">
-                  <Button
-                    onClick={closeOptionsModal}
-                    variant="outline"
-                    className="flex-1 min-w-[120px] h-12 border-border font-bold text-white cursor-pointer bg-destructive shadow-none hover:bg-destructive-hover hover:text-white"
-                  >
-                    Cancel
-                  </Button>
-                  {hideOptionQty && !editingCartItem && !isOffer ? (
-                    <Button
-                      type="button"
-                      onClick={() => addModifiedItemToCart({ saveAsDraft: true })}
-                      variant="outline"
-                      className="flex-1 min-w-[180px] h-12 border-2 border-primary bg-surface font-bold text-primary hover:bg-primary-soft cursor-pointer shadow-none"
-                    >
-                      <Plus className="mr-1.5 h-4 w-4" />
-                      {activeDraftId
-                        ? "Update Section & New"
-                        : "Add & Customize Another"}
-                    </Button>
-                  ) : null}
-                  <Button
-                    onClick={() => addModifiedItemToCart()}
-                    className="flex-1 min-w-[160px] h-12 bg-primary hover:bg-primary-hover text-white font-bold cursor-pointer shadow-none"
-                  >
-                    {editingCartItem
-                      ? "Update Item"
-                      : hideOptionQty && !isOffer
-                        ? (() => {
-                            const draftCount = draftCustomizations.length;
-                            const hasActiveNew =
-                              !activeDraftId && hasCurrentModalSelection();
-                            const totalSections =
-                              draftCount + (hasActiveNew ? 1 : 0);
-                            return totalSections > 0
-                              ? `Add to Cart (${totalSections} ${totalSections === 1 ? "section" : "sections"})`
-                              : "Add to Cart";
-                          })()
-                        : "Add to Cart"}
-                  </Button>
+                <div
+                  className={`p-4 bg-surface-muted border-t border-border shrink-0 rounded-b-2xl ${totalColumnCount === 1
+                    ? "flex flex-col gap-2.5"
+                    : "flex flex-wrap gap-3"
+                    }`}
+                >
+                  {totalColumnCount === 1 ? (
+                    <>
+                      {hideOptionQty && !editingCartItem && !isOffer ? (
+                        <Button
+                          type="button"
+                          onClick={() =>
+                            addModifiedItemToCart({ saveAsDraft: true })
+                          }
+                          variant="outline"
+                          className="w-full h-11 border-2 border-primary bg-surface font-bold text-primary hover:bg-primary-soft cursor-pointer shadow-none"
+                        >
+                          <Plus className="mr-1.5 h-4 w-4 shrink-0" />
+                          <span>
+                            {activeDraftId
+                              ? "Update Section & New"
+                              : "Add & Customize Another"}
+                          </span>
+                        </Button>
+                      ) : null}
+                      <div className="flex gap-2.5 w-full">
+                        <Button
+                          onClick={closeOptionsModal}
+                          variant="outline"
+                          className="flex-1 h-12 border-border font-bold text-white cursor-pointer bg-destructive shadow-none hover:bg-destructive-hover hover:text-white"
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          onClick={() => addModifiedItemToCart()}
+                          className="flex-1 h-12 bg-primary hover:bg-primary-hover text-white font-bold cursor-pointer shadow-none"
+                        >
+                          {editingCartItem
+                            ? "Update Item"
+                            : hideOptionQty && !isOffer
+                              ? (() => {
+                                const draftCount = draftCustomizations.length;
+                                const hasActiveNew =
+                                  !activeDraftId && hasCurrentModalSelection();
+                                const totalSections =
+                                  draftCount + (hasActiveNew ? 1 : 0);
+                                return totalSections > 0
+                                  ? `Add to Cart (${totalSections})`
+                                  : "Add to Cart";
+                              })()
+                              : "Add to Cart"}
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        onClick={closeOptionsModal}
+                        variant="outline"
+                        className="flex-1 min-w-[120px] h-12 border-border font-bold text-white cursor-pointer bg-destructive shadow-none hover:bg-destructive-hover hover:text-white"
+                      >
+                        Cancel
+                      </Button>
+                      {hideOptionQty && !editingCartItem && !isOffer ? (
+                        <Button
+                          type="button"
+                          onClick={() =>
+                            addModifiedItemToCart({ saveAsDraft: true })
+                          }
+                          variant="outline"
+                          className="flex-1 min-w-[200px] h-12 border-2 border-primary bg-surface font-bold text-primary hover:bg-primary-soft cursor-pointer shadow-none whitespace-nowrap px-4"
+                        >
+                          <Plus className="mr-1.5 h-4 w-4 shrink-0" />
+                          <span>
+                            {activeDraftId
+                              ? "Update Section & New"
+                              : "Add & Customize Another"}
+                          </span>
+                        </Button>
+                      ) : null}
+                      <Button
+                        onClick={() => addModifiedItemToCart()}
+                        className="flex-1 min-w-[160px] h-12 bg-primary hover:bg-primary-hover text-white font-bold cursor-pointer shadow-none whitespace-nowrap px-4"
+                      >
+                        {editingCartItem
+                          ? "Update Item"
+                          : hideOptionQty && !isOffer
+                            ? (() => {
+                              const draftCount = draftCustomizations.length;
+                              const hasActiveNew =
+                                !activeDraftId && hasCurrentModalSelection();
+                              const totalSections =
+                                draftCount + (hasActiveNew ? 1 : 0);
+                              return totalSections > 0
+                                ? `Add to Cart (${totalSections} ${totalSections === 1 ? "section" : "sections"})`
+                                : "Add to Cart";
+                            })()
+                            : "Add to Cart"}
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

@@ -474,6 +474,7 @@ export async function repricePosCartItems({
       serviceCharge: 0,
       options,
       preparationStyle: item.preparationStyle || null,
+      preparationStyleLabel: item.preparationStyleLabel || null,
       productType,
       isOffer,
       isTodaySpecial,

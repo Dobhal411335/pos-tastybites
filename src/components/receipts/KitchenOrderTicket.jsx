@@ -267,9 +267,7 @@ const KitchenOrderTicket = ({
                                   {it.qty} ×
                                 </span>
                                 <span className="receipt-bold text-[14px] leading-snug">
-                                  {it.size && it.size !== "Standard"
-                                    ? it.size
-                                    : it.name || it.productName || "Item"}
+                                  {it.size || "Standard"}
                                 </span>
                               </div>
                               {it.course && (

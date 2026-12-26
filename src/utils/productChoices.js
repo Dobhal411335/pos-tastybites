@@ -784,8 +784,14 @@ export function getReceiptModifierLines(
   // never repeat prep style / duplicate addon labels underneath.
   const isExtra = isStandaloneExtraLine(item);
   const style = String(item?.preparationStyle || "").trim();
+  const styleLabel = String(item?.preparationStyleLabel || "").trim();
   if (style && !isExtra && !paidOnly) {
-    lines.push({ kind: "style", text: `+ ${style}` });
+    const isGenericLabel =
+      !styleLabel || /^style of preparation$/i.test(styleLabel);
+    lines.push({
+      kind: "style",
+      text: isGenericLabel ? `+ ${style}` : `+ ${styleLabel}: ${style}`,
+    });
   }
 
   if (isOfferItem(item)) {

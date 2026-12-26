@@ -879,9 +879,7 @@ function writeGroupedTicketItem(
     const qty = item.qty ?? item.quantity ?? 1;
     const rawName = isExtra
       ? item.name || item.productName || "Extra"
-      : item.size && item.size !== "Standard"
-        ? item.size
-        : item.name || item.productName || "Item";
+      : item.size || "Standard";
     const seatSuffix =
       includeSeats && item.seatNumber != null && item.seatNumber !== ""
         ? ` (S${String(item.seatNumber).replace(/^S/i, "")})`
@@ -972,9 +970,7 @@ function writeGroupedReceiptItem(e, entry) {
     const qty = item.qty ?? 1;
     const rawName = isExtra
       ? item.name || item.productName || "Extra"
-      : item.size && item.size !== "Standard"
-        ? item.size
-        : item.name || item.productName || "Item";
+      : item.size || "Standard";
     if (!isExtra) {
       const right = money(
         overrideRight != null ? overrideRight : itemLineTotalForPrint(item),

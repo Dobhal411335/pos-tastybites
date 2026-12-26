@@ -390,7 +390,7 @@ const CustomerReceipt = ({
                 <div className="flex justify-between items-start gap-2 text-[10px] font-semibold">
                   <div className="flex-1 pr-1">
                     {it.qty > 1 ? `${it.qty} × ` : "1 × "}
-                    {it.size && it.size !== "Standard" ? it.size : it.name}
+                    {it.size || "Standard"}
                   </div>
                   <span className="shrink-0 tabular-nums">
                     ${sectionTotal.toFixed(2)}
