@@ -487,6 +487,7 @@ export async function repricePosCartItems({
       drinks,
       notes: String(item.notes || "").trim(),
       cartId: item.cartId || String(Date.now() + Math.random()),
+      groupSectionId: item.groupSectionId ? String(item.groupSectionId) : null,
       seatNumber: (() => {
         if (
           item.seatNumber === undefined ||

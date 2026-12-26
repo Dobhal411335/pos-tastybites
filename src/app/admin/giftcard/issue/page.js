@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Gift, CreditCard, User, Mail, Phone, Loader2, CheckCircle2, AlertCircle, Pencil, Banknote, Printer } from "lucide-react";
+import { Gift, CreditCard, User, Mail, Phone, Loader2, CheckCircle2, AlertCircle, Pencil, Banknote, Printer, Search, X } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -149,6 +149,12 @@ export default function IssueGiftCardPage() {
     message: "",
     card: null,
   });
+  const [cardSearchQuery, setCardSearchQuery] = useState("");
+  const [cardSearchResults, setCardSearchResults] = useState([]);
+  const [cardSearchOpen, setCardSearchOpen] = useState(false);
+  const [cardSearchLoading, setCardSearchLoading] = useState(false);
+  const searchTimerRef = useRef(null);
+  const searchBoxRef = useRef(null);
   const [togglingStatusId, setTogglingStatusId] = useState(null);
   const [editingCard, setEditingCard] = useState(null);
   const [editFormData, setEditFormData] = useState({
@@ -242,9 +248,83 @@ export default function IssueGiftCardPage() {
     lookupTimerRef.current = setTimeout(() => lookupGiftCard(code), 500);
   };
 
+  const searchUnissuedCards = useCallback(async (rawQuery) => {
+    const q = String(rawQuery || "").trim();
+    setCardSearchLoading(true);
+    try {
+      const res = await fetch(
+        `/api/menu/giftcards?purpose=search-issue&q=${encodeURIComponent(q)}`,
+      );
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCardSearchResults(data.data?.giftcards || []);
+      } else {
+        setCardSearchResults([]);
+      }
+    } catch {
+      setCardSearchResults([]);
+    } finally {
+      setCardSearchLoading(false);
+    }
+  }, []);
+
+  const handleCardSearchChange = (e) => {
+    const val = e.target.value;
+    setCardSearchQuery(val);
+    setCardSearchOpen(true);
+    setCodeLookup({ status: "idle", message: "", card: null });
+    lastLookupCodeRef.current = "";
+    setFormData((prev) => ({ ...prev, code: "", value: "" }));
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => searchUnissuedCards(val), 250);
+  };
+
+  const handleSelectSearchCard = (card) => {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    const code = String(card.code || "").trim().toUpperCase();
+    const { countryCode, phoneNumber } = parsePhoneParts(card.recipientPhone);
+    lastLookupCodeRef.current = code;
+    setCardSearchQuery(card.name ? `${code} — ${card.name}` : code);
+    setCardSearchOpen(false);
+    setCodeLookup({
+      status: "valid",
+      message: card.name
+        ? `Selected — ${card.name} ($${Number(card.value).toFixed(2)})`
+        : `Selected — $${Number(card.value).toFixed(2)}`,
+      card,
+    });
+    setFormData((prev) => ({
+      ...prev,
+      code,
+      value: String(card.value ?? ""),
+      recipientName: card.recipientName || prev.recipientName,
+      recipientEmail: card.recipientEmail || prev.recipientEmail,
+      countryCode: card.recipientPhone ? countryCode : prev.countryCode,
+      phoneNumber: card.recipientPhone ? phoneNumber : prev.phoneNumber,
+    }));
+  };
+
+  const handleClearSelectedCard = () => {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    lastLookupCodeRef.current = "";
+    setCardSearchQuery("");
+    setCardSearchResults([]);
+    setCardSearchOpen(false);
+    setCodeLookup({ status: "idle", message: "", card: null });
+    setFormData((prev) => ({ ...prev, code: "", value: "" }));
+  };
+
   useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setCardSearchOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
     return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
       if (lookupTimerRef.current) clearTimeout(lookupTimerRef.current);
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     };
   }, []);
 
@@ -336,6 +416,9 @@ export default function IssueGiftCardPage() {
         });
         setCodeLookup({ status: "idle", message: "", card: null });
         lastLookupCodeRef.current = "";
+        setCardSearchQuery("");
+        setCardSearchResults([]);
+        setCardSearchOpen(false);
         fetchGiftcards();
       } else {
         setErrorMsg(data.message || "Failed to issue gift card");
@@ -501,19 +584,23 @@ export default function IssueGiftCardPage() {
                 Card Details
               </h3>
               
-              <div>
-                <Label className="mb-2 block">Giftcard Number <span className="text-destructive">*</span></Label>
+              <div ref={searchBoxRef} className="relative">
+                <Label className="mb-2 block">Search Gift Card <span className="text-destructive">*</span></Label>
                 <div className="relative">
-                  <CreditCard className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                   <Input
                     type="text"
-                    name="code"
-                    required
-                    value={formData.code}
-                    onChange={handleChange}
-                    onBlur={handleCodeBlur}
-                    placeholder="Enter gift card code"
-                    className={`pl-10 ${
+                    value={cardSearchQuery}
+                    onChange={handleCardSearchChange}
+                    onFocus={() => {
+                      setCardSearchOpen(true);
+                      if (codeLookup.status !== "valid") {
+                        searchUnissuedCards(cardSearchQuery);
+                      }
+                    }}
+                    placeholder="Search by code, card name, or recipient..."
+                    autoComplete="off"
+                    className={`pl-10 pr-16 ${
                       codeLookup.status === "valid"
                         ? "border-emerald-500 focus-visible:ring-emerald-500"
                         : codeLookup.status === "invalid"
@@ -521,16 +608,69 @@ export default function IssueGiftCardPage() {
                           : ""
                     }`}
                   />
-                  {codeLookup.status === "checking" && (
-                    <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-blue-500" />
-                  )}
-                  {codeLookup.status === "valid" && (
-                    <CheckCircle2 className="absolute right-3 top-2.5 h-4 w-4 text-emerald-600" />
-                  )}
-                  {codeLookup.status === "invalid" && (
-                    <AlertCircle className="absolute right-3 top-2.5 h-4 w-4 text-destructive" />
-                  )}
+                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    {cardSearchLoading && (
+                      <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+                    )}
+                    {!cardSearchLoading && codeLookup.status === "valid" && (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    )}
+                    {(cardSearchQuery || formData.code) && (
+                      <button
+                        type="button"
+                        onClick={handleClearSelectedCard}
+                        aria-label="Clear selected gift card"
+                        className="rounded p-0.5 text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {cardSearchOpen && (
+                  <div className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
+                    {cardSearchLoading ? (
+                      <div className="flex items-center justify-center gap-2 px-3 py-4 text-xs text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Searching gift cards...</span>
+                      </div>
+                    ) : cardSearchResults.length === 0 ? (
+                      <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+                        No unissued active gift cards found.
+                      </p>
+                    ) : (
+                      cardSearchResults.map((card) => (
+                        <button
+                          key={card._id}
+                          type="button"
+                          onClick={() => handleSelectSearchCard(card)}
+                          className="flex w-full items-center justify-between gap-3 border-b border-border/60 px-3 py-2.5 text-left last:border-b-0 hover:bg-surface-muted transition-colors"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold text-foreground">
+                              {card.code}
+                              {card.name ? (
+                                <span className="ml-2 font-medium text-muted-foreground">
+                                  {card.name}
+                                </span>
+                              ) : null}
+                            </p>
+                            {card.recipientName ? (
+                              <p className="truncate text-xs text-muted-foreground">
+                                Recipient: {card.recipientName}
+                              </p>
+                            ) : null}
+                          </div>
+                          <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-xs font-black tabular-nums text-emerald-700">
+                            ${Number(card.value ?? 0).toFixed(2)}
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+
                 {codeLookup.message && (
                   <p
                     className={`mt-1.5 text-xs font-medium ${

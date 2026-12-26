@@ -228,46 +228,91 @@ const KitchenOrderTicket = ({
                 includeSeatInKey: false,
               }).map((entry, entryIdx) => {
                 if (entry.type === "group") {
+                  const mainSectionIds = new Set(
+                    entry.mainItems.map((m) => m.groupSectionId).filter(Boolean),
+                  );
+                  const extrasBySection = new Map();
+                  const unlinkedExtras = [];
+                  for (const ex of entry.extraItems) {
+                    const secId = ex.groupSectionId;
+                    if (secId && mainSectionIds.has(secId)) {
+                      if (!extrasBySection.has(secId)) extrasBySection.set(secId, []);
+                      extrasBySection.get(secId).push(ex);
+                    } else {
+                      unlinkedExtras.push(ex);
+                    }
+                  }
                   return (
-                    <div key={entry.key || entryIdx} className="space-y-3">
-                      {entry.mainItems.map((it, mIdx) => {
-                        const modifierLines = getReceiptModifierLines(it, {
-                          includeSubOptions: true,
-                          includeDressingOptions: true,
-                        });
-                        return (
-                          <div key={it.cartId || `m-${mIdx}`}>
-                            <div className="leading-snug receipt-bold text-[15px]">
-                              {entry.displayCode ? `${entry.displayCode} ` : ""}
-                              {entry.displayName}
-                            </div>
-                            <div className="flex items-start leading-snug">
-                              <span className="receipt-bold mr-1.5 text-[14px] whitespace-nowrap">
-                                {it.qty} ×
-                              </span>
-                              <span className="receipt-bold text-[14px] leading-snug">
-                                {it.size && it.size !== "Standard"
-                                  ? it.size
-                                  : it.name || it.productName || "Item"}
-                              </span>
-                            </div>
-                            {it.course && (
-                              <div className="pl-5 mt-0.5 text-xs italic">
-                                Course: {it.course}
+                    <div key={entry.key || entryIdx} className="space-y-2">
+                      <div className="leading-snug receipt-bold text-[15px]">
+                        {entry.displayCode ? `${entry.displayCode} ` : ""}
+                        {entry.displayName}
+                      </div>
+                      <div className="pl-2 space-y-2.5 border-l-2 border-black/40">
+                        {entry.mainItems.map((it, mIdx) => {
+                          const modifierLines = getReceiptModifierLines(it, {
+                            includeSubOptions: true,
+                            includeDressingOptions: true,
+                          });
+                          const linkedExtras = it.groupSectionId
+                            ? extrasBySection.get(it.groupSectionId) || []
+                            : [];
+                          return (
+                            <div
+                              key={it.cartId || `m-${mIdx}`}
+                              className={mIdx > 0 ? "pt-2 border-t border-dashed border-black/40" : ""}
+                            >
+                              <div className="flex items-start leading-snug">
+                                <span className="receipt-bold mr-1.5 text-[14px] whitespace-nowrap">
+                                  {it.qty} ×
+                                </span>
+                                <span className="receipt-bold text-[14px] leading-snug">
+                                  {it.size && it.size !== "Standard"
+                                    ? it.size
+                                    : it.name || it.productName || "Item"}
+                                </span>
                               </div>
-                            )}
-                            {renderModifierLines(modifierLines, "pl-5")}
-                            {(it.notes || it.specialInstructions) && (
-                              <div className="pl-5 mt-1 text-[13px] leading-snug italic receipt-bold text-zinc-900 whitespace-pre-line">
-                                {it.notes || it.specialInstructions}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                      {entry.extraItems.length > 0 && (
-                        <div className="pl-3 space-y-2 border-l-2 border-black/40">
-                          {entry.extraItems.map((it, eIdx) => {
+                              {it.course && (
+                                <div className="pl-5 mt-0.5 text-xs italic">
+                                  Course: {it.course}
+                                </div>
+                              )}
+                              {renderModifierLines(modifierLines, "pl-5")}
+                              {linkedExtras.length > 0 && (
+                                <div className="pl-5 mt-1.5 space-y-1">
+                                  <div className="text-[11px] receipt-bold uppercase tracking-wide">
+                                    Addons:
+                                  </div>
+                                  {linkedExtras.map((ex, exIdx) => {
+                                    const exModLines = getReceiptModifierLines(ex, {
+                                      includeSubOptions: true,
+                                      includeDressingOptions: true,
+                                    });
+                                    return (
+                                      <div key={ex.cartId || `lex-${exIdx}`}>
+                                        <div className="flex items-start text-[13px] font-semibold leading-snug">
+                                          <span className="mr-1.5 whitespace-nowrap">
+                                            + {ex.qty} ×
+                                          </span>
+                                          <span>{ex.name || ex.productName || "Extra"}</span>
+                                        </div>
+                                        {renderModifierLines(exModLines, "pl-4")}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                              {(it.notes || it.specialInstructions) && (
+                                <div className="pl-5 mt-1 text-[13px] leading-snug italic receipt-bold text-zinc-900 whitespace-pre-line">
+                                  {it.notes || it.specialInstructions}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {unlinkedExtras.length > 0 && (
+                          <div className="pt-2 border-t border-dashed border-black/40 space-y-2">
+                            {unlinkedExtras.map((it, eIdx) => {
                             const modifierLines = getReceiptModifierLines(it, {
                               includeSubOptions: true,
                               includeDressingOptions: true,
@@ -291,8 +336,9 @@ const KitchenOrderTicket = ({
                               </div>
                             );
                           })}
-                        </div>
-                      )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   );
                 }

@@ -69,6 +69,7 @@ const ProductSchema = new mongoose.Schema(
     image: { url: { type: String }, key: { type: String } },
     /** Sales POS create-order image (separate from online) */
     salesImage: { url: { type: String }, key: { type: String } },
+    maxVariants: { type: Number, default: 0 },
     variants: [VariantSchema],
     addons: [AddonSchema],
     customData: [CustomDataSchema],

@@ -43,6 +43,23 @@ export default function ShortDirectProductsPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [headToDelete, setHeadToDelete] = useState(null);
 
+  // Order State
+  const [orderDrafts, setOrderDrafts] = useState({});
+  const [savingOrderId, setSavingOrderId] = useState(null);
+
+  const sortHeadsByOrder = (list) =>
+    [...(list || [])].sort((a, b) => {
+      const orderA = Number(a?.displayOrder) || 0;
+      const orderB = Number(b?.displayOrder) || 0;
+      if (orderA > 0 && orderB > 0) return orderA - orderB;
+      if (orderA > 0) return -1;
+      if (orderB > 0) return 1;
+      return String(a?.name || "").localeCompare(String(b?.name || ""), undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+    });
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -57,7 +74,15 @@ export default function ShortDirectProductsPage() {
         fetch("/api/menu/products").then(res => res.json())
       ]);
 
-      if (headsRes.success) setHeads(headsRes.data);
+      if (headsRes.success) {
+        const sortedHeads = sortHeadsByOrder(headsRes.data);
+        setHeads(sortedHeads);
+        const drafts = {};
+        sortedHeads.forEach((h) => {
+          drafts[h._id] = Number(h.displayOrder) > 0 ? String(h.displayOrder) : "";
+        });
+        setOrderDrafts(drafts);
+      }
       if (productHeadsRes.success) setProductHeads(productHeadsRes.data);
       if (catsRes.success) setCategories(catsRes.data);
       if (prodsRes.success) setAllProducts(prodsRes.data);
@@ -71,12 +96,17 @@ export default function ShortDirectProductsPage() {
   const handleCreateHead = async (e) => {
     e.preventDefault();
     if (!newHeadName.trim()) return toast.error("Head name is required.");
+    const maxOrder = heads.reduce(
+      (max, h) => Math.max(max, Number(h?.displayOrder) || 0),
+      0,
+    );
+    const nextOrder = maxOrder + 1;
     try {
       setIsHeadSubmitting(true);
       const res = await fetch("/api/menu/heads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newHeadName.trim() })
+        body: JSON.stringify({ name: newHeadName.trim(), displayOrder: nextOrder })
       });
       const json = await res.json();
       if (json.success) {
@@ -84,8 +114,13 @@ export default function ShortDirectProductsPage() {
         
         setHeads(prev => {
           const exists = prev.find(h => h._id === json.data._id);
-          return exists ? prev : [...prev, json.data];
+          const next = exists ? prev : [...prev, json.data];
+          return sortHeadsByOrder(next);
         });
+        setOrderDrafts(prev => ({
+          ...prev,
+          [json.data._id]: Number(json.data.displayOrder) > 0 ? String(json.data.displayOrder) : "",
+        }));
 
         handleSelectHead(json.data._id);
         setIsAddHeadOpen(false);
@@ -97,6 +132,60 @@ export default function ShortDirectProductsPage() {
       toast.error("Failed to create head.");
     } finally {
       setIsHeadSubmitting(false);
+    }
+  };
+
+  const handleSaveHeadOrder = async (head) => {
+    const raw = String(orderDrafts[head._id] ?? "").trim();
+    const parsed = raw === "" ? 0 : Math.floor(Number(raw));
+    const currentOrder = Number(head.displayOrder) || 0;
+
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      setOrderDrafts((prev) => ({
+        ...prev,
+        [head._id]: currentOrder > 0 ? String(currentOrder) : "",
+      }));
+      return toast.error("Order must be a valid non-negative number.");
+    }
+
+    if (parsed === currentOrder) return;
+
+    try {
+      setSavingOrderId(head._id);
+      const res = await fetch("/api/menu/heads", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ _id: head._id, displayOrder: parsed }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        toast.success("Head order updated!");
+        setHeads((prev) =>
+          sortHeadsByOrder(
+            prev.map((h) =>
+              h._id === head._id ? { ...h, displayOrder: parsed } : h,
+            ),
+          ),
+        );
+        setOrderDrafts((prev) => ({
+          ...prev,
+          [head._id]: parsed > 0 ? String(parsed) : "",
+        }));
+      } else {
+        setOrderDrafts((prev) => ({
+          ...prev,
+          [head._id]: currentOrder > 0 ? String(currentOrder) : "",
+        }));
+        toast.error(json.message || "Failed to update order.");
+      }
+    } catch (error) {
+      setOrderDrafts((prev) => ({
+        ...prev,
+        [head._id]: currentOrder > 0 ? String(currentOrder) : "",
+      }));
+      toast.error("Failed to update order.");
+    } finally {
+      setSavingOrderId(null);
     }
   };
 
@@ -601,18 +690,19 @@ export default function ShortDirectProductsPage() {
           <Table>
             <TableHeader className="bg-surface-muted">
               <TableRow>
-                <TableHead className="w-[30%]">Head Name</TableHead>
-                <TableHead className="w-[20%]">Categories</TableHead>
-                <TableHead className="w-[20%]">Total Products</TableHead>
+                <TableHead className="w-[12%]">Order</TableHead>
+                <TableHead className="w-[28%]">Head Name</TableHead>
+                <TableHead className="w-[18%]">Categories</TableHead>
+                <TableHead className="w-[17%]">Total Products</TableHead>
                 <TableHead className="w-[15%]">Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-zinc-400" /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto text-zinc-400" /></TableCell></TableRow>
               ) : heads.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No heads found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No heads found.</TableCell></TableRow>
               ) : (
                 heads.map(head => {
                   const mapping = productHeads.find(ph => (ph.head?._id || ph.head) === head._id);
@@ -621,6 +711,36 @@ export default function ShortDirectProductsPage() {
                   
                   return (
                     <TableRow key={head._id}>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5">
+                          <Input
+                            type="number"
+                            min={0}
+                            step={1}
+                            placeholder="0"
+                            value={orderDrafts[head._id] ?? ""}
+                            onChange={(e) =>
+                              setOrderDrafts((prev) => ({
+                                ...prev,
+                                [head._id]: e.target.value,
+                              }))
+                            }
+                            onBlur={() => handleSaveHeadOrder(head)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                e.currentTarget.blur();
+                              }
+                            }}
+                            disabled={savingOrderId === head._id}
+                            className="h-9 w-20 text-center font-semibold"
+                            aria-label={`Order for ${head.name}`}
+                          />
+                          {savingOrderId === head._id ? (
+                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground shrink-0" />
+                          ) : null}
+                        </div>
+                      </TableCell>
                       <TableCell className="font-medium text-foreground">{head.name}</TableCell>
                       <TableCell className="text-zinc-600">{totalCategories} categories</TableCell>
                       <TableCell className="text-zinc-600">{totalProducts} products</TableCell>

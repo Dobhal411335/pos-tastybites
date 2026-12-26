@@ -74,6 +74,7 @@ const OrderItemSchema = new mongoose.Schema({
   ],
   sentQty: { type: Number, default: 0 },
   cartId: { type: String }, // To match incoming items reliably
+  groupSectionId: { type: String, default: null }, // Links addons to a specific customized sub-section
   /** 1-based seat within guestCount; null = shared Table bucket */
   seatNumber: { type: Number, default: null },
 });
@@ -239,5 +240,12 @@ OrderSchema.index({
   offerFulfillmentDate: 1,
   status: 1,
 });
+
+if (
+  mongoose.models.Order &&
+  !mongoose.models.Order.schema.path('items')?.schema?.path('groupSectionId')
+) {
+  delete mongoose.models.Order;
+}
 
 export default mongoose.models.Order || mongoose.model('Order', OrderSchema);

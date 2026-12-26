@@ -40,6 +40,8 @@ export function shapeFinancialOrderItems(items) {
     const customExtras = shapeCustomExtras(item?.customExtras);
     return {
       cartId: item?.cartId || null,
+      menuItemId: item?.menuItemId ? String(item.menuItemId) : null,
+      groupSectionId: item?.groupSectionId ? String(item.groupSectionId) : null,
       name: item?.name || "Item",
       productCode: item?.productCode || "",
       category: item?.category || null,

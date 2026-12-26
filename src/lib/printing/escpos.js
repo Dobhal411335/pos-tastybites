@@ -914,16 +914,61 @@ function writeGroupedTicketItem(
     }
   };
 
+  const mainSectionIds = new Set(
+    entry.mainItems.map((m) => m.groupSectionId).filter(Boolean),
+  );
+  const extrasBySection = new Map();
+  const unlinkedExtras = [];
+  for (const ex of entry.extraItems) {
+    const secId = ex.groupSectionId;
+    if (secId && mainSectionIds.has(secId)) {
+      if (!extrasBySection.has(secId)) extrasBySection.set(secId, []);
+      extrasBySection.get(secId).push(ex);
+    } else {
+      unlinkedExtras.push(ex);
+    }
+  }
+
+  writeHeader();
   entry.mainItems.forEach((it, idx) => {
-    if (idx > 0) e.line("");
-    writeHeader();
+    if (idx > 0) e.line("  ---");
     writeSubLine(it, false);
+    const linked = it.groupSectionId
+      ? extrasBySection.get(it.groupSectionId) || []
+      : [];
+    if (linked.length > 0) {
+      e.line("     Addons:");
+      for (const ex of linked) writeSubLine(ex, true);
+    }
   });
-  for (const it of entry.extraItems) writeSubLine(it, true);
+  for (const it of unlinkedExtras) writeSubLine(it, true);
 }
 
 function writeGroupedReceiptItem(e, entry) {
-  const writeSubReceipt = (item, isExtra) => {
+  const groupTotal = [...entry.mainItems, ...entry.extraItems].reduce(
+    (sum, it) => sum + itemLineTotalForPrint(it),
+    0,
+  );
+  const mainSectionIds = new Set(
+    entry.mainItems.map((m) => m.groupSectionId).filter(Boolean),
+  );
+  const extrasBySection = new Map();
+  const unlinkedExtras = [];
+  for (const ex of entry.extraItems) {
+    const secId = ex.groupSectionId;
+    if (secId && mainSectionIds.has(secId)) {
+      if (!extrasBySection.has(secId)) extrasBySection.set(secId, []);
+      extrasBySection.get(secId).push(ex);
+    } else {
+      unlinkedExtras.push(ex);
+    }
+  }
+
+  e.bold(true);
+  e.line(formatTwoColumnLine(entry.header, money(groupTotal)));
+  e.bold(false);
+
+  const writeSubReceipt = (item, isExtra, overrideRight = null) => {
     const qty = item.qty ?? 1;
     const rawName = isExtra
       ? item.name || item.productName || "Extra"
@@ -931,11 +976,10 @@ function writeGroupedReceiptItem(e, entry) {
         ? item.size
         : item.name || item.productName || "Item";
     if (!isExtra) {
-      const right = money(itemLineTotalForPrint(item));
-      e.bold(true);
-      e.line(formatTwoColumnLine(entry.header, right));
-      e.bold(false);
-      writeWrapped(e, `${qty} x ${rawName}`);
+      const right = money(
+        overrideRight != null ? overrideRight : itemLineTotalForPrint(item),
+      );
+      e.line(formatTwoColumnLine(`  ${qty} x ${rawName}`, right));
     } else {
       const leftBase =
         qty > 1 ? `  + ${qty} x ${rawName}` : `  + ${rawName}`;
@@ -973,8 +1017,18 @@ function writeGroupedReceiptItem(e, entry) {
     }
   };
 
-  for (const it of entry.mainItems) writeSubReceipt(it, false);
-  for (const it of entry.extraItems) writeSubReceipt(it, true);
+  entry.mainItems.forEach((it, idx) => {
+    if (idx > 0) e.line("  ---");
+    const linked = it.groupSectionId
+      ? extrasBySection.get(it.groupSectionId) || []
+      : [];
+    const sectionTotal =
+      itemLineTotalForPrint(it) +
+      linked.reduce((sum, ex) => sum + itemLineTotalForPrint(ex), 0);
+    writeSubReceipt(it, false, sectionTotal);
+    for (const ex of linked) writeSubReceipt(ex, true);
+  });
+  for (const it of unlinkedExtras) writeSubReceipt(it, true);
 }
 
 /**

@@ -137,6 +137,101 @@ const BarReceipt = ({
       <div className="text-sm space-y-3 mb-2">
         {groupOrderItemsForDisplay(items).map((entry, entryIdx) => {
           if (entry.type === "group") {
+            const mainSectionIds = new Set(
+              entry.mainItems.map((m) => m.groupSectionId).filter(Boolean),
+            );
+            const extrasBySection = new Map();
+            const unlinkedExtras = [];
+            for (const ex of entry.extraItems) {
+              const secId = ex.groupSectionId;
+              if (secId && mainSectionIds.has(secId)) {
+                if (!extrasBySection.has(secId)) extrasBySection.set(secId, []);
+                extrasBySection.get(secId).push(ex);
+              } else {
+                unlinkedExtras.push(ex);
+              }
+            }
+            const renderBarSub = (it, isExtra, key, extraClass = "") => {
+              const modifierLines = getReceiptModifierLines(it, {
+                includeDressingOptions: true,
+                paidOnly: true,
+              });
+              const linkedExtras =
+                !isExtra && it.groupSectionId
+                  ? extrasBySection.get(it.groupSectionId) || []
+                  : [];
+              const seatBits = [];
+              if (it.seat != null && it.seat !== "") seatBits.push(it.seat);
+              else if (it.seatNumber != null && it.seatNumber !== "") {
+                seatBits.push(it.seatNumber);
+              }
+              if (Array.isArray(it.seats)) {
+                it.seats.filter(Boolean).forEach((s) => seatBits.push(s));
+              }
+              return (
+                <div key={key} className={extraClass}>
+                  <div className="flex items-start text-xs">
+                    <span className="receipt-bold mr-1.5 whitespace-nowrap">
+                      {isExtra ? `+ ${it.qty} x` : `${it.qty} x`}
+                    </span>
+                    <span className="receipt-bold leading-tight">
+                      {isExtra
+                        ? it.name || it.productName || "Extra"
+                        : it.size && it.size !== "Standard"
+                          ? it.size
+                          : it.name || it.productName || "Item"}
+                      {seatBits.length > 0
+                        ? ` (${seatBits.map((s) => `S${String(s).replace(/^S/i, "")}`).join(", ")})`
+                        : ""}
+                    </span>
+                  </div>
+                  {modifierLines.length > 0 && (
+                    <div className="pl-5 mt-0.5 space-y-0.5">
+                      {modifierLines.map((line, lineIdx) => (
+                        <div
+                          key={`${line.kind}-${lineIdx}`}
+                          className={`text-[11px] font-semibold ${line.kind === "addon-choice-item" ||
+                              line.kind === "choice-item" ||
+                              line.kind === "custom-data-item"
+                              ? Number(line.price) > 0
+                                ? "pl-2 flex justify-between gap-2 not-italic"
+                                : "pl-2"
+                              : line.kind === "custom-extra"
+                                ? "flex justify-between gap-2 not-italic"
+                                : "italic"
+                            }`}
+                        >
+                          <span>{line.text}</span>
+                          {(line.kind === "custom-extra" ||
+                            line.kind === "choice-item" ||
+                            line.kind === "addon-choice-item") &&
+                            Number(line.price) > 0 ? (
+                            <span className="shrink-0">
+                              +${Number(line.price).toFixed(2)}
+                            </span>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {linkedExtras.length > 0 && (
+                    <div className="pl-5 mt-1 space-y-1">
+                      <div className="text-[10px] receipt-bold uppercase tracking-wide">
+                        Addons:
+                      </div>
+                      {linkedExtras.map((ex, exIdx) =>
+                        renderBarSub(ex, true, ex.cartId || `${key}-lex-${exIdx}`),
+                      )}
+                    </div>
+                  )}
+                  {(it.notes || it.specialInstructions) && (
+                    <div className="pl-5 mt-0.5 text-[10px] italic receipt-bold text-zinc-800">
+                      Note: {it.notes || it.specialInstructions}
+                    </div>
+                  )}
+                </div>
+              );
+            };
             return (
               <div key={entry.key || entryIdx}>
                 <div className="text-xs receipt-bold leading-tight">
@@ -144,74 +239,17 @@ const BarReceipt = ({
                   {entry.displayName}
                 </div>
                 <div className="pl-3 mt-1 space-y-1.5 border-l border-black/40">
-                  {[...entry.mainItems, ...entry.extraItems].map((it, subIdx) => {
-                    const isExtra = subIdx >= entry.mainItems.length;
-                    const modifierLines = getReceiptModifierLines(it, {
-                      includeDressingOptions: true,
-                      paidOnly: true,
-                    });
-                    const seatBits = [];
-                    if (it.seat != null && it.seat !== "") seatBits.push(it.seat);
-                    else if (it.seatNumber != null && it.seatNumber !== "") {
-                      seatBits.push(it.seatNumber);
-                    }
-                    if (Array.isArray(it.seats)) {
-                      it.seats.filter(Boolean).forEach((s) => seatBits.push(s));
-                    }
-                    return (
-                      <div key={it.cartId || `sub-${subIdx}`}>
-                        <div className="flex items-start text-xs">
-                          <span className="receipt-bold mr-1.5 whitespace-nowrap">
-                            {isExtra ? `+ ${it.qty} x` : `${it.qty} x`}
-                          </span>
-                          <span className="receipt-bold leading-tight">
-                            {isExtra
-                              ? it.name || it.productName || "Extra"
-                              : it.size && it.size !== "Standard"
-                                ? it.size
-                                : it.name || it.productName || "Item"}
-                            {seatBits.length > 0
-                              ? ` (${seatBits.map((s) => `S${String(s).replace(/^S/i, "")}`).join(", ")})`
-                              : ""}
-                          </span>
-                        </div>
-                        {modifierLines.length > 0 && (
-                          <div className="pl-5 mt-0.5 space-y-0.5">
-                            {modifierLines.map((line, lineIdx) => (
-                              <div
-                                key={`${line.kind}-${lineIdx}`}
-                                className={`text-[11px] font-semibold ${line.kind === "addon-choice-item" ||
-                                    line.kind === "choice-item" ||
-                                    line.kind === "custom-data-item"
-                                    ? Number(line.price) > 0
-                                      ? "pl-2 flex justify-between gap-2 not-italic"
-                                      : "pl-2"
-                                    : line.kind === "custom-extra"
-                                      ? "flex justify-between gap-2 not-italic"
-                                      : "italic"
-                                  }`}
-                              >
-                                <span>{line.text}</span>
-                                {(line.kind === "custom-extra" ||
-                                  line.kind === "choice-item" ||
-                                  line.kind === "addon-choice-item") &&
-                                  Number(line.price) > 0 ? (
-                                  <span className="shrink-0">
-                                    +${Number(line.price).toFixed(2)}
-                                  </span>
-                                ) : null}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                        {(it.notes || it.specialInstructions) && (
-                          <div className="pl-5 mt-0.5 text-[10px] italic receipt-bold text-zinc-800">
-                            Note: {it.notes || it.specialInstructions}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {entry.mainItems.map((it, mIdx) =>
+                    renderBarSub(
+                      it,
+                      false,
+                      it.cartId || `m-${mIdx}`,
+                      mIdx > 0 ? "pt-1.5 border-t border-dashed border-black/30" : "",
+                    ),
+                  )}
+                  {unlinkedExtras.map((it, eIdx) =>
+                    renderBarSub(it, true, it.cartId || `e-${eIdx}`),
+                  )}
                 </div>
               </div>
             );

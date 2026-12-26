@@ -36,6 +36,7 @@ import {
   getItemLineTotal,
   getReceiptModifierLines,
   formatReceiptModifierPriceSuffix,
+  groupOrderItemsForDisplay,
 } from "@/utils/productChoices";
 import { getOfferDetailLines, isOfferItem } from "@/utils/offerDetails";
 
@@ -717,7 +718,148 @@ export default function SalesPaymentThankYouPage() {
                 </p>
               ) : null}
               <ul className="space-y-2.5">
-                {order.items.map((item, idx) => {
+                {groupOrderItemsForDisplay(order.items).map((entry, entryIdx) => {
+                  if (entry.type === "group") {
+                    const groupTotal = [...entry.mainItems, ...entry.extraItems].reduce(
+                      (sum, it) => sum + getItemLineTotal(it),
+                      0,
+                    );
+                    const mainSectionIds = new Set(
+                      entry.mainItems.map((m) => m.groupSectionId).filter(Boolean),
+                    );
+                    const extrasBySection = new Map();
+                    const unlinkedExtras = [];
+                    for (const ex of entry.extraItems) {
+                      const secId = ex.groupSectionId;
+                      if (secId && mainSectionIds.has(secId)) {
+                        if (!extrasBySection.has(secId)) extrasBySection.set(secId, []);
+                        extrasBySection.get(secId).push(ex);
+                      } else {
+                        unlinkedExtras.push(ex);
+                      }
+                    }
+
+                    return (
+                      <li
+                        key={entry.key || `grp-${entryIdx}`}
+                        className="rounded-xl border border-border bg-surface-muted px-3.5 py-3 text-sm"
+                      >
+                        <div className="flex justify-between gap-3">
+                          <span className="min-w-0 font-bold text-foreground">
+                            {entry.displayCode ? `${entry.displayCode} ` : ""}
+                            {entry.displayName}
+                          </span>
+                          <span className="shrink-0 font-black tabular-nums text-foreground">
+                            {money(groupTotal)}
+                          </span>
+                        </div>
+                        <div className="mt-2 space-y-2.5 border-l-2 border-border pl-3">
+                          {entry.mainItems.map((it, mIdx) => {
+                            const modifierLines = getReceiptModifierLines(it, {
+                              includeSubOptions: true,
+                              includeDressingOptions: true,
+                            });
+                            const linkedExtras = it.groupSectionId
+                              ? extrasBySection.get(it.groupSectionId) || []
+                              : [];
+                            const sectionTotal =
+                              getItemLineTotal(it) +
+                              linkedExtras.reduce(
+                                (sum, ex) => sum + getItemLineTotal(ex),
+                                0,
+                              );
+                            return (
+                              <div
+                                key={it.cartId || `m-${mIdx}`}
+                                className={
+                                  mIdx > 0
+                                    ? "border-t border-dashed border-border pt-2"
+                                    : ""
+                                }
+                              >
+                                <div className="flex justify-between gap-2 text-xs font-bold text-foreground">
+                                  <span>
+                                    {it.qty} ×{" "}
+                                    {it.size && it.size !== "Standard"
+                                      ? it.size
+                                      : it.name || it.productName || "Item"}
+                                  </span>
+                                  <span className="shrink-0 tabular-nums">
+                                    {money(sectionTotal)}
+                                  </span>
+                                </div>
+                                {modifierLines.length > 0 ? (
+                                  <ul className="mt-1 space-y-0.5 pl-3 text-xs text-muted-foreground">
+                                    {modifierLines.map((line, lineIdx) => {
+                                      const priceSuffix =
+                                        formatReceiptModifierPriceSuffix(line);
+                                      return (
+                                        <li key={`${line.kind}-${lineIdx}`}>
+                                          {line.text}
+                                          {priceSuffix ? (
+                                            <span className="font-bold text-foreground">
+                                              {priceSuffix}
+                                            </span>
+                                          ) : null}
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                ) : null}
+                                {linkedExtras.length > 0 ? (
+                                  <div className="mt-1.5 pl-3 space-y-0.5">
+                                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                                      Addons:
+                                    </p>
+                                    {linkedExtras.map((ex, exIdx) => (
+                                      <div
+                                        key={ex.cartId || `lex-${exIdx}`}
+                                        className="flex justify-between gap-2 text-xs text-foreground"
+                                      >
+                                        <span>
+                                          + {ex.qty} ×{" "}
+                                          {ex.name || ex.productName || "Extra"}
+                                        </span>
+                                        <span className="shrink-0 font-semibold tabular-nums text-muted-foreground">
+                                          +{money(getItemLineTotal(ex))}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : null}
+                                {it.notes ? (
+                                  <p className="mt-1 pl-3 text-xs font-medium italic text-amber-800">
+                                    Remark: {it.notes}
+                                  </p>
+                                ) : null}
+                              </div>
+                            );
+                          })}
+                          {unlinkedExtras.length > 0 ? (
+                            <div className="border-t border-dashed border-border pt-2 space-y-1">
+                              {unlinkedExtras.map((ex, eIdx) => (
+                                <div
+                                  key={ex.cartId || `uex-${eIdx}`}
+                                  className="flex justify-between gap-2 text-xs text-foreground"
+                                >
+                                  <span>
+                                    + {ex.qty} ×{" "}
+                                    {ex.name || ex.productName || "Extra"}
+                                  </span>
+                                  <span className="shrink-0 font-semibold tabular-nums text-muted-foreground">
+                                    +{money(getItemLineTotal(ex))}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      </li>
+                    );
+                  }
+
+                  const item = entry.item;
+                  const idx = entry.idx ?? entryIdx;
                   const offer = isOfferItem(item);
                   const offerLines = offer ? getOfferDetailLines(item) : [];
                   const modifierLines = offer

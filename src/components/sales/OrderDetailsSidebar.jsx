@@ -12,6 +12,8 @@ import {
   getItemChoiceTotal,
   getItemTaxTotal,
   getItemGrandTotal,
+  getItemLineTotal,
+  groupOrderItemsForDisplay,
 } from "@/utils/productChoices";
 import {
   getOrderLocationLabel,
@@ -508,7 +510,7 @@ export default function OrderDetailsSidebar({
                             </span>
                           </div>
                           {choiceTotal > 0 ? (
-                            <div className="flex justify-between gap-3 text-primary font-semibold">
+                            <div className="flex justify-between gap-3 text-foreground font-semibold">
                               <span>Choices</span>
                               <span>+${choiceTotal.toFixed(2)}</span>
                             </div>
@@ -522,10 +524,211 @@ export default function OrderDetailsSidebar({
                     );
                   };
 
+                  const renderGroupedItems = (list, keyPrefix = "all") => {
+                    const entries = groupOrderItemsForDisplay(list, {
+                      includeSeatInKey: false,
+                    });
+                    return entries.map((entry, entryIdx) => {
+                      if (
+                        entry.type === "group" &&
+                        entry.mainItems.some((m) => Boolean(m.groupSectionId))
+                      ) {
+                        const allGroupItems = [
+                          ...entry.mainItems,
+                          ...entry.extraItems,
+                        ];
+                        const groupGrandTotal = allGroupItems.reduce(
+                          (sum, it) => sum + getItemGrandTotal(it),
+                          0,
+                        );
+                        const mainSectionIds = new Set(
+                          entry.mainItems
+                            .map((m) => m.groupSectionId)
+                            .filter(Boolean),
+                        );
+                        const extrasBySection = new Map();
+                        const unlinkedExtras = [];
+                        for (const ex of entry.extraItems) {
+                          const secId = ex.groupSectionId;
+                          if (secId && mainSectionIds.has(secId)) {
+                            if (!extrasBySection.has(secId)) {
+                              extrasBySection.set(secId, []);
+                            }
+                            extrasBySection.get(secId).push(ex);
+                          } else {
+                            unlinkedExtras.push(ex);
+                          }
+                        }
+
+                        return (
+                          <div
+                            key={entry.key || `${keyPrefix}-grp-${entryIdx}`}
+                            className="rounded-xl border border-border bg-surface-muted p-3 space-y-2.5"
+                          >
+                            <div className="flex justify-between items-start gap-3">
+                              <span className="text-base font-bold text-foreground">
+                                {entry.displayCode ? `${entry.displayCode} ` : ""}
+                                {entry.displayName}
+                              </span>
+                              <span className="shrink-0 text-base font-black tabular-nums text-foreground">
+                                ${groupGrandTotal.toFixed(2)}
+                              </span>
+                            </div>
+                            <div className="pl-3 space-y-3 border-l-2 border-border">
+                              {entry.mainItems.map((it, mIdx) => {
+                                const modifierLines = getReceiptModifierLines(it, {
+                                  includeSubOptions: true,
+                                  includeDressingOptions: true,
+                                });
+                                const linkedExtras = it.groupSectionId
+                                  ? extrasBySection.get(it.groupSectionId) || []
+                                  : [];
+                                const secItems = [it, ...linkedExtras];
+                                const secBase = secItems.reduce(
+                                  (sum, s) => sum + getItemBaseTotal(s),
+                                  0,
+                                );
+                                const secTax = secItems.reduce(
+                                  (sum, s) => sum + getItemTaxTotal(s),
+                                  0,
+                                );
+                                const secChoice = secItems.reduce(
+                                  (sum, s) => sum + getItemChoiceTotal(s),
+                                  0,
+                                );
+                                const secGrand = secItems.reduce(
+                                  (sum, s) => sum + getItemGrandTotal(s),
+                                  0,
+                                );
+                                return (
+                                  <div
+                                    key={it._id || it.cartId || `${keyPrefix}-m-${mIdx}`}
+                                    className={
+                                      mIdx > 0
+                                        ? "pt-2.5 border-t border-dashed border-border"
+                                        : ""
+                                    }
+                                  >
+                                    <div className="flex justify-between items-start gap-3">
+                                      <div className="min-w-0 flex-1">
+                                        <span className="text-sm font-bold text-foreground block">
+                                          {it.qty}×{" "}
+                                          {it.size && it.size !== "Standard"
+                                            ? it.size
+                                            : it.name || it.productName || "Item"}
+                                        </span>
+                                        {modifierLines.map((line, lineIdx) => {
+                                          const priceSuffix =
+                                            formatReceiptModifierPriceSuffix(line);
+                                          return (
+                                            <span
+                                              key={`${line.kind}-${lineIdx}`}
+                                              className={`text-xs mt-0.5 font-semibold block ${
+                                                line.kind === "choice-sub-option"
+                                                  ? "pl-5 text-secondary"
+                                                  : line.kind === "addon-choice-item" ||
+                                                      line.kind === "choice-item" ||
+                                                      line.kind === "custom-data-item"
+                                                    ? "pl-2.5 text-sky-800"
+                                                    : line.kind === "custom-data"
+                                                      ? "text-violet-900"
+                                                      : line.kind === "addon-choice" ||
+                                                          line.kind === "choice"
+                                                        ? "text-sky-900"
+                                                        : line.kind === "custom-extra"
+                                                          ? "text-foreground"
+                                                          : "text-foreground italic"
+                                              }`}
+                                            >
+                                              {line.text}
+                                              {priceSuffix ? (
+                                                <span className="text-zinc-600 font-bold">
+                                                  {priceSuffix}
+                                                </span>
+                                              ) : null}
+                                            </span>
+                                          );
+                                        })}
+                                        {linkedExtras.length > 0 ? (
+                                          <div className="mt-1.5 pl-2.5 space-y-0.5">
+                                            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground block">
+                                              Addons:
+                                            </span>
+                                            {linkedExtras.map((ex, exIdx) => (
+                                              <div
+                                                key={ex._id || ex.cartId || `lex-${exIdx}`}
+                                                className="flex justify-between gap-2 text-xs font-semibold text-foreground"
+                                              >
+                                                <span>
+                                                  + {ex.qty}×{" "}
+                                                  {ex.name || ex.productName || "Extra"}
+                                                </span>
+                                                <span className="shrink-0 tabular-nums text-muted-foreground">
+                                                  +${getItemLineTotal(ex).toFixed(2)}
+                                                </span>
+                                              </div>
+                                            ))}
+                                          </div>
+                                        ) : null}
+                                        {it.notes ? (
+                                          <span className="text-xs mt-1 text-amber-800 font-semibold italic block">
+                                            Remark: {it.notes}
+                                          </span>
+                                        ) : null}
+                                      </div>
+                                      <div className="shrink-0 text-right text-xs tabular-nums space-y-0.5 min-w-[6.5rem]">
+                                        <div className="flex justify-between gap-2 text-muted-foreground font-semibold">
+                                          <span>Base</span>
+                                          <span className="text-foreground">
+                                            ${secBase.toFixed(2)}
+                                          </span>
+                                        </div>
+                                        <div className="flex justify-between gap-2 text-muted-foreground font-semibold">
+                                          <span>Tax</span>
+                                          <span className="text-foreground">
+                                            ${secTax.toFixed(2)}
+                                          </span>
+                                        </div>
+                                        {secChoice > 0 ? (
+                                          <div className="flex justify-between gap-2 text-orange-600 font-semibold">
+                                            <span>Choices</span>
+                                            <span>+${secChoice.toFixed(2)}</span>
+                                          </div>
+                                        ) : null}
+                                        <div className="flex justify-between gap-2 border-t border-border pt-0.5 text-sm font-bold text-foreground">
+                                          <span>Total</span>
+                                          <span>${secGrand.toFixed(2)}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                              {unlinkedExtras.length > 0 ? (
+                                <div className="pt-2 border-t border-dashed border-border space-y-1">
+                                  {unlinkedExtras.map((ex, eIdx) =>
+                                    renderItemRow(ex, `${keyPrefix}-uex-${entryIdx}-${eIdx}`),
+                                  )}
+                                </div>
+                              ) : null}
+                            </div>
+                          </div>
+                        );
+                      }
+                      if (entry.type === "group") {
+                        return [...entry.mainItems, ...entry.extraItems].map(
+                          (it, subIdx) =>
+                            renderItemRow(it, `${keyPrefix}-${entryIdx}-${subIdx}`),
+                        );
+                      }
+                      return renderItemRow(entry.item, `${keyPrefix}-${entryIdx}`);
+                    });
+                  };
+
                   if (!hasSeatAssignments) {
                     return (
                       <div className="space-y-4">
-                        {items.map((item, idx) => renderItemRow(item, idx))}
+                        {renderGroupedItems(items, "all")}
                       </div>
                     );
                   }
@@ -539,9 +742,7 @@ export default function OrderDetailsSidebar({
                             {formatSeatLabel(group.seatNumber)}
                           </p>
                           <div className="space-y-4">
-                            {group.items.map((item, idx) =>
-                              renderItemRow(item, `${gIdx}-${idx}`),
-                            )}
+                            {renderGroupedItems(group.items, `seat-${gIdx}`)}
                           </div>
                         </div>
                       ))}

@@ -40,7 +40,11 @@ import {
   formatDateShortInRestaurantTz,
   formatTimeWithSecondsInRestaurantTz,
 } from "@/lib/restaurantTime";
-import { getItemLineTotal } from "@/utils/productChoices";
+import {
+  getItemLineTotal,
+  getReceiptModifierLines,
+  groupOrderItemsForDisplay,
+} from "@/utils/productChoices";
 import {
   filterItemsBySeat,
   filterItemsBySeats,
@@ -700,37 +704,261 @@ export default function PrintJobDetailPage() {
                 {/* Items summary */}
                 <div className="space-y-2 text-xs">
                   {summaryItems && summaryItems.length > 0 ? (
-                    <div className="divide-y divide-border max-h-48 overflow-y-auto pr-1">
-                      {summaryItems.map((item, idx) => (
-                        <div key={idx} className="py-1.5 flex justify-between items-start gap-2">
-                          <div>
-                            <span className="font-medium text-foreground">
-                              {item.qty}x {item.name}
-                            </span>
-                            {item.size && item.size !== "Standard" && (
-                              <span className="text-muted-foreground ml-1">({item.size})</span>
-                            )}
-                            {item.preparationStyle && (
-                              <span className="text-muted-foreground block text-[11px]">
-                                Style: {item.preparationStyle}
+                    <div className="divide-y divide-border max-h-screen overflow-y-auto pr-1">
+                      {groupOrderItemsForDisplay(summaryItems).map((entry, entryIdx) => {
+                        if (entry.type === "group") {
+                          const groupTotal = [
+                            ...entry.mainItems,
+                            ...entry.extraItems,
+                          ].reduce((sum, it) => sum + getItemLineTotal(it), 0);
+                          const mainSectionIds = new Set(
+                            entry.mainItems
+                              .map((m) => m.groupSectionId)
+                              .filter(Boolean),
+                          );
+                          const extrasBySection = new Map();
+                          const unlinkedExtras = [];
+                          for (const ex of entry.extraItems) {
+                            const secId = ex.groupSectionId;
+                            if (secId && mainSectionIds.has(secId)) {
+                              if (!extrasBySection.has(secId))
+                                extrasBySection.set(secId, []);
+                              extrasBySection.get(secId).push(ex);
+                            } else {
+                              unlinkedExtras.push(ex);
+                            }
+                          }
+                          return (
+                            <div key={entry.key || `grp-${entryIdx}`} className="py-2 space-y-1.5">
+                              <div className="flex justify-between items-start gap-2 font-semibold text-foreground">
+                                <span>
+                                  {entry.displayCode ? `${entry.displayCode} ` : ""}
+                                  {entry.displayName}
+                                </span>
+                                <span className="font-mono shrink-0">
+                                  ${groupTotal.toFixed(2)}
+                                </span>
+                              </div>
+                              <div className="pl-2.5 space-y-2 border-l-2 border-border">
+                                {entry.mainItems.map((it, mIdx) => {
+                                  const modLines = getReceiptModifierLines(it, {
+                                    includeSubOptions: true,
+                                    includeDressingOptions: true,
+                                  });
+                                  const linked = it.groupSectionId
+                                    ? extrasBySection.get(it.groupSectionId) || []
+                                    : [];
+                                  const secTotal =
+                                    getItemLineTotal(it) +
+                                    linked.reduce(
+                                      (sum, ex) => sum + getItemLineTotal(ex),
+                                      0,
+                                    );
+                                  return (
+                                    <div
+                                      key={it.cartId || `m-${mIdx}`}
+                                      className={
+                                        mIdx > 0
+                                          ? "pt-1.5 border-t border-dashed border-border"
+                                          : ""
+                                      }
+                                    >
+                                      <div className="flex justify-between items-start gap-2 font-medium text-foreground">
+                                        <span>
+                                          {it.qty}×{" "}
+                                          {it.size && it.size !== "Standard"
+                                            ? it.size
+                                            : it.name || it.productName || "Item"}
+                                        </span>
+                                        <span className="font-mono shrink-0">
+                                          ${secTotal.toFixed(2)}
+                                        </span>
+                                      </div>
+                                      {modLines.length > 0 && (
+                                        <div className="pl-2 mt-0.5 space-y-0.5 text-[11px] text-muted-foreground">
+                                          {modLines.map((line, lIdx) => (
+                                            <div key={`${line.kind}-${lIdx}`}>
+                                              {line.text}
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+                                      {linked.length > 0 && (
+                                        <div className="pl-2 mt-1 space-y-0.5">
+                                          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                            Addons:
+                                          </div>
+                                          {linked.map((ex, exIdx) => (
+                                            <div
+                                              key={ex.cartId || `lex-${exIdx}`}
+                                              className="flex justify-between gap-2 text-[11px] text-foreground"
+                                            >
+                                              <span>
+                                                + {ex.qty}×{" "}
+                                                {ex.name || ex.productName || "Extra"}
+                                              </span>
+                                              <span className="font-mono text-muted-foreground shrink-0">
+                                                +${getItemLineTotal(ex).toFixed(2)}
+                                              </span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                                {unlinkedExtras.length > 0 && (
+                                  <div className="pt-1.5 border-t border-dashed border-border space-y-0.5">
+                                    {unlinkedExtras.map((ex, eIdx) => (
+                                      <div
+                                        key={ex.cartId || `uex-${eIdx}`}
+                                        className="flex justify-between gap-2 text-[11px] text-foreground"
+                                      >
+                                        <span>
+                                          + {ex.qty}×{" "}
+                                          {ex.name || ex.productName || "Extra"}
+                                        </span>
+                                        <span className="font-mono text-muted-foreground shrink-0">
+                                          +${getItemLineTotal(ex).toFixed(2)}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        }
+                        const item = entry.item;
+                        const idx = entry.idx ?? entryIdx;
+                        return (
+                          <div key={item.cartId || idx} className="py-1.5 flex justify-between items-start gap-2">
+                            <div>
+                              <span className="font-medium text-foreground">
+                                {item.qty}x {item.name}
                               </span>
-                            )}
+                              {item.size && item.size !== "Standard" && (
+                                <span className="text-muted-foreground ml-1">({item.size})</span>
+                              )}
+                              {item.preparationStyle && (
+                                <span className="text-muted-foreground block text-[11px]">
+                                  Style: {item.preparationStyle}
+                                </span>
+                              )}
+                            </div>
+                            <span className="font-mono text-foreground">
+                              ${getItemLineTotal(item).toFixed(2)}
+                            </span>
                           </div>
-                          <span className="font-mono text-foreground">
-                            ${getItemLineTotal(item).toFixed(2)}
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ) : ticketItems.length > 0 ? (
-                    <div className="divide-y divide-border max-h-48 overflow-y-auto pr-1">
-                      {ticketItems.map((item, idx) => (
-                        <div key={idx} className="py-1.5 flex justify-between items-start gap-2">
-                          <span className="font-medium text-foreground">
-                            {item.qty || 1}x {item.name}
-                          </span>
-                        </div>
-                      ))}
+                    <div className="divide-y divide-border max-h-64 overflow-y-auto pr-1">
+                      {groupOrderItemsForDisplay(ticketItems).map((entry, entryIdx) => {
+                        if (entry.type === "group") {
+                          const mainSectionIds = new Set(
+                            entry.mainItems
+                              .map((m) => m.groupSectionId)
+                              .filter(Boolean),
+                          );
+                          const extrasBySection = new Map();
+                          const unlinkedExtras = [];
+                          for (const ex of entry.extraItems) {
+                            const secId = ex.groupSectionId;
+                            if (secId && mainSectionIds.has(secId)) {
+                              if (!extrasBySection.has(secId))
+                                extrasBySection.set(secId, []);
+                              extrasBySection.get(secId).push(ex);
+                            } else {
+                              unlinkedExtras.push(ex);
+                            }
+                          }
+                          return (
+                            <div key={entry.key || `tgrp-${entryIdx}`} className="py-2 space-y-1.5">
+                              <div className="font-semibold text-foreground">
+                                {entry.displayCode ? `${entry.displayCode} ` : ""}
+                                {entry.displayName}
+                              </div>
+                              <div className="pl-2.5 space-y-2 border-l-2 border-border">
+                                {entry.mainItems.map((it, mIdx) => {
+                                  const modLines = getReceiptModifierLines(it, {
+                                    includeSubOptions: true,
+                                    includeDressingOptions: true,
+                                  });
+                                  const linked = it.groupSectionId
+                                    ? extrasBySection.get(it.groupSectionId) || []
+                                    : [];
+                                  return (
+                                    <div
+                                      key={it.cartId || `tm-${mIdx}`}
+                                      className={
+                                        mIdx > 0
+                                          ? "pt-1.5 border-t border-dashed border-border"
+                                          : ""
+                                      }
+                                    >
+                                      <div className="font-medium text-foreground">
+                                        {it.qty || 1}×{" "}
+                                        {it.size && it.size !== "Standard"
+                                          ? it.size
+                                          : it.name || it.productName || "Item"}
+                                      </div>
+                                      {modLines.length > 0 && (
+                                        <div className="pl-2 mt-0.5 space-y-0.5 text-[11px] text-muted-foreground">
+                                          {modLines.map((line, lIdx) => (
+                                            <div key={`${line.kind}-${lIdx}`}>
+                                              {line.text}
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+                                      {linked.length > 0 && (
+                                        <div className="pl-2 mt-1 space-y-0.5">
+                                          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                                            Addons:
+                                          </div>
+                                          {linked.map((ex, exIdx) => (
+                                            <div
+                                              key={ex.cartId || `tlex-${exIdx}`}
+                                              className="text-[11px] text-foreground"
+                                            >
+                                              + {ex.qty || 1}×{" "}
+                                              {ex.name || ex.productName || "Extra"}
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                                {unlinkedExtras.length > 0 && (
+                                  <div className="pt-1.5 border-t border-dashed border-border space-y-0.5">
+                                    {unlinkedExtras.map((ex, eIdx) => (
+                                      <div
+                                        key={ex.cartId || `tuex-${eIdx}`}
+                                        className="text-[11px] text-foreground"
+                                      >
+                                        + {ex.qty || 1}×{" "}
+                                        {ex.name || ex.productName || "Extra"}
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        }
+                        const item = entry.item;
+                        const idx = entry.idx ?? entryIdx;
+                        return (
+                          <div key={item.cartId || idx} className="py-1.5 flex justify-between items-start gap-2">
+                            <span className="font-medium text-foreground">
+                              {item.qty || 1}x {item.name}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : (
                     <div className="text-muted-foreground italic">No item list stored.</div>

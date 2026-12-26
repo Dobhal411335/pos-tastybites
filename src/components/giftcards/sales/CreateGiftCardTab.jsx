@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Trash2,
@@ -31,6 +31,9 @@ import { employeeFetch } from "@/lib/employeeFetch";
 
 export default function CreateGiftCardTab() {
   const router = useRouter();
+  const formRef = useRef(null);
+  const nameInputRef = useRef(null);
+  const pendingScrollToFormRef = useRef(false);
   const [giftcards, setGiftcards] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -155,7 +158,23 @@ export default function CreateGiftCardTab() {
     setValidFrom(g.validFrom ? new Date(g.validFrom) : undefined);
     setValidUntil(g.validUntil ? new Date(g.validUntil) : undefined);
     setStickerCount(g.count || 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    pendingScrollToFormRef.current = true;
+    setTimeout(() => {
+      if (formRef.current) {
+        formRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      // Also scroll any scrollable ancestor container to top
+      let parent = formRef.current?.parentElement;
+      while (parent) {
+        const style = window.getComputedStyle(parent);
+        if (/(auto|scroll)/.test(style.overflowY) && parent.scrollTop > 0) {
+          parent.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        parent = parent.parentElement;
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      nameInputRef.current?.focus({ preventScroll: true });
+    }, 100);
   };
 
   const handleToggleStatus = async (id, currentStatus) => {
@@ -201,7 +220,7 @@ export default function CreateGiftCardTab() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleGenerate} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <form ref={formRef} onSubmit={handleGenerate} className="grid grid-cols-1 gap-6 lg:grid-cols-12 scroll-mt-4">
         <div className="lg:col-span-8">
           <Card className="overflow-hidden border-border bg-surface shadow-sm">
             <CardHeader className="border-b border-border bg-surface-muted/60 pb-4">
@@ -215,11 +234,12 @@ export default function CreateGiftCardTab() {
             <CardContent className="space-y-5 p-6">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-foreground">
-                  Gift Card Name <span className="text-destructive">*</span>
+                  Gift Card Name <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <Gift className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
+                    ref={nameInputRef}
                     type="text"
                     placeholder="e.g. Welcome Gift"
                     value={giftcardName}
@@ -278,7 +298,7 @@ export default function CreateGiftCardTab() {
             <CardContent className="space-y-3 p-6">
               <label className="flex justify-between text-sm font-semibold text-foreground">
                 <span>{editingId ? "Total Cards" : "Number to Generate"}</span>
-                <span className="font-bold text-primary">{stickerCount}</span>
+                <span className="font-bold text-foreground">{stickerCount}</span>
               </label>
               <input
                 type="range"
@@ -286,7 +306,7 @@ export default function CreateGiftCardTab() {
                 max="100"
                 value={stickerCount}
                 onChange={(e) => setStickerCount(parseInt(e.target.value, 10))}
-                className="w-full accent-primary"
+                className="w-full text-primary"
               />
             </CardContent>
           </Card>
@@ -367,7 +387,7 @@ export default function CreateGiftCardTab() {
                       <TableCell className="px-6 py-3.5">
                         <div className="flex flex-col">
                           <span className="flex items-center gap-2 font-mono text-sm font-bold text-foreground">
-                            <Gift className="h-4 w-4 text-primary" />
+                            <Gift className="h-4 w-4 text-foreground" />
                             {g.name || "Gift Card Batch"}
                           </span>
                           <span className="text-xs text-muted-foreground">
@@ -376,7 +396,7 @@ export default function CreateGiftCardTab() {
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-3.5 text-center text-sm font-bold text-primary">
+                      <TableCell className="px-6 py-3.5 text-center text-sm font-bold text-foreground">
                         ${Number(g.value || 0).toFixed(2)}
                       </TableCell>
                       <TableCell className="px-6 py-3.5 text-center">
@@ -423,7 +443,7 @@ export default function CreateGiftCardTab() {
                         </button>
                       </TableCell>
                       <TableCell className="px-6 py-3.5 text-center">
-                        <DropdownMenu>
+                        <DropdownMenu modal={false}>
                           <DropdownMenuTrigger asChild>
                             <Button
                               variant="ghost"
@@ -433,15 +453,24 @@ export default function CreateGiftCardTab() {
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-40 bg-surface">
+                          <DropdownMenuContent
+                            align="end"
+                            className="w-40 bg-surface"
+                            onCloseAutoFocus={(e) => {
+                              if (pendingScrollToFormRef.current) {
+                                e.preventDefault();
+                                pendingScrollToFormRef.current = false;
+                              }
+                            }}
+                          >
                             <DropdownMenuItem
-                              className="cursor-pointer font-medium text-secondary focus:bg-secondary focus:text-secondary-foreground"
+                              className="cursor-pointer font-medium text-foreground focus:bg-secondary focus:text-secondary-foreground"
                               onClick={() => handleEditClick(g)}
                             >
                               <Edit className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                              className="cursor-pointer font-medium text-destructive focus:bg-destructive focus:text-destructive-foreground"
+                              className="cursor-pointer font-medium text-foreground focus:bg-destructive focus:text-destructive-foreground"
                               onClick={() => {
                                 setDeleteId(g._id);
                                 setIsDeleteDialogOpen(true);

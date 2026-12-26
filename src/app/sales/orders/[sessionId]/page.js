@@ -32,6 +32,7 @@ import {
   Sandwich,
   ShoppingCart,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Check,
   SlidersHorizontal,
@@ -359,6 +360,7 @@ function buildCartFromOrderItems(items = []) {
       noteAdd: String(item.noteAdd || "").trim(),
       notes: String(item.notes || "").trim(),
       cartId: item.cartId || `r-${Date.now()}-${idx}`,
+      groupSectionId: item.groupSectionId || null,
       seatNumber: normalizeCartSeatNumber(item.seatNumber),
     };
   });
@@ -562,9 +564,14 @@ function OrderPageContent() {
   const [gridCols, setGridCols] = useState(4); // 2 | 3 | 4
   const [hideProductImages, setHideProductImages] = useState(false);
   const [hideOptionPrices, setHideOptionPrices] = useState(false);
+  const [hideOptionQty, setHideOptionQty] = useState(false);
+  const [savingHideOptionQty, setSavingHideOptionQty] = useState(false);
+  const [draftCustomizations, setDraftCustomizations] = useState([]);
+  const [activeDraftId, setActiveDraftId] = useState(null);
   const [heads, setHeads] = useState([{ _id: "all", name: "All" }]);
   const [productHeads, setProductHeads] = useState([]);
   const [activeHead, setActiveHead] = useState("All");
+  const [selectedHeadCategoryId, setSelectedHeadCategoryId] = useState(null);
   const [offers, setOffers] = useState([]);
   const [activeDayDiscounts, setActiveDayDiscounts] = useState([]);
   const [dayDiscountContext, setDayDiscountContext] = useState(() =>
@@ -806,11 +813,24 @@ function OrderPageContent() {
           );
         }
         if (headJson.success) {
-          const menuHeads = (headJson.data || []).filter(
-            (h) =>
-              String(h.name).toLowerCase() !== "offer" &&
-              String(h.status || "Active") !== "Inactive",
-          );
+          const menuHeads = (headJson.data || [])
+            .filter(
+              (h) =>
+                String(h.name).toLowerCase() !== "offer" &&
+                String(h.status || "Active") !== "Inactive",
+            )
+            .sort((a, b) => {
+              const orderA = Number(a?.displayOrder) || 0;
+              const orderB = Number(b?.displayOrder) || 0;
+              if (orderA > 0 && orderB > 0) return orderA - orderB;
+              if (orderA > 0) return -1;
+              if (orderB > 0) return 1;
+              return String(a?.name || "").localeCompare(
+                String(b?.name || ""),
+                undefined,
+                { numeric: true, sensitivity: "base" },
+              );
+            });
           setHeads([
             { _id: "all", name: "All" },
             ...menuHeads,
@@ -1146,28 +1166,11 @@ function OrderPageContent() {
     };
   }, [socket, fetchOrderOnly]);
 
-  const filteredProducts = menuItems
-    .filter((p) => {
-      if (activeHead === "Offer") return false;
-      let matchesHead = true;
-      if (useHeadsFilter && activeHead !== "All") {
-        const ph = productHeads.find((h) => h.head?.name === activeHead);
-        if (ph) {
-          matchesHead = ph.categories.some((c) => c.products.includes(p._id));
-        } else {
-          matchesHead = false;
-        }
-      }
-      const matchesCat = useCategoryFilter
-        ? activeCategory === "All" ||
-        (p.category && p.category.name === activeCategory)
-        : true;
-      const matchesSearch = p.name
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase());
-      return matchesHead && matchesCat && matchesSearch;
-    })
-    .sort((a, b) => {
+  const hasSearchQuery = searchQuery.trim().length > 0;
+  const searchLower = searchQuery.trim().toLowerCase();
+
+  const sortMenuProducts = (items) =>
+    [...items].sort((a, b) => {
       if (productSortOrder === "asc") {
         return String(a.name || "").localeCompare(String(b.name || ""), undefined, {
           numeric: true,
@@ -1194,6 +1197,32 @@ function OrderPageContent() {
       if (orderB > 0) return 1;
       return 0;
     });
+
+  const filteredProducts = sortMenuProducts(
+    menuItems.filter((p) => {
+      if (hasSearchQuery) {
+        return (
+          p.name?.toLowerCase().includes(searchLower) ||
+          p.productCode?.toLowerCase().includes(searchLower)
+        );
+      }
+      if (activeHead === "Offer") return false;
+      let matchesHead = true;
+      if (useHeadsFilter && activeHead !== "All") {
+        const ph = productHeads.find((h) => h.head?.name === activeHead);
+        if (ph) {
+          matchesHead = ph.categories.some((c) => c.products.includes(p._id));
+        } else {
+          matchesHead = false;
+        }
+      }
+      const matchesCat = useCategoryFilter
+        ? activeCategory === "All" ||
+          (p.category && p.category.name === activeCategory)
+        : true;
+      return matchesHead && matchesCat;
+    }),
+  );
 
   const filteredOffers = offers.filter((offer) => {
     if (!isOfferActive(offer)) return false;
@@ -1296,6 +1325,23 @@ function OrderPageContent() {
     setSelectedVariantDressings({});
     setSelectedProductDressings({});
     setSelectedCustomData({});
+    setDraftCustomizations([]);
+    setActiveDraftId(null);
+  };
+
+  const resetModalSelectionsOnly = () => {
+    const styles = (selectedProduct?.preparationStyles || []).filter(Boolean);
+    setSelectedPreparationStyle(styles.length === 1 ? styles[0] : "");
+    setVariantQtyBySize({});
+    setAddonQtyById({});
+    setSelectedProductChoices({});
+    setSelectedProductSubOptions({});
+    setSelectedVariantChoices({});
+    setSelectedVariantSubOptions({});
+    setSelectedVariantDressings({});
+    setSelectedProductDressings({});
+    setSelectedCustomData({});
+    setActiveDraftId(null);
   };
 
   const handleOpenOptions = (item) => {
@@ -1888,12 +1934,43 @@ function OrderPageContent() {
 
   const setVariantQty = (variantKey, qty) => {
     const next = Math.max(0, Math.floor(Number(qty) || 0));
+    const maxV = Number(selectedProduct?.maxVariants) || 0;
     setVariantQtyBySize((prev) => {
       const copy = { ...prev };
-      if (next <= 0) delete copy[variantKey];
-      else copy[variantKey] = next;
+      if (next <= 0) {
+        delete copy[variantKey];
+        return copy;
+      }
+      if (hideOptionQty && maxV === 1) {
+        return { [variantKey]: 1 };
+      }
+      if (
+        hideOptionQty &&
+        maxV > 1 &&
+        !copy[variantKey] &&
+        Object.values(copy).filter((v) => v > 0).length >= maxV
+      ) {
+        toast.error(`You can select up to ${maxV} variants.`);
+        return prev;
+      }
+      copy[variantKey] = hideOptionQty ? 1 : next;
       return copy;
     });
+  };
+
+  const toggleHideQtyVariant = (variantKey) => {
+    const current = Number(variantQtyBySize[variantKey]) || 0;
+    if (current > 0) {
+      setVariantQty(variantKey, 0);
+    } else {
+      setVariantQty(variantKey, 1);
+    }
+  };
+
+  const toggleHideQtyAddon = (addon) => {
+    const addonKey = getAddonKey(addon);
+    const current = Number(addonQtyById[addonKey]?.qty) || 0;
+    setAddonQty(addon, current > 0 ? 0 : 1);
   };
 
   const setAddonQty = (addon, qty) => {
@@ -2250,88 +2327,160 @@ function OrderPageContent() {
           </div>
         </div>
 
-        {/* Variant / Size rows */}
-        {mainItems.length > 0 && (
-          <div className="mt-2 space-y-2">
-            {mainItems.map((it, mIdx) => {
-              const rowKey = it.cartId || `${it.id}-main-${mIdx}`;
-              const rowTotal = getItemLineTotal(it);
-              const visibleModifier = getVisibleCartModifier(it);
-              const label =
-                visibleModifier ||
-                (it.size && it.size !== "Standard" ? `Size: ${it.size}` : "Standard");
-              return (
-                <div
-                  key={rowKey}
-                  className="rounded-md bg-surface-muted border border-border px-2.5 py-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[12px] font-semibold text-foreground leading-snug min-w-0">
-                      {label}
-                      {Number(it.qty) > 1 ? (
-                        <span className="ml-1.5 text-[11px] font-bold text-foreground">
-                          ×{it.qty}
-                        </span>
-                      ) : null}
-                    </p>
-                    <span className="shrink-0 text-[11px] font-bold text-foreground tabular-nums">
-                      ${rowTotal.toFixed(2)}
-                    </span>
-                  </div>
-                  {renderSelectionsForLine(it)}
-                  <div className="mt-2 flex items-center justify-end gap-2">
-                    {canEditCartItem(it) && (
-                      <button
-                        type="button"
-                        onClick={() => handleEditCartItem(it)}
-                        className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200"
-                        title="Edit this option"
-                        aria-label={`Edit ${it.name} ${it.size || ""}`}
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => removeFromCart(it.cartId || it.id)}
-                      className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-destructive-soft text-destructive hover:bg-destructive-soft border border-destructive/35"
-                      title="Remove this option"
-                      aria-label={`Remove ${it.name} ${it.size || ""}`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                    <div className="flex items-center gap-1.5 bg-surface border border-border rounded-md px-1 py-0.5">
-                      <button
-                        type="button"
-                        onClick={() => updateQty(it.cartId || it.id, -1)}
-                        className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
-                        aria-label={`Decrease ${it.name} ${it.size || ""}`}
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="font-bold text-xs w-5 text-center text-foreground tabular-nums">
-                        {it.qty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateQty(it.cartId || it.id, 1)}
-                        className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
-                        aria-label={`Increase ${it.name} ${it.size || ""}`}
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {/* Variant / Size rows (with linked addons rendered inside each sub-section) */}
+        {(() => {
+          const extrasBySection = new Map();
+          const unlinkedExtras = [];
+          const mainSectionIds = new Set(
+            mainItems.map((m) => m.groupSectionId).filter(Boolean),
+          );
+          for (const ex of extraItems) {
+            const secId = ex.groupSectionId;
+            if (secId && mainSectionIds.has(secId)) {
+              if (!extrasBySection.has(secId)) extrasBySection.set(secId, []);
+              extrasBySection.get(secId).push(ex);
+            } else {
+              unlinkedExtras.push(ex);
+            }
+          }
 
-        {/* Addons / Extras rows */}
-        {extraItems.length > 0 && (
-          <div className="mt-2 pt-2 border-t border-dashed border-border space-y-1.5">
-            {extraItems.map((it, eIdx) => {
+          return (
+            <>
+              {mainItems.length > 0 && (
+                <div className="mt-2 space-y-2">
+                  {mainItems.map((it, mIdx) => {
+                    const rowKey = it.cartId || `${it.id}-main-${mIdx}`;
+                    const linkedExtras = it.groupSectionId
+                      ? extrasBySection.get(it.groupSectionId) || []
+                      : [];
+                    const linkedExtrasTotal = linkedExtras.reduce(
+                      (sum, ex) => sum + getItemLineTotal(ex),
+                      0,
+                    );
+                    const rowTotal = getItemLineTotal(it) + linkedExtrasTotal;
+                    const visibleModifier = getVisibleCartModifier(it);
+                    const label =
+                      visibleModifier ||
+                      (it.size && it.size !== "Standard"
+                        ? `Size: ${it.size}`
+                        : "Standard");
+                    return (
+                      <div
+                        key={rowKey}
+                        className="rounded-md bg-surface-muted border border-border px-2.5 py-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-[12px] font-semibold text-foreground leading-snug min-w-0">
+                            {label}
+                            {Number(it.qty) > 1 ? (
+                              <span className="ml-1.5 text-[11px] font-bold text-foreground">
+                                ×{it.qty}
+                              </span>
+                            ) : null}
+                          </p>
+                          <span className="shrink-0 text-[11px] font-bold text-foreground tabular-nums">
+                            ${rowTotal.toFixed(2)}
+                          </span>
+                        </div>
+                        {renderSelectionsForLine(it)}
+                        {linkedExtras.length > 0 && (
+                          <div className="mt-1.5 space-y-1 border-t border-dashed border-border pt-1.5">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                              Addons
+                            </p>
+                            {linkedExtras.map((ex, exIdx) => {
+                              const exTotal = getItemLineTotal(ex);
+                              return (
+                                <div
+                                  key={ex.cartId || `${rowKey}-ex-${exIdx}`}
+                                  className="flex items-center justify-between gap-2 text-[11px]"
+                                >
+                                  <span className="min-w-0 truncate font-semibold text-foreground">
+                                    + {ex.name}
+                                    {Number(ex.qty) > 1 ? ` ×${ex.qty}` : ""}{" "}
+                                    <span className="text-muted-foreground tabular-nums">
+                                      (+${exTotal.toFixed(2)})
+                                    </span>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      removeFromCart(ex.cartId || ex.id)
+                                    }
+                                    className="shrink-0 text-[10px] p-2 font-bold text-muted-foreground hover:text-destructive"
+                                    title={`Remove ${ex.name}`}
+                                    aria-label={`Remove ${ex.name}`}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <div className="mt-2 flex items-center justify-end gap-2">
+                          {canEditCartItem(it) && (
+                            <button
+                              type="button"
+                              onClick={() => handleEditCartItem(it)}
+                              className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200"
+                              title="Edit this option"
+                              aria-label={`Edit ${it.name} ${it.size || ""}`}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (linkedExtras.length > 0) {
+                                const ids = [
+                                  it.cartId || it.id,
+                                  ...linkedExtras.map((ex) => ex.cartId || ex.id),
+                                ];
+                                ids.forEach((id) => removeFromCart(id));
+                              } else {
+                                removeFromCart(it.cartId || it.id);
+                              }
+                            }}
+                            className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-destructive-soft text-destructive hover:bg-destructive-soft border border-destructive/35"
+                            title="Remove this option"
+                            aria-label={`Remove ${it.name} ${it.size || ""}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                          <div className="flex items-center gap-1.5 bg-surface border border-border rounded-md px-1 py-0.5">
+                            <button
+                              type="button"
+                              onClick={() => updateQty(it.cartId || it.id, -1)}
+                              className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
+                              aria-label={`Decrease ${it.name} ${it.size || ""}`}
+                            >
+                              <Minus className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="font-bold text-xs w-5 text-center text-foreground tabular-nums">
+                              {it.qty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateQty(it.cartId || it.id, 1)}
+                              className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
+                              aria-label={`Increase ${it.name} ${it.size || ""}`}
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Unlinked Addons / Extras rows (legacy or Hide Qty OFF) */}
+              {unlinkedExtras.length > 0 && (
+                <div className="mt-2 pt-2 border-t border-dashed border-border space-y-1.5">
+                  {unlinkedExtras.map((it, eIdx) => {
               const rowKey = it.cartId || `${it.id}-extra-${eIdx}`;
               const rowTotal = getItemLineTotal(it);
               const extraModifier = getVisibleCartModifier(it);
@@ -2409,6 +2558,9 @@ function OrderPageContent() {
             })}
           </div>
         )}
+            </>
+          );
+        })()}
 
         {/* Group Modified Request & Custom item */}
         <div className="mt-3 space-y-2">
@@ -3035,7 +3187,163 @@ function OrderPageContent() {
     addOfferToCart(offer);
   };
 
-  const addModifiedItemToCart = () => {
+  const appendNonMergedCartLines = (prev, incoming, seqRef) => {
+    const appended = incoming.map((line) => ({
+      ...line,
+      cartId: line.cartId || `c-${Date.now()}-${(seqRef.current += 1)}`,
+    }));
+    return [...prev, ...appended];
+  };
+
+  const buildDraftSnapshot = () => ({
+    variantQtyBySize: { ...variantQtyBySize },
+    addonQtyById: Object.fromEntries(
+      Object.entries(addonQtyById).map(([k, v]) => [
+        k,
+        {
+          ...v,
+          choicesByGroup: v?.choicesByGroup
+            ? JSON.parse(JSON.stringify(v.choicesByGroup))
+            : {},
+        },
+      ]),
+    ),
+    selectedPreparationStyle,
+    selectedVariantChoices: JSON.parse(JSON.stringify(selectedVariantChoices)),
+    selectedVariantSubOptions: JSON.parse(
+      JSON.stringify(selectedVariantSubOptions),
+    ),
+    selectedVariantDressings: JSON.parse(
+      JSON.stringify(selectedVariantDressings),
+    ),
+    selectedProductChoices: JSON.parse(JSON.stringify(selectedProductChoices)),
+    selectedProductSubOptions: JSON.parse(
+      JSON.stringify(selectedProductSubOptions),
+    ),
+    selectedProductDressings: JSON.parse(
+      JSON.stringify(selectedProductDressings),
+    ),
+    selectedCustomData: { ...selectedCustomData },
+  });
+
+  const hasCurrentModalSelection = () => {
+    const hasVariants =
+      Array.isArray(selectedProduct?.variants) &&
+      selectedProduct.variants.length > 0;
+    const vCount = Object.values(variantQtyBySize).filter((q) => q > 0).length;
+    const aCount = Object.values(addonQtyById).filter(
+      (e) => e?.qty > 0 && e?.addon,
+    ).length;
+    if (hasVariants) return vCount > 0 || aCount > 0;
+    return true;
+  };
+
+  const summarizeDraftLines = (lines) => {
+    const main = lines.filter((l) => l.size !== "Extra");
+    const extras = lines.filter((l) => l.size === "Extra");
+    const title = main.length
+      ? main.map((l) => l.size || "Standard").join(", ")
+      : extras.map((l) => `+ ${l.name}`).join(", ") || "Custom";
+
+    const groups = [];
+    const addToGroup = (label, values) => {
+      const clean = values.filter(Boolean);
+      if (!clean.length) return;
+      const existing = groups.find(
+        (g) => g.label.toLowerCase() === label.toLowerCase(),
+      );
+      if (existing) {
+        const seen = new Set(existing.items);
+        clean.forEach((v) => {
+          if (!seen.has(v)) {
+            existing.items.push(v);
+            seen.add(v);
+          }
+        });
+      } else {
+        groups.push({ label, items: [...new Set(clean)] });
+      }
+    };
+
+    for (const l of main) {
+      if (l.preparationStyle) {
+        addToGroup("Style", [l.preparationStyle]);
+      }
+      for (const cg of l.choiceSelections || []) {
+        const sub = (cg.subChoices || [])
+          .map((s) =>
+            s?.subOption ? `${s.name} (${s.subOption})` : s?.name || "",
+          )
+          .filter(Boolean);
+        addToGroup(cg.name || "Choice", sub);
+      }
+      for (const dg of l.dressingSelections || []) {
+        const opts = (dg.options || [])
+          .map((o) =>
+            o?.subOptions?.length
+              ? `${o.name} (${o.subOptions.join(", ")})`
+              : o?.name || "",
+          )
+          .filter(Boolean);
+        addToGroup(dg.name || "Options", opts);
+      }
+      for (const cd of l.customDataSelections || []) {
+        if (cd.subChoices?.length) {
+          addToGroup(cd.name || "Custom", cd.subChoices);
+        }
+      }
+    }
+    if (extras.length > 0) {
+      addToGroup(
+        "Addons",
+        extras.map((e) => e.name).filter(Boolean),
+      );
+    }
+
+    const total = lines.reduce((sum, l) => sum + getItemLineTotal(l), 0);
+    return {
+      title,
+      groups: groups.map((g) => ({ label: g.label, value: g.items.join(", ") })),
+      details: groups.map((g) => `${g.label}: ${g.items.join(", ")}`).join(" · "),
+      total,
+    };
+  };
+
+  const handleLoadDraftIntoModal = (draft) => {
+    const s = draft.snapshot;
+    setActiveDraftId(draft.id);
+    setVariantQtyBySize({ ...(s.variantQtyBySize || {}) });
+    setAddonQtyById(JSON.parse(JSON.stringify(s.addonQtyById || {})));
+    setSelectedPreparationStyle(s.selectedPreparationStyle || "");
+    setSelectedVariantChoices(
+      JSON.parse(JSON.stringify(s.selectedVariantChoices || {})),
+    );
+    setSelectedVariantSubOptions(
+      JSON.parse(JSON.stringify(s.selectedVariantSubOptions || {})),
+    );
+    setSelectedVariantDressings(
+      JSON.parse(JSON.stringify(s.selectedVariantDressings || {})),
+    );
+    setSelectedProductChoices(
+      JSON.parse(JSON.stringify(s.selectedProductChoices || {})),
+    );
+    setSelectedProductSubOptions(
+      JSON.parse(JSON.stringify(s.selectedProductSubOptions || {})),
+    );
+    setSelectedProductDressings(
+      JSON.parse(JSON.stringify(s.selectedProductDressings || {})),
+    );
+    setSelectedCustomData({ ...(s.selectedCustomData || {}) });
+  };
+
+  const handleRemoveDraftCustomization = (draftId) => {
+    setDraftCustomizations((prev) => prev.filter((d) => d.id !== draftId));
+    if (activeDraftId === draftId) {
+      resetModalSelectionsOnly();
+    }
+  };
+
+  const addModifiedItemToCart = ({ saveAsDraft = false } = {}) => {
     if (!selectedProduct) return;
 
     if (isOfferItem(selectedProduct)) {
@@ -3109,6 +3417,15 @@ function OrderPageContent() {
       variantEntries.length === 0 &&
       addonEntries.length === 0
     ) {
+      // If committing drafts with an empty active form, allow submitting saved drafts directly
+      if (!saveAsDraft && hideOptionQty && !editingCartItem && draftCustomizations.length > 0) {
+        const draftLines = draftCustomizations.flatMap((d) => d.lines);
+        const seatNumber = resolveLineSeatNumber();
+        const seatedLines = draftLines.map((line) => ({ ...line, seatNumber }));
+        setCart((prev) => appendNonMergedCartLines(prev, seatedLines, cartIdSeq));
+        closeOptionsModal();
+        return;
+      }
       toast.error("Select at least one variant");
       return;
     }
@@ -3427,6 +3744,41 @@ function OrderPageContent() {
       return;
     }
 
+    if (saveAsDraft && hideOptionQty && !editingCartItem) {
+      const snap = buildDraftSnapshot();
+      const draftId =
+        activeDraftId ||
+        `draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const sectionId = `sec-${draftId}`;
+      const taggedLines = newLines.map((line) => ({
+        ...line,
+        groupSectionId: sectionId,
+      }));
+      const summary = summarizeDraftLines(taggedLines);
+      const draftEntry = {
+        id: draftId,
+        snapshot: snap,
+        lines: taggedLines,
+        ...summary,
+      };
+      setDraftCustomizations((prev) => {
+        const idx = prev.findIndex((d) => d.id === draftId);
+        if (idx >= 0) {
+          const copy = [...prev];
+          copy[idx] = draftEntry;
+          return copy;
+        }
+        return [...prev, draftEntry];
+      });
+      toast.success(
+        activeDraftId
+          ? "Customized section updated"
+          : "Section added — customize next item",
+      );
+      resetModalSelectionsOnly();
+      return;
+    }
+
     if (editingCartItem) {
       const seatNumber =
         editingCartItem.seatNumber !== undefined
@@ -3470,7 +3822,7 @@ function OrderPageContent() {
           isSameCartLine(c, updatedPrimary),
         );
         let next;
-        if (matchIdx >= 0) {
+        if (matchIdx >= 0 && !hideOptionQty) {
           next = mergeCartLines(withoutEdited, [updatedPrimary], cartIdSeq);
         } else {
           const origIdx = prev.findIndex((c) => (c.cartId || c.id) === targetKey);
@@ -3479,7 +3831,9 @@ function OrderPageContent() {
           else next.push(updatedPrimary);
         }
         return extraLines.length > 0
-          ? mergeCartLines(next, extraLines, cartIdSeq)
+          ? hideOptionQty
+            ? appendNonMergedCartLines(next, extraLines, cartIdSeq)
+            : mergeCartLines(next, extraLines, cartIdSeq)
           : next;
       });
       toast.success(`${selectedProduct.name} updated`);
@@ -3488,6 +3842,38 @@ function OrderPageContent() {
     }
 
     const seatNumber = resolveLineSeatNumber();
+    if (hideOptionQty) {
+      const allLines = [];
+      let replacedActive = false;
+      const activeSectionId = activeDraftId
+        ? `sec-${activeDraftId}`
+        : `sec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const taggedNewLines = newLines.map((line) => ({
+        ...line,
+        groupSectionId: activeSectionId,
+      }));
+      for (const d of draftCustomizations) {
+        if (activeDraftId && d.id === activeDraftId) {
+          allLines.push(...taggedNewLines);
+          replacedActive = true;
+        } else {
+          const fallbackSecId = `sec-${d.id}`;
+          allLines.push(
+            ...d.lines.map((line) => ({
+              ...line,
+              groupSectionId: line.groupSectionId || fallbackSecId,
+            })),
+          );
+        }
+      }
+      if (!replacedActive) {
+        allLines.push(...taggedNewLines);
+      }
+      const seatedLines = allLines.map((line) => ({ ...line, seatNumber }));
+      setCart((prev) => appendNonMergedCartLines(prev, seatedLines, cartIdSeq));
+      closeOptionsModal();
+      return;
+    }
     const seatedLines = newLines.map((line) => ({ ...line, seatNumber }));
     setCart((prev) => mergeCartLines(prev, seatedLines, cartIdSeq));
     closeOptionsModal();
@@ -4635,6 +5021,57 @@ function OrderPageContent() {
     </button>
   );
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/sales/pos-settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !json?.success) return;
+        setHideOptionQty(Boolean(json.data?.hideOptionQty));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const canToggleHideOptionQty = [
+    "ADMIN",
+    "SUPER ADMIN",
+    "MANAGER",
+    "MASTER TERMINAL",
+    "MANAGER TERMINAL",
+  ].includes(String(currentUser?.role || "").trim().toUpperCase());
+
+  const handleToggleHideOptionQty = async () => {
+    if (!canToggleHideOptionQty || savingHideOptionQty) return;
+    const nextVal = !hideOptionQty;
+    setSavingHideOptionQty(true);
+    try {
+      const res = await fetch("/api/sales/pos-settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hideOptionQty: nextVal }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        const saved = Boolean(json.data?.hideOptionQty);
+        setHideOptionQty(saved);
+        toast.success(
+          saved
+            ? "Hide qty mode enabled for all staff"
+            : "Hide qty mode disabled for all staff",
+        );
+      } else {
+        toast.error(json.message || "Failed to update setting");
+      }
+    } catch {
+      toast.error("Failed to update setting");
+    } finally {
+      setSavingHideOptionQty(false);
+    }
+  };
+
   const renderLayoutControls = () => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -4741,6 +5178,35 @@ function OrderPageContent() {
             <Check className="ml-auto h-4 w-4" />
           ) : null}
         </DropdownMenuItem>
+
+        {canToggleHideOptionQty ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Option modal qty
+            </DropdownMenuLabel>
+            <DropdownMenuItem
+              disabled={savingHideOptionQty}
+              onClick={handleToggleHideOptionQty}
+              className={`font-semibold ${hideOptionQty
+                ? "border border-primary-border bg-primary text-primary-foreground focus:bg-primary-hover focus:text-primary-foreground"
+                : "text-foreground focus:bg-surface-muted focus:text-foreground"
+                }`}
+            >
+              {savingHideOptionQty ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : hideOptionQty ? (
+                <Eye className="h-4 w-4" />
+              ) : (
+                <EyeOff className="h-4 w-4" />
+              )}
+              {hideOptionQty ? "Show qty section" : "Hide qty section"}
+              {hideOptionQty ? (
+                <Check className="ml-auto h-4 w-4" />
+              ) : null}
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -4818,37 +5284,134 @@ function OrderPageContent() {
     });
   }, [todaySpecials, searchQuery]);
 
+  const activeHeadMapping = useMemo(() => {
+    if (
+      activeHead === "All" ||
+      activeHead === "Offer" ||
+      activeHead === DAY_DISCOUNT_HEAD ||
+      activeHead === TODAY_SPECIAL_HEAD
+    ) {
+      return null;
+    }
+    return productHeads.find((h) => h.head?.name === activeHead) || null;
+  }, [activeHead, productHeads, DAY_DISCOUNT_HEAD, TODAY_SPECIAL_HEAD]);
+
+  const activeHeadCategories = useMemo(() => {
+    if (!activeHeadMapping || !Array.isArray(activeHeadMapping.categories)) {
+      return [];
+    }
+    const menuById = new Map(menuItems.map((p) => [String(p._id), p]));
+    const result = [];
+    const seen = new Set();
+    for (const entry of activeHeadMapping.categories) {
+      const catObj = entry?.category;
+      if (!catObj) continue;
+      const catId = String(catObj._id || catObj);
+      const catName = catObj.name || "Category";
+      if (String(catObj.status || "Active") === "Inactive") continue;
+      const rawProductIds = Array.isArray(entry.products) ? entry.products : [];
+      const products = rawProductIds
+        .map((id) => menuById.get(String(id)))
+        .filter(Boolean);
+      if (products.length === 0) continue;
+      if (seen.has(catId)) {
+        const existing = result.find((r) => r.id === catId);
+        if (existing) {
+          const existingIds = new Set(existing.products.map((p) => String(p._id)));
+          for (const p of products) {
+            if (!existingIds.has(String(p._id))) {
+              existing.products.push(p);
+              existingIds.add(String(p._id));
+            }
+          }
+        }
+        continue;
+      }
+      seen.add(catId);
+      result.push({
+        id: catId,
+        name: catName,
+        products,
+      });
+    }
+    return result;
+  }, [activeHeadMapping, menuItems]);
+
+  const selectedHeadCategory = useMemo(() => {
+    if (!selectedHeadCategoryId) return null;
+    return (
+      activeHeadCategories.find(
+        (c) => String(c.id) === String(selectedHeadCategoryId),
+      ) || null
+    );
+  }, [activeHeadCategories, selectedHeadCategoryId]);
+
+  const orderedHeads = useMemo(() => {
+    const allHead = heads.find((h) => h._id === "all" || h.name === "All");
+    const offerHead = heads.find(
+      (h) => h._id === "offer" || String(h.name).toLowerCase() === "offer",
+    );
+    const middle = heads
+      .filter(
+        (h) =>
+          h._id !== "all" &&
+          h.name !== "All" &&
+          h._id !== "offer" &&
+          String(h.name).toLowerCase() !== "offer",
+      )
+      .sort((a, b) => {
+        const orderA = Number(a?.displayOrder) || 0;
+        const orderB = Number(b?.displayOrder) || 0;
+        if (orderA > 0 && orderB > 0) return orderA - orderB;
+        if (orderA > 0) return -1;
+        if (orderB > 0) return 1;
+        return String(a?.name || "").localeCompare(
+          String(b?.name || ""),
+          undefined,
+          { numeric: true, sensitivity: "base" },
+        );
+      });
+    return [
+      ...(allHead ? [allHead] : []),
+      ...middle,
+      ...(offerHead ? [offerHead] : []),
+    ];
+  }, [heads]);
+
   const renderHeadsChips = () => (
-    <div className="flex items-center gap-2 px-3 py-2.5 bg-surface border-b border-border shrink-0 overflow-x-auto custom-scrollbar">
-      {heads.map((head) => {
+    <div className="flex items-center gap-2.5 px-3 py-2 bg-surface border-b border-border shrink-0 overflow-x-auto custom-scrollbar">
+      {orderedHeads.map((head) => {
         const isActive = activeHead === head.name;
         const imageUrl = head.image?.url;
         return (
           <button
             key={head._id}
             type="button"
-            onClick={() => setActiveHead(head.name)}
-            className={`flex flex-col items-center justify-start h-[80px] min-w-[70px] rounded-lg transition-all border px-1.5 pt-1.5 pb-1 ${isActive
+            onClick={() => {
+              setActiveHead(head.name);
+              setSelectedHeadCategoryId(null);
+            }}
+            className={`relative flex flex-col items-center justify-start h-[90px] min-w-[20px] shrink-0 rounded-lg transition-all border px-2 pt-2 pb-1.5 ${isActive
               ? "border-primary-border shadow-sm ring-2 ring-primary bg-primary-soft text-foreground"
               : "border-border bg-surface-muted text-foreground hover:bg-surface-muted hover:border-border"
               }`}
           >
             {imageUrl ? (
-              <span className="relative block w-[64px] h-[40px] rounded-md overflow-hidden bg-surface-muted shrink-0">
+              <span className="relative block w-[68px] h-[44px] rounded-md overflow-hidden shrink-0">
                 <Image
                   src={imageUrl}
                   alt=""
                   fill
-                  sizes="64px"
-                  className="object-cover"
+                  sizes="68px"
+                  className="object-contain"
                 />
               </span>
             ) : (
-              <span className="flex items-center justify-center w-[64px] h-[40px] shrink-0">
+              <span className="flex items-center justify-center w-[68px] h-[44px] shrink-0">
                 {getHeadIcon(head.name)}
               </span>
             )}
-            <span className="mt-1 flex flex-1 items-center justify-center px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight line-clamp-2">
+            <span className="mt-1.5 flex w-full flex-1 items-center justify-center px-0.5 max-w-15 text-[10px] font-black uppercase tracking-wide text-center leading-tight line-clamp-2">
               {head.name}
             </span>
           </button>
@@ -4857,16 +5420,19 @@ function OrderPageContent() {
       {hasDayDiscountProducts ? (
         <button
           type="button"
-          onClick={() => setActiveHead(DAY_DISCOUNT_HEAD)}
-          className={`flex flex-col items-center justify-start h-[80px] shrink-0 min-w-[76px] rounded-lg transition-all border px-1.5 pt-1.5 pb-1 ${activeHead === DAY_DISCOUNT_HEAD
+          onClick={() => {
+            setActiveHead(DAY_DISCOUNT_HEAD);
+            setSelectedHeadCategoryId(null);
+          }}
+          className={`flex flex-col items-center justify-start h-[96px] shrink-0 min-w-[96px] rounded-lg transition-all border px-2 pt-2 pb-1.5 ${activeHead === DAY_DISCOUNT_HEAD
             ? "border-emerald-600 shadow-sm ring-2 ring-emerald-600 bg-emerald-50 text-emerald-800"
             : "border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300"
             }`}
         >
-          <span className="flex items-center justify-center w-[64px] h-[40px] shrink-0">
+          <span className="flex items-center justify-center w-[68px] h-[44px] shrink-0">
             <Percent className="w-5 h-5 text-emerald-700" />
           </span>
-          <span className="mt-1 flex flex-1 items-center justify-center px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight line-clamp-2">
+          <span className="mt-1.5 flex w-full flex-1 items-center justify-center px-0.5 text-[10.5px] font-black uppercase tracking-wide text-center leading-tight line-clamp-2">
             {dayDiscountContext?.weekday || "Today"}
           </span>
         </button>
@@ -4874,16 +5440,19 @@ function OrderPageContent() {
       {todaySpecials.length > 0 ? (
         <button
           type="button"
-          onClick={() => setActiveHead(TODAY_SPECIAL_HEAD)}
-          className={`flex flex-col items-center justify-start h-[80px] shrink-0 min-w-[76px] rounded-lg transition-all border px-1.5 pt-1.5 pb-1 ${activeHead === TODAY_SPECIAL_HEAD
+          onClick={() => {
+            setActiveHead(TODAY_SPECIAL_HEAD);
+            setSelectedHeadCategoryId(null);
+          }}
+          className={`flex flex-col items-center justify-start h-[96px] shrink-0 min-w-[96px] rounded-lg transition-all border px-2 pt-2 pb-1.5 ${activeHead === TODAY_SPECIAL_HEAD
             ? "border-rose-600 shadow-sm ring-2 ring-rose-600 bg-rose-50 text-rose-800"
             : "border-rose-200 bg-rose-50/60 text-rose-800 hover:bg-rose-100 hover:border-rose-300"
             }`}
         >
-          <span className="flex items-center justify-center w-[64px] h-[40px] shrink-0">
+          <span className="flex items-center justify-center w-[68px] h-[44px] shrink-0">
             <Sparkles className="w-5 h-5 text-rose-700" />
           </span>
-          <span className="mt-1 flex flex-1 items-center justify-center px-0.5 text-[10px] font-black uppercase tracking-wider text-center leading-tight line-clamp-2">
+          <span className="mt-1.5 flex w-full flex-1 items-center justify-center px-0.5 text-[10.5px] font-black uppercase tracking-wide text-center leading-tight line-clamp-2">
             Today Special
           </span>
         </button>
@@ -5105,7 +5674,43 @@ function OrderPageContent() {
     );
   };
 
+  const renderHeadCategoryCard = (cat) => {
+    const productCount = cat.products.length;
+    const theme = getTileTheme(cat.id || cat.name);
+    return (
+      <button
+        key={cat.id}
+        type="button"
+        onClick={() => setSelectedHeadCategoryId(cat.id)}
+        className={`group flex min-h-[88px] items-center justify-between gap-3 rounded-lg border-2 px-4 py-3 text-left shadow-sm transition-all ${theme.bg}`}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-extrabold text-foreground leading-snug line-clamp-2">
+            {cat.name}
+          </p>
+          <p className="mt-1 text-xs font-bold text-muted-foreground">
+            {productCount} {productCount === 1 ? "Product" : "Products"}
+          </p>
+        </div>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-foreground transition-transform group-hover:translate-x-0.5">
+          <ChevronRight className="h-4 w-4" />
+        </span>
+      </button>
+    );
+  };
+
   const renderMenuItems = () => {
+    // Global search: always search across all products regardless of active head or category
+    if (hasSearchQuery) {
+      if (filteredProducts.length === 0) {
+        return (
+          <p className="col-span-full text-sm text-muted-foreground text-center py-10">
+            No products found matching &ldquo;{searchQuery.trim()}&rdquo;.
+          </p>
+        );
+      }
+      return filteredProducts.map((product) => renderProductCard(product));
+    }
     if (activeHead === TODAY_SPECIAL_HEAD) {
       if (filteredTodaySpecials.length === 0) {
         return (
@@ -5137,6 +5742,50 @@ function OrderPageContent() {
         );
       }
       return filteredOffers.map((offer) => renderOfferCard(offer));
+    }
+    // Food head drilldown: show connected categories as cards first, then selected category's products
+    if (activeHead !== "All") {
+      if (!selectedHeadCategory) {
+        if (activeHeadCategories.length === 0) {
+          return (
+            <p className="col-span-full text-sm text-muted-foreground text-center py-10">
+              No categories linked to {activeHead}.
+            </p>
+          );
+        }
+        return activeHeadCategories.map((cat) => renderHeadCategoryCard(cat));
+      }
+      const categoryProducts = sortMenuProducts(selectedHeadCategory.products);
+      return (
+        <>
+          <div className="col-span-full flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setSelectedHeadCategoryId(null)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-muted px-3 py-1.5 text-xs font-extrabold text-foreground transition-colors hover:bg-surface"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to Categories</span>
+            </button>
+            <div className="flex min-w-0 items-center gap-2 text-right">
+              <span className="truncate text-sm font-extrabold text-foreground">
+                {selectedHeadCategory.name}
+              </span>
+              <span className="shrink-0 rounded-md border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
+                {categoryProducts.length}{" "}
+                {categoryProducts.length === 1 ? "Product" : "Products"}
+              </span>
+            </div>
+          </div>
+          {categoryProducts.length === 0 ? (
+            <p className="col-span-full text-sm text-muted-foreground text-center py-10">
+              No products found.
+            </p>
+          ) : (
+            categoryProducts.map((product) => renderProductCard(product))
+          )}
+        </>
+      );
     }
     if (filteredProducts.length === 0) {
       return (
@@ -5285,8 +5934,18 @@ function OrderPageContent() {
                 placeholder="Search menu items..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-3 h-10 bg-surface-muted border-border rounded-lg text-sm font-semibold focus-visible:ring-ring"
+                className="pl-9 pr-9 h-10 bg-surface-muted border-border rounded-lg text-sm font-semibold focus-visible:ring-ring"
               />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-surface hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              ) : null}
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -5834,7 +6493,7 @@ function OrderPageContent() {
                     value={guestCountryCode}
                     onValueChange={setGuestCountryCode}
                   >
-                    <SelectTrigger className="w-28 h-12 text-xs rounded-r-none border-r-0 border-border bg-surface-muted font-medium">
+                    <SelectTrigger className="w-35 h-12 text-xs rounded-r-none border-r-0 border-border bg-surface-muted font-medium">
                       <SelectValue placeholder="+1" />
                     </SelectTrigger>
                     <SelectContent className="bg-surface max-h-60">
@@ -6083,18 +6742,28 @@ function OrderPageContent() {
               sectionIds.filter((sectionId) => sectionId === "addons"),
             ].filter((column) => column.length > 0);
           const activeColumnCount = Math.max(1, sectionColumns.length);
+          const showDraftColumn =
+            hideOptionQty &&
+            !editingCartItem &&
+            !isOffer &&
+            draftCustomizations.length > 0;
+          const totalColumnCount = activeColumnCount + (showDraftColumn ? 1 : 0);
           const modalMaxWidthClass =
-            activeColumnCount === 1
+            totalColumnCount === 1
               ? "max-w-[560px]"
-              : activeColumnCount === 2
+              : totalColumnCount === 2
                 ? "max-w-[1040px]"
-                : "max-w-[1500px]";
+                : totalColumnCount === 3
+                  ? "max-w-[1500px]"
+                  : "max-w-[1720px]";
           const optionsGridClass =
-            activeColumnCount === 1
+            totalColumnCount === 1
               ? "grid h-full min-h-0 grid-cols-1 gap-3"
-              : activeColumnCount === 2
+              : totalColumnCount === 2
                 ? "grid h-full min-h-0 grid-cols-1 gap-3 md:grid-cols-2"
-                : "grid h-full min-h-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3";
+                : totalColumnCount === 3
+                  ? "grid h-full min-h-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
+                  : "grid h-full min-h-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4";
           const accordionItemClass =
             "min-w-0 overflow-hidden rounded border border-border bg-surface shadow-none";
           const accordionTriggerClass =
@@ -6336,7 +7005,22 @@ function OrderPageContent() {
                                     <AccordionTrigger
                                       className={accordionTriggerClass}
                                     >
-                                      Variants
+                                      <span className="flex items-center gap-2">
+                                        <span>Variants</span>
+                                        {hideOptionQty &&
+                                        Number(selectedProduct.maxVariants) >
+                                          0 ? (
+                                          <span className="rounded-full bg-surface-muted border border-border px-2 py-0.5 text-[10px] font-bold text-foreground">
+                                            Max {selectedProduct.maxVariants} (
+                                            {
+                                              Object.values(
+                                                variantQtyBySize,
+                                              ).filter((q) => q > 0).length
+                                            }
+                                            /{selectedProduct.maxVariants})
+                                          </span>
+                                        ) : null}
+                                      </span>
                                     </AccordionTrigger>
                                     <AccordionContent
                                       className={accordionContentClass}
@@ -6352,9 +7036,11 @@ function OrderPageContent() {
                                               <div className="flex-1 min-w-0">
                                                 Option
                                               </div>
-                                              <div className="w-20 text-center">
-                                                Qty
-                                              </div>
+                                              {!hideOptionQty && (
+                                                <div className="w-20 text-center">
+                                                  Qty
+                                                </div>
+                                              )}
                                               {!hideOptionPrices && (
                                                 <div className="w-14 text-center">
                                                   Base
@@ -6414,7 +7100,53 @@ function OrderPageContent() {
                                                         : "border-border"
                                                         }`}
                                                     >
-                                                      <div className="flex min-w-0 items-center gap-1 overflow-hidden">
+                                                      <div
+                                                        onClick={
+                                                          hideOptionQty
+                                                            ? () =>
+                                                                toggleHideQtyVariant(
+                                                                  variantKey,
+                                                                )
+                                                            : undefined
+                                                        }
+                                                        role={
+                                                          hideOptionQty
+                                                            ? "button"
+                                                            : undefined
+                                                        }
+                                                        tabIndex={
+                                                          hideOptionQty
+                                                            ? 0
+                                                            : undefined
+                                                        }
+                                                        onKeyDown={
+                                                          hideOptionQty
+                                                            ? (e) => {
+                                                                if (
+                                                                  e.key ===
+                                                                    "Enter" ||
+                                                                  e.key === " "
+                                                                ) {
+                                                                  e.preventDefault();
+                                                                  toggleHideQtyVariant(
+                                                                    variantKey,
+                                                                  );
+                                                                }
+                                                              }
+                                                            : undefined
+                                                        }
+                                                        className={`flex min-w-0 items-center gap-1 overflow-hidden ${hideOptionQty ? "cursor-pointer select-none" : ""}`}
+                                                      >
+                                                        {hideOptionQty && (
+                                                          <span
+                                                            className={`mr-1.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors ${isChecked
+                                                              ? "border-zinc-900 bg-zinc-900 text-white"
+                                                              : "border-zinc-400 bg-white text-transparent"
+                                                              }`}
+                                                          >
+                                                            <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                                          </span>
+                                                        )}
                                                         <div
                                                           className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-foreground" : "text-foreground"}`}
                                                         >
@@ -6422,37 +7154,39 @@ function OrderPageContent() {
                                                             {v.size}
                                                           </span>
                                                         </div>
-                                                        <div className="w-20 shrink-0 flex items-center justify-center gap-1">
-                                                          <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                              setVariantQty(
-                                                                variantKey,
-                                                                qty - 1,
-                                                              )
-                                                            }
-                                                            className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
-                                                            aria-label={`Decrease ${v.size}`}
-                                                          >
-                                                            <Minus className="w-3.5 h-3.5" />
-                                                          </button>
-                                                          <span className="w-5 text-center font-bold text-sm text-foreground">
-                                                            {qty}
-                                                          </span>
-                                                          <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                              setVariantQty(
-                                                                variantKey,
-                                                                qty + 1,
-                                                              )
-                                                            }
-                                                            className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
-                                                            aria-label={`Increase ${v.size}`}
-                                                          >
-                                                            <Plus className="w-3.5 h-3.5" />
-                                                          </button>
-                                                        </div>
+                                                        {!hideOptionQty && (
+                                                          <div className="w-20 shrink-0 flex items-center justify-center gap-1">
+                                                            <button
+                                                              type="button"
+                                                              onClick={() =>
+                                                                setVariantQty(
+                                                                  variantKey,
+                                                                  qty - 1,
+                                                                )
+                                                              }
+                                                              className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
+                                                              aria-label={`Decrease ${v.size}`}
+                                                            >
+                                                              <Minus className="w-3.5 h-3.5" />
+                                                            </button>
+                                                            <span className="w-5 text-center font-bold text-sm text-foreground">
+                                                              {qty}
+                                                            </span>
+                                                            <button
+                                                              type="button"
+                                                              onClick={() =>
+                                                                setVariantQty(
+                                                                  variantKey,
+                                                                  qty + 1,
+                                                                )
+                                                              }
+                                                              className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
+                                                              aria-label={`Increase ${v.size}`}
+                                                            >
+                                                              <Plus className="w-3.5 h-3.5" />
+                                                            </button>
+                                                          </div>
+                                                        )}
                                                         {!hideOptionPrices && (
                                                           <div className="w-15 text-center font-bold text-[12px] text-foreground">
                                                             <div>${discountedPrice.toFixed(2)}</div>
@@ -7141,9 +7875,11 @@ function OrderPageContent() {
                                         <div className="flex-1 min-w-0">
                                           Option
                                         </div>
-                                        <div className="w-20 shrink-0 text-center">
-                                          Qty
-                                        </div>
+                                        {!hideOptionQty && (
+                                          <div className="w-20 shrink-0 text-center">
+                                            Qty
+                                          </div>
+                                        )}
                                         {!hideOptionPrices && (
                                           <div className="w-14 shrink-0 text-center">
                                             Base
@@ -7187,7 +7923,50 @@ function OrderPageContent() {
                                                 : "border-border"
                                                 }`}
                                             >
-                                              <div className="flex items-center p-3">
+                                              <div
+                                                onClick={
+                                                  hideOptionQty
+                                                    ? () =>
+                                                        toggleHideQtyAddon(
+                                                          addon,
+                                                        )
+                                                    : undefined
+                                                }
+                                                role={
+                                                  hideOptionQty
+                                                    ? "button"
+                                                    : undefined
+                                                }
+                                                tabIndex={
+                                                  hideOptionQty ? 0 : undefined
+                                                }
+                                                onKeyDown={
+                                                  hideOptionQty
+                                                    ? (e) => {
+                                                        if (
+                                                          e.key === "Enter" ||
+                                                          e.key === " "
+                                                        ) {
+                                                          e.preventDefault();
+                                                          toggleHideQtyAddon(
+                                                            addon,
+                                                          );
+                                                        }
+                                                      }
+                                                    : undefined
+                                                }
+                                                className={`flex items-center p-3 ${hideOptionQty ? "cursor-pointer select-none" : ""}`}
+                                              >
+                                                {hideOptionQty && (
+                                                  <span
+                                                    className={`mr-2 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors ${isChecked
+                                                      ? "border-zinc-900 bg-zinc-900 text-white"
+                                                      : "border-zinc-400 bg-white text-transparent"
+                                                      }`}
+                                                  >
+                                                    <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                                  </span>
+                                                )}
                                                 <div
                                                   className={`flex-1 min-w-0 overflow-hidden text-[13px] font-bold ${isChecked ? "text-foreground" : "text-foreground"}`}
                                                 >
@@ -7200,37 +7979,39 @@ function OrderPageContent() {
                                                     </span>
                                                   ) : null}
                                                 </div>
-                                                <div className="w-20 shrink-0 flex items-center justify-center gap-1">
-                                                  <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                      setAddonQty(
-                                                        addon,
-                                                        qty - 1,
-                                                      )
-                                                    }
-                                                    className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
-                                                    aria-label={`Decrease ${addon.name}`}
-                                                  >
-                                                    <Minus className="w-3.5 h-3.5" />
-                                                  </button>
-                                                  <span className="w-5 text-center font-bold text-sm text-foreground">
-                                                    {qty}
-                                                  </span>
-                                                  <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                      setAddonQty(
-                                                        addon,
-                                                        qty + 1,
-                                                      )
-                                                    }
-                                                    className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
-                                                    aria-label={`Increase ${addon.name}`}
-                                                  >
-                                                    <Plus className="w-3.5 h-3.5" />
-                                                  </button>
-                                                </div>
+                                                {!hideOptionQty && (
+                                                  <div className="w-20 shrink-0 flex items-center justify-center gap-1">
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        setAddonQty(
+                                                          addon,
+                                                          qty - 1,
+                                                        )
+                                                      }
+                                                      className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
+                                                      aria-label={`Decrease ${addon.name}`}
+                                                    >
+                                                      <Minus className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    <span className="w-5 text-center font-bold text-sm text-foreground">
+                                                      {qty}
+                                                    </span>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        setAddonQty(
+                                                          addon,
+                                                          qty + 1,
+                                                        )
+                                                      }
+                                                      className="w-8 h-8 rounded border bg-surface-muted flex items-center justify-center text-foreground hover:bg-surface-muted"
+                                                      aria-label={`Increase ${addon.name}`}
+                                                    >
+                                                      <Plus className="w-3.5 h-3.5" />
+                                                    </button>
+                                                  </div>
+                                                )}
                                                 {!hideOptionPrices && (
                                                   <div className="w-14 text-center font-bold text-[12px] text-foreground">
                                                     +${addon.price.toFixed(2)}
@@ -7435,22 +8216,136 @@ function OrderPageContent() {
                         </Accordion>
                       </div>
                     ))}
+                    {showDraftColumn && (
+                      <div className="h-full min-w-0 min-h-0 overflow-y-scroll custom-scrollbar [scrollbar-gutter:stable]">
+                        <div className="rounded border border-border bg-surface overflow-hidden">
+                          <div className="flex items-center justify-between border-b border-border bg-surface-muted px-3 py-2.5">
+                            <span className="text-sm font-bold text-foreground">
+                              Customized Items
+                            </span>
+                            <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-black text-primary-foreground">
+                              {draftCustomizations.length}
+                            </span>
+                          </div>
+                          <div className="space-y-2 p-2.5">
+                            {draftCustomizations.map((draft, dIdx) => {
+                              const isActiveDraft = activeDraftId === draft.id;
+                              return (
+                                <div
+                                  key={draft.id}
+                                  onClick={() => handleLoadDraftIntoModal(draft)}
+                                  role="button"
+                                  tabIndex={0}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      handleLoadDraftIntoModal(draft);
+                                    }
+                                  }}
+                                  className={`cursor-pointer rounded-lg border-2 p-2.5 transition-colors ${isActiveDraft
+                                    ? "border-primary bg-primary-soft"
+                                    : "border-border bg-surface-muted/60 hover:border-primary/50"
+                                    }`}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-xs font-extrabold text-foreground">
+                                        #{dIdx + 1} · {draft.title}
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleRemoveDraftCustomization(draft.id);
+                                      }}
+                                      className="rounded border border-destructive/30 bg-destructive-soft p-1 text-destructive hover:bg-destructive hover:text-white"
+                                      aria-label={`Remove section ${dIdx + 1}`}
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                  {Array.isArray(draft.groups) &&
+                                  draft.groups.length > 0 ? (
+                                    <div className="mt-2 space-y-1 border-t border-border/60 pt-2">
+                                      {draft.groups.map((grp, gIdx) => (
+                                        <div
+                                          key={`${draft.id}-grp-${gIdx}`}
+                                          className="text-[11px] leading-snug"
+                                        >
+                                          <span className="font-bold text-foreground">
+                                            {grp.label}:
+                                          </span>{" "}
+                                          <span className="text-muted-foreground">
+                                            {grp.value}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : draft.details ? (
+                                    <p className="mt-1.5 text-[11px] text-muted-foreground">
+                                      {draft.details}
+                                    </p>
+                                  ) : null}
+                                  <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-1.5 text-[11px] font-bold">
+                                    <span className="text-muted-foreground">
+                                      {isActiveDraft
+                                        ? "Editing in form"
+                                        : "Click to edit"}
+                                    </span>
+                                    <span className="tabular-nums text-foreground">
+                                      ${Number(draft.total || 0).toFixed(2)}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                <div className="p-4 bg-surface-muted border-t border-border flex gap-3 shrink-0 rounded-b-2xl">
+                <div className="p-4 bg-surface-muted border-t border-border flex flex-wrap gap-3 shrink-0 rounded-b-2xl">
                   <Button
                     onClick={closeOptionsModal}
                     variant="outline"
-                    className="flex-1 h-12 border-border font-bold text-white cursor-pointer bg-destructive shadow-none hover:bg-destructive-hover hover:text-white"
+                    className="flex-1 min-w-[120px] h-12 border-border font-bold text-white cursor-pointer bg-destructive shadow-none hover:bg-destructive-hover hover:text-white"
                   >
                     Cancel
                   </Button>
+                  {hideOptionQty && !editingCartItem && !isOffer ? (
+                    <Button
+                      type="button"
+                      onClick={() => addModifiedItemToCart({ saveAsDraft: true })}
+                      variant="outline"
+                      className="flex-1 min-w-[180px] h-12 border-2 border-primary bg-surface font-bold text-primary hover:bg-primary-soft cursor-pointer shadow-none"
+                    >
+                      <Plus className="mr-1.5 h-4 w-4" />
+                      {activeDraftId
+                        ? "Update Section & New"
+                        : "Add & Customize Another"}
+                    </Button>
+                  ) : null}
                   <Button
-                    onClick={addModifiedItemToCart}
-                    className="flex-1 h-12 bg-primary hover:bg-primary-hover text-white font-bold cursor-pointer shadow-none"
+                    onClick={() => addModifiedItemToCart()}
+                    className="flex-1 min-w-[160px] h-12 bg-primary hover:bg-primary-hover text-white font-bold cursor-pointer shadow-none"
                   >
-                    {editingCartItem ? "Update Item" : "Add to Cart"}
+                    {editingCartItem
+                      ? "Update Item"
+                      : hideOptionQty && !isOffer
+                        ? (() => {
+                            const draftCount = draftCustomizations.length;
+                            const hasActiveNew =
+                              !activeDraftId && hasCurrentModalSelection();
+                            const totalSections =
+                              draftCount + (hasActiveNew ? 1 : 0);
+                            return totalSections > 0
+                              ? `Add to Cart (${totalSections} ${totalSections === 1 ? "section" : "sections"})`
+                              : "Add to Cart";
+                          })()
+                        : "Add to Cart"}
                   </Button>
                 </div>
               </div>

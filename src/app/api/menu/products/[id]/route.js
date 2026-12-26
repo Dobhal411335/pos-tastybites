@@ -74,6 +74,7 @@ export const PUT = withAuth(async (request, { params }) => {
       description,
       taxes,
       status,
+      maxVariants,
       variants,
       addons,
       image,
@@ -125,6 +126,11 @@ export const PUT = withAuth(async (request, { params }) => {
       updateData.taxData = { totalPercentage, totalFixed, taxNames };
     }
     if (status) updateData.status = status;
+    if (maxVariants !== undefined) {
+      const parsedMax = Math.floor(Number(maxVariants) || 0);
+      updateData.maxVariants = Number.isFinite(parsedMax) && parsedMax >= 0 ? parsedMax : 0;
+      updateData.updatedAt = new Date();
+    }
     if (variants) {
       updateData.variants = sanitizeVariants(variants);
       // Ensure POS incremental sync watermark moves when only variant prices change

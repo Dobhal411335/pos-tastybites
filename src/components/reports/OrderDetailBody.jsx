@@ -270,35 +270,96 @@ function ItemRows({ items, startIndex = 0 }) {
                   {category}
                 </div>
               ) : null}
-              <div className="mt-1.5 pl-2.5 border-l-2 border-orange-200 space-y-1.5">
-                {entry.mainItems.map((it, mIdx) => (
-                  <div key={it.cartId || `m-${mIdx}`} className="text-[12px]">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-medium text-zinc-800">
-                        {it.qty > 1 ? `${it.qty} × ` : ""}
-                        {it.size && it.size !== "Standard" ? it.size : it.name}
-                      </span>
-                      <span className="shrink-0 tabular-nums text-[11px] font-semibold text-zinc-600">
-                        {money(itemLineTotal(it))}
-                      </span>
-                    </div>
-                    {renderDetailModifiers(it)}
-                  </div>
-                ))}
-                {entry.extraItems.map((it, eIdx) => (
-                  <div key={it.cartId || `e-${eIdx}`} className="text-[12px]">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-medium text-zinc-800">
-                        + {it.qty > 1 ? `${it.qty} × ` : ""}
-                        {it.name}
-                      </span>
-                      <span className="shrink-0 tabular-nums text-[11px] font-semibold text-zinc-600">
-                        {money(itemLineTotal(it))}
-                      </span>
-                    </div>
-                    {renderDetailModifiers(it)}
-                  </div>
-                ))}
+              <div className="mt-1.5 pl-2.5 border-l-2 border-orange-200 space-y-2">
+                {(() => {
+                  const mainSectionIds = new Set(
+                    entry.mainItems.map((m) => m.groupSectionId).filter(Boolean),
+                  );
+                  const extrasBySection = new Map();
+                  const unlinkedExtras = [];
+                  for (const ex of entry.extraItems) {
+                    const secId = ex.groupSectionId;
+                    if (secId && mainSectionIds.has(secId)) {
+                      if (!extrasBySection.has(secId)) {
+                        extrasBySection.set(secId, []);
+                      }
+                      extrasBySection.get(secId).push(ex);
+                    } else {
+                      unlinkedExtras.push(ex);
+                    }
+                  }
+                  return (
+                    <>
+                      {entry.mainItems.map((it, mIdx) => {
+                        const linked = it.groupSectionId
+                          ? extrasBySection.get(it.groupSectionId) || []
+                          : [];
+                        const secTotal =
+                          itemLineTotal(it) +
+                          linked.reduce((sum, ex) => sum + itemLineTotal(ex), 0);
+                        return (
+                          <div
+                            key={it.cartId || `m-${mIdx}`}
+                            className={`text-[12px] ${
+                              mIdx > 0
+                                ? "pt-1.5 border-t border-dashed border-orange-200"
+                                : ""
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-medium text-zinc-800">
+                                {it.qty > 1 ? `${it.qty} × ` : "1 × "}
+                                {it.size && it.size !== "Standard" ? it.size : it.name}
+                              </span>
+                              <span className="shrink-0 tabular-nums text-[11px] font-semibold text-zinc-600">
+                                {money(secTotal)}
+                              </span>
+                            </div>
+                            {renderDetailModifiers(it)}
+                            {linked.length > 0 ? (
+                              <div className="mt-1 pl-2.5 space-y-0.5">
+                                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                                  Addons:
+                                </div>
+                                {linked.map((ex, exIdx) => (
+                                  <div
+                                    key={ex.cartId || `lex-${exIdx}`}
+                                    className="text-[11px]"
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
+                                      <span className="font-medium text-zinc-700">
+                                        + {ex.qty > 1 ? `${ex.qty} × ` : ""}
+                                        {ex.name}
+                                      </span>
+                                      <span className="shrink-0 tabular-nums font-semibold text-zinc-600">
+                                        +{money(itemLineTotal(ex))}
+                                      </span>
+                                    </div>
+                                    {renderDetailModifiers(ex)}
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                      {unlinkedExtras.map((it, eIdx) => (
+                        <div key={it.cartId || `e-${eIdx}`} className="text-[12px]">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-medium text-zinc-800">
+                              + {it.qty > 1 ? `${it.qty} × ` : ""}
+                              {it.name}
+                            </span>
+                            <span className="shrink-0 tabular-nums text-[11px] font-semibold text-zinc-600">
+                              {money(itemLineTotal(it))}
+                            </span>
+                          </div>
+                          {renderDetailModifiers(it)}
+                        </div>
+                      ))}
+                    </>
+                  );
+                })()}
               </div>
             </TableCell>
             <TableCell

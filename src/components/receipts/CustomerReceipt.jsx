@@ -340,43 +340,95 @@ const CustomerReceipt = ({
     ) : null;
 
   const renderReceiptGroup = (entry, idx) => {
+    const groupTotal = [...entry.mainItems, ...entry.extraItems].reduce(
+      (sum, it) => sum + getItemLineTotal(it),
+      0,
+    );
+    const mainSectionIds = new Set(
+      entry.mainItems.map((m) => m.groupSectionId).filter(Boolean),
+    );
+    const extrasBySection = new Map();
+    const unlinkedExtras = [];
+    for (const ex of entry.extraItems) {
+      const secId = ex.groupSectionId;
+      if (secId && mainSectionIds.has(secId)) {
+        if (!extrasBySection.has(secId)) extrasBySection.set(secId, []);
+        extrasBySection.get(secId).push(ex);
+      } else {
+        unlinkedExtras.push(ex);
+      }
+    }
     return (
-      <div key={entry.key || idx} className="mb-2.5 space-y-2 text-[11px]">
-        {entry.mainItems.map((it, mIdx) => {
-          const modifierLines = getReceiptModifierLines(it, {
-            includeGroupNames: false,
-            includeDressingOptions: true,
-            paidOnly: true,
-          });
-          return (
-            <div key={it.cartId || `m-${mIdx}`}>
-              <div className="flex justify-between items-start gap-2 receipt-bold">
-                <div className="flex-1 pr-1">
-                  {entry.displayCode ? `${entry.displayCode} ` : ""}
-                  {entry.displayName}
-                </div>
-                <span className="shrink-0 tabular-nums">
-                  ${getItemLineTotal(it).toFixed(2)}
-                </span>
-              </div>
-              <div className="text-[10px]">
-                <div>
-                  {it.qty > 1 ? `${it.qty} × ` : "1 × "}
-                  {it.size && it.size !== "Standard" ? it.size : it.name}
-                </div>
-                {renderReceiptModifierLines(modifierLines, "pl-2")}
-                {it.notes ? (
-                  <div className="pl-2 mt-0.5 text-[9px] italic text-zinc-700">
-                    Note: {it.notes}
+      <div key={entry.key || idx} className="mb-2.5 space-y-1.5 text-[11px]">
+        <div className="flex justify-between items-start gap-2 receipt-bold">
+          <div className="flex-1 pr-1">
+            {entry.displayCode ? `${entry.displayCode} ` : ""}
+            {entry.displayName}
+          </div>
+          <span className="shrink-0 tabular-nums">
+            ${groupTotal.toFixed(2)}
+          </span>
+        </div>
+        <div className="pl-2 space-y-1.5 border-l border-zinc-400">
+          {entry.mainItems.map((it, mIdx) => {
+            const modifierLines = getReceiptModifierLines(it, {
+              includeGroupNames: false,
+              includeDressingOptions: true,
+              paidOnly: true,
+            });
+            const linkedExtras = it.groupSectionId
+              ? extrasBySection.get(it.groupSectionId) || []
+              : [];
+            const sectionTotal =
+              getItemLineTotal(it) +
+              linkedExtras.reduce((sum, ex) => sum + getItemLineTotal(ex), 0);
+            return (
+              <div
+                key={it.cartId || `m-${mIdx}`}
+                className={mIdx > 0 ? "pt-1 border-t border-dashed border-zinc-300" : ""}
+              >
+                <div className="flex justify-between items-start gap-2 text-[10px] font-semibold">
+                  <div className="flex-1 pr-1">
+                    {it.qty > 1 ? `${it.qty} × ` : "1 × "}
+                    {it.size && it.size !== "Standard" ? it.size : it.name}
                   </div>
-                ) : null}
+                  <span className="shrink-0 tabular-nums">
+                    ${sectionTotal.toFixed(2)}
+                  </span>
+                </div>
+                <div className="text-[10px]">
+                  {renderReceiptModifierLines(modifierLines, "pl-2")}
+                  {linkedExtras.length > 0 && (
+                    <div className="pl-2 mt-0.5 space-y-0.5">
+                      {linkedExtras.map((ex, exIdx) => (
+                        <div
+                          key={ex.cartId || `lex-${exIdx}`}
+                          className="flex justify-between gap-2 text-[9.5px]"
+                        >
+                          <span>
+                            + {Number(ex.qty) > 1 ? `${ex.qty} × ` : ""}
+                            {ex.name || ex.productName || "Extra"}
+                          </span>
+                          <span className="shrink-0 tabular-nums">
+                            +${getItemLineTotal(ex).toFixed(2)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {it.notes ? (
+                    <div className="pl-2 mt-0.5 text-[9px] italic text-zinc-700">
+                      Note: {it.notes}
+                    </div>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          );
-        })}
-        {entry.extraItems.length > 0 && (
+            );
+          })}
+        </div>
+        {unlinkedExtras.length > 0 && (
           <div className="pl-2.5 space-y-1 border-l border-zinc-300">
-            {entry.extraItems.map((it, eIdx) => {
+            {unlinkedExtras.map((it, eIdx) => {
               const modifierLines = getReceiptModifierLines(it, {
                 includeGroupNames: false,
                 includeDressingOptions: true,

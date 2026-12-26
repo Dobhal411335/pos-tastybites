@@ -44,6 +44,12 @@ import {
 
 function orderItemsMatch(existingItem, incomingItem) {
   if (existingItem.cartId === incomingItem.cartId) return true;
+  if (
+    (existingItem.groupSectionId || null) !==
+    (incomingItem.groupSectionId || null)
+  ) {
+    return false;
+  }
   return (
     existingItem.menuItemId === incomingItem.menuItemId &&
     JSON.stringify(existingItem.options) === JSON.stringify(incomingItem.options) &&

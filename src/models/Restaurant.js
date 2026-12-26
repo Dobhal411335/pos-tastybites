@@ -8,6 +8,9 @@ const RestaurantSchema = new mongoose.Schema(
     phone: { type: String },
     address: { type: String },
     isActive: { type: Boolean, default: true },
+    posSettings: {
+      hideOptionQty: { type: Boolean, default: false },
+    },
   },
   { timestamps: true }
 );

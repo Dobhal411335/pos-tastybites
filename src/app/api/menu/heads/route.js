@@ -20,6 +20,17 @@ export const GET = withAuth(async (request) => {
     if (activeOnly) query.status = "Active";
 
     const heads = await Head.find(query).lean();
+    heads.sort((a, b) => {
+      const orderA = Number(a?.displayOrder) || 0;
+      const orderB = Number(b?.displayOrder) || 0;
+      if (orderA > 0 && orderB > 0) return orderA - orderB;
+      if (orderA > 0) return -1;
+      if (orderB > 0) return 1;
+      return String(a?.name || "").localeCompare(String(b?.name || ""), undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+    });
     return sendSuccess(heads, "Heads retrieved successfully");
   } catch (error) {
     logger.error("Failed to list heads", error);
@@ -31,7 +42,7 @@ export const GET = withAuth(async (request) => {
 export const POST = withAuth(async (request) => {
   try {
     const data = await request.json();
-    const { name, image } = data;
+    const { name, image, displayOrder } = data;
 
     if (!name) {
       return sendError(new Error("Missing name"), "Head name is required", 400);
@@ -47,9 +58,21 @@ export const POST = withAuth(async (request) => {
       return sendSuccess(existingHead, "Head already exists.", 200);
     }
 
+    let nextOrder = Number(displayOrder);
+    if (!Number.isFinite(nextOrder) || nextOrder <= 0) {
+      const lastHead = await Head.findOne({ restaurant: request.restaurant })
+        .sort({ displayOrder: -1 })
+        .select("displayOrder")
+        .lean();
+      nextOrder = (Number(lastHead?.displayOrder) || 0) + 1;
+    } else {
+      nextOrder = Math.floor(nextOrder);
+    }
+
     const newHead = await Head.create({
       restaurant: request.restaurant,
       name: name.trim(),
+      displayOrder: nextOrder,
       ...(image?.url ? { image } : {}),
       createdBy: request.user.id
     });
@@ -67,7 +90,7 @@ export const POST = withAuth(async (request) => {
 export const PUT = withAuth(async (request) => {
   try {
     const data = await request.json();
-    const { _id, status, image, name } = data;
+    const { _id, status, image, name, displayOrder } = data;
 
     if (!_id) {
       return sendError(new Error("Missing ID"), "Head ID is required", 400);
@@ -77,6 +100,10 @@ export const PUT = withAuth(async (request) => {
     if (status) updateData.status = status;
     if (name !== undefined) updateData.name = String(name).trim();
     if (image !== undefined) updateData.image = image;
+    if (displayOrder !== undefined) {
+      const parsed = Number(displayOrder);
+      updateData.displayOrder = Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0;
+    }
 
     const updatedHead = await Head.findOneAndUpdate(
       { _id, restaurant: request.restaurant },

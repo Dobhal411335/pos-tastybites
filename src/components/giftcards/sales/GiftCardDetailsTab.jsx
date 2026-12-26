@@ -245,7 +245,7 @@ export default function GiftCardDetailsTab() {
                         >
                           <DialogHeader>
                             <DialogTitle className="flex items-center gap-2 text-xl">
-                              <Gift className="h-5 w-5 text-secondary" />
+                              <Gift className="h-5 w-5 text-foreground" />
                               Gift Card Details
                             </DialogTitle>
                           </DialogHeader>
@@ -265,8 +265,8 @@ export default function GiftCardDetailsTab() {
                                 <p
                                   className={`font-semibold ${
                                     (gc.balance ?? gc.value) > 0
-                                      ? "text-success"
-                                      : "text-muted-foreground"
+                                      ? "text-forground"
+                                      : "text-foreground"
                                   }`}
                                 >
                                   {(gc.balance ?? gc.value) > 0 ? "Active" : "Depleted"}

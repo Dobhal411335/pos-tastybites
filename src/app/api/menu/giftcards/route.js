@@ -210,6 +210,61 @@ export const GET = withAuth(async (request) => {
       return sendSuccess({ giftcards: normalized }, "Gift cards retrieved successfully");
     }
 
+    // Search unissued active gift cards by code, card name, or recipient name (for issue forms)
+    if (purpose === "search-issue") {
+      if (!isAdminOrManager(request.role)) {
+        return sendError(
+          new Error("Forbidden"),
+          "Only managers/admins can search unissued gift cards",
+          403,
+        );
+      }
+
+      const ip = clientIpFromRequest(request);
+      const limited = checkRateLimit({
+        key: `giftcard-search-issue:${request.restaurant}:${ip}`,
+        limit: 60,
+        windowMs: 60_000,
+      });
+      if (!limited.ok) {
+        return rateLimitResponse(limited.retryAfterSec, "Too many gift card searches");
+      }
+
+      const q = String(searchParams.get("q") || searchParams.get("search") || "").trim();
+      const query = {
+        restaurant: request.restaurant,
+        isIssued: { $ne: true },
+        status: "Active",
+      };
+
+      if (q) {
+        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        query.$or = [
+          { code: { $regex: escaped, $options: "i" } },
+          { name: { $regex: escaped, $options: "i" } },
+          { recipientName: { $regex: escaped, $options: "i" } },
+        ];
+      }
+
+      const cards = await Giftcard.find(query)
+        .select(
+          "_id code name value balance recipientName recipientEmail recipientPhone validFrom validUntil discountType status",
+        )
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean();
+
+      const normalized = cards.map((gc) => ({
+        ...gc,
+        balance: gc.balance != null ? gc.balance : gc.value,
+      }));
+
+      return sendSuccess(
+        { giftcards: normalized },
+        "Unissued gift cards retrieved successfully",
+      );
+    }
+
     if (code) {
       const ip = clientIpFromRequest(request);
       const limited = checkRateLimit({

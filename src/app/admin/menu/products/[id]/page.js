@@ -37,6 +37,7 @@ export default function ProductDetailsConfigPage() {
 
   // Table lists
   const [variants, setVariants] = useState([]);
+  const [maxVariants, setMaxVariants] = useState("0");
   const [addons, setAddons] = useState([]);
 
   // Form states
@@ -75,6 +76,7 @@ export default function ProductDetailsConfigPage() {
         setProduct(p);
         setDescription(p.description || "");
         setTaxValue(p.taxValue?.toString() || "0");
+        setMaxVariants(String(Number(p.maxVariants) > 0 ? p.maxVariants : 0));
         setVariants(
           (p.variants || []).map((variant) => ({
             ...variant,
@@ -356,6 +358,7 @@ export default function ProductDetailsConfigPage() {
         body: JSON.stringify({
           description,
           productType,
+          maxVariants: Math.max(0, Math.floor(Number(maxVariants) || 0)),
           taxValue: parseFloat(taxValue) || 0,
           taxes: availableTaxes.map(t => t._id),
           variants: variants.filter(v => v.size).map(v => ({
@@ -797,8 +800,34 @@ export default function ProductDetailsConfigPage() {
                 {/* Pricing, Size, Addons Card */}
                 <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
-                    <CardTitle className="text-[18px] font-bold text-foreground">Pricing & Sizes</CardTitle>
-                    <CardDescription className="text-[14px]">Configure pricing variations and link available addons.</CardDescription>
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div>
+                        <CardTitle className="text-[18px] font-bold text-foreground">Pricing & Sizes</CardTitle>
+                        <CardDescription className="text-[14px]">Configure pricing variations and link available addons.</CardDescription>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label
+                          htmlFor="max-variants-input"
+                          className="text-[13px] font-semibold text-foreground whitespace-nowrap"
+                        >
+                          Max Variants
+                        </label>
+                        <Input
+                          id="max-variants-input"
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={maxVariants}
+                          onChange={(e) => setMaxVariants(e.target.value)}
+                          placeholder="0"
+                          className="h-9 w-20 text-center font-semibold bg-surface"
+                          title="Maximum variants selectable at once in Hide Qty mode (0 = unlimited)"
+                        />
+                        <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                          (0 = unlimited)
+                        </span>
+                      </div>
+                    </div>
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
                     <div className="space-y-4">
