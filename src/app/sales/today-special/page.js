@@ -418,7 +418,7 @@ export default function TodaySpecialPage() {
             <Button
               asChild
               size="sm"
-              className="gap-1.5 bg-primary text-white hover:bg-primary-hover"
+              className="gap-1.5 bg-primary text-foreground hover:bg-primary-hover"
             >
               <Link href="/sales/today-special/new">
                 <Plus className="h-4 w-4" />
@@ -653,7 +653,7 @@ export default function TodaySpecialPage() {
                               {special.productType || "KITCHEN"}
                             </Badge>
                           </TableCell>
-                          <TableCell className="px-4 py-3 font-bold text-primary">
+                          <TableCell className="px-4 py-3 font-bold text-foreground">
                             {getVariantPriceSummary(special)}
                           </TableCell>
                           <TableCell className="px-4 py-3">

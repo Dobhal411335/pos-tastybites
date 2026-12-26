@@ -377,14 +377,20 @@ export default function EmployeeSidebar({
         >
           <SheetHeader className="space-y-3 border-b border-border bg-header-bg px-2 py-4 pr-12 text-left">
             <div className="flex min-w-0 items-center gap-2.5 px-2">
-              <Image
-                src="/BannerImage.png"
-                alt="Tasty Bites"
-                width={130}
-                height={44}
-                className="h-9 w-auto object-contain"
-                priority
-              />
+              <Link
+                href="/floor"
+                onClick={() => onOpenChange(false)}
+                className="inline-flex shrink-0 items-center"
+              >
+                <Image
+                  src="/BannerImage.png"
+                  alt="Tasty Bites"
+                  width={130}
+                  height={44}
+                  className="h-9 w-auto object-contain"
+                  priority
+                />
+              </Link>
               <Badge
                 variant="secondary"
                 className="h-6 shrink-0 border border-border bg-surface-muted px-2 py-0.5 text-[10px] uppercase tracking-wider text-foreground hover:bg-surface-muted"
