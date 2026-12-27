@@ -521,14 +521,14 @@ export default function SalesFloorPage() {
           type="button"
           onClick={() => toggleLinkedTable(tableId, siblingIds)}
           className={`w-full h-12 px-3 rounded-lg border-2 flex items-center gap-3 text-left ${checked
-              ? "border-primary/60 bg-primary-soft"
-              : "border-border bg-surface-muted"
+            ? "border-primary/60 bg-primary-soft"
+            : "border-border bg-surface-muted"
             }`}
         >
           <span
             className={`grid place-content-center h-4 w-4 rounded-sm border shrink-0 ${checked
-                ? "bg-primary border-primary text-white"
-                : "border-border bg-surface"
+              ? "bg-primary border-primary text-white"
+              : "border-border bg-surface"
               }`}
           >
             {checked ? <Check className="h-3 w-3" /> : null}
@@ -910,8 +910,8 @@ export default function SalesFloorPage() {
                 )
               }
               className={`h-9 px-3 rounded-lg text-[13px] font-semibold ${gridMode !== "none"
-                  ? "bg-primary shadow-sm text-white hover:bg-primary-hover"
-                  : "text-muted-foreground hover:text-foreground"
+                ? "bg-primary shadow-sm text-white hover:bg-primary-hover"
+                : "text-muted-foreground hover:text-foreground"
                 }`}
             >
               {gridMode === "lines"
@@ -1117,8 +1117,8 @@ export default function SalesFloorPage() {
                           : statusLabel}
                       </span>
                       {Array.isArray(table.freeSeats) &&
-                      session &&
-                      table.freeSeats.length > 0 ? (
+                        session &&
+                        table.freeSeats.length > 0 ? (
                         <span className="mt-0.5 text-[9px] font-bold text-foreground bg-surface border border-primary-border rounded px-1">
                           {table.freeSeats.length} seat{table.freeSeats.length > 1 ? "s" : ""} free
                         </span>
@@ -1172,10 +1172,10 @@ export default function SalesFloorPage() {
                     {isMine && (
                       <div
                         className={`absolute -top-1 -right-1 h-3 w-3 rounded-full border-2 border-black shadow-sm ${isCombined
-                            ? "bg-violet-500"
-                            : hasOrder
-                              ? "bg-primary"
-                              : "bg-secondary"
+                          ? "bg-violet-500"
+                          : hasOrder
+                            ? "bg-primary"
+                            : "bg-secondary"
                           }`}
                       />
                     )}
@@ -1366,7 +1366,7 @@ export default function SalesFloorPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-center">
                 Combine tables
               </p>
@@ -1375,7 +1375,7 @@ export default function SalesFloorPage() {
                 this one party.
               </p>
               {renderCombineTableRows(startSessionGroups)}
-            </div>
+            </div> */}
 
             <p className="text-center text-sm font-semibold text-muted-foreground">
               {guestCount} guest{guestCount === 1 ? "" : "s"} · {combinedSeatTotal || selectedTable?.seats || 0} combined seats
@@ -1398,7 +1398,9 @@ export default function SalesFloorPage() {
               className="h-12 bg-secondary font-bold text-white hover:bg-secondary-hover"
             >
               {actionLoading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <span className="flex items-center">
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Seating Guests ...
+                </span>
               ) : (
                 "Seat Guests"
               )}
@@ -1457,8 +1459,8 @@ export default function SalesFloorPage() {
 
           <div className="">
             {Array.isArray(selectedTable?.sessions) &&
-            selectedTable.sessions.length > 1 &&
-            (actionView === "MAIN" || actionView === "READONLY") ? (
+              selectedTable.sessions.length > 1 &&
+              (actionView === "MAIN" || actionView === "READONLY") ? (
               <div className="mb-2 rounded-lg border border-border bg-surface-muted p-2">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                   Parties at this table ({selectedTable.sessions.length})
@@ -1481,11 +1483,10 @@ export default function SalesFloorPage() {
                           setSelectedTable((prev) => ({ ...prev, session: s }));
                           setActionView(canManage ? "MAIN" : "READONLY");
                         }}
-                        className={`px-4 py-2 rounded-md text-[11px] font-bold border transition-colors ${
-                          isSelected
+                        className={`px-4 py-2 rounded-md text-[11px] font-bold border transition-colors ${isSelected
                             ? "bg-primary text-primary-foreground border-primary-border"
                             : "bg-outline text-outline-foreground border-outline-border hover:bg-outline-hover"
-                        }`}
+                          }`}
                       >
                         Party {idx + 1} · {s.orderNumber ? `#${s.orderNumber}` : "New"} ({seatLabel})
                       </button>
@@ -1539,7 +1540,7 @@ export default function SalesFloorPage() {
                   }}
                 >
                   <Users className="mr-2.5 h-4 w-4 text-muted-foreground" />
-                  Adjust Guests
+                  Adjust Empty Avaiable Seats
                 </Button>
 
                 <Button
@@ -1548,7 +1549,7 @@ export default function SalesFloorPage() {
                   onClick={() => setActionView("TRANSFER")}
                 >
                   <UserPlus className="mr-2.5 h-4 w-4 text-muted-foreground" />
-                  Transfer Table
+                  Move Table Order
                 </Button>
 
                 <Button
@@ -1575,7 +1576,7 @@ export default function SalesFloorPage() {
                 </Button>
 
                 {Array.isArray(selectedTable?.freeSeats) &&
-                selectedTable.freeSeats.length > 0 ? (
+                  selectedTable.freeSeats.length > 0 ? (
                   <div className="mt-1 rounded-xl border border-border bg-primary p-2.5 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground">
@@ -1596,11 +1597,10 @@ export default function SalesFloorPage() {
                                   : [...prev, seatNo].sort((a, b) => a - b),
                               )
                             }
-                            className={`px-3 py-2 rounded-lg text-[11px] font-bold border transition-colors ${
-                              checked
+                            className={`px-3 py-2 rounded-lg text-[11px] font-bold border transition-colors ${checked
                                 ? "bg-success text-success-foreground border-success-border"
                                 : "bg-surface text-emerald-900 border-emerald-200 hover:bg-emerald-100"
-                            }`}
+                              }`}
                           >
                             Seat {seatNo}
                           </button>
@@ -1656,7 +1656,7 @@ export default function SalesFloorPage() {
                 )}
 
                 {Array.isArray(selectedTable?.freeSeats) &&
-                selectedTable.freeSeats.length > 0 ? (
+                  selectedTable.freeSeats.length > 0 ? (
                   <div className="mt-1 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 space-y-2">
                     <span className="block text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
                       Empty Seats Available ({selectedTable.freeSeats.length})
@@ -1675,11 +1675,10 @@ export default function SalesFloorPage() {
                                   : [...prev, seatNo].sort((a, b) => a - b),
                               )
                             }
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
-                              checked
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${checked
                                 ? "bg-success text-success-foreground border-success-border"
                                 : "bg-surface text-emerald-900 border-emerald-200 hover:bg-emerald-100"
-                            }`}
+                              }`}
                           >
                             Seat {seatNo}
                           </button>
@@ -1816,18 +1815,24 @@ export default function SalesFloorPage() {
               </div>
             )}
 
-            {actionView === "TRANSFER" && (
-              <div className="flex flex-col gap-2 py-1 max-h-64 overflow-y-auto custom-scrollbar pr-1.5">
-                {activeEmployees.filter(
-                  (emp) => emp.id?.toString() !== currentUserId,
-                ).length === 0 ? (
-                  <p className="text-center text-xs text-muted-foreground py-6">
-                    No other eligible employees available.
-                  </p>
-                ) : (
-                  activeEmployees
-                    .filter((emp) => emp.id?.toString() !== currentUserId)
-                    .map((emp) => (
+            {actionView === "TRANSFER" && (() => {
+              const onlineIds = new Set(
+                (onlineStaff.online || []).map((e) =>
+                  String(e.id || e._id || ""),
+                ),
+              );
+              const transferCandidates = activeEmployees.filter((emp) => {
+                const id = String(emp.id || emp._id || "");
+                return id && id !== String(currentUserId) && onlineIds.has(id);
+              });
+              return (
+                <div className="flex flex-col gap-2 py-1 max-h-64 overflow-y-auto custom-scrollbar pr-1.5">
+                  {transferCandidates.length === 0 ? (
+                    <p className="text-center text-xs text-muted-foreground py-6">
+                      No other online employees available.
+                    </p>
+                  ) : (
+                    transferCandidates.map((emp) => (
                       <Button
                         key={emp.id}
                         variant="outline"
@@ -1852,9 +1857,10 @@ export default function SalesFloorPage() {
                         </div>
                       </Button>
                     ))
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              );
+            })()}
 
             {actionView === "RECONFIGURE" && (
               <div className="flex flex-col gap-3 py-1">
@@ -1866,7 +1872,7 @@ export default function SalesFloorPage() {
 
                 {primarySessionTableId && (
                   <div className="rounded-lg border border-primary/35 bg-primary-soft px-3 py-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-foreground">
                       Primary table
                     </p>
                     <p className="text-xs font-bold text-foreground mt-0.5">

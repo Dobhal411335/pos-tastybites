@@ -747,18 +747,56 @@ function writeTicketItem(
   } = {},
 ) {
   const qty = item.qty ?? item.quantity ?? 1;
-  const name = buildTicketItemName(item, { includeSeats });
   const effectiveCols = Math.min(activeWidth, 42);
   const wrapCols = itemFontB
     ? Math.max(12, Math.floor((effectiveCols * 12) / (9 * itemWidthScale)))
     : Math.max(12, Math.floor(effectiveCols / itemWidthScale));
-  if (itemFontB) e.font(1);
-  e.size(itemWidthScale, itemHeightScale).bold(true);
-  writeWrapped(e, `${qty} ${qtySep} ${name}`, wrapCols);
-  if (itemFontB) e.font(0);
-  e.bold(false);
-  if (itemWidthScale !== 1 || itemHeightScale !== 1) {
-    e.size(1, itemHeightScale);
+  const hasVariantSize = Boolean(item.size) && !isOfferItem(item);
+
+  if (hasVariantSize) {
+    const headerParts = [];
+    if (item.productCode) headerParts.push(String(item.productCode).trim());
+    headerParts.push(item.name || item.productName || "Item");
+    const headerName = toPrinterText(headerParts.filter(Boolean).join(" "));
+    const seatSuffix = (() => {
+      if (!includeSeats) return "";
+      const seatBits = [];
+      if (item.seat != null && item.seat !== "") seatBits.push(item.seat);
+      else if (item.seatNumber != null && item.seatNumber !== "") {
+        seatBits.push(item.seatNumber);
+      }
+      if (Array.isArray(item.seats)) {
+        item.seats.filter(Boolean).forEach((s) => seatBits.push(s));
+      }
+      if (!seatBits.length) return "";
+      return ` (${seatBits
+        .map((s) => {
+          const raw = String(s);
+          if (/^table$/i.test(raw)) return "Table";
+          return `S${raw.replace(/^S/i, "")}`;
+        })
+        .join(", ")})`;
+    })();
+
+    if (itemFontB) e.font(1);
+    e.size(itemWidthScale, itemHeightScale).bold(true);
+    writeWrapped(e, headerName, wrapCols);
+    if (itemFontB) e.font(0);
+    if (itemWidthScale !== 1 || itemHeightScale !== 1) {
+      e.size(1, itemHeightScale);
+    }
+    writeWrapped(e, `${qty} ${qtySep} ${toPrinterText(item.size)}${seatSuffix}`);
+    e.bold(false);
+  } else {
+    const name = buildTicketItemName(item, { includeSeats });
+    if (itemFontB) e.font(1);
+    e.size(itemWidthScale, itemHeightScale).bold(true);
+    writeWrapped(e, `${qty} ${qtySep} ${name}`, wrapCols);
+    if (itemFontB) e.font(0);
+    e.bold(false);
+    if (itemWidthScale !== 1 || itemHeightScale !== 1) {
+      e.size(1, itemHeightScale);
+    }
   }
   if (item.course) {
     writeWrapped(e, `       Course: ${item.course}`);
@@ -927,9 +965,9 @@ function writeGroupedTicketItem(
     }
   }
 
-  writeHeader();
   entry.mainItems.forEach((it, idx) => {
     if (idx > 0) e.line("  ---");
+    writeHeader();
     writeSubLine(it, false);
     const linked = it.groupSectionId
       ? extrasBySection.get(it.groupSectionId) || []
@@ -939,7 +977,11 @@ function writeGroupedTicketItem(
       for (const ex of linked) writeSubLine(ex, true);
     }
   });
-  for (const it of unlinkedExtras) writeSubLine(it, true);
+  if (unlinkedExtras.length > 0) {
+    if (entry.mainItems.length > 0) e.line("  ---");
+    writeHeader();
+    for (const it of unlinkedExtras) writeSubLine(it, true);
+  }
 }
 
 function writeGroupedReceiptItem(e, entry) {
@@ -1265,7 +1307,6 @@ function buildKotTicketInner({
   e.line(divider("="));
   e.align(1).size(1, 2).line("*** KOT ***");
   e.resetStyle();
-  e.line("");
   e.line("");
   e.line("");
   e.line("");
