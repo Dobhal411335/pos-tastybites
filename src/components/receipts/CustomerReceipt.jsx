@@ -466,27 +466,53 @@ const CustomerReceipt = ({
       includeDressingOptions: true,
       paidOnly: true,
     });
+    const hasVariantSize = Boolean(item.size) && !isOfferItem(item);
     return (
       <div key={idx} className="mb-2 text-[11px]">
-        <div className="flex justify-between items-start gap-2">
-          <div className="flex-1 pr-1">
-            {item.qty > 1 ? `${item.qty} × ` : ""}
-            {item.productCode ? `${item.productCode} ` : ""}
-            {item.name}
-            {item.size && item.size !== "Standard" ? (
-              <span className="text-[9px]"> ({item.size})</span>
+        {hasVariantSize ? (
+          <>
+            <div className="flex justify-between items-start gap-2 receipt-bold">
+              <div className="flex-1 pr-1">
+                {item.productCode ? `${item.productCode} ` : ""}
+                {item.name}
+              </div>
+              <span className="shrink-0 tabular-nums">
+                ${getItemLineTotal(item).toFixed(2)}
+              </span>
+            </div>
+            <div className="pl-2 mt-0.5 border-l border-zinc-400">
+              <div className="text-[10px] font-semibold">
+                {item.qty > 1 ? `${item.qty} × ` : "1 × "}
+                {item.size}
+              </div>
+              {renderReceiptModifierLines(modifierLines, "pl-2")}
+              {item.notes ? (
+                <div className="pl-2 mt-0.5 text-[9px] italic text-zinc-700">
+                  Note: {item.notes}
+                </div>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex justify-between items-start gap-2">
+              <div className="flex-1 pr-1">
+                {item.qty > 1 ? `${item.qty} × ` : ""}
+                {item.productCode ? `${item.productCode} ` : ""}
+                {item.name}
+              </div>
+              <span className="shrink-0">
+                ${getItemLineTotal(item).toFixed(2)}
+              </span>
+            </div>
+            {renderReceiptModifierLines(modifierLines, "pl-3")}
+            {item.notes ? (
+              <div className="pl-3 mt-0.5 text-[9px] italic text-zinc-700">
+                Note: {item.notes}
+              </div>
             ) : null}
-          </div>
-          <span className="shrink-0">
-            ${getItemLineTotal(item).toFixed(2)}
-          </span>
-        </div>
-        {renderReceiptModifierLines(modifierLines, "pl-3")}
-        {item.notes ? (
-          <div className="pl-3 mt-0.5 text-[9px] italic text-zinc-700">
-            Note: {item.notes}
-          </div>
-        ) : null}
+          </>
+        )}
       </div>
     );
   };

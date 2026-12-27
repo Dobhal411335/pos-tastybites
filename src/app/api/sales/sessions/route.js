@@ -781,7 +781,301 @@ export const PUT = withAuth(async (request) => {
       );
     }
 
-    return sendError(new Error("Invalid Action"), "Valid actions are UPDATE_GUESTS, PAYMENT_PENDING, RELEASE, TRANSFER, RECONFIGURE, RELEASE_SEAT", 400);
+    if (action === "MOVE_TABLE") {
+      if (!session.isSessionOpen) {
+        return sendError(
+          new Error("Already Closed"),
+          "Cannot move a closed or already released table session",
+          400,
+        );
+      }
+
+      const targetTableId = resolveDocumentId(data.targetTableId);
+      if (!targetTableId) {
+        return sendError(
+          new Error("Missing field"),
+          "targetTableId is required for MOVE_TABLE",
+          400,
+        );
+      }
+
+      const sourcePrimaryId = resolveDocumentId(session.primaryTable);
+      if (String(targetTableId) === String(sourcePrimaryId)) {
+        return sendError(
+          new Error("Same Table"),
+          "Select a different table to move this order",
+          400,
+        );
+      }
+
+      await ensureSharedTableSessionIndex();
+
+      const targetTable = await Table.findOne({
+        _id: targetTableId,
+        restaurant: request.restaurant,
+      });
+      if (!targetTable) {
+        return sendError(
+          new Error("Not Found"),
+          "Target table not found",
+          404,
+        );
+      }
+
+      const openOnTarget = await TableSession.find({
+        restaurant: request.restaurant,
+        isSessionOpen: true,
+        _id: { $ne: session._id },
+        $or: [
+          { primaryTable: targetTable._id },
+          { linkedTables: targetTable._id },
+        ],
+      }).lean();
+
+      const orders = await Order.find({
+        restaurantId: request.restaurant,
+        isActive: { $ne: false },
+        $or: [
+          { _id: { $in: session.activeOrders || [] } },
+          { tableSession: session._id },
+        ],
+        status: { $nin: ["CANCELLED", "WAIVED"] },
+      });
+
+      const seatSet = new Set();
+      if (Array.isArray(session.occupiedSeats)) {
+        for (const s of session.occupiedSeats) {
+          const n = normalizeSeatNumber(s);
+          if (n != null) seatSet.add(n);
+        }
+      }
+      for (const ord of orders) {
+        for (const it of ord.items || []) {
+          const n = normalizeSeatNumber(it?.seatNumber);
+          if (n != null) seatSet.add(n);
+        }
+      }
+      const sourceSeats = [...seatSet].sort((a, b) => a - b);
+
+      const avail = getTableSeatAvailability(targetTable, openOnTarget);
+      const isSharedTarget = openOnTarget.length > 0;
+      const requiredSeatCount = Math.max(
+        sourceSeats.length,
+        Number(session.guestCount) || 1,
+      );
+
+      if (isSharedTarget) {
+        if (avail.freeSeats.length < Math.max(1, sourceSeats.length || 1)) {
+          return sendError(
+            new Error("Not Enough Seats"),
+            `Table ${targetTable.tableNumber} only has ${avail.freeSeats.length} free seat(s), which is not enough for this order`,
+            409,
+          );
+        }
+      } else if (
+        String(targetTable.status || "").toLowerCase() === "reserved" &&
+        avail.freeSeats.length === 0
+      ) {
+        return sendError(
+          new Error("Table Reserved"),
+          `Table ${targetTable.tableNumber} is reserved with no free seats`,
+          409,
+        );
+      }
+
+      const seatMap = new Map();
+      let seatRemapped = false;
+      let nextOccupiedSeats = undefined;
+      let nextSeatAllocations = undefined;
+
+      if (isSharedTarget) {
+        const remainingFree = [...avail.freeSeats].sort((a, b) => a - b);
+        const takeFree = (preferred) => {
+          const exactIdx = remainingFree.indexOf(preferred);
+          if (exactIdx !== -1) {
+            return remainingFree.splice(exactIdx, 1)[0];
+          }
+          return remainingFree.shift();
+        };
+
+        const mappedSeats = [];
+        const seatsToMap =
+          sourceSeats.length > 0
+            ? sourceSeats
+            : Array.from(
+                { length: Math.min(requiredSeatCount, remainingFree.length) },
+                (_, i) => i + 1,
+              );
+
+        for (const s of seatsToMap) {
+          if (remainingFree.length === 0) break;
+          const mapped = takeFree(s);
+          seatMap.set(s, mapped);
+          if (mapped !== s) seatRemapped = true;
+          mappedSeats.push(mapped);
+        }
+        nextOccupiedSeats = [...new Set(mappedSeats)].sort((a, b) => a - b);
+        nextSeatAllocations = nextOccupiedSeats.map((s) => ({
+          table: targetTable._id,
+          seatNumber: s,
+        }));
+      } else if (Array.isArray(session.occupiedSeats) && session.occupiedSeats.length > 0) {
+        nextOccupiedSeats = [...session.occupiedSeats]
+          .map((s) => normalizeSeatNumber(s))
+          .filter((s) => s != null)
+          .sort((a, b) => a - b);
+        nextSeatAllocations = nextOccupiedSeats.map((s) => ({
+          table: targetTable._id,
+          seatNumber: s,
+        }));
+      }
+
+      const targetEffectiveSeats = isSharedTarget
+        ? Math.max(Number(targetTable.seats) || 1, ...(nextOccupiedSeats || [1]))
+        : Math.max(
+            Number(targetTable.seats) || 1,
+            Number(session.guestCount) || 1,
+            ...(sourceSeats.length ? sourceSeats : [1]),
+          );
+
+      const oldTableIds = collectSessionTableIds(session);
+      const oldPrimaryTable = session.primaryTable;
+      const oldFloor = session.floor;
+      const previousActiveOrders = orders.map((o) => o._id);
+
+      // Release old session and free old physical table(s)
+      session.status = "RELEASED";
+      session.isSessionOpen = false;
+      session.closedAt = new Date();
+      session.notes = session.notes
+        ? `${session.notes} | Moved to Table ${targetTable.tableNumber}`
+        : `Moved to Table ${targetTable.tableNumber}`;
+      await session.save();
+
+      const releasedIds = await freeSessionTables(session);
+
+      // Create new session on target table preserving seats and order links
+      const newSession = await TableSession.create({
+        sessionId: `TS-${uuidv4().split("-")[0].toUpperCase()}-${Date.now().toString().slice(-4)}`,
+        restaurant: request.restaurant,
+        floor: targetTable.floor,
+        primaryTable: targetTable._id,
+        assignedEmployee: session.assignedEmployee,
+        openedBy: session.openedBy || request.user.id,
+        guestCount: Math.max(
+          1,
+          Number(session.guestCount) || sourceSeats.length || 1,
+        ),
+        ...(nextOccupiedSeats ? { occupiedSeats: nextOccupiedSeats } : {}),
+        ...(nextSeatAllocations ? { seatAllocations: nextSeatAllocations } : {}),
+        originalSeatCount: targetTable.seats,
+        effectiveSeatCount: targetEffectiveSeats,
+        activeOrders: previousActiveOrders,
+        transferHistory: [
+          ...(Array.isArray(session.transferHistory)
+            ? session.transferHistory
+            : []),
+          {
+            fromTable: oldPrimaryTable,
+            toTable: targetTable._id,
+            transferredBy: request.user.id,
+            transferredAt: new Date(),
+          },
+        ],
+        notes: "",
+        status: "ACTIVE",
+        isSessionOpen: true,
+      });
+
+      if (targetTable.status !== "Occupied") {
+        targetTable.status = "Occupied";
+        await targetTable.save();
+      }
+
+      // Move all active orders to the new session preserving seatNumber per item
+      for (const ord of orders) {
+        ord.tableSession = newSession._id;
+        ord.table = targetTable._id;
+        ord.tableNo = targetTable.tableNumber;
+        ord.floor = targetTable.floor;
+        if (seatRemapped && Array.isArray(ord.items)) {
+          for (const it of ord.items) {
+            const sn = normalizeSeatNumber(it?.seatNumber);
+            if (sn != null && seatMap.has(sn)) {
+              it.seatNumber = seatMap.get(sn);
+            }
+          }
+          if (Array.isArray(ord.releasedSeats)) {
+            ord.releasedSeats = ord.releasedSeats.map((rs) => {
+              const sn = normalizeSeatNumber(rs);
+              return sn != null && seatMap.has(sn) ? seatMap.get(sn) : rs;
+            });
+          }
+        }
+        await ord.save();
+      }
+
+      await OperationalAuditLog.create({
+        restaurantId: request.restaurant,
+        actorId: actor.actorId,
+        actorType: actor.actorType,
+        actorName: actor.actorName,
+        action: "TABLE_TRANSFERRED",
+        floorId: targetTable.floor,
+        tableId: targetTable._id,
+        tableSessionId: newSession._id,
+        previousValue: {
+          sourceSessionId: session._id,
+          sourceTableIds: oldTableIds,
+        },
+        newValue: {
+          targetSessionId: newSession._id,
+          targetTableId: targetTable._id,
+          targetTableNumber: targetTable.tableNumber,
+          movedOrdersCount: orders.length,
+          seatRemapped,
+        },
+      });
+
+      emitFloorTableEvent("table:released", request.restaurant, oldFloor, {
+        sessionId: session._id,
+        tableId: oldPrimaryTable,
+        tableIds: releasedIds,
+      });
+      emitFloorTableEvent("table:assigned", request.restaurant, targetTable.floor, {
+        sessionId: newSession._id,
+        tableId: targetTable._id,
+        tableIds: [String(targetTable._id)],
+      });
+      const io = getSocketServer();
+      if (io) {
+        for (const ord of orders) {
+          io.to(`floor:${resolveDocumentId(targetTable.floor)}`).emit(
+            "order:updated",
+            { orderId: ord._id, sessionId: newSession._id },
+          );
+          io.to(`restaurant:${request.restaurant}`).emit("order:updated", {
+            orderId: ord._id,
+            sessionId: newSession._id,
+          });
+        }
+      }
+
+      return sendSuccess(
+        {
+          sourceSessionId: String(session._id),
+          targetSessionId: String(newSession._id),
+          targetTableId: String(targetTable._id),
+          targetTableNumber: targetTable.tableNumber,
+          movedOrdersCount: orders.length,
+          seatRemapped,
+          seatMap: Object.fromEntries(seatMap),
+        },
+        `Order moved to Table ${targetTable.tableNumber}`,
+      );
+    }
+
+    return sendError(new Error("Invalid Action"), "Valid actions are UPDATE_GUESTS, PAYMENT_PENDING, RELEASE, TRANSFER, RECONFIGURE, RELEASE_SEAT, MOVE_TABLE", 400);
   } catch (error) {
     logger.error("Failed to update table session", error);
     return sendError(error, "Failed to update table session", 500);

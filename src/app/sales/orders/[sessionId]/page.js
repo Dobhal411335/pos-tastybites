@@ -4873,9 +4873,39 @@ function OrderPageContent() {
 
     setIsMovingOrder(true);
     try {
+      // Whole-order move to an empty table or new shared session:
+      // preserve every item's seat assignment and auto-release the old table.
+      if (!moveTargetSessionId) {
+        const res = await employeeFetch("/api/sales/sessions", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId,
+            action: "MOVE_TABLE",
+            targetTableId: moveTargetTableId,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          toast.error(json.message || "Failed to move order");
+          return;
+        }
+        const nextSessionId = json.data?.targetSessionId;
+        toast.success(
+          json.message || "Order moved with seats preserved",
+        );
+        setIsMoveOrderOpen(false);
+        await loadFloorSnapshot({ silent: true });
+        if (nextSessionId && String(nextSessionId) !== String(sessionId)) {
+          router.push(`/sales/orders/${nextSessionId}`);
+        }
+        return;
+      }
+
       let targetSessId = moveTargetSessionId || "";
       let lastResult = null;
       for (const item of itemsToMove) {
+        const itemSeat = normalizeCartSeatNumber(item.seatNumber);
         const res = await employeeFetch("/api/orders/shift-item", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -4887,8 +4917,7 @@ function OrderPageContent() {
             mode: "MOVE_TO_SESSION",
             targetTableId: moveTargetTableId,
             targetSessionId: targetSessId || undefined,
-            targetSeatNumber:
-              moveTargetSeat == null ? null : normalizeCartSeatNumber(moveTargetSeat),
+            targetSeatNumber: itemSeat == null ? null : itemSeat,
           }),
         });
         const json = await res.json();
@@ -4903,7 +4932,7 @@ function OrderPageContent() {
       }
 
       toast.success(
-        `Moved ${itemsToMove.length} item(s) to the selected table`,
+        `Moved ${itemsToMove.length} item(s) to the selected order`,
       );
       setIsMoveOrderOpen(false);
       await loadFloorSnapshot({ silent: true });
@@ -6085,17 +6114,7 @@ function OrderPageContent() {
                 </span>
               )}
             </div>
-            {isPaid && hasTableSession ? (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-8 px-3 text-xs font-bold text-primary border-primary/35 bg-primary-soft hover:bg-primary-soft shadow-none"
-                onClick={() => handleReleaseTable(true)}
-                disabled={isReleasingTable}
-              >
-                Release Table
-              </Button>
-            ) : (
+            {!(isPaid && hasTableSession) && (
               <div className="flex items-center gap-2">
                 {hasTableSession && activeOrder?._id && cart.length > 0 && (
                   <button
@@ -9447,26 +9466,22 @@ function OrderPageContent() {
                         </div>
                       )}
 
-                      <div className="space-y-1">
-                        <p className="text-[12px] font-bold text-muted-foreground">
-                          Target Seat:
+                      {!moveTargetSessionId ? (
+                        <p className="text-[12px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                          All items will keep their current seat assignments and
+                          the old table will be released automatically.
                         </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {seatOptions.map((sNo) => (
-                            <button
-                              key={sNo == null ? "table" : sNo}
-                              type="button"
-                              onClick={() => setMoveTargetSeat(sNo)}
-                              className={`px-3 py-2 rounded-lg text-[12px] font-bold border ${moveTargetSeat === sNo
-                                ? "bg-primary text-white border-primary"
-                                : "bg-surface text-foreground border-border"
-                                }`}
-                            >
-                              {formatSeatAccordionLabel(sNo)}
-                            </button>
-                          ))}
+                      ) : (
+                        <div className="space-y-1">
+                          <p className="text-[12px] font-bold text-muted-foreground">
+                            Seat Preservation:
+                          </p>
+                          <p className="text-[12px] font-semibold text-muted-foreground">
+                            Each item will be moved keeping its own seat number
+                            into the selected order.
+                          </p>
                         </div>
-                      </div>
+                      )}
                     </div>
                   );
                 })()}
@@ -9509,7 +9524,7 @@ function OrderPageContent() {
           if (printType === "customer" && pendingReleaseAfterPrint) {
             setPendingReleaseAfterPrint(false);
             setPendingLeaveAfterPrint(false);
-            setIsReleaseModalOpen(true);
+            goToFloor();
             return;
           }
           if (printType === "customer" && pendingLeaveAfterPrint) {

@@ -503,7 +503,7 @@ export default function DayDiscountPage() {
   if (authLoading || loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-surface-muted">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-8 w-8 animate-spin text-foreground" />
       </div>
     );
   }

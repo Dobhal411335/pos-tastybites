@@ -125,7 +125,7 @@ const STAT_CARDS = [
       active: "border-primary bg-primary-soft ring-1 ring-primary/30",
       icon: "bg-primary text-white",
       value: "text-foreground",
-      label: "text-primary",
+      label: "text-foreground",
     },
   },
 ];
@@ -364,7 +364,7 @@ export default function TakeAwayHubPage() {
         <div ref={listRef} className="mx-auto max-w-6xl scroll-mt-4">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-widest text-primary">
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-primary-foreground">
                 Showing
               </p>
               <h2 className="text-lg font-extrabold text-foreground">
@@ -383,12 +383,12 @@ export default function TakeAwayHubPage() {
 
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-3 py-20 text-muted-foreground">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <Loader2 className="h-8 w-8 animate-spin text-foreground" />
               <p className="text-sm font-semibold">Loading Takeaway orders…</p>
             </div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border bg-surface px-6 py-16 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-foreground">
                 <ShoppingBag className="h-7 w-7" />
               </div>
               <div className="space-y-1">

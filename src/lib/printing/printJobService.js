@@ -176,12 +176,38 @@ async function resolvePrinterConfig(restaurantId, printerTarget, orderType = nul
 
 function emitPrintEvent(eventName, restaurantId, floorId, payload) {
   if (!global.io) return;
-  if (floorId) {
-    global.io.to(`floor:${floorId}`).emit(eventName, payload);
-  }
+  // All authenticated terminals auto-join restaurant:{id} on connect (server.js),
+  // so emitting to restaurant:{id} avoids sending duplicate large ticket payloads.
   if (restaurantId) {
     global.io.to(`restaurant:${restaurantId}`).emit(eventName, payload);
+  } else if (floorId) {
+    global.io.to(`floor:${floorId}`).emit(eventName, payload);
   }
+}
+
+function buildEventTicketData({
+  job,
+  order,
+  kotItems,
+  serverName,
+  guestCount,
+  restaurantName,
+}) {
+  const plainJob = typeof job?.toObject === "function" ? job.toObject() : job;
+  const items = Array.isArray(kotItems)
+    ? kotItems
+    : plainJob?.metadata?.kotItems ||
+      plainJob?.metadata?.barItems ||
+      (Array.isArray(order?.items) ? order.items : []);
+  return {
+    order: buildCompactOrderForPrintEvent(order),
+    kotItems: items,
+    serverName: serverName ?? plainJob?.metadata?.serverName ?? null,
+    guestCount: guestCount ?? plainJob?.metadata?.guestCount ?? order?.guestCount ?? null,
+    restaurantName: restaurantName ?? plainJob?.metadata?.restaurantName ?? null,
+    specialNote: plainJob?.metadata?.specialNote ?? order?.specialNote ?? null,
+    job: plainJob,
+  };
 }
 
 /**
@@ -746,16 +772,34 @@ export async function executePrintJob(jobId, { simulateFailure = false, restaura
 }
 
 /**
+ * Throttle stale-job expiration so high-frequency endpoints (claim / list)
+ * don't run two updateMany queries on every single print job.
+ */
+const EXPIRE_STALE_INTERVAL_MS = 5 * 60_000;
+const lastExpireCheckByRestaurant = new Map();
+
+/**
  * Cancel leftover QUEUED / stuck PRINTING jobs from before the restaurant-local
  * business day so overnight agents never print yesterday's queue.
  * Jobs intentionally requeued today (metadata.requeuedAt) are kept.
  */
-export async function expireStaleQueuedPrintJobs(restaurantId) {
+export async function expireStaleQueuedPrintJobs(
+  restaurantId,
+  { force = false } = {},
+) {
   if (!restaurantId) return { expired: 0 };
 
   const tz = DEFAULT_RESTAURANT_TIMEZONE;
   const today = todayRestaurantISO(tz);
   const { start } = businessDateBounds(today, tz);
+  const cacheKey = `${String(restaurantId)}:${today}`;
+  const now = Date.now();
+  const lastRun = lastExpireCheckByRestaurant.get(cacheKey) || 0;
+
+  if (!force && now - lastRun < EXPIRE_STALE_INTERVAL_MS) {
+    return { expired: 0, businessDate: today, dayStart: start, skipped: true };
+  }
+  lastExpireCheckByRestaurant.set(cacheKey, now);
 
   const result = await PrintJob.updateMany(
     {
@@ -891,11 +935,17 @@ export async function retryPrintJob(jobId, { runNow = false, simulateFailure = f
       `PrintJob retry ${jobId}: no enabled printer — requeued without printer payload`,
     );
   }
+  const eventTicketData = buildEventTicketData({ job, order });
   emitPrintEvent(
     "NEW_PRINT_JOB",
     job.restaurantId,
     floorId || null,
-    toPrintJobEventPayload(job, job.metadata?.orderNumber, printerConfig),
+    toPrintJobEventPayload(
+      job,
+      job.metadata?.orderNumber,
+      printerConfig,
+      eventTicketData,
+    ),
   );
 
   if (runNow) {
@@ -1068,6 +1118,25 @@ export async function reprintPrintJob(
   const orderNumber =
     original.metadata?.orderNumber || order?.orderNumber || null;
 
+  // Prevent double printing: if the original job is still QUEUED (not yet printed),
+  // re-emit it immediately with full ticketData instead of creating a duplicate job.
+  if (original.status === "QUEUED") {
+    const eventTicketData = buildEventTicketData({ job: original, order });
+    const payload = toPrintJobEventPayload(
+      original,
+      orderNumber,
+      printerConfig,
+      eventTicketData,
+    );
+    emitPrintEvent("NEW_PRINT_JOB", original.restaurantId, floorId, payload);
+
+    logger.info(
+      `Reprint skipped duplicate — re-emitted still-QUEUED PrintJob: ${original._id} type=${original.printType} order=${orderNumber || original.orderId}`
+    );
+
+    return { job: original, created: false };
+  }
+
   try {
     const newJob = await PrintJob.create({
       restaurantId: original.restaurantId,
@@ -1102,7 +1171,13 @@ export async function reprintPrintJob(
       idempotencyKey: idempotencyKey || undefined,
     });
 
-    const payload = toPrintJobEventPayload(newJob, orderNumber, printerConfig);
+    const eventTicketData = buildEventTicketData({ job: newJob, order });
+    const payload = toPrintJobEventPayload(
+      newJob,
+      orderNumber,
+      printerConfig,
+      eventTicketData,
+    );
     emitPrintEvent("NEW_PRINT_JOB", original.restaurantId, floorId, payload);
 
     logger.info(

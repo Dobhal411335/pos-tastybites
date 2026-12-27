@@ -22,6 +22,7 @@ import {
   Globe,
   Gift,
   ArrowRight,
+  ArrowRightLeft,
   RefreshCw,
   CalendarDays,
   UtensilsCrossed,
@@ -173,13 +174,14 @@ export default function SalesFloorPage() {
   const [isReleasingPriorTables, setIsReleasingPriorTables] = useState(false);
 
   // Action Sub-views
-  const [actionView, setActionView] = useState("MAIN"); // MAIN, GUESTS, TRANSFER, TRANSFER_CONFIRM, RECONFIGURE
+  const [actionView, setActionView] = useState("MAIN"); // MAIN, GUESTS, TRANSFER, TRANSFER_CONFIRM, MOVE_TABLE, RECONFIGURE
 
   // Form States
   const [guestCount, setGuestCount] = useState(1);
   const [effectiveSeatCount, setEffectiveSeatCount] = useState(1);
   const [selectedLinkedTableIds, setSelectedLinkedTableIds] = useState([]);
   const [selectedSharedSeats, setSelectedSharedSeats] = useState([]);
+  const [selectedMoveTargetTableId, setSelectedMoveTargetTableId] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [pendingTransferEmployee, setPendingTransferEmployee] = useState(null);
 
@@ -691,6 +693,7 @@ export default function SalesFloorPage() {
           linkedTableIds: payload?.linkedTableIds,
           notes: payload?.notes,
           newEmployeeId: payload?.newEmployeeId,
+          targetTableId: payload?.targetTableId,
           adminOverride: payload?.adminOverride,
           releaseReason: payload?.releaseReason,
         }),
@@ -700,6 +703,9 @@ export default function SalesFloorPage() {
         toast.success(json.message);
         if (action === "TRANSFER") {
           setPendingTransferEmployee(null);
+        }
+        if (action === "MOVE_TABLE") {
+          setSelectedMoveTargetTableId("");
         }
         if (action === "RELEASE") {
           setShowAdminOverride(false);
@@ -1431,6 +1437,11 @@ export default function SalesFloorPage() {
                     setActionView("TRANSFER");
                     return;
                   }
+                  if (actionView === "MOVE_TABLE") {
+                    setSelectedMoveTargetTableId("");
+                    setActionView("MAIN");
+                    return;
+                  }
                   setActionView("MAIN");
                 }}
               >
@@ -1453,6 +1464,7 @@ export default function SalesFloorPage() {
               {actionView === "GUESTS" && "Adjust Guests"}
               {actionView === "TRANSFER" && "Transfer Table"}
               {actionView === "TRANSFER_CONFIRM" && "Confirm Transfer"}
+              {actionView === "MOVE_TABLE" && "Move Table Order"}
               {actionView === "RECONFIGURE" && "Temporary Table Setup"}
             </DialogTitle>
           </DialogHeader>
@@ -1543,23 +1555,37 @@ export default function SalesFloorPage() {
                   Adjust Empty Avaiable Seats
                 </Button>
 
+                
+
                 <Button
                   variant="outline"
                   className="h-10 sm:h-11 justify-start px-4 text-sm font-bold text-outline-foreground border border-outline-border bg-outline hover:bg-outline-hover"
                   onClick={() => setActionView("TRANSFER")}
                 >
                   <UserPlus className="mr-2.5 h-4 w-4 text-muted-foreground" />
-                  Move Table Order
+                  Table Order Shift (Staff TO Staff)
                 </Button>
 
                 <Button
+                  variant="outline"
+                  className="h-10 sm:h-11 justify-start px-4 text-sm font-bold text-outline-foreground border border-outline-border bg-outline hover:bg-outline-hover"
+                  onClick={() => {
+                    setSelectedMoveTargetTableId("");
+                    setActionView("MOVE_TABLE");
+                  }}
+                >
+                  <ArrowRightLeft className="mr-2.5 h-4 w-4 text-muted-foreground" />
+                  Move Table Order
+                </Button>
+
+                {/* <Button
                   variant="outline"
                   className="h-10 sm:h-11 justify-start px-4 text-sm font-bold text-outline-foreground border border-outline-border bg-outline hover:bg-outline-hover"
                   onClick={openReconfigure}
                 >
                   <Settings2 className="mr-2.5 h-4 w-4 text-muted-foreground" />
                   Temporary Table Setup
-                </Button>
+                </Button> */}
 
                 <Button
                   variant="outline"
@@ -1858,6 +1884,171 @@ export default function SalesFloorPage() {
                       </Button>
                     ))
                   )}
+                </div>
+              );
+            })()}
+
+            {actionView === "MOVE_TABLE" && (() => {
+              const sourceTableId = String(
+                selectedTable?.id || selectedTable?.session?.tableId || "",
+              );
+              const sourceSessionSeats = Array.isArray(
+                selectedTable?.session?.occupiedSeats,
+              )
+                ? selectedTable.session.occupiedSeats
+                : [];
+              const sourceMinSeats = Math.max(
+                1,
+                sourceSessionSeats.length ||
+                  Number(selectedTable?.session?.guestCount) ||
+                  1,
+              );
+              const candidateTables = (floorData.tables || []).filter((t) => {
+                const tblId = String(t.id || t._id || "");
+                if (!tblId || tblId === sourceTableId) return false;
+                const tblSessions = findSessionsForTable(
+                  floorData.sessions,
+                  tblId,
+                );
+                const freeSeats = Array.isArray(t.freeSeats)
+                  ? t.freeSeats
+                  : tblSessions.length === 0
+                    ? Array.from(
+                        { length: Math.max(1, Number(t.seats) || 1) },
+                        (_, i) => i + 1,
+                      )
+                    : [];
+                const isReserved =
+                  String(t.status || "").toLowerCase() === "reserved";
+                if (tblSessions.length === 0 && !isReserved) return true;
+                return freeSeats.length > 0;
+              });
+              const chosenTarget = candidateTables.find(
+                (t) => String(t.id || t._id) === selectedMoveTargetTableId,
+              );
+              const chosenFreeCount = chosenTarget
+                ? Array.isArray(chosenTarget.freeSeats)
+                  ? chosenTarget.freeSeats.length
+                  : Number(chosenTarget.seats) || 0
+                : 0;
+              const chosenSessions = chosenTarget
+                ? findSessionsForTable(
+                    floorData.sessions,
+                    String(chosenTarget.id || chosenTarget._id),
+                  )
+                : [];
+              const hasEnoughSeats =
+                !chosenTarget ||
+                chosenSessions.length === 0 ||
+                chosenFreeCount >= sourceMinSeats;
+
+              return (
+                <div className="flex flex-col gap-3 py-1">
+                  <p className="text-xs text-muted-foreground text-center">
+                    Move this order to an available table or a table with empty
+                    seats. Seat-wise items stay on their seats and the old table
+                    is released automatically.
+                  </p>
+                  {candidateTables.length === 0 ? (
+                    <p className="text-center text-xs text-muted-foreground py-6">
+                      No empty tables or tables with free seats available on
+                      this floor.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto custom-scrollbar pr-1">
+                      {candidateTables.map((t) => {
+                        const tblId = String(t.id || t._id);
+                        const tblSessions = findSessionsForTable(
+                          floorData.sessions,
+                          tblId,
+                        );
+                        const freeSeats = Array.isArray(t.freeSeats)
+                          ? t.freeSeats
+                          : tblSessions.length === 0
+                            ? Array.from(
+                                { length: Math.max(1, Number(t.seats) || 1) },
+                                (_, i) => i + 1,
+                              )
+                            : [];
+                        const isSelected = selectedMoveTargetTableId === tblId;
+                        const isReserved =
+                          String(t.status || "").toLowerCase() === "reserved";
+                        const canFit =
+                          tblSessions.length === 0 ||
+                          freeSeats.length >= sourceMinSeats;
+                        return (
+                          <button
+                            key={tblId}
+                            type="button"
+                            disabled={!canFit}
+                            onClick={() => setSelectedMoveTargetTableId(tblId)}
+                            className={`p-2.5 rounded-lg border text-left transition-colors ${
+                              isSelected
+                                ? "border-indigo-600 bg-indigo-50"
+                                : canFit
+                                  ? "border-border bg-surface hover:bg-surface-muted"
+                                  : "border-border bg-surface-muted/60 opacity-60 cursor-not-allowed"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-sm font-black text-foreground truncate">
+                                {t.tableNumber}
+                              </span>
+                              <span
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                  tblSessions.length === 0 && !isReserved
+                                    ? "bg-emerald-100 text-emerald-800"
+                                    : "bg-amber-100 text-amber-800"
+                                }`}
+                              >
+                                {tblSessions.length === 0 && !isReserved
+                                  ? "Empty"
+                                  : isReserved
+                                    ? "Reserved"
+                                    : `${tblSessions.length} Open`}
+                              </span>
+                            </div>
+                            <p className="text-[11px] font-semibold text-muted-foreground mt-1">
+                              {freeSeats.length} of {t.seats} seats free
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div className="flex gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1 h-10 font-bold"
+                      onClick={() => {
+                        setSelectedMoveTargetTableId("");
+                        setActionView("MAIN");
+                      }}
+                      disabled={actionLoading}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      className="flex-1 h-10 font-bold bg-indigo-600 hover:bg-indigo-700 text-white"
+                      disabled={
+                        actionLoading ||
+                        !selectedMoveTargetTableId ||
+                        !hasEnoughSeats
+                      }
+                      onClick={() =>
+                        executeAction("MOVE_TABLE", {
+                          targetTableId: selectedMoveTargetTableId,
+                        })
+                      }
+                    >
+                      {actionLoading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : null}
+                      Confirm Move
+                    </Button>
+                  </div>
                 </div>
               );
             })()}

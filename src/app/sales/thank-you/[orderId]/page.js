@@ -380,20 +380,11 @@ export default function SalesPaymentThankYouPage() {
   }, [order?._id, orderId, resolvedSessionId, returnTo, tabParam, router]);
 
   const handleDone = () => {
-    // Seat-only pays offer seat release on the button itself; avoid double prompt if already released.
-    if (seatMode != null && resolvedSessionId && !tableReleased && !seatReleased) {
-      setIsSeatReleaseOpen(true);
-      return;
-    }
     goBack(isPartial || seatMode != null ? "refreshPay=1" : undefined);
   };
 
   const handleNewOrder = () => {
-    if (isTableSession && !tableReleased) {
-      setIsNewOrderReleaseOpen(true);
-      return;
-    }
-    if (tableReleased) {
+    if (isTableSession && !isPartial) {
       router.push("/floor");
       return;
     }
@@ -956,13 +947,7 @@ export default function SalesPaymentThankYouPage() {
               <Plus className="mr-2 h-5 w-5" />
               New order
             </Button>
-            <div
-              className={`grid gap-2 ${
-                isTableSession && !tableReleased
-                  ? "grid-cols-3"
-                  : "grid-cols-2"
-              }`}
-            >
+            <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
                 onClick={() => setIsPrintOpen(true)}
@@ -976,45 +961,6 @@ export default function SalesPaymentThankYouPage() {
                     : ""}
                 </span>
               </Button>
-              {isTableSession && !tableReleased ? (
-                isPartial && seatMode != null ? (
-                  <Button
-                    type="button"
-                    onClick={handleReleaseCurrentSeat}
-                    disabled={isReleasing || seatReleased}
-                    className={`h-14 rounded-xl border px-2 text-sm font-bold shadow-none sm:text-base ${
-                      seatReleased
-                        ? "border-outline-border bg-surface-muted text-muted-foreground cursor-default"
-                        : "border-success-border bg-success text-success-foreground hover:bg-success-hover"
-                    }`}
-                  >
-                    {seatReleased ? (
-                      <Check className="mr-1.5 h-5 w-5 shrink-0 sm:mr-2" />
-                    ) : (
-                      <DoorOpen className="mr-1.5 h-5 w-5 shrink-0 sm:mr-2" />
-                    )}
-                    <span className="truncate">
-                      {isReleasing
-                        ? "Releasing..."
-                        : seatReleased
-                          ? `${seatPayLabel || "Seat"} released`
-                          : `Release ${seatPayLabel || "seat"}`}
-                    </span>
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    onClick={() => handleReleaseTable({ thenGoFloor: true })}
-                    disabled={isReleasing}
-                    className="h-14 rounded-xl bg-emerald-700 px-2 text-sm font-bold text-white shadow-none hover:bg-emerald-800 sm:text-base"
-                  >
-                    <DoorOpen className="mr-1.5 h-5 w-5 shrink-0 sm:mr-2" />
-                    <span className="truncate">
-                      {isReleasing ? "Releasing..." : "Release table"}
-                    </span>
-                  </Button>
-                )
-              ) : null}
               <Button
                 type="button"
                 onClick={handleDone}
@@ -1026,13 +972,13 @@ export default function SalesPaymentThankYouPage() {
             </div>
           </div>
 
-          {tableReleased ? (
+          {isTableSession && !isPartial ? (
             <p className="text-center text-[11px] font-bold text-emerald-700">
-              Table released — start a new sitting from the floor.
+              Table automatically released — ready for new guests.
             </p>
-          ) : seatReleased ? (
+          ) : isPartial && seatMode != null ? (
             <p className="text-center text-[11px] font-bold text-emerald-700">
-              {seatPayLabel || "Seat"} released — return to payment to settle the remaining seats.
+              {seatPayLabel || "Seat"} automatically released — return to payment to settle the remaining seats.
             </p>
           ) : (
             <p className="text-center text-[11px] font-medium text-muted-foreground">
@@ -1060,114 +1006,6 @@ export default function SalesPaymentThankYouPage() {
         serverName={order?.processedByName}
         slips={printSlips}
       />
-
-      {isSeatReleaseOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-surface shadow-2xl">
-            <div className="border-b border-border p-5">
-              <h2 className="text-lg font-bold text-foreground">
-                Release {seatPayLabel || "seat"}?
-              </h2>
-              <p className="mt-1 text-sm font-semibold text-muted-foreground">
-                Payment for {seatPayLabel || "this seat"} is done. Release only
-                this seat so other guests can keep dining? The table will stay
-                open.
-              </p>
-            </div>
-            <div className="flex gap-2 p-5">
-              <button
-                type="button"
-                disabled={isReleasing}
-                onClick={() => {
-                  setIsSeatReleaseOpen(false);
-                  goBack("refreshPay=1");
-                }}
-                className="h-12 flex-1 rounded-xl border border-border text-sm font-bold text-foreground"
-              >
-                Not now
-              </button>
-              <button
-                type="button"
-                disabled={isReleasing}
-                onClick={async () => {
-                  setIsReleasing(true);
-                  const ok = await releaseSeat({
-                    sid: resolvedSessionId,
-                    oid: order?._id || orderId,
-                    seat: seatPayNumber,
-                    seats: seatPayNumbers,
-                  });
-                  setIsReleasing(false);
-                  setIsSeatReleaseOpen(false);
-                  if (ok) toast.success(`${seatPayLabel || "Seat"} released`);
-                  goBack("refreshPay=1");
-                }}
-                className="h-12 flex-1 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700"
-              >
-                {isReleasing ? (
-                  <Loader2 className="mx-auto h-5 w-5 animate-spin" />
-                ) : (
-                  `Yes, release ${seatPayLabel || "seat"}`
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {isNewOrderReleaseOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-surface shadow-2xl">
-            <div className="border-b border-border p-5">
-              <h2 className="text-lg font-bold text-foreground">
-                Release this table?
-              </h2>
-              <p className="mt-1 text-sm font-semibold text-muted-foreground">
-                You chose New order before releasing the table. Release it now
-                and pick a table on the floor, or keep this table open and start
-                another order here.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 p-5">
-              <button
-                type="button"
-                disabled={isReleasing}
-                onClick={async () => {
-                  setIsNewOrderReleaseOpen(false);
-                  const ok = await handleReleaseTable({ thenGoFloor: true });
-                  if (!ok) return;
-                }}
-                className="h-12 w-full rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700"
-              >
-                {isReleasing ? (
-                  <Loader2 className="mx-auto h-5 w-5 animate-spin" />
-                ) : (
-                  "Yes, release table"
-                )}
-              </button>
-              <button
-                type="button"
-                disabled={isReleasing}
-                onClick={() => {
-                  setIsNewOrderReleaseOpen(false);
-                  goToNewOrderOnTable();
-                }}
-                className="h-12 w-full rounded-xl bg-primary text-sm font-bold text-white hover:bg-primary-hover"
-              >
-                No, keep table · new order here
-              </button>
-              <button
-                type="button"
-                disabled={isReleasing}
-                onClick={() => setIsNewOrderReleaseOpen(false)}
-                className="h-11 w-full rounded-xl border border-border text-sm font-bold text-foreground"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

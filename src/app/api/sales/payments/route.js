@@ -1,6 +1,7 @@
 import { withAuth } from "@/utils/auth";
 import Order from "@/models/Order";
 import TableSession from "@/models/floor/TableSession";
+import Table from "@/models/floor/Table";
 import Employee from "@/models/employee/Employee";
 import Restaurant from "@/models/Restaurant";
 import Floor from "@/models/floor/Floor";
@@ -24,18 +25,87 @@ import {
   computeOrderServiceCharge,
   SERVICE_CHARGE_NO_TIP_MESSAGE,
 } from "@/lib/orders/serviceCharge";
+import { freeSessionTables } from "@/lib/orders/sessionTables";
+import { joinTableNumbers } from "@/utils/orderDisplay";
 import {
   formatSeatLabel,
   getSeatRemainingDue,
   getOrderPaidAmount,
   getOrderRemainingDue,
   getUnsettledSeatNumbers,
+  isSeatReleased,
   isSeatSettled,
   normalizeSeatNumber,
   seatKey,
 } from "@/lib/orders/seatHelpers";
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+async function autoReleaseSessionIfPaid(session, { restaurantId, request }) {
+  if (!session || session.status === "RELEASED" || !session.isSessionOpen) {
+    return { autoReleased: false, releasedIds: [] };
+  }
+  session.status = "RELEASED";
+  session.isSessionOpen = false;
+  session.closedAt = new Date();
+  await session.save();
+
+  const releasedIds = await freeSessionTables(session);
+  logger.info(`Session ${session.sessionId} auto-released after payment`);
+
+  try {
+    const actor = await resolveOperationalActor(request);
+    await OperationalAuditLog.create({
+      restaurantId,
+      actorId: actor.actorId,
+      actorType: actor.actorType,
+      actorName: actor.actorName,
+      action: "TABLE_RELEASED",
+      floorId: session.floor,
+      tableId: session.primaryTable,
+      tableSessionId: session._id,
+      reason: "Auto-released after full payment",
+    });
+  } catch (auditErr) {
+    logger.error("Failed to log auto-release audit event", auditErr);
+  }
+
+  if (global.io) {
+    global.io.to(`floor:${session.floor}`).emit("table:released", {
+      sessionId: session._id,
+      tableId: session.primaryTable,
+      tableIds: releasedIds,
+    });
+    global.io.to(`restaurant:${restaurantId}`).emit("table:released", {
+      sessionId: session._id,
+      tableId: session.primaryTable,
+      tableIds: releasedIds,
+    });
+  }
+
+  try {
+    const releasedTables = await Table.find({ _id: { $in: releasedIds } })
+      .select("tableNumber")
+      .lean();
+    const releasedLabel = joinTableNumbers(releasedTables.map((t) => t.tableNumber));
+    await createNotification({
+      restaurantId,
+      type: "TABLE_RELEASED",
+      title: "Table Released",
+      message: `Table ${releasedLabel || ""} was automatically released after payment`,
+      tableId: session.primaryTable,
+      tableSessionId: session._id,
+      employeeId: request.user.id,
+      floorId: session.floor,
+      priority: "low",
+      metadata: { tableNo: releasedLabel || null, autoReleased: true },
+    });
+  } catch (notifErr) {
+    logger.error("Failed to create auto-release notification", notifErr);
+  }
+
+  return { autoReleased: true, releasedIds };
+}
 
 function normalizeSplitItemRefs(rawRefs) {
   if (!Array.isArray(rawRefs) || rawRefs.length === 0) return undefined;
@@ -479,11 +549,19 @@ export const POST = withAuth(async (request) => {
         logger.error("Failed to build taxBreakdown at seat payment", taxErr);
       }
 
+      // Auto-release this single seat immediately upon seat payment
+      if (!isSeatReleased(order.releasedSeats, seatTarget)) {
+        order.releasedSeats = [
+          ...(Array.isArray(order.releasedSeats) ? order.releasedSeats : []),
+          seatTarget,
+        ];
+      }
       order.processedBy = order.processedBy || request.user.id;
       await order.save();
 
       let receiptGuestCount = order.guestCount ?? null;
       let session = null;
+      let tableAutoReleased = false;
       const resolvedSessionId = sessionId
         ? typeof sessionId === "object"
           ? sessionId._id || sessionId.id
@@ -492,7 +570,7 @@ export const POST = withAuth(async (request) => {
           ? order.tableSession._id || order.tableSession.id
           : order.tableSession;
 
-      if (resolvedSessionId && order.paymentStatus === "PAID") {
+      if (resolvedSessionId) {
         session = await TableSession.findOne({
           _id: resolvedSessionId,
           restaurant: request.restaurant,
@@ -502,35 +580,50 @@ export const POST = withAuth(async (request) => {
             !session.activeOrders.some((id) => String(id) === String(order._id))
           ) {
             session.activeOrders.push(order._id);
+            await session.save();
           }
-          const unpaidCount = await Order.countDocuments({
-            restaurantId: request.restaurant,
-            isActive: { $ne: false },
-            $or: [
-              { _id: { $in: session.activeOrders } },
-              { tableSession: session._id },
-            ],
-            paymentStatus: { $ne: "PAID" },
-            status: { $nin: ["CANCELLED", "WAIVED", "PAID"] },
-          });
-          if (unpaidCount === 0 && session.status !== "RELEASED") {
-            session.status = "PAYMENT_PENDING";
+
+          if (order.paymentStatus === "PAID") {
+            const unpaidCount = await Order.countDocuments({
+              restaurantId: request.restaurant,
+              isActive: { $ne: false },
+              $or: [
+                { _id: { $in: session.activeOrders } },
+                { tableSession: session._id },
+              ],
+              paymentStatus: { $ne: "PAID" },
+              status: { $nin: ["CANCELLED", "WAIVED", "PAID"] },
+            });
+            if (unpaidCount === 0 && session.status !== "RELEASED") {
+              const rel = await autoReleaseSessionIfPaid(session, {
+                restaurantId: request.restaurant,
+                request,
+              });
+              tableAutoReleased = rel.autoReleased;
+            }
           }
-          await session.save();
+
           if (global.io) {
             global.io
               .to(`floor:${session.floor}`)
               .emit("payment:completed", {
                 orderId: order._id,
                 sessionId: session._id,
-                partial: false,
+                partial: order.paymentStatus !== "PAID",
+                seat: seatKey(seatTarget),
               });
             global.io
               .to(`floor:${session.floor}`)
               .emit("table:updated", {
                 sessionId: session._id,
+                orderId: order._id,
                 status: session.status,
+                releasedSeat: seatTarget == null ? "table" : seatTarget,
+                releasedSeats: [seatTarget == null ? "table" : seatTarget],
               });
+            global.io
+              .to(`restaurant:${order.restaurantId}`)
+              .emit("order:updated", { orderId: order._id });
           }
         }
       } else if (global.io) {
@@ -594,6 +687,8 @@ export const POST = withAuth(async (request) => {
           printJobId,
           printJobIds,
           seatPayment: true,
+          seatReleased: true,
+          tableAutoReleased,
           seatRemaining: remaining,
         },
         order.paymentStatus === "PAID"
@@ -855,9 +950,18 @@ export const POST = withAuth(async (request) => {
       }
       await order.save();
 
-      if (isFullySettled && resolvedSessionId) {
+      let tableAutoReleased = false;
+      const resolvedPartialSessionId = sessionId
+        ? typeof sessionId === "object"
+          ? sessionId._id || sessionId.id
+          : sessionId
+        : order.tableSession && typeof order.tableSession === "object"
+          ? order.tableSession._id || order.tableSession.id
+          : order.tableSession;
+
+      if (isFullySettled && resolvedPartialSessionId) {
         const session = await TableSession.findOne({
-          _id: resolvedSessionId,
+          _id: resolvedPartialSessionId,
           restaurant: request.restaurant,
         });
         if (session) {
@@ -865,6 +969,7 @@ export const POST = withAuth(async (request) => {
             !session.activeOrders.some((id) => String(id) === String(order._id))
           ) {
             session.activeOrders.push(order._id);
+            await session.save();
           }
           const unpaidCount = await Order.countDocuments({
             restaurantId: request.restaurant,
@@ -877,9 +982,12 @@ export const POST = withAuth(async (request) => {
             status: { $nin: ["CANCELLED", "WAIVED", "PAID"] },
           });
           if (unpaidCount === 0 && session.status !== "RELEASED") {
-            session.status = "PAYMENT_PENDING";
+            const rel = await autoReleaseSessionIfPaid(session, {
+              restaurantId: request.restaurant,
+              request,
+            });
+            tableAutoReleased = rel.autoReleased;
           }
-          await session.save();
           if (global.io) {
             global.io
               .to(`floor:${session.floor}`)
@@ -956,6 +1064,7 @@ export const POST = withAuth(async (request) => {
           printJobId,
           printJobIds,
           partialPayment: true,
+          tableAutoReleased,
         },
         isFullySettled ? "Payment completed" : "Partial payment recorded",
       );
@@ -2044,8 +2153,9 @@ export const POST = withAuth(async (request) => {
 
     let receiptGuestCount = order.guestCount ?? null;
     let session = null;
+    let tableAutoReleased = false;
 
-    // If this order is linked to a session, update the session status to PAYMENT_PENDING if all active orders are paid
+    // If this order is linked to a session, auto-release the table when all active orders are paid
     const resolvedSessionId = sessionId
       ? (typeof sessionId === "object" ? sessionId._id || sessionId.id : sessionId)
       : (order.tableSession && typeof order.tableSession === "object"
@@ -2067,6 +2177,7 @@ export const POST = withAuth(async (request) => {
         // Ensure this order is tracked in session.activeOrders
         if (!session.activeOrders.some((id) => String(id) === String(order._id))) {
           session.activeOrders.push(order._id);
+          await session.save();
         }
 
         // Check if there are any remaining unpaid active orders for this session
@@ -2082,9 +2193,12 @@ export const POST = withAuth(async (request) => {
         });
 
         if (unpaidCount === 0 && session.status !== "RELEASED") {
-          session.status = "PAYMENT_PENDING";
+          const rel = await autoReleaseSessionIfPaid(session, {
+            restaurantId: request.restaurant,
+            request,
+          });
+          tableAutoReleased = rel.autoReleased;
         }
-        await session.save();
 
         if (global.io) {
           global.io.to(`floor:${session.floor}`).emit("payment:completed", { orderId: order._id, sessionId: session._id });
@@ -2223,6 +2337,7 @@ export const POST = withAuth(async (request) => {
         printJobId,
         printJobIds,
         processedByName,
+        tableAutoReleased,
       },
       "Payment processed successfully",
       200

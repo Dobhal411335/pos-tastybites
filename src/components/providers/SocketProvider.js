@@ -16,7 +16,10 @@ export function SocketProvider({ children, restaurantId, floorId, employeeId }) 
 
   useEffect(() => {
     // Only connect on the client side
+    // Prefer direct WebSocket transport (avoids long-polling upgrade delay),
+    // falling back to polling automatically if WebSocket is blocked.
     const socketInstance = io(window.location.origin, {
+      transports: ["websocket", "polling"],
       withCredentials: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,

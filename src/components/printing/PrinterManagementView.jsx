@@ -234,9 +234,7 @@ export default function PrinterManagementView({ mode = "admin" }) {
       await Promise.all([loadPrinters(), fetchBridge()]);
       const desktop = isElectronDesktop();
       setDesktopMode(desktop);
-      if (desktop) {
-        setInstantPrint(getInstantPrintMode());
-      }
+      setInstantPrint(getInstantPrintMode());
       const subnets = await getLocalSubnets();
       if (subnets.length) setScanPrefix(subnets[0]);
       try {
@@ -698,16 +696,22 @@ export default function PrinterManagementView({ mode = "admin" }) {
         )}
       </div>
 
-      {/* Local-First Instant Print Setting (Windows Desktop) */}
-      {desktopMode && (
+      {/* Local-First Instant Print Setting (Windows Desktop & Sales Printers) */}
+      {(desktopMode || mode === "sales") && (
         <Card className="border-emerald-200 bg-emerald-50/40 shadow-sm">
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
-              <div className="text-sm font-semibold text-stone-900">
-                Instant Local Print (Single Terminal Mode)
+              <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900">
+                <span>Instant Local Print (Single Terminal Mode)</span>
+                {!desktopMode && (
+                  <Badge variant="outline" className="border-amber-200 bg-amber-50 text-[10px] font-medium text-amber-800">
+                    Desktop app active on print PC
+                  </Badge>
+                )}
               </div>
               <p className="text-xs text-stone-600">
                 Caches printer settings on this PC and prints immediately without waiting for a server claim lock (&lt; 1s). Disable if multiple Windows PCs share the same printer.
+                {!desktopMode && " Toggle this inside the Windows desktop app on the main print PC so it applies to that terminal."}
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -718,7 +722,7 @@ export default function PrinterManagementView({ mode = "admin" }) {
                   setInstantPrintMode(checked);
                   toast.success(
                     checked
-                      ? "Instant Local Print enabled on this PC"
+                      ? "Instant Local Print enabled on this device"
                       : "Multi-terminal claim lock restored",
                   );
                 }}

@@ -18,7 +18,7 @@ import { todayRestaurantISO } from "@/lib/restaurantTime";
 import { toast } from "sonner";
 
 const HEALTH_INTERVAL_MS = 90_000;
-const DRAIN_INTERVAL_MS = 45_000;
+const DRAIN_INTERVAL_MS = 10_000;
 
 function isElectronDesktop() {
   return (
@@ -339,19 +339,37 @@ export default function ElectronPrintAgent() {
         );
         const listJson = await listRes.json();
         const jobs = listJson?.data || [];
+        // Group queued jobs by printer so a slow printer never blocks another printer,
+        // while preserving order for jobs targeting the same physical printer.
+        const jobsByPrinter = new Map();
         for (const job of jobs) {
           const jobId = String(job._id);
           if (processingRef.current.has(jobId)) continue;
           const printer = findPrinter(job.printerTarget, job.printerId);
           if (!printer) continue;
-          await processJob({
-            printJobId: jobId,
-            printType: job.printType,
-            printerTarget: job.printerTarget,
-            printerId: job.printerId,
-            status: "QUEUED",
-          });
+          const printerKey =
+            String(printer._id || "") ||
+            printer.systemPrinterName ||
+            `${printer.host}:${printer.port || 9100}`;
+          if (!jobsByPrinter.has(printerKey)) {
+            jobsByPrinter.set(printerKey, []);
+          }
+          jobsByPrinter.get(printerKey).push({ job, jobId });
         }
+
+        await Promise.all(
+          Array.from(jobsByPrinter.values()).map(async (group) => {
+            for (const { job, jobId } of group) {
+              await processJob({
+                printJobId: jobId,
+                printType: job.printType,
+                printerTarget: job.printerTarget,
+                printerId: job.printerId,
+                status: "QUEUED",
+              });
+            }
+          }),
+        );
       } catch (err) {
         console.warn("[ElectronPrintAgent] drain failed:", err);
       } finally {

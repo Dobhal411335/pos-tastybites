@@ -485,11 +485,11 @@ export default function TodaySpecialPage() {
                         <div className="flex min-h-[68px] items-start justify-between gap-1.5 px-2.5 py-3">
                           <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-extrabold leading-snug text-foreground">
                             {code ? (
-                              <span className="shrink-0 rounded-md border border-primary-hover bg-primary px-1 py-0.5 text-[11px] text-white">
+                              <span className="shrink-0 rounded-md border border-primary-hover bg-primary px-1 py-0.5 text-[11px] text-foreground">
                                 {code}
                               </span>
                             ) : null}
-                            <span className="min-w-0 flex-1 truncate">
+                            <span className="min-w-0 flex-1 line-clamp-2">
                               {s.name}
                             </span>
                           </span>

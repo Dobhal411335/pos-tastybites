@@ -231,24 +231,38 @@ const BarReceipt = ({
               );
             };
             return (
-              <div key={entry.key || entryIdx}>
-                <div className="text-xs receipt-bold leading-tight">
-                  {entry.displayCode ? `${entry.displayCode} ` : ""}
-                  {entry.displayName}
-                </div>
-                <div className="pl-3 mt-1 space-y-1.5 border-l border-black/40">
-                  {entry.mainItems.map((it, mIdx) =>
-                    renderBarSub(
-                      it,
-                      false,
-                      it.cartId || `m-${mIdx}`,
-                      mIdx > 0 ? "pt-1.5 border-t border-dashed border-black/30" : "",
-                    ),
-                  )}
-                  {unlinkedExtras.map((it, eIdx) =>
-                    renderBarSub(it, true, it.cartId || `e-${eIdx}`),
-                  )}
-                </div>
+              <div key={entry.key || entryIdx} className="space-y-2">
+                {entry.mainItems.map((it, mIdx) => (
+                  <div
+                    key={it.cartId || `m-${mIdx}`}
+                    className={
+                      mIdx > 0
+                        ? "pt-2 border-t border-dashed border-black/30"
+                        : ""
+                    }
+                  >
+                    <div className="text-xs receipt-bold leading-tight">
+                      {entry.displayCode ? `${entry.displayCode} ` : ""}
+                      {entry.displayName}
+                    </div>
+                    <div className="pl-3 mt-1 border-l border-black/40">
+                      {renderBarSub(it, false, `sub-${it.cartId || mIdx}`)}
+                    </div>
+                  </div>
+                ))}
+                {unlinkedExtras.length > 0 && (
+                  <div className="pt-2 border-t border-dashed border-black/30">
+                    <div className="text-xs receipt-bold leading-tight">
+                      {entry.displayCode ? `${entry.displayCode} ` : ""}
+                      {entry.displayName}
+                    </div>
+                    <div className="pl-3 mt-1 space-y-1.5 border-l border-black/40">
+                      {unlinkedExtras.map((it, eIdx) =>
+                        renderBarSub(it, true, it.cartId || `e-${eIdx}`),
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           }
@@ -266,62 +280,123 @@ const BarReceipt = ({
           if (Array.isArray(item.seats)) {
             item.seats.filter(Boolean).forEach((s) => seatBits.push(s));
           }
+          const seatSuffix =
+            seatBits.length > 0
+              ? ` (${seatBits.map((s) => `S${String(s).replace(/^S/i, "")}`).join(", ")})`
+              : "";
+          const hasVariantSize = Boolean(item.size);
 
           return (
             <div key={entry.key || entryIdx}>
-              <div className="flex items-start text-xs">
-                <span className="receipt-bold mr-2 whitespace-nowrap">
-                  {item.qty} x
-                </span>
-                <span className="receipt-bold leading-tight">
-                  {item.productCode ? `${item.productCode} ` : ""}
-                  {item.name || item.productName || "Item"}
-                  {item.size && item.size !== "Standard"
-                    ? ` (${item.size})`
-                    : ""}
-                  {seatBits.length > 0
-                    ? ` (${seatBits.map((s) => `S${String(s).replace(/^S/i, "")}`).join(", ")})`
-                    : ""}
-                </span>
-              </div>
-              {item.course && (
-                <div className="pl-7 text-[10px] italic">
-                  Course: {item.course}
-                </div>
-              )}
-              {modifierLines.length > 0 && (
-                <div className="pl-7 mt-0.5 space-y-0.5">
-                  {modifierLines.map((line, lineIdx) => (
-                    <div
-                      key={`${line.kind}-${lineIdx}`}
-                      className={`text-[11px] font-semibold ${line.kind === "addon-choice-item" ||
-                          line.kind === "choice-item" ||
-                          line.kind === "custom-data-item"
-                          ? Number(line.price) > 0
-                            ? "pl-2 flex justify-between gap-2 not-italic"
-                            : "pl-2"
-                          : line.kind === "custom-extra"
-                            ? "flex justify-between gap-2 not-italic"
-                            : "italic"
-                        }`}
-                    >
-                      <span>{line.text}</span>
-                      {(line.kind === "custom-extra" ||
-                        line.kind === "choice-item" ||
-                        line.kind === "addon-choice-item") &&
-                        Number(line.price) > 0 ? (
-                        <span className="shrink-0">
-                          +${Number(line.price).toFixed(2)}
-                        </span>
-                      ) : null}
+              {hasVariantSize ? (
+                <>
+                  <div className="text-xs receipt-bold leading-tight">
+                    {item.productCode ? `${item.productCode} ` : ""}
+                    {item.name || item.productName || "Item"}
+                  </div>
+                  <div className="pl-3 mt-1 border-l border-black/40">
+                    <div className="flex items-start text-xs">
+                      <span className="receipt-bold mr-1.5 whitespace-nowrap">
+                        {item.qty} x
+                      </span>
+                      <span className="receipt-bold leading-tight">
+                        {item.size}
+                        {seatSuffix}
+                      </span>
                     </div>
-                  ))}
-                </div>
-              )}
-              {(item.notes || item.specialInstructions) && (
-                <div className="pl-7 mt-0.5 text-[10px] italic receipt-bold text-zinc-800">
-                  Note: {item.notes || item.specialInstructions}
-                </div>
+                    {item.course && (
+                      <div className="pl-5 text-[10px] italic">
+                        Course: {item.course}
+                      </div>
+                    )}
+                    {modifierLines.length > 0 && (
+                      <div className="pl-5 mt-0.5 space-y-0.5">
+                        {modifierLines.map((line, lineIdx) => (
+                          <div
+                            key={`${line.kind}-${lineIdx}`}
+                            className={`text-[11px] font-semibold ${line.kind === "addon-choice-item" ||
+                                line.kind === "choice-item" ||
+                                line.kind === "custom-data-item"
+                                ? Number(line.price) > 0
+                                  ? "pl-2 flex justify-between gap-2 not-italic"
+                                  : "pl-2"
+                                : line.kind === "custom-extra"
+                                  ? "flex justify-between gap-2 not-italic"
+                                  : "italic"
+                              }`}
+                          >
+                            <span>{line.text}</span>
+                            {(line.kind === "custom-extra" ||
+                              line.kind === "choice-item" ||
+                              line.kind === "addon-choice-item") &&
+                              Number(line.price) > 0 ? (
+                              <span className="shrink-0">
+                                +${Number(line.price).toFixed(2)}
+                              </span>
+                            ) : null}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {(item.notes || item.specialInstructions) && (
+                      <div className="pl-5 mt-0.5 text-[10px] italic receipt-bold text-zinc-800">
+                        Note: {item.notes || item.specialInstructions}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-start text-xs">
+                    <span className="receipt-bold mr-2 whitespace-nowrap">
+                      {item.qty} x
+                    </span>
+                    <span className="receipt-bold leading-tight">
+                      {item.productCode ? `${item.productCode} ` : ""}
+                      {item.name || item.productName || "Item"}
+                      {seatSuffix}
+                    </span>
+                  </div>
+                  {item.course && (
+                    <div className="pl-7 text-[10px] italic">
+                      Course: {item.course}
+                    </div>
+                  )}
+                  {modifierLines.length > 0 && (
+                    <div className="pl-7 mt-0.5 space-y-0.5">
+                      {modifierLines.map((line, lineIdx) => (
+                        <div
+                          key={`${line.kind}-${lineIdx}`}
+                          className={`text-[11px] font-semibold ${line.kind === "addon-choice-item" ||
+                              line.kind === "choice-item" ||
+                              line.kind === "custom-data-item"
+                              ? Number(line.price) > 0
+                                ? "pl-2 flex justify-between gap-2 not-italic"
+                                : "pl-2"
+                              : line.kind === "custom-extra"
+                                ? "flex justify-between gap-2 not-italic"
+                                : "italic"
+                            }`}
+                        >
+                          <span>{line.text}</span>
+                          {(line.kind === "custom-extra" ||
+                            line.kind === "choice-item" ||
+                            line.kind === "addon-choice-item") &&
+                            Number(line.price) > 0 ? (
+                            <span className="shrink-0">
+                              +${Number(line.price).toFixed(2)}
+                            </span>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {(item.notes || item.specialInstructions) && (
+                    <div className="pl-7 mt-0.5 text-[10px] italic receipt-bold text-zinc-800">
+                      Note: {item.notes || item.specialInstructions}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           );
