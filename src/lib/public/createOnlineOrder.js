@@ -28,6 +28,7 @@ import { todayBusinessDate } from "@/lib/eod/eodHelpers";
 import CompanyBasicInfo from "@/models/Web/CompanyBasicInfo";
 import { logger } from "@/utils/logger";
 import { sendOnlineOrderStatusEmail } from "@/lib/brevo/sendOnlineOrderStatusEmail";
+import { createOnlineOrderAlertKotPrintJob } from "@/lib/printing/printJobService";
 
 function pickupOptsFromHours(dayHours) {
   const closeMin = timeToMinutes(dayHours.close);
@@ -262,6 +263,36 @@ export async function createOnlineOrder({
     }
   } catch (socketErr) {
     logger.error("Failed to emit online order socket", socketErr);
+  }
+
+  try {
+    const pickupInfo = parsePickupFromSpecialNote(specialNote);
+    let pickupLabel = "";
+    if (pickupInfo?.date && pickupInfo?.time) {
+      const [hh, mm] = String(pickupInfo.time).split(":").map(Number);
+      if (Number.isFinite(hh) && Number.isFinite(mm)) {
+        const suffix = hh >= 12 ? "PM" : "AM";
+        const h12 = hh % 12 || 12;
+        pickupLabel = `${pickupInfo.date} at ${h12}:${String(mm).padStart(2, "0")} ${suffix}`;
+      } else {
+        pickupLabel = `${pickupInfo.date} ${pickupInfo.time}`;
+      }
+    }
+    const formattedPhone = [
+      String(order.guestCountryCode || "").trim(),
+      String(order.contactNumber || "").trim(),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    await createOnlineOrderAlertKotPrintJob({
+      order: typeof order.toObject === "function" ? order.toObject() : order,
+      restaurantName,
+      pickupLabel,
+      contactNumber: formattedPhone || order.contactNumber || "",
+      customerNote: stripPickupPrefix(specialNote),
+    });
+  } catch (kotErr) {
+    logger.error("Failed to queue online order alert KOT", kotErr);
   }
 
   try {

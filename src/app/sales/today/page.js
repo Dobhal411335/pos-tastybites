@@ -6,7 +6,7 @@ import {
   Search, Clock, ChevronRight, X,
   Receipt, ShoppingBag, Loader2, ArrowLeft, RefreshCw,
   DollarSign, Wallet, CreditCard, Banknote, Gift, User, Users, UtensilsCrossed, Printer, Pencil,
-  ArrowRight, ArrowRightLeft
+  ArrowRight, ArrowRightLeft, Eye, EyeOff
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -281,7 +281,11 @@ function TodayOrdersPageContent() {
   const [isReleasingTable, setIsReleasingTable] = useState(false);
   const [releaseOrder, setReleaseOrder] = useState(null);
   const [isWaiveModalOpen, setIsWaiveModalOpen] = useState(false);
+  const [waiveStep, setWaiveStep] = useState("REASON"); // "REASON" | "PASSWORD"
   const [waiveReason, setWaiveReason] = useState("");
+  const [waivePassword, setWaivePassword] = useState("");
+  const [showWaivePassword, setShowWaivePassword] = useState(true);
+  const [waiveError, setWaiveError] = useState("");
   const [isWaiving, setIsWaiving] = useState(false);
   const [isApprovingOnline, setIsApprovingOnline] = useState(false);
   const [isSendingOnlineKot, setIsSendingOnlineKot] = useState(false);
@@ -526,7 +530,10 @@ function TodayOrdersPageContent() {
     setIsSplitPrintModalOpen(false);
     setPrintBillSlips(null);
     setIsWaiveModalOpen(false);
+    setWaiveStep("REASON");
     setWaiveReason("");
+    setWaivePassword("");
+    setWaiveError("");
   };
 
   const getOrderSessionId = (order) => {
@@ -611,7 +618,10 @@ function TodayOrdersPageContent() {
   };
 
   const openWaiveModal = () => {
+    setWaiveStep("REASON");
     setWaiveReason("");
+    setWaivePassword("");
+    setWaiveError("");
     setIsWaiveModalOpen(true);
   };
 
@@ -622,9 +632,15 @@ function TodayOrdersPageContent() {
       toast.error("Please enter a reason for waiving this bill.");
       return;
     }
+    const password = waivePassword.trim();
+    if (!password) {
+      setWaiveError("Please enter the waive off password.");
+      return;
+    }
 
     try {
       setIsWaiving(true);
+      setWaiveError("");
       const res = await fetch("/api/orders/employee", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -632,10 +648,12 @@ function TodayOrdersPageContent() {
           orderId: selectedOrder._id,
           action: "waive",
           reason,
+          password,
         }),
       });
       const json = await res.json();
       if (!json.success) {
+        setWaiveError(json.message || "Failed to waive bill.");
         toast.error(json.message || "Failed to waive bill.");
         return;
       }
@@ -643,14 +661,18 @@ function TodayOrdersPageContent() {
       const updated = json.data;
       setSelectedOrder((prev) => ({ ...(prev || {}), ...updated }));
       setIsWaiveModalOpen(false);
+      setWaiveStep("REASON");
       setWaiveReason("");
+      setWaivePassword("");
+      setWaiveError("");
       toast.success(
         updated?.sessionReleased
-          ? "Bill waived and table released."
-          : "Bill waived successfully."
+          ? "Bill waived, KOT sent to kitchen, and table released."
+          : "Bill waived and KOT sent to kitchen."
       );
       await fetchOrders({ silent: true });
     } catch (err) {
+      setWaiveError("Failed to waive bill.");
       toast.error("Failed to waive bill.");
     } finally {
       setIsWaiving(false);
@@ -1311,49 +1333,136 @@ function TodayOrdersPageContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm">
           <div className="bg-surface rounded-2xl w-full max-w-md shadow-2xl">
             <div className="p-5 border-b border-border">
-              <h2 className="text-lg font-bold text-foreground">Waive Off Bill?</h2>
+              <h2 className="text-lg font-bold text-foreground">
+                {waiveStep === "PASSWORD"
+                  ? "Enter Waive Off Password"
+                  : "Waive Off Bill?"}
+              </h2>
               <p className="text-sm font-semibold text-muted-foreground mt-1">
                 Order #{selectedOrder.orderNumber}
-                {selectedOrder.tableNo ? ` · ${selectedOrder.tableNo}` : ""}. Enter a reason to waive this unpaid bill.
+                {selectedOrder.tableNo ? ` · ${selectedOrder.tableNo}` : ""}.{" "}
+                {waiveStep === "PASSWORD"
+                  ? "Enter the admin waive off password to complete this action."
+                  : "Enter a reason to waive this unpaid bill."}
               </p>
             </div>
-            <div className="p-5 space-y-3">
-              <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                Reason <span className="text-destructive">*</span>
-              </label>
-              <textarea
-                value={waiveReason}
-                onChange={(e) => setWaiveReason(e.target.value)}
-                rows={4}
-                placeholder="e.g. Customer refused to pay after food was served"
-                className="w-full rounded-xl border border-border px-3 py-2.5 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-slate-400 resize-none"
-                disabled={isWaiving}
-              />
-            </div>
-            <div className="p-5 pt-0 flex gap-3">
-              <Button
-                variant="outline"
-                disabled={isWaiving}
-                onClick={() => {
-                  setIsWaiveModalOpen(false);
-                  setWaiveReason("");
-                }}
-                className="flex-1 h-12 rounded-xl font-bold border-border text-foreground shadow-none"
-              >
-                Cancel
-              </Button>
-              <Button
-                disabled={isWaiving || !waiveReason.trim()}
-                onClick={handleWaiveBill}
-                className="flex-1 h-12 rounded-xl bg-secondary-hover hover:bg-secondary text-white font-bold shadow-none disabled:opacity-50"
-              >
-                {isWaiving ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  "Confirm Waive"
-                )}
-              </Button>
-            </div>
+
+            {waiveStep === "REASON" ? (
+              <>
+                <div className="p-5 space-y-3">
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    Reason <span className="text-destructive">*</span>
+                  </label>
+                  <textarea
+                    value={waiveReason}
+                    onChange={(e) => setWaiveReason(e.target.value)}
+                    rows={4}
+                    placeholder="e.g. Customer refused to pay after food was served"
+                    className="w-full rounded-xl border border-border px-3 py-2.5 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-slate-400 resize-none"
+                    disabled={isWaiving}
+                  />
+                </div>
+                <div className="p-5 pt-0 flex gap-3">
+                  <Button
+                    variant="outline"
+                    disabled={isWaiving}
+                    onClick={() => {
+                      setIsWaiveModalOpen(false);
+                      setWaiveStep("REASON");
+                      setWaiveReason("");
+                      setWaivePassword("");
+                      setWaiveError("");
+                    }}
+                    className="flex-1 h-12 rounded-xl font-bold border-border text-foreground shadow-none"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    disabled={!waiveReason.trim()}
+                    onClick={() => {
+                      setWaiveError("");
+                      setWaiveStep("PASSWORD");
+                    }}
+                    className="flex-1 h-12 rounded-xl bg-secondary-hover hover:bg-secondary text-white font-bold shadow-none disabled:opacity-50"
+                  >
+                    Continue
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="p-5 space-y-3">
+                  <div className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs text-muted-foreground">
+                    <span className="font-bold text-foreground">Reason:</span>{" "}
+                    {waiveReason}
+                  </div>
+                  <label className="block text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    Waive Off Password <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showWaivePassword ? "text" : "password"}
+                      value={waivePassword}
+                      onChange={(e) => {
+                        setWaivePassword(e.target.value);
+                        if (waiveError) setWaiveError("");
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && waivePassword.trim() && !isWaiving) {
+                          handleWaiveBill();
+                        }
+                      }}
+                      placeholder="Enter password from Admin"
+                      autoFocus
+                      className="w-full h-11 rounded-xl border border-border px-3 pr-11 text-sm font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-slate-400"
+                      disabled={isWaiving}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowWaivePassword((v) => !v)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground"
+                      style={{ border: "none", background: "transparent" }}
+                      aria-label={showWaivePassword ? "Hide password" : "Show password"}
+                    >
+                      {showWaivePassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                  {waiveError && (
+                    <p className="text-xs font-bold text-red-500">
+                      {waiveError}
+                    </p>
+                  )}
+                </div>
+                <div className="p-5 pt-0 flex gap-3">
+                  <Button
+                    variant="outline"
+                    disabled={isWaiving}
+                    onClick={() => {
+                      setWaiveError("");
+                      setWaiveStep("REASON");
+                    }}
+                    className="flex-1 h-12 rounded-xl font-bold border-border text-foreground shadow-none"
+                  >
+                    Back
+                  </Button>
+                  <Button
+                    disabled={isWaiving || !waivePassword.trim()}
+                    onClick={handleWaiveBill}
+                    className="flex-1 h-12 rounded-xl bg-destructive hover:bg-destructive-hover text-white font-bold shadow-none disabled:opacity-50"
+                  >
+                    {isWaiving ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      "Confirm Waive"
+                    )}
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

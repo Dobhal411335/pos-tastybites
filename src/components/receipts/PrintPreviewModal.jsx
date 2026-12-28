@@ -253,7 +253,7 @@ const PrintPreviewModal = ({
   // pointer events cannot auto-dismiss the bill preview.
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm"
+      className="pointer-events-auto fixed inset-0 z-[80] flex items-center justify-center p-4 bg-zinc-900/50 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -326,6 +326,7 @@ const PrintPreviewModal = ({
                 guestCount={resolvedGuestCount}
                 specialNote={resolvedSpecialNote}
                 isReprint={isReprint}
+                jobMetadata={jobMetadata}
               />
             )}
             {printType === "bar" && (

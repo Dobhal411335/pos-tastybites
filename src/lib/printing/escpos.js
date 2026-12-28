@@ -973,7 +973,6 @@ function writeGroupedTicketItem(
       ? extrasBySection.get(it.groupSectionId) || []
       : [];
     if (linked.length > 0) {
-      e.line("     Addons:");
       for (const ex of linked) writeSubLine(ex, true);
     }
   });
@@ -1184,7 +1183,34 @@ function buildKotTicketInner({
     (Number(job?.attemptCount) || 0) > 1;
 
   e.align(1).size(1, 2).bold(true).line(toPrinterText(String(brand).toUpperCase()));
-  e.size(2, 2).line("KOT");
+  const isWaiveKot =
+    Boolean(job?.metadata?.isWaiveKot) ||
+    String(order?.status || "").toUpperCase() === "WAIVED";
+  const isOnlineOrderAlert = Boolean(job?.metadata?.isOnlineOrderAlert);
+  const waiveOrderNo = order?.orderNumber || job?.metadata?.orderNumber || "";
+  const onlineOrderNo = order?.orderNumber || job?.metadata?.orderNumber || "";
+  const onlinePhone =
+    job?.metadata?.contactNumber || order?.contactNumber || "";
+  const onlinePickup = job?.metadata?.pickupLabel || "";
+  e.size(2, 2).line(
+    isWaiveKot
+      ? "WAIVED KOT"
+      : isOnlineOrderAlert
+        ? "ONLINE ORDER"
+        : "KOT",
+  );
+  if (isWaiveKot) {
+    if (waiveOrderNo) {
+      e.size(1, 2).line(`ORDER #${toPrinterText(String(waiveOrderNo))}`);
+    }
+    e.size(2, 2).line("*** WAIVED OFF ***");
+  }
+  if (isOnlineOrderAlert) {
+    if (onlineOrderNo) {
+      e.size(1, 2).line(`ORDER #${toPrinterText(String(onlineOrderNo))}`);
+    }
+    e.size(1, 2).line("*** NEW ONLINE ORDER ***");
+  }
   if (reprint) {
     e.size(1, 2).line("*** REPRINT ***");
   }
@@ -1203,6 +1229,12 @@ function buildKotTicketInner({
   e.line(`Sent: ${formatSentAt(order?.createdAt || job?.createdAt)}`);
   if (serverName) e.line(`Server: ${toPrinterText(serverName)}`);
   if (partyLabel) e.line(`Party: ${toPrinterText(partyLabel)}`);
+  if (isOnlineOrderAlert && onlinePhone) {
+    e.line(`Phone: ${toPrinterText(String(onlinePhone))}`);
+  }
+  if (isOnlineOrderAlert && onlinePickup) {
+    e.line(`Pickup: ${toPrinterText(String(onlinePickup))}`);
+  }
   const resolvedGuests =
     guestCount != null && guestCount !== ""
       ? guestCount

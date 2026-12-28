@@ -302,36 +302,64 @@ html.smooth-scroll {
   background: #525252;
 }
 
-[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger),
+[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger):not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active),
 [data-theme-preset="black-and-white"] .sales-theme-scope a[role="button"],
-[data-theme-preset="black-and-white"] [role="dialog"] button,
-[data-theme-preset="black-and-white"] .sheet-panel-right button {
+[data-theme-preset="black-and-white"] [role="dialog"] button:not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active),
+[data-theme-preset="black-and-white"] .sheet-panel-right button:not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active) {
   background-color: #ffffff !important;
   color: #111111 !important;
   border: 1px solid #111111 !important;
 }
 
-[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger):hover,
+[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger):not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active):hover,
 [data-theme-preset="black-and-white"] .sales-theme-scope a[role="button"]:hover,
-[data-theme-preset="black-and-white"] [role="dialog"] button:hover,
-[data-theme-preset="black-and-white"] .sheet-panel-right button:hover {
+[data-theme-preset="black-and-white"] [role="dialog"] button:not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active):hover,
+[data-theme-preset="black-and-white"] .sheet-panel-right button:not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active):hover {
   background-color: #f2f2f2 !important;
   color: #111111 !important;
   border-color: #111111 !important;
 }
 
-[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger) *,
+[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger):not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active) *,
 [data-theme-preset="black-and-white"] .sales-theme-scope a[role="button"] *,
-[data-theme-preset="black-and-white"] [role="dialog"] button *,
-[data-theme-preset="black-and-white"] .sheet-panel-right button * {
+[data-theme-preset="black-and-white"] [role="dialog"] button:not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active) *,
+[data-theme-preset="black-and-white"] .sheet-panel-right button:not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active) * {
   color: #111111 !important;
 }
 
-[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger) svg,
+[data-theme-preset="black-and-white"] .sales-theme-scope button:not(.seat-accordion-trigger):not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active) svg,
 [data-theme-preset="black-and-white"] .sales-theme-scope a[role="button"] svg,
-[data-theme-preset="black-and-white"] [role="dialog"] button svg,
-[data-theme-preset="black-and-white"] .sheet-panel-right button svg {
+[data-theme-preset="black-and-white"] [role="dialog"] button:not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active) svg,
+[data-theme-preset="black-and-white"] .sheet-panel-right button:not([role="switch"]):not(.payment-tab-active):not(.move-option-active):not(.sales-tab-active) svg {
   color: #111111 !important;
+}
+
+/* Crisp toggle switches in Black & White theme */
+[data-theme-preset="black-and-white"] .sales-theme-scope button[role="switch"],
+[data-theme-preset="black-and-white"] [role="dialog"] button[role="switch"],
+[data-theme-preset="black-and-white"] .sheet-panel-right button[role="switch"] {
+  border: 2px solid transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope button[role="switch"][data-state="unchecked"],
+[data-theme-preset="black-and-white"] [role="dialog"] button[role="switch"][data-state="unchecked"],
+[data-theme-preset="black-and-white"] .sheet-panel-right button[role="switch"][data-state="unchecked"] {
+  background-color: #d4d4d8 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope button[role="switch"][data-state="checked"],
+[data-theme-preset="black-and-white"] [role="dialog"] button[role="switch"][data-state="checked"],
+[data-theme-preset="black-and-white"] .sheet-panel-right button[role="switch"][data-state="checked"] {
+  background-color: #111111 !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope button[role="switch"] span,
+[data-theme-preset="black-and-white"] [role="dialog"] button[role="switch"] span,
+[data-theme-preset="black-and-white"] .sheet-panel-right button[role="switch"] span {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
 }
 
 /* Monochrome right-panel quick action link cards on Floor page */
@@ -368,6 +396,16 @@ html.smooth-scroll {
 
 /* Monochrome Table / Seat accordion headers (matches B&W Order mockup) */
 [data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header {
+  background-color: #52525b !important;
+  color: #ffffff !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-active {
+  border: 2px solid #111111 !important;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12) !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header.seat-accordion-header-active {
   background-color: #111111 !important;
   color: #ffffff !important;
 }
@@ -379,20 +417,39 @@ html.smooth-scroll {
   border: none !important;
 }
 
-[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header .seat-accordion-trigger *,
+[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header .seat-accordion-trigger *:not(.seat-active-pill),
 [data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header .seat-accordion-trigger svg {
   color: #ffffff !important;
 }
 
-/* Active payment tabs stand out clearly in Black & White theme */
+[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header .seat-accordion-trigger .seat-active-pill,
+[data-theme-preset="black-and-white"] .sales-theme-scope .seat-accordion-header .seat-accordion-trigger span.seat-active-pill {
+  background-color: #ffffff !important;
+  color: #111111 !important;
+}
+
+/* Active payment tabs, Move Order options & Sales Gift Card tabs stand out clearly in Black & White theme */
 [data-theme-preset="black-and-white"] .sales-theme-scope button.payment-tab-active,
-[data-theme-preset="black-and-white"] .sales-theme-scope button.payment-tab-active:hover {
+[data-theme-preset="black-and-white"] .sales-theme-scope button.payment-tab-active:hover,
+[data-theme-preset="black-and-white"] .sales-theme-scope button.move-option-active,
+[data-theme-preset="black-and-white"] .sales-theme-scope button.move-option-active:hover,
+[data-theme-preset="black-and-white"] .sales-theme-scope button.sales-tab-active,
+[data-theme-preset="black-and-white"] .sales-theme-scope button.sales-tab-active:hover {
   background-color: #111111 !important;
   color: #ffffff !important;
   border: 1px solid #111111 !important;
 }
 
 [data-theme-preset="black-and-white"] .sales-theme-scope button.payment-tab-active *,
-[data-theme-preset="black-and-white"] .sales-theme-scope button.payment-tab-active svg {
+[data-theme-preset="black-and-white"] .sales-theme-scope button.payment-tab-active svg,
+[data-theme-preset="black-and-white"] .sales-theme-scope button.move-option-active *,
+[data-theme-preset="black-and-white"] .sales-theme-scope button.move-option-active svg,
+[data-theme-preset="black-and-white"] .sales-theme-scope button.sales-tab-active *,
+[data-theme-preset="black-and-white"] .sales-theme-scope button.sales-tab-active svg {
+  color: #ffffff !important;
+}
+
+[data-theme-preset="black-and-white"] .sales-theme-scope button.move-option-active span[class*="rounded"] {
+  background-color: rgba(255, 255, 255, 0.2) !important;
   color: #ffffff !important;
 }

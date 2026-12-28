@@ -346,6 +346,117 @@ export async function createKotPrintJob({
   });
 }
 
+export async function createWaiveKotPrintJob({
+  order,
+  waiveReason,
+  requestedBy,
+  guestCount,
+  serverName,
+  restaurantName,
+  floorName,
+}) {
+  const kotItems = Array.isArray(order?.items) ? order.items : [];
+  if (!order?._id) {
+    return { job: null, created: false };
+  }
+  const idempotencyKey = `waive-kot:${order._id}`;
+
+  return createPrintJob({
+    restaurantId: order.restaurantId,
+    orderId: order._id,
+    printType: "KOT",
+    printerTarget: "KITCHEN",
+    requestedBy,
+    floorId: order.floor,
+    orderNumber: order.orderNumber,
+    orderType: order.orderType || null,
+    idempotencyKey,
+    ticketData: {
+      order: buildCompactOrderForPrintEvent(order),
+      kotItems,
+      serverName: serverName || null,
+      guestCount: guestCount ?? order.guestCount ?? null,
+      restaurantName: restaurantName || null,
+      isWaiveKot: true,
+      waiveReason: waiveReason || order.waiveReason || null,
+    },
+    metadata: {
+      kotItems,
+      isWaiveKot: true,
+      waiveReason: waiveReason || order.waiveReason || null,
+      specialNote: order.specialNote || null,
+      guestCount: guestCount ?? order.guestCount ?? null,
+      tableNo: order.tableNo || null,
+      guestName: order.guestName || null,
+      partyName: order.partyName || order.guestName || null,
+      floorName: floorName || order.floorName || null,
+      serverName: serverName || null,
+      restaurantName: restaurantName || null,
+      orderNumber: order.orderNumber,
+    },
+  });
+}
+
+export async function createOnlineOrderAlertKotPrintJob({
+  order,
+  restaurantName,
+  pickupLabel = "",
+  contactNumber = "",
+  customerNote = "",
+}) {
+  const plainOrder =
+    typeof order?.toObject === "function" ? order.toObject() : order;
+  const rawItems = Array.isArray(plainOrder?.items) ? plainOrder.items : [];
+  if (!plainOrder?._id || rawItems.length === 0) {
+    logger.warn(
+      `Skipping online order alert KOT: missing orderId or items (order=${plainOrder?.orderNumber || plainOrder?._id})`,
+    );
+    return { job: null, created: false };
+  }
+  const kotItems = JSON.parse(JSON.stringify(rawItems));
+  const idempotencyKey = `online-alert-kot:${plainOrder._id}`;
+  const partyName =
+    plainOrder.partyName || plainOrder.guestName || "Online Customer";
+
+  return createPrintJob({
+    restaurantId: plainOrder.restaurantId,
+    orderId: plainOrder._id,
+    printType: "KOT",
+    printerTarget: "KITCHEN",
+    requestedBy: null,
+    floorId: plainOrder.floor || null,
+    orderNumber: plainOrder.orderNumber,
+    orderType: plainOrder.orderType || "PICKUP",
+    idempotencyKey,
+    ticketData: {
+      order: buildCompactOrderForPrintEvent(plainOrder),
+      kotItems,
+      serverName: "Online Order",
+      guestCount: plainOrder.guestCount ?? null,
+      restaurantName: restaurantName || null,
+      isOnlineOrderAlert: true,
+      partyName,
+      contactNumber: contactNumber || plainOrder.contactNumber || "",
+      pickupLabel: pickupLabel || "",
+    },
+    metadata: {
+      kotItems,
+      isOnlineOrderAlert: true,
+      orderNumber: plainOrder.orderNumber,
+      partyName,
+      guestName: partyName,
+      contactNumber: contactNumber || plainOrder.contactNumber || "",
+      pickupLabel: pickupLabel || "",
+      specialNote: customerNote || null,
+      serverName: "Online Order",
+      restaurantName: restaurantName || null,
+      tableNo: null,
+      floorName: null,
+      guestCount: plainOrder.guestCount ?? null,
+    },
+  });
+}
+
 export async function createBarReceiptPrintJob({
   order,
   barItems,

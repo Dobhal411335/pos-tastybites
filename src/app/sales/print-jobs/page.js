@@ -102,6 +102,8 @@ function orderLabel(job) {
 }
 
 function printTypeLabel(job) {
+  if (job?.metadata?.isWaiveKot) return "Waived KOT";
+  if (job?.metadata?.isOnlineOrderAlert) return "Online KOT";
   if (job?.metadata?.isSplitReceipt) {
     const idx = job.metadata.splitIndex;
     const total = job.metadata.splitTotal;
@@ -112,6 +114,12 @@ function printTypeLabel(job) {
 }
 
 function printTypeStyle(job) {
+  if (job?.metadata?.isWaiveKot) {
+    return "bg-red-50 text-red-700 border-red-200";
+  }
+  if (job?.metadata?.isOnlineOrderAlert) {
+    return "bg-blue-50 text-blue-700 border-blue-200";
+  }
   if (job?.metadata?.isSplitReceipt) return TYPE_STYLES.SPLIT_RECEIPT;
   return TYPE_STYLES[job?.printType] || "bg-surface text-foreground border-border";
 }
@@ -1153,7 +1161,7 @@ export default function PrintJobsPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-foreground">
-              <Printer className="w-5 h-5 text-primary" />
+              <Printer className="w-5 h-5 text-foreground" />
               Print this ticket again?
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -1189,7 +1197,7 @@ export default function PrintJobsPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={reprinting}>Cancel</AlertDialogCancel>
             <Button
-              className="bg-primary hover:bg-primary-hover text-white"
+              className="bg-primary hover:bg-primary-hover text-foreground"
               disabled={reprinting}
               onClick={handleConfirmPrintAgain}
             >

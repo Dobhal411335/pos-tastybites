@@ -11,7 +11,10 @@ import {
   isDayDiscountManagerRole,
 } from "@/lib/orders/dayDiscount";
 import { normalizeIngredients, stripAddonClientFields } from "@/lib/menu/addons";
-import { normalizeChoiceOptions } from "@/utils/productChoices";
+import {
+  normalizeChoiceOptions,
+  normalizeDressingOptions,
+} from "@/utils/productChoices";
 
 const ALLOWED_READ_ROLES = [
   "ADMIN",
@@ -35,6 +38,7 @@ function sanitizeVariants(variants = []) {
       status: v.status !== false,
       ingredients: normalizeIngredients(v.ingredients),
       choiceOptions: normalizeChoiceOptions(v.choiceOptions),
+      dressingOptions: normalizeDressingOptions(v.dressingOptions),
     }));
 }
 
@@ -182,10 +186,17 @@ export const POST = withAuth(async (request) => {
       taxData,
       status,
       activeDays,
+      maxVariants: Math.max(0, Math.floor(Number(data?.maxVariants) || 0)),
+      displayOrder: Math.max(0, Math.floor(Number(data?.displayOrder) || 0)),
+      discount: data?.discount || undefined,
+      discountActive: data?.discountActive !== false,
+      image: data?.image || undefined,
+      salesImage: data?.salesImage || undefined,
       variants: sanitizeVariants(data?.variants),
       addons: stripAddonClientFields(data?.addons || []),
       customData: sanitizeCustomData(data?.customData),
       choiceOptions: normalizeChoiceOptions(data?.choiceOptions || []),
+      dressingOptions: normalizeDressingOptions(data?.dressingOptions || []),
       preparationStyleLabel:
         String(data?.preparationStyleLabel || "").trim() || "Style of Preparation",
       preparationStyles: (Array.isArray(data?.preparationStyles)

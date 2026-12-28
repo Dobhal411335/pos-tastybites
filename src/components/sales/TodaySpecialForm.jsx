@@ -51,6 +51,10 @@ import AddonChoiceOptionsEditor, {
   normalizeAddonChoiceOptionsForForm,
   serializeAddonChoiceOptions,
 } from "@/components/menu/AddonChoiceOptionsEditor";
+import DressingOptionsEditor, {
+  normalizeDressingOptionsForForm,
+  serializeDressingOptions,
+} from "@/components/menu/DressingOptionsEditor";
 import { employeeFetch } from "@/lib/employeeFetch";
 import { useAuth } from "@/components/providers/AuthProvider";
 import {
@@ -79,6 +83,9 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
   const [preparationStyles, setPreparationStyles] = useState([""]);
   const [customData, setCustomData] = useState([]);
   const [choiceOptions, setChoiceOptions] = useState([]);
+  const [dressingOptions, setDressingOptions] = useState([]);
+  const [maxVariants, setMaxVariants] = useState("0");
+  const [displayOrder, setDisplayOrder] = useState("0");
 
   // Variants & Addons
   const [variants, setVariants] = useState([
@@ -88,6 +95,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
       status: true,
       ingredients: [],
       choiceOptions: [],
+      dressingOptions: [],
     },
   ]);
   const [addons, setAddons] = useState([]);
@@ -183,6 +191,12 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                   ? "KITCHEN"
                   : "",
             );
+            setMaxVariants(
+              String(Number(p.maxVariants) > 0 ? p.maxVariants : 0),
+            );
+            setDisplayOrder(
+              String(Number(p.displayOrder) > 0 ? p.displayOrder : 0),
+            );
             setVariants(
               (p.variants || []).map((variant) => ({
                 ...variant,
@@ -191,6 +205,9 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                   : [],
                 choiceOptions: normalizeAddonChoiceOptionsForForm(
                   variant.choiceOptions,
+                ),
+                dressingOptions: normalizeDressingOptionsForForm(
+                  variant.dressingOptions,
                 ),
               })),
             );
@@ -223,6 +240,9 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
             );
             setChoiceOptions(
               normalizeAddonChoiceOptionsForForm(p.choiceOptions),
+            );
+            setDressingOptions(
+              normalizeDressingOptionsForForm(p.dressingOptions),
             );
           } else {
             toast.error("Failed to load Today Special details");
@@ -387,6 +407,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
         price: parseFloat(v.price) || 0,
         ingredients: Array.isArray(v.ingredients) ? v.ingredients : [],
         choiceOptions: serializeAddonChoiceOptions(v.choiceOptions),
+        dressingOptions: serializeDressingOptions(v.dressingOptions),
       }));
 
     if (validVariants.length === 0) {
@@ -402,6 +423,8 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
         status,
         description,
         productType,
+        maxVariants: Math.max(0, Math.floor(Number(maxVariants) || 0)),
+        displayOrder: Math.max(0, Math.floor(Number(displayOrder) || 0)),
         taxes: availableTaxes.map((t) => t._id),
         variants: validVariants,
         addons: addons
@@ -424,6 +447,7 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
           }))
           .filter((group) => group.name && group.subChoices.length > 0),
         choiceOptions: serializeAddonChoiceOptions(choiceOptions),
+        dressingOptions: serializeDressingOptions(dressingOptions),
       };
 
       const url =
@@ -853,15 +877,59 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                   </CardContent>
                 </Card>
 
-                {/* Pricing, Size, Addons Card */}
+                {/* Dressing Options Card */}
                 <Card className="shadow-sm border-border bg-surface overflow-hidden">
                   <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
                     <CardTitle className="text-[18px] font-bold text-foreground">
-                      Pricing & Sizes
+                      Dressing Options
                     </CardTitle>
                     <CardDescription className="text-[14px]">
-                      Configure pricing variations and link available addons.
+                      Configure dressing groups, max selections, prices, and sub-options.
                     </CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <DressingOptionsEditor
+                      dressingOptions={dressingOptions}
+                      onChange={setDressingOptions}
+                    />
+                  </CardContent>
+                </Card>
+
+                {/* Pricing, Size, Addons Card */}
+                <Card className="shadow-sm border-border bg-surface overflow-hidden">
+                  <CardHeader className="bg-zinc-50/50 border-b border-zinc-100 pb-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div>
+                        <CardTitle className="text-[18px] font-bold text-foreground">
+                          Pricing & Sizes
+                        </CardTitle>
+                        <CardDescription className="text-[14px]">
+                          Configure pricing variations and link available addons.
+                        </CardDescription>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label
+                          htmlFor="special-max-variants-input"
+                          className="text-[13px] font-semibold text-foreground whitespace-nowrap"
+                        >
+                          Max Variants
+                        </label>
+                        <Input
+                          id="special-max-variants-input"
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={maxVariants}
+                          onChange={(e) => setMaxVariants(e.target.value)}
+                          placeholder="0"
+                          className="h-9 w-20 text-center font-semibold bg-surface"
+                          title="Maximum variants selectable at once in Hide Qty mode (0 = unlimited)"
+                        />
+                        <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                          (0 = unlimited)
+                        </span>
+                      </div>
+                    </div>
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
                     <div className="space-y-4">
@@ -996,6 +1064,18 @@ export default function TodaySpecialForm({ mode = "create", specialId = null }) 
                               newVariants[index] = {
                                 ...newVariants[index],
                                 choiceOptions: nextChoiceOptions,
+                              };
+                              setVariants(newVariants);
+                            }}
+                          />
+
+                          <DressingOptionsEditor
+                            dressingOptions={variant.dressingOptions || []}
+                            onChange={(nextDressingOptions) => {
+                              const newVariants = [...variants];
+                              newVariants[index] = {
+                                ...newVariants[index],
+                                dressingOptions: nextDressingOptions,
                               };
                               setVariants(newVariants);
                             }}

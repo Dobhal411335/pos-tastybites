@@ -24,6 +24,7 @@ const KitchenOrderTicket = ({
   guestCount,
   specialNote,
   isReprint = false,
+  jobMetadata = null,
 }) => {
   const items = kotItems && kotItems.length > 0 ? kotItems : (order?.items || []);
   if (!order || !items.length) {
@@ -168,6 +169,30 @@ const KitchenOrderTicket = ({
         <h1 className="text-lg receipt-bold underline mb-1.5 uppercase">
           KOT
         </h1>
+        {Boolean(jobMetadata?.isWaiveKot || String(order?.status || "").toUpperCase() === "WAIVED") && (
+          <div className="my-2 rounded border-2 border-black px-2 py-1.5 text-center">
+            {order?.orderNumber || jobMetadata?.orderNumber ? (
+              <div className="text-xs receipt-bold tracking-wider">
+                ORDER #{order?.orderNumber || jobMetadata?.orderNumber}
+              </div>
+            ) : null}
+            <div className="text-base receipt-bold uppercase tracking-widest">
+              *** WAIVED OFF ***
+            </div>
+          </div>
+        )}
+        {Boolean(jobMetadata?.isOnlineOrderAlert) && (
+          <div className="my-2 rounded border-2 border-black px-2 py-1.5 text-center">
+            {order?.orderNumber || jobMetadata?.orderNumber ? (
+              <div className="text-xs receipt-bold tracking-wider">
+                ORDER #{order?.orderNumber || jobMetadata?.orderNumber}
+              </div>
+            ) : null}
+            <div className="text-sm receipt-bold uppercase tracking-wider">
+              *** NEW ONLINE ORDER ***
+            </div>
+          </div>
+        )}
         {isReprint && (
           <div className="text-xs receipt-bold tracking-wider text-center mb-1.5">
             *** REPRINT ***
@@ -206,6 +231,19 @@ const KitchenOrderTicket = ({
         {partyLabel && (
           <div>
             <span className="receipt-bold">Party:</span> {partyLabel}
+          </div>
+        )}
+        {Boolean(jobMetadata?.isOnlineOrderAlert) &&
+          (jobMetadata?.contactNumber || order?.contactNumber) && (
+            <div>
+              <span className="receipt-bold">Phone:</span>{" "}
+              {jobMetadata?.contactNumber || order?.contactNumber}
+            </div>
+          )}
+        {Boolean(jobMetadata?.isOnlineOrderAlert) && jobMetadata?.pickupLabel && (
+          <div>
+            <span className="receipt-bold">Pickup:</span>{" "}
+            {jobMetadata.pickupLabel}
           </div>
         )}
       </div>

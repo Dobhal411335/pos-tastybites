@@ -190,7 +190,7 @@ const OrderSchema = new mongoose.Schema(
     source: { type: String, enum: ['POS', 'WALK_IN', 'STAFF', 'ONLINE'], default: 'POS' },
     staffFor: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee', default: null },
     staffOrderReason: { type: String, default: null },
-    processedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee' }, // Original order taker — sales/tip credit. Never reassigned on payment or table transfer.
+    processedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee' }, // Sales/tip credit owner; updated when a table session is transferred to another employee.
     /** Online pickup: when staff approved the order (PENDING → CONFIRMED). */
     onlineApprovedAt: { type: Date, default: null },
     onlineApprovedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee', default: null },

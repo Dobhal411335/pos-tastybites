@@ -258,9 +258,9 @@ export default function StaffOrderHubPage() {
 
   return (
     <div className="flex h-[calc(100vh-60px)] w-full flex-col overflow-hidden bg-surface-muted">
-      <div className="shrink-0 border-b border-border bg-surface px-4 py-4 sm:px-6">
+      <div className="shrink-0 border-b border-border bg-surface p-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3 pl-15">
             <Button
               variant="outline"
               size="icon"

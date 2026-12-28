@@ -74,7 +74,7 @@ export default function SalesGiftCardsPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex flex-1 min-w-[160px] cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all ${
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-sm"
+                    ? "sales-tab-active bg-surface-muted text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
                 }`}
               >

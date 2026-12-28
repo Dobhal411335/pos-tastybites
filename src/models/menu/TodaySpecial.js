@@ -15,12 +15,25 @@ const ChoiceOptionSchema = new mongoose.Schema({
   subChoices: { type: [mongoose.Schema.Types.Mixed], default: [] },
 });
 
+const DressingSubSectionSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  price: { type: Number, default: 0 },
+  subOptions: [{ type: String, trim: true }],
+});
+
+const DressingOptionGroupSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  maxSelect: { type: Number, default: 0 },
+  options: { type: [DressingSubSectionSchema], default: [] },
+});
+
 const VariantSchema = new mongoose.Schema({
   size: { type: String, required: true },
   price: { type: Number, required: true },
   status: { type: Boolean, default: true },
   ingredients: { type: [String], default: [] },
   choiceOptions: { type: [ChoiceOptionSchema], default: [] },
+  dressingOptions: { type: [DressingOptionGroupSchema], default: [] },
 });
 
 const CustomDataSchema = new mongoose.Schema({
@@ -60,6 +73,12 @@ const TodaySpecialSchema = new mongoose.Schema(
       taxNames: [{ type: String }],
     },
     status: { type: String, enum: ["Active", "Inactive"], default: "Active" },
+    displayOrder: { type: Number, default: 0 },
+    discount: { type: mongoose.Schema.Types.ObjectId, ref: "Coupon" },
+    discountActive: { type: Boolean, default: true },
+    image: { url: { type: String }, key: { type: String } },
+    salesImage: { url: { type: String }, key: { type: String } },
+    maxVariants: { type: Number, default: 0 },
     activeDays: {
       type: [{ type: String, enum: TODAY_SPECIAL_DAYS }],
       default: [],
@@ -68,6 +87,7 @@ const TodaySpecialSchema = new mongoose.Schema(
     addons: [AddonSchema],
     customData: [CustomDataSchema],
     choiceOptions: [ChoiceOptionSchema],
+    dressingOptions: { type: [DressingOptionGroupSchema], default: [] },
     preparationStyleLabel: { type: String, trim: true, default: "Style of Preparation" },
     preparationStyles: [{ type: String }],
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "Employee" },

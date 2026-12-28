@@ -282,8 +282,6 @@ export default function IssueGiftCardTab() {
     const val = e.target.value;
     setCardSearchQuery(val);
     setCardSearchOpen(true);
-    setCodeLookup({ status: "idle", message: "", card: null });
-    setFormData((prev) => ({ ...prev, code: "", value: "" }));
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     searchTimerRef.current = setTimeout(() => searchUnissuedCards(val), 250);
   };
@@ -292,7 +290,7 @@ export default function IssueGiftCardTab() {
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     const code = String(card.code || "").trim().toUpperCase();
     const { countryCode, phoneNumber } = parsePhoneParts(card.recipientPhone);
-    setCardSearchQuery(card.name ? `${code} — ${card.name}` : code);
+    setCardSearchQuery("");
     setCardSearchOpen(false);
     setCodeLookup({
       status: "valid",
@@ -565,90 +563,114 @@ export default function IssueGiftCardTab() {
                 <Label className="mb-2 block">
                   Search Gift Card <span className="text-destructive">*</span>
                 </Label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    type="text"
-                    value={cardSearchQuery}
-                    onChange={handleCardSearchChange}
-                    onFocus={() => {
-                      setCardSearchOpen(true);
-                      if (codeLookup.status !== "valid") {
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* Left: Search-only input */}
+                  <div className="relative">
+                    <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      type="text"
+                      value={cardSearchQuery}
+                      onChange={handleCardSearchChange}
+                      onFocus={() => {
+                        setCardSearchOpen(true);
                         searchUnissuedCards(cardSearchQuery);
-                      }
-                    }}
-                    placeholder="Search by code, card name, or recipient..."
-                    autoComplete="off"
-                    className={`border-border bg-surface pl-10 pr-16 ${
-                      codeLookup.status === "valid"
-                        ? "border-success focus-visible:ring-success"
-                        : codeLookup.status === "invalid"
-                          ? "border-destructive focus-visible:ring-destructive"
-                          : ""
-                    }`}
-                  />
-                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                      }}
+                      placeholder="Type Gift Card Name / Number"
+                      autoComplete="off"
+                      className="border-border bg-surface pl-10 pr-8"
+                    />
                     {cardSearchLoading && (
-                      <Loader2 className="h-4 w-4 animate-spin text-secondary" />
+                      <Loader2 className="absolute right-2.5 top-2.5 h-4 w-4 animate-spin text-secondary" />
                     )}
-                    {!cardSearchLoading && codeLookup.status === "valid" && (
-                      <CheckCircle2 className="h-4 w-4 text-success" />
+
+                    {cardSearchOpen && (
+                      <div className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
+                        {cardSearchLoading ? (
+                          <div className="flex items-center justify-center gap-2 px-3 py-4 text-xs text-muted-foreground">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Searching gift cards...</span>
+                          </div>
+                        ) : cardSearchResults.length === 0 ? (
+                          <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+                            No unissued active gift cards found.
+                          </p>
+                        ) : (
+                          cardSearchResults.map((card) => (
+                            <button
+                              key={card._id}
+                              type="button"
+                              onClick={() => handleSelectSearchCard(card)}
+                              className="flex w-full items-center justify-between gap-3 border-b border-border/60 px-3 py-2.5 text-left last:border-b-0 hover:bg-surface-muted transition-colors"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-bold text-foreground">
+                                  {card.code}
+                                  {card.name ? (
+                                    <span className="ml-2 font-medium text-muted-foreground">
+                                      {card.name}
+                                    </span>
+                                  ) : null}
+                                </p>
+                                {card.recipientName ? (
+                                  <p className="truncate text-xs text-muted-foreground">
+                                    Recipient: {card.recipientName}
+                                  </p>
+                                ) : null}
+                              </div>
+                              <span className="shrink-0 rounded-md bg-primary-soft px-2 py-1 text-xs font-black tabular-nums text-primary">
+                                ${Number(card.value ?? 0).toFixed(2)}
+                              </span>
+                            </button>
+                          ))
+                        )}
+                      </div>
                     )}
-                    {(cardSearchQuery || formData.code) && (
-                      <button
-                        type="button"
-                        onClick={handleClearSelectedCard}
-                        aria-label="Clear selected gift card"
-                        className="rounded p-0.5 text-muted-foreground hover:bg-surface-muted hover:text-foreground"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    )}
+                  </div>
+
+                  {/* Right: Auto-filled selected card code & recipient/card name */}
+                  <div className="relative">
+                    <Input
+                      type="text"
+                      readOnly
+                      value={
+                        formData.code
+                          ? [
+                              formData.code,
+                              codeLookup.card?.recipientName ||
+                                codeLookup.card?.name ||
+                                "",
+                            ]
+                              .filter(Boolean)
+                              .join(" — ")
+                          : ""
+                      }
+                      placeholder="Print Number"
+                      aria-label="Selected gift card code and name"
+                      className={`border-border bg-surface-muted pr-14 font-semibold ${
+                        codeLookup.status === "valid"
+                          ? "border-success text-foreground"
+                          : codeLookup.status === "invalid"
+                            ? "border-destructive text-foreground"
+                            : "text-foreground"
+                      }`}
+                    />
+                    <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                      {codeLookup.status === "valid" && (
+                        <CheckCircle2 className="h-4 w-4 text-success" />
+                      )}
+                      {formData.code && (
+                        <button
+                          type="button"
+                          onClick={handleClearSelectedCard}
+                          aria-label="Clear selected gift card"
+                          className="rounded p-0.5 text-muted-foreground hover:bg-surface hover:text-foreground"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-
-                {cardSearchOpen && (
-                  <div className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
-                    {cardSearchLoading ? (
-                      <div className="flex items-center justify-center gap-2 px-3 py-4 text-xs text-muted-foreground">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Searching gift cards...</span>
-                      </div>
-                    ) : cardSearchResults.length === 0 ? (
-                      <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-                        No unissued active gift cards found.
-                      </p>
-                    ) : (
-                      cardSearchResults.map((card) => (
-                        <button
-                          key={card._id}
-                          type="button"
-                          onClick={() => handleSelectSearchCard(card)}
-                          className="flex w-full items-center justify-between gap-3 border-b border-border/60 px-3 py-2.5 text-left last:border-b-0 hover:bg-surface-muted transition-colors"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-foreground">
-                              {card.code}
-                              {card.name ? (
-                                <span className="ml-2 font-medium text-muted-foreground">
-                                  {card.name}
-                                </span>
-                              ) : null}
-                            </p>
-                            {card.recipientName ? (
-                              <p className="truncate text-xs text-muted-foreground">
-                                Recipient: {card.recipientName}
-                              </p>
-                            ) : null}
-                          </div>
-                          <span className="shrink-0 rounded-md bg-primary-soft px-2 py-1 text-xs font-black tabular-nums text-primary">
-                            ${Number(card.value ?? 0).toFixed(2)}
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                )}
 
                 {codeLookup.message && (
                   <p

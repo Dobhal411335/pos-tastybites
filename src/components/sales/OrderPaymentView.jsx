@@ -3178,7 +3178,7 @@ export default function OrderPaymentView({
                                 group.paid
                                   ? "cursor-not-allowed border-emerald-200 bg-emerald-50/70 opacity-85"
                                   : isSelected
-                                    ? "border-primary-border bg-primary-soft shadow-sm ring-1 ring-primary/30"
+                                    ? "payment-tab-active border-primary-border bg-primary-soft shadow-sm ring-1 ring-primary/30"
                                     : "border-border bg-surface hover:border-primary-border/60 hover:bg-primary-soft"
                               }`}
                             >
@@ -4372,7 +4372,7 @@ function SplitGroupEditor({
             onClick={() => onSelectMethod(key)}
             className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl border-2 transition-all ${
               pm === key
-                ? "border-primary-border bg-primary-soft text-foreground"
+                ? "payment-tab-active border-primary-border bg-primary-soft text-foreground"
                 : "border-border bg-surface text-muted-foreground hover:border-border"
             }`}
           >
@@ -5554,7 +5554,7 @@ function CardTypePicker({
             onClick={() => setSelectedCardType(card.name)}
             className={`flex min-h-[64px] flex-col items-center justify-center rounded-xl border-2 p-2 transition-all ${
               selectedCardType === card.name
-                ? "border-primary-border bg-primary-soft ring-1 ring-primary"
+                ? "payment-tab-active border-primary-border bg-primary-soft ring-1 ring-primary"
                 : "border-border bg-surface hover:border-primary-border/60"
             }`}
           >

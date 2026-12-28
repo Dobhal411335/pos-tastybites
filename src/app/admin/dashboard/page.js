@@ -43,6 +43,7 @@ import {
   ChevronLeft,
   Printer,
   FileText,
+  KeyRound,
   ShoppingBasket,
   ChevronsRight,
   ChevronDown,
@@ -801,6 +802,14 @@ export default function AdminDashboardPage() {
                       title="Printer Configuration"
                       stat="Hardware"
                       desc="Register kitchen, bar, and receipt printers by IP for the sales print queue."
+                    />
+                    <ModuleCard
+                      href="/admin/waive-password"
+                      icon={KeyRound}
+                      color="orange"
+                      title="Waive Off Password"
+                      stat="Security"
+                      desc="Manage the POS bill waive password and review full employee usage logs."
                     />
                     <ModuleCard
                       href="/admin/downloads"

@@ -8,7 +8,10 @@ import { sendError } from "@/utils/errorHandler";
 import { logger } from "@/utils/logger";
 import { isDayDiscountManagerRole } from "@/lib/orders/dayDiscount";
 import { normalizeIngredients, stripAddonClientFields } from "@/lib/menu/addons";
-import { normalizeChoiceOptions } from "@/utils/productChoices";
+import {
+  normalizeChoiceOptions,
+  normalizeDressingOptions,
+} from "@/utils/productChoices";
 
 function sanitizeVariants(variants = []) {
   return (Array.isArray(variants) ? variants : [])
@@ -20,6 +23,7 @@ function sanitizeVariants(variants = []) {
       status: v.status !== false,
       ingredients: normalizeIngredients(v.ingredients),
       choiceOptions: normalizeChoiceOptions(v.choiceOptions),
+      dressingOptions: normalizeDressingOptions(v.dressingOptions),
     }));
 }
 
@@ -157,6 +161,33 @@ export const PUT = withAuth(async (request, { params }) => {
     }
     if (data.choiceOptions !== undefined) {
       updateData.choiceOptions = normalizeChoiceOptions(data.choiceOptions);
+    }
+    if (data.dressingOptions !== undefined) {
+      updateData.dressingOptions = normalizeDressingOptions(data.dressingOptions);
+    }
+    if (data.maxVariants !== undefined) {
+      updateData.maxVariants = Math.max(
+        0,
+        Math.floor(Number(data.maxVariants) || 0),
+      );
+    }
+    if (data.displayOrder !== undefined) {
+      updateData.displayOrder = Math.max(
+        0,
+        Math.floor(Number(data.displayOrder) || 0),
+      );
+    }
+    if (data.discount !== undefined) {
+      updateData.discount = data.discount || null;
+    }
+    if (data.discountActive !== undefined) {
+      updateData.discountActive = Boolean(data.discountActive);
+    }
+    if (data.image !== undefined) {
+      updateData.image = data.image;
+    }
+    if (data.salesImage !== undefined) {
+      updateData.salesImage = data.salesImage;
     }
 
     const updated = await TodaySpecial.findOneAndUpdate(

@@ -1563,7 +1563,7 @@ export default function SalesFloorPage() {
                   onClick={() => setActionView("TRANSFER")}
                 >
                   <UserPlus className="mr-2.5 h-4 w-4 text-muted-foreground" />
-                  Table Order Shift (Staff TO Staff)
+                  Table Transfer (Staff TO Staff)
                 </Button>
 
                 <Button
@@ -1797,16 +1797,12 @@ export default function SalesFloorPage() {
                   </p>
                   {selectedTable?.session?.hasActiveOrder ? (
                     <p className="text-xs sm:text-sm font-bold text-foreground">
-                      Order credit and tips stay with{" "}
-                      {selectedTable.session.orderTakerName ||
-                        selectedTable.session.assignedEmployeeName ||
-                        "the employee who took this order"}
-                      .
+                      Order credit and tips will transfer to{" "}
+                      {pendingTransferEmployee.name}.
                     </p>
                   ) : (
                     <p className="text-xs sm:text-sm font-bold text-foreground">
-                      Credit and tips will go to whoever takes the order at this
-                      table.
+                      Credit and tips will go to {pendingTransferEmployee.name}.
                     </p>
                   )}
                 </div>

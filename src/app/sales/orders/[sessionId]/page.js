@@ -459,8 +459,10 @@ function OrderPageContent() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [cart, setCart] = useState([]);
-  /** null = shared Table bucket; 1..guestCount = seat (accordion open target) */
+  /** null = shared Table bucket; 1..guestCount = seat (target for newly added items) */
   const [activeSeatNumber, setActiveSeatNumber] = useState(null);
+  /** Accordion keys collapsed by user; empty by default so Table + all seats start open */
+  const [collapsedSeatKeys, setCollapsedSeatKeys] = useState(() => new Set());
   const seatAccordionInitRef = useRef(false);
   const [orderType, setOrderType] = useState("Dine-in");
   const [orderStatus, setOrderStatus] = useState("Draft");
@@ -493,6 +495,10 @@ function OrderPageContent() {
   /** Cart line keys with Modified request inputs expanded */
   const [expandedModifiedRequestKeys, setExpandedModifiedRequestKeys] =
     useState(() => new Set());
+  /** Cart line keys with action rows (Modified request, Custom item, Delete, Edit, Shift, qty) expanded */
+  const [expandedCartActionsKeys, setExpandedCartActionsKeys] = useState(
+    () => new Set(),
+  );
 
   // New states
   const [isKitchenModalOpen, setIsKitchenModalOpen] = useState(false);
@@ -559,6 +565,13 @@ function OrderPageContent() {
   const [moveTargetSessionId, setMoveTargetSessionId] = useState("");
   const [moveTargetSeat, setMoveTargetSeat] = useState(1);
   const [isMovingOrder, setIsMovingOrder] = useState(false);
+  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+  const [transferView, setTransferView] = useState("SELECT"); // "SELECT" | "CONFIRM"
+  const [transferCandidates, setTransferCandidates] = useState([]);
+  const [isLoadingTransferCandidates, setIsLoadingTransferCandidates] =
+    useState(false);
+  const [pendingTransferEmployee, setPendingTransferEmployee] = useState(null);
+  const [isTransferringTable, setIsTransferringTable] = useState(false);
 
   // View / layout states (persisted for staff preference)
   const [panelLayout, setPanelLayout] = useState("3"); // '2' | '3'
@@ -1047,6 +1060,7 @@ function OrderPageContent() {
     if (!hasTableSession) {
       seatAccordionInitRef.current = false;
       setActiveSeatNumber(null);
+      setCollapsedSeatKeys(new Set());
       return;
     }
     if (!seatAccordionInitRef.current) {
@@ -1799,6 +1813,18 @@ function OrderPageContent() {
 
   /** Per-variant choice groups are single-select (radio). */
   const selectVariantSubChoice = (variantKey, groupIndex, value) => {
+    const maxV = Number(selectedProduct?.maxVariants) || 0;
+    const isVariantSelected = (Number(variantQtyBySize[variantKey]) || 0) > 0;
+    if (
+      hideOptionQty &&
+      maxV > 1 &&
+      !isVariantSelected &&
+      Object.values(variantQtyBySize).filter((v) => v > 0).length >= maxV
+    ) {
+      toast.error(`You can select up to ${maxV} variants.`);
+      return;
+    }
+
     setSelectedVariantChoices((prev) => {
       const groupMap = prev[variantKey] || {};
       return {
@@ -1806,12 +1832,10 @@ function OrderPageContent() {
         [variantKey]: { ...groupMap, [groupIndex]: [value] },
       };
     });
-    // Selecting a priced choice should select the variant (qty ≥ 1) so TOTAL updates
-    setVariantQtyBySize((prev) => {
-      const current = Math.max(0, Math.floor(Number(prev[variantKey]) || 0));
-      if (current > 0) return prev;
-      return { ...prev, [variantKey]: 1 };
-    });
+    // Selecting a priced choice should select the variant (respecting maxVariants)
+    if (!isVariantSelected) {
+      setVariantQty(variantKey, 1);
+    }
   };
 
   const selectVariantSubOption = (variantKey, groupIndex, optName, subOption) => {
@@ -1896,6 +1920,20 @@ function OrderPageContent() {
       }
     }
 
+    if (!exists) {
+      const maxV = Number(selectedProduct?.maxVariants) || 0;
+      const isVariantSelected = (Number(variantQtyBySize[variantKey]) || 0) > 0;
+      if (
+        hideOptionQty &&
+        maxV > 1 &&
+        !isVariantSelected &&
+        Object.values(variantQtyBySize).filter((v) => v > 0).length >= maxV
+      ) {
+        toast.error(`You can select up to ${maxV} variants.`);
+        return;
+      }
+    }
+
     setSelectedVariantDressings((prev) => {
       const prevVar = prev[variantKey] || {};
       const prevGroup = prevVar[groupIndex] || {};
@@ -1914,12 +1952,9 @@ function OrderPageContent() {
       };
     });
 
-    if (!exists) {
-      setVariantQtyBySize((prev) => {
-        const current = Number(prev[variantKey]) || 0;
-        if (current > 0) return prev;
-        return { ...prev, [variantKey]: 1 };
-      });
+    if (!exists && (Number(variantQtyBySize[variantKey]) || 0) <= 0) {
+      // Respect maxVariants (for max 1, cleanly switches to this variant)
+      setVariantQty(variantKey, 1);
     }
   };
 
@@ -1936,6 +1971,39 @@ function OrderPageContent() {
   const setVariantQty = (variantKey, qty) => {
     const next = Math.max(0, Math.floor(Number(qty) || 0));
     const maxV = Number(selectedProduct?.maxVariants) || 0;
+
+    if (next <= 0) {
+      setSelectedVariantDressings((prev) => {
+        if (!(variantKey in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[variantKey];
+        return copy;
+      });
+      setSelectedVariantChoices((prev) => {
+        if (!(variantKey in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[variantKey];
+        return copy;
+      });
+      setSelectedVariantSubOptions((prev) => {
+        if (!(variantKey in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[variantKey];
+        return copy;
+      });
+    } else if (hideOptionQty && maxV === 1) {
+      // Clear stale dressing/choice selections from any previously selected variant
+      setSelectedVariantDressings((prev) =>
+        variantKey in prev ? { [variantKey]: prev[variantKey] } : {},
+      );
+      setSelectedVariantChoices((prev) =>
+        variantKey in prev ? { [variantKey]: prev[variantKey] } : {},
+      );
+      setSelectedVariantSubOptions((prev) =>
+        variantKey in prev ? { [variantKey]: prev[variantKey] } : {},
+      );
+    }
+
     setVariantQtyBySize((prev) => {
       const copy = { ...prev };
       if (next <= 0) {
@@ -2086,6 +2154,15 @@ function OrderPageContent() {
     });
   };
 
+  const toggleCartItemActions = (itemKey) => {
+    setExpandedCartActionsKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemKey)) next.delete(itemKey);
+      else next.add(itemKey);
+      return next;
+    });
+  };
+
   const renderGroupedCartCard = (group) => {
     const groupItems = group.items || [];
     const mainItems = groupItems.filter((it) => !isStandaloneExtraLine(it));
@@ -2098,6 +2175,7 @@ function OrderPageContent() {
       mainItems[0]?.productCode || primaryItem?.productCode || "";
     const groupKey = group.key;
     const isModifiedRequestOpen = expandedModifiedRequestKeys.has(groupKey);
+    const isActionsOpen = expandedCartActionsKeys.has(groupKey);
 
     const groupTotal = groupItems.reduce(
       (sum, it) => sum + getItemLineTotal(it),
@@ -2413,59 +2491,61 @@ function OrderPageContent() {
                             })}
                           </div>
                         )}
-                        <div className="mt-2 flex items-center justify-end gap-2">
-                          {canEditCartItem(it) && (
+                        {isActionsOpen && (
+                          <div className="mt-2 flex items-center justify-end gap-2">
+                            {canEditCartItem(it) && (
+                              <button
+                                type="button"
+                                onClick={() => handleEditCartItem(it)}
+                                className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200"
+                                title="Edit this option"
+                                aria-label={`Edit ${it.name} ${it.size || ""}`}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() => handleEditCartItem(it)}
-                              className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200"
-                              title="Edit this option"
-                              aria-label={`Edit ${it.name} ${it.size || ""}`}
+                              onClick={() => {
+                                if (linkedExtras.length > 0) {
+                                  const ids = [
+                                    it.cartId || it.id,
+                                    ...linkedExtras.map((ex) => ex.cartId || ex.id),
+                                  ];
+                                  ids.forEach((id) => removeFromCart(id));
+                                } else {
+                                  removeFromCart(it.cartId || it.id);
+                                }
+                              }}
+                              className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-destructive-soft text-destructive hover:bg-destructive-soft border border-destructive/35"
+                              title="Remove this option"
+                              aria-label={`Remove ${it.name} ${it.size || ""}`}
                             >
-                              <Pencil className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (linkedExtras.length > 0) {
-                                const ids = [
-                                  it.cartId || it.id,
-                                  ...linkedExtras.map((ex) => ex.cartId || ex.id),
-                                ];
-                                ids.forEach((id) => removeFromCart(id));
-                              } else {
-                                removeFromCart(it.cartId || it.id);
-                              }
-                            }}
-                            className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-destructive-soft text-destructive hover:bg-destructive-soft border border-destructive/35"
-                            title="Remove this option"
-                            aria-label={`Remove ${it.name} ${it.size || ""}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                          <div className="flex items-center gap-1.5 bg-surface border border-border rounded-md px-1 py-0.5">
-                            <button
-                              type="button"
-                              onClick={() => updateQty(it.cartId || it.id, -1)}
-                              className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
-                              aria-label={`Decrease ${it.name} ${it.size || ""}`}
-                            >
-                              <Minus className="w-3.5 h-3.5" />
-                            </button>
-                            <span className="font-bold text-xs w-5 text-center text-foreground tabular-nums">
-                              {it.qty}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => updateQty(it.cartId || it.id, 1)}
-                              className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
-                              aria-label={`Increase ${it.name} ${it.size || ""}`}
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="flex items-center gap-1.5 bg-surface border border-border rounded-md px-1 py-0.5">
+                              <button
+                                type="button"
+                                onClick={() => updateQty(it.cartId || it.id, -1)}
+                                className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
+                                aria-label={`Decrease ${it.name} ${it.size || ""}`}
+                              >
+                                <Minus className="w-3.5 h-3.5" />
+                              </button>
+                              <span className="font-bold text-xs w-5 text-center text-foreground tabular-nums">
+                                {it.qty}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => updateQty(it.cartId || it.id, 1)}
+                                className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
+                                aria-label={`Increase ${it.name} ${it.size || ""}`}
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
-                        </div>
+                        )}
                       </div>
                     );
                   })}
@@ -2498,49 +2578,51 @@ function OrderPageContent() {
                               (${rowTotal.toFixed(2)})
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            {canEditCartItem(it) && (
+                          {isActionsOpen && (
+                            <div className="flex items-center gap-2 shrink-0">
+                              {canEditCartItem(it) && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditCartItem(it)}
+                                  className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200"
+                                  title={`Edit ${it.name}`}
+                                  aria-label={`Edit ${it.name}`}
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                onClick={() => handleEditCartItem(it)}
-                                className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200"
-                                title={`Edit ${it.name}`}
-                                aria-label={`Edit ${it.name}`}
+                                onClick={() => removeFromCart(it.cartId || it.id)}
+                                className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-destructive-soft text-destructive hover:bg-destructive-soft border border-destructive/35"
+                                title={`Remove ${it.name}`}
+                                aria-label={`Remove ${it.name}`}
                               >
-                                <Pencil className="w-3.5 h-3.5" />
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => removeFromCart(it.cartId || it.id)}
-                              className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-destructive-soft text-destructive hover:bg-destructive-soft border border-destructive/35"
-                              title={`Remove ${it.name}`}
-                              aria-label={`Remove ${it.name}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                            <div className="flex items-center gap-1.5 bg-surface border border-border rounded-md px-1 py-0.5">
-                              <button
-                                type="button"
-                                onClick={() => updateQty(it.cartId || it.id, -1)}
-                                className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
-                                aria-label={`Decrease ${it.name}`}
-                              >
-                                <Minus className="w-3.5 h-3.5" />
-                              </button>
-                              <span className="font-bold text-xs w-5 text-center text-foreground tabular-nums">
-                                {it.qty}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => updateQty(it.cartId || it.id, 1)}
-                                className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
-                                aria-label={`Increase ${it.name}`}
-                              >
-                                <Plus className="w-3.5 h-3.5" />
-                              </button>
+                              <div className="flex items-center gap-1.5 bg-surface border border-border rounded-md px-1 py-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => updateQty(it.cartId || it.id, -1)}
+                                  className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
+                                  aria-label={`Decrease ${it.name}`}
+                                >
+                                  <Minus className="w-3.5 h-3.5" />
+                                </button>
+                                <span className="font-bold text-xs w-5 text-center text-foreground tabular-nums">
+                                  {it.qty}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => updateQty(it.cartId || it.id, 1)}
+                                  className="w-7 h-7 rounded flex items-center justify-center text-foreground hover:bg-surface-muted"
+                                  aria-label={`Increase ${it.name}`}
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
                         {extraModifier ? (
                           <p className="mt-0.5 text-[10px] font-semibold text-muted-foreground pl-3">
@@ -2558,6 +2640,7 @@ function OrderPageContent() {
         })()}
 
         {/* Group Modified Request & Custom item */}
+        {isActionsOpen && (
         <div className="mt-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <button
@@ -2665,36 +2748,71 @@ function OrderPageContent() {
             </div>
           ) : null}
         </div>
+        )}
 
         {/* Footer */}
         <div className="flex items-center justify-between mt-2 pt-2 border-t border-border">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => removeGroupFromCart(groupItems)}
-              className="inline-flex items-center gap-1 px-3 py-1 font-bold text-white text-[12px] bg-destructive rounded-md transition-colors border border-border"
-              title="Delete all options for this item"
-              aria-label={`Remove all ${displayName}`}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete</span>
-            </button>
-            {hasTableSession && (
-              <button
-                type="button"
-                onClick={() => handleOpenShiftModal(primaryItem)}
-                className="inline-flex bg-indigo-600 text-white items-center gap-1 px-3 py-1 text-[12px] font-bold rounded-md transition-colors border border-indigo-700 hover:bg-indigo-700"
-                title="Shift item to another seat or table"
-                aria-label={`Shift ${displayName}`}
-              >
-                <ArrowRightLeft className="w-3.5 h-3.5" />
-                <span>Shift</span>
-              </button>
+          <div className="flex items-center gap-1.5">
+            {isActionsOpen ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => removeGroupFromCart(groupItems)}
+                  className="inline-flex items-center gap-1 px-3 py-1 font-bold text-white text-[12px] bg-destructive rounded-md transition-colors border border-border"
+                  title="Delete all options for this item"
+                  aria-label={`Remove all ${displayName}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+                {hasTableSession && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenShiftModal(primaryItem)}
+                    className="inline-flex bg-indigo-600 text-white items-center gap-1 px-3 py-1 text-[12px] font-bold rounded-md transition-colors border border-indigo-700 hover:bg-indigo-700"
+                    title="Shift item to another seat or table"
+                    aria-label={`Shift ${displayName}`}
+                  >
+                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                    <span>Shift</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <span className="text-[11px] font-bold text-muted-foreground tabular-nums">
+                {totalLineQty} {totalLineQty === 1 ? "item" : "items"}
+              </span>
             )}
           </div>
-          <span className="text-[11px] font-bold text-muted-foreground tabular-nums">
-            {totalLineQty} {totalLineQty === 1 ? "item" : "items"}
-          </span>
+          <div className="flex items-center gap-2">
+            {isActionsOpen && (
+              <span className="text-[11px] font-bold text-muted-foreground tabular-nums">
+                {totalLineQty} {totalLineQty === 1 ? "item" : "items"}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => toggleCartItemActions(groupKey)}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+                isActionsOpen
+                  ? "border-primary/40 bg-primary-soft text-primary"
+                  : "border-border bg-surface-muted text-foreground hover:bg-surface"
+              }`}
+              aria-expanded={isActionsOpen}
+              aria-label={
+                isActionsOpen
+                  ? `Hide actions for ${displayName}`
+                  : `Show actions for ${displayName}`
+              }
+              title={isActionsOpen ? "Hide actions" : "Show actions"}
+            >
+              {isActionsOpen ? (
+                <X className="w-4 h-4" />
+              ) : (
+                <Settings2 className="w-4 h-4" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -2704,6 +2822,7 @@ function OrderPageContent() {
     const visibleModifier = getVisibleCartModifier(item);
     const itemKey = item.cartId || `${item.id}-${idx}`;
     const isModifiedRequestOpen = expandedModifiedRequestKeys.has(itemKey);
+    const isActionsOpen = expandedCartActionsKeys.has(itemKey);
     const lineTotal = getItemLineTotal(item);
     const choiceUnit =
       (choiceSelectionsUnitTotal(item) + dressingSelectionsUnitTotal(item)) *
@@ -2909,157 +3028,188 @@ function OrderPageContent() {
             ) : null}
           </div>
         </div>
-        <div className="mt-5 space-y-2">
-          <div className="flex items-center justify-between gap-2">
+        <div className="mt-2">
+          <div className="flex justify-end">
             <button
               type="button"
-              onClick={() => toggleModifiedRequest(itemKey)}
-              className="inline-flex items-center border border-secondary bg-surface-muted px-2 py-1 rounded-md gap-1 text-[12px] font-bold uppercase tracking-wider text-foreground hover:text-foreground"
-              aria-expanded={isModifiedRequestOpen}
-              aria-controls={`pos-cart-modified-${itemKey}`}
+              onClick={() => toggleCartItemActions(itemKey)}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+                isActionsOpen
+                  ? "border-primary/40 bg-primary-soft text-primary"
+                  : "border-border bg-surface-muted text-foreground hover:bg-surface"
+              }`}
+              aria-expanded={isActionsOpen}
+              aria-controls={`pos-cart-actions-${itemKey}`}
+              aria-label={
+                isActionsOpen
+                  ? `Hide actions for ${item.name}`
+                  : `Show actions for ${item.name}`
+              }
+              title={isActionsOpen ? "Hide actions" : "Show actions"}
             >
-              Modified request
-              <span
-                className={`inline-flex h-4 w-4 items-center justify-center rounded border ${isModifiedRequestOpen
-                  ? "border-primary/35 bg-primary-soft text-primary"
-                  : "border-border bg-surface text-muted-foreground"
-                  }`}
-              >
-                {isModifiedRequestOpen ? (
-                  <Minus className="w-3 h-3" />
-                ) : (
-                  <Plus className="w-3 h-3" />
-                )}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => openCustomExtraModal(item)}
-              className="inline-flex items-center gap-1 rounded-md border border-primary bg-primary px-3 py-1 text-[12px] font-bold text-white"
-            >
-              <Plus className="w-3 h-3" />
-              Custom item
+              {isActionsOpen ? (
+                <X className="w-4 h-4" />
+              ) : (
+                <Settings2 className="w-4 h-4" />
+              )}
             </button>
           </div>
-          {isModifiedRequestOpen ? (
-            <div id={`pos-cart-modified-${itemKey}`} className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor={`pos-cart-note-without-${itemKey}`}
-                  className="w-14 shrink-0 text-[12px] font-bold text-foreground"
-                >
-                  Without
-                </label>
-                <input
-                  id={`pos-cart-note-without-${itemKey}`}
-                  type="text"
-                  value={item.noteWithout || ""}
-                  onChange={(e) =>
-                    updateCartItemModifiedRequest(item.cartId || item.id, {
-                      noteWithout: e.target.value,
-                      noteAdd: item.noteAdd || "",
-                    })
-                  }
-                  onBlur={(e) =>
-                    updateCartItemModifiedRequest(item.cartId || item.id, {
-                      noteWithout: String(e.target.value || "").trim(),
-                      noteAdd: String(item.noteAdd || "").trim(),
-                    })
-                  }
-                  onKeyDown={(e) => e.stopPropagation()}
-                  maxLength={80}
-                  placeholder="Type Here"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary/60"
-                />
+          {isActionsOpen ? (
+            <div id={`pos-cart-actions-${itemKey}`} className="mt-2 space-y-2">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleModifiedRequest(itemKey)}
+                    className="inline-flex items-center border border-secondary bg-surface-muted px-2 py-1 rounded-md gap-1 text-[12px] font-bold uppercase tracking-wider text-foreground hover:text-foreground"
+                    aria-expanded={isModifiedRequestOpen}
+                    aria-controls={`pos-cart-modified-${itemKey}`}
+                  >
+                    Modified request
+                    <span
+                      className={`inline-flex h-4 w-4 items-center justify-center rounded border ${isModifiedRequestOpen
+                        ? "border-primary/35 bg-primary-soft text-primary"
+                        : "border-border bg-surface text-muted-foreground"
+                        }`}
+                    >
+                      {isModifiedRequestOpen ? (
+                        <Minus className="w-3 h-3" />
+                      ) : (
+                        <Plus className="w-3 h-3" />
+                      )}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openCustomExtraModal(item)}
+                    className="inline-flex items-center gap-1 rounded-md border border-primary bg-primary px-3 py-1 text-[12px] font-bold text-white"
+                  >
+                    <Plus className="w-3 h-3" />
+                    Custom item
+                  </button>
+                </div>
+                {isModifiedRequestOpen ? (
+                  <div id={`pos-cart-modified-${itemKey}`} className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <label
+                        htmlFor={`pos-cart-note-without-${itemKey}`}
+                        className="w-14 shrink-0 text-[12px] font-bold text-foreground"
+                      >
+                        Without
+                      </label>
+                      <input
+                        id={`pos-cart-note-without-${itemKey}`}
+                        type="text"
+                        value={item.noteWithout || ""}
+                        onChange={(e) =>
+                          updateCartItemModifiedRequest(item.cartId || item.id, {
+                            noteWithout: e.target.value,
+                            noteAdd: item.noteAdd || "",
+                          })
+                        }
+                        onBlur={(e) =>
+                          updateCartItemModifiedRequest(item.cartId || item.id, {
+                            noteWithout: String(e.target.value || "").trim(),
+                            noteAdd: String(item.noteAdd || "").trim(),
+                          })
+                        }
+                        onKeyDown={(e) => e.stopPropagation()}
+                        maxLength={80}
+                        placeholder="Type Here"
+                        className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary/60"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label
+                        htmlFor={`pos-cart-note-add-${itemKey}`}
+                        className="w-14 shrink-0 text-[12px] font-bold text-foreground"
+                      >
+                        Add
+                      </label>
+                      <input
+                        id={`pos-cart-note-add-${itemKey}`}
+                        type="text"
+                        value={item.noteAdd || ""}
+                        onChange={(e) =>
+                          updateCartItemModifiedRequest(item.cartId || item.id, {
+                            noteWithout: item.noteWithout || "",
+                            noteAdd: e.target.value,
+                          })
+                        }
+                        onBlur={(e) =>
+                          updateCartItemModifiedRequest(item.cartId || item.id, {
+                            noteWithout: String(item.noteWithout || "").trim(),
+                            noteAdd: String(e.target.value || "").trim(),
+                          })
+                        }
+                        onKeyDown={(e) => e.stopPropagation()}
+                        maxLength={80}
+                        placeholder="Type Here"
+                        className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary/60"
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor={`pos-cart-note-add-${itemKey}`}
-                  className="w-14 shrink-0 text-[12px] font-bold text-foreground"
-                >
-                  Add
-                </label>
-                <input
-                  id={`pos-cart-note-add-${itemKey}`}
-                  type="text"
-                  value={item.noteAdd || ""}
-                  onChange={(e) =>
-                    updateCartItemModifiedRequest(item.cartId || item.id, {
-                      noteWithout: item.noteWithout || "",
-                      noteAdd: e.target.value,
-                    })
-                  }
-                  onBlur={(e) =>
-                    updateCartItemModifiedRequest(item.cartId || item.id, {
-                      noteWithout: String(item.noteWithout || "").trim(),
-                      noteAdd: String(e.target.value || "").trim(),
-                    })
-                  }
-                  onKeyDown={(e) => e.stopPropagation()}
-                  maxLength={80}
-                  placeholder="Type Here"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary/60"
-                />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => removeFromCart(item.cartId || item.id)}
+                    className="inline-flex items-center gap-1 px-4 py-1 font-bold text-white text-[12px] bg-destructive rounded-md transition-colors border border-border"
+                    title="Delete item"
+                    aria-label={`Remove ${item.name}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                  {canEditCartItem(item) && (
+                    <button
+                      type="button"
+                      onClick={() => handleEditCartItem(item)}
+                      className="inline-flex bg-yellow-400 text-black items-center gap-1 px-4 py-1 text-[12px] font-bold rounded-md transition-colors border border-border"
+                      title="Edit item options"
+                      aria-label={`Edit ${item.name}`}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                  {hasTableSession && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenShiftModal(item)}
+                      className="inline-flex bg-indigo-600 text-white items-center gap-1 px-3 py-1 text-[12px] font-bold rounded-md transition-colors border border-indigo-700 hover:bg-indigo-700"
+                      title="Shift item to another seat or table"
+                      aria-label={`Shift ${item.name}`}
+                    >
+                      <ArrowRightLeft className="w-3.5 h-3.5" />
+                      <span>Shift</span>
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 bg-surface-muted rounded-md p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => updateQty(item.cartId || item.id, -1)}
+                    className="w-8 h-8 rounded bg-surface shadow-sm flex items-center justify-center text-foreground hover:bg-surface-muted"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="font-bold text-sm w-4 text-center text-foreground">
+                    {item.qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => updateQty(item.cartId || item.id, 1)}
+                    className="w-8 h-8 rounded bg-surface shadow-sm flex items-center justify-center text-foreground hover:bg-surface-muted"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           ) : null}
-        </div>
-        <div className="flex items-center justify-between mt-2">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => removeFromCart(item.cartId || item.id)}
-              className="inline-flex items-center gap-1 px-4 py-1 font-bold text-white text-[12px] bg-destructive rounded-md transition-colors border border-border"
-              title="Delete item"
-              aria-label={`Remove ${item.name}`}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete</span>
-            </button>
-            {canEditCartItem(item) && (
-              <button
-                type="button"
-                onClick={() => handleEditCartItem(item)}
-                className="inline-flex bg-yellow-400 text-black items-center gap-1 px-4 py-1 text-[12px] font-bold rounded-md transition-colors border border-border"
-                title="Edit item options"
-                aria-label={`Edit ${item.name}`}
-              >
-                <Pencil className="w-3.5 h-3.5" />
-                <span>Edit</span>
-              </button>
-            )}
-            {hasTableSession && (
-              <button
-                type="button"
-                onClick={() => handleOpenShiftModal(item)}
-                className="inline-flex bg-indigo-600 text-white items-center gap-1 px-3 py-1 text-[12px] font-bold rounded-md transition-colors border border-indigo-700 hover:bg-indigo-700"
-                title="Shift item to another seat or table"
-                aria-label={`Shift ${item.name}`}
-              >
-                <ArrowRightLeft className="w-3.5 h-3.5" />
-                <span>Shift</span>
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-2 bg-surface-muted rounded-md p-0.5">
-            <button
-              type="button"
-              onClick={() => updateQty(item.cartId || item.id, -1)}
-              className="w-8 h-8 rounded bg-surface shadow-sm flex items-center justify-center text-foreground hover:bg-surface-muted"
-            >
-              <Minus className="w-3.5 h-3.5" />
-            </button>
-            <span className="font-bold text-sm w-4 text-center text-foreground">
-              {item.qty}
-            </span>
-            <button
-              type="button"
-              onClick={() => updateQty(item.cartId || item.id, 1)}
-              className="w-8 h-8 rounded bg-surface shadow-sm flex items-center justify-center text-foreground hover:bg-surface-muted"
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-          </div>
         </div>
       </div>
     );
@@ -4509,6 +4659,7 @@ function OrderPageContent() {
         }
 
         seatAccordionInitRef.current = false;
+        setCollapsedSeatKeys(new Set());
 
         if (orderJson.success && orderJson.data) {
           const existingOrder = orderJson.data;
@@ -4951,6 +5102,98 @@ function OrderPageContent() {
       toast.error("Failed to move order");
     } finally {
       setIsMovingOrder(false);
+    }
+  };
+
+  const assignedEmployeeName = useMemo(() => {
+    const emp = sessionData?.assignedEmployee;
+    if (emp && typeof emp === "object") {
+      const full = `${emp.firstName || ""} ${emp.lastName || ""}`.trim();
+      return full || emp.name || "";
+    }
+    return (
+      sessionData?.assignedEmployeeName ||
+      activeOrder?.serverName ||
+      serverName ||
+      ""
+    );
+  }, [sessionData, activeOrder, serverName]);
+
+  const handleOpenTransferModal = async () => {
+    if (!hasTableSession || !sessionId) return;
+    setTransferView("SELECT");
+    setPendingTransferEmployee(null);
+    setIsTransferModalOpen(true);
+    setIsLoadingTransferCandidates(true);
+    try {
+      const [empRes, onlineRes] = await Promise.all([
+        employeeFetch("/api/sales/employees"),
+        employeeFetch("/api/sales/online"),
+      ]);
+      const [empJson, onlineJson] = await Promise.all([
+        empRes.json(),
+        onlineRes.json(),
+      ]);
+      const allEmployees =
+        empRes.ok && empJson.success && Array.isArray(empJson.data)
+          ? empJson.data
+          : [];
+      const onlineIds = new Set(
+        (onlineRes.ok && onlineJson.success && Array.isArray(onlineJson.data?.online)
+          ? onlineJson.data.online
+          : []
+        ).map((e) => String(e.id || e._id || "")),
+      );
+      const currentUserId = String(currentUser?._id || currentUser?.id || "");
+      const assignedEmpId = String(
+        sessionData?.assignedEmployee?._id ||
+          sessionData?.assignedEmployee?.id ||
+          sessionData?.assignedEmployee ||
+          "",
+      );
+      const candidates = allEmployees.filter((emp) => {
+        const id = String(emp.id || emp._id || "");
+        if (!id) return false;
+        if (id === currentUserId) return false;
+        if (assignedEmpId && id === assignedEmpId) return false;
+        return onlineIds.has(id);
+      });
+      setTransferCandidates(candidates);
+    } catch {
+      toast.error("Failed to load online staff");
+      setTransferCandidates([]);
+    } finally {
+      setIsLoadingTransferCandidates(false);
+    }
+  };
+
+  const handleConfirmTransferTable = async () => {
+    if (!pendingTransferEmployee?.id || !sessionId) return;
+    try {
+      setIsTransferringTable(true);
+      const res = await employeeFetch("/api/sales/sessions", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId,
+          action: "TRANSFER",
+          newEmployeeId: pendingTransferEmployee.id,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        toast.success(json.message || "Table transferred successfully");
+        setIsTransferModalOpen(false);
+        setPendingTransferEmployee(null);
+        setTransferView("SELECT");
+        router.push("/sales/floor");
+      } else {
+        toast.error(json.message || "Failed to transfer table");
+      }
+    } catch {
+      toast.error("Network error while transferring table");
+    } finally {
+      setIsTransferringTable(false);
     }
   };
 
@@ -5503,7 +5746,7 @@ function OrderPageContent() {
           <span className="flex items-center justify-center w-[68px] h-[44px] shrink-0">
             <Sparkles className="w-5 h-5 text-rose-700" />
           </span>
-          <span className="mt-1.5 flex w-full flex-1 items-center justify-center px-0.5 text-[10.5px] font-black uppercase tracking-wide text-center leading-tight line-clamp-2">
+          <span className="mt-1 flex w-20 flex-1 items-center justify-center text-[10.5px] font-black uppercase tracking-wide text-center leading-tight line-clamp-2">
             Today Special
           </span>
         </button>
@@ -5894,18 +6137,29 @@ function OrderPageContent() {
                   <h2 className="text-[17px] font-black text-foreground">
                     Create Order For
                   </h2>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-foreground">
-                    {isTakeAway
-                      ? "Takeaway Customer"
-                      : isStaffOrder
-                        ? guestName
-                          ? `Staff · ${guestName}`
-                          : "Staff Order"
-                        : isLegacyNew
-                          ? guestTable
-                            ? `${guestTable} . Takeaway`
-                            : "Takeaway"
-                          : getDisplayTableNo() || "Loading table..."}
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <span className="truncate">
+                      {isTakeAway
+                        ? "Takeaway Customer"
+                        : isStaffOrder
+                          ? guestName
+                            ? `Staff · ${guestName}`
+                            : "Staff Order"
+                          : isLegacyNew
+                            ? guestTable
+                              ? `${guestTable} . Takeaway`
+                              : "Takeaway"
+                            : getDisplayTableNo() || "Loading table..."}
+                    </span>
+                    {hasTableSession && assignedEmployeeName ? (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-bold text-foreground shrink-0"
+                        title="Current assigned employee"
+                      >
+                        <User className="h-3 w-3 shrink-0" />
+                        <span>{assignedEmployeeName}</span>
+                      </span>
+                    ) : null}
                   </p>
                 </div>
               </div>
@@ -5959,6 +6213,17 @@ function OrderPageContent() {
                         sessionData?.guestCount ||
                         0}
                     </span>
+                  </button>
+                )}
+                {hasTableSession && (
+                  <button
+                    type="button"
+                    onClick={handleOpenTransferModal}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-2 text-sm font-extrabold text-foreground hover:bg-surface-muted"
+                    title="Transfer this table order to another online employee"
+                  >
+                    <ArrowRightLeft className="h-3.5 w-3.5 text-foreground" />
+                    <span className="hidden sm:inline">Transfer Order</span>
                   </button>
                 )}
                 {hasTableSession && (
@@ -6155,16 +6420,53 @@ function OrderPageContent() {
 
               {hasTableSession && sessionSeatNumbers.length > 0 ? (
                 <div className="space-y-2">
-                  {[
-                    { seatNumber: null, label: formatSeatAccordionLabel(null) },
-                    ...sessionSeatNumbers.map((n) => ({
-                      seatNumber: n,
-                      label: formatSeatAccordionLabel(n),
-                    })),
-                  ].map((section) => {
-                    const isOpen =
+                  {(() => {
+                    const mainTableName = String(
+                      sessionData?.tableNumber ||
+                        sessionData?.tableNumbers ||
+                        activeOrder?.tableNo ||
+                        "",
+                    ).trim();
+                    return [
+                      {
+                        seatNumber: null,
+                        label: formatSeatAccordionLabel(null),
+                        displayLabel:
+                          mainTableName || formatSeatAccordionLabel(null),
+                      },
+                      ...sessionSeatNumbers.map((n) => {
+                        const seatLabel = formatSeatAccordionLabel(n);
+                        return {
+                          seatNumber: n,
+                          label: seatLabel,
+                          displayLabel: mainTableName
+                            ? `${mainTableName}. ${seatLabel}`
+                            : seatLabel,
+                        };
+                      }),
+                    ];
+                  })().map((section) => {
+                    const seatKey = section.label;
+                    const isOpen = !collapsedSeatKeys.has(seatKey);
+                    const isActiveSeat =
                       normalizeCartSeatNumber(activeSeatNumber) ===
                       normalizeCartSeatNumber(section.seatNumber);
+                    const selectThisSeat = () =>
+                      setActiveSeatNumber(
+                        normalizeCartSeatNumber(section.seatNumber),
+                      );
+                    const toggleSeatAccordion = () => {
+                      selectThisSeat();
+                      setCollapsedSeatKeys((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(seatKey)) {
+                          next.delete(seatKey);
+                        } else {
+                          next.add(seatKey);
+                        }
+                        return next;
+                      });
+                    };
                     const style = getSeatAccordionStyle(section.seatNumber);
                     const sectionItems = cart.filter(
                       (i) =>
@@ -6196,37 +6498,44 @@ function OrderPageContent() {
                     return (
                       <div
                         key={section.label}
-                        className="rounded-xl overflow-hidden border border-border shadow-sm"
+                        onClick={selectThisSeat}
+                        className={`rounded-xl overflow-hidden transition-all ${
+                          isActiveSeat
+                            ? "seat-accordion-active border-2 border-primary ring-2 ring-primary/25 shadow-md"
+                            : "border border-border shadow-sm"
+                        }`}
                       >
                         <div
-                          className={`seat-accordion-header flex items-center justify-between gap-2 px-3.5 py-2.5 ${style.header}`}
+                          className={`seat-accordion-header flex items-center justify-between gap-2 px-3.5 py-2.5 transition-colors ${style.header} ${
+                            isActiveSeat ? "seat-accordion-header-active" : ""
+                          }`}
                         >
                           <div
                             role="button"
                             tabIndex={0}
-                            onClick={() =>
-                              setActiveSeatNumber(
-                                normalizeCartSeatNumber(section.seatNumber),
-                              )
-                            }
+                            onClick={toggleSeatAccordion}
                             onKeyDown={(e) => {
                               if (e.key === "Enter" || e.key === " ") {
                                 e.preventDefault();
-                                setActiveSeatNumber(
-                                  normalizeCartSeatNumber(section.seatNumber),
-                                );
+                                toggleSeatAccordion();
                               }
                             }}
+                            aria-expanded={isOpen}
                             className="seat-accordion-trigger min-w-0 flex-1 flex items-center justify-between gap-2 text-left cursor-pointer"
                           >
-                            <span className="text-sm font-black tracking-wide">
-                              {section.label}
+                            <span className="inline-flex items-center flex-wrap gap-1.5 text-sm font-black tracking-wide">
+                             Table {section.displayLabel}
+                              {isActiveSeat ? (
+                                <span className="seat-active-pill rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-black leading-none shadow-sm">
+                                  Active
+                                </span>
+                              ) : null}
                               {showReleasedBadge ? (
-                                <span className="ml-2 text-[10px] font-extrabold uppercase tracking-wider opacity-90">
+                                <span className="ml-1 text-[10px] font-extrabold uppercase tracking-wider opacity-90">
                                   Released
                                 </span>
                               ) : seatSettled ? (
-                                <span className="ml-2 text-[10px] font-extrabold uppercase tracking-wider opacity-90">
+                                <span className="ml-1 text-[10px] font-extrabold uppercase tracking-wider opacity-90">
                                   Paid
                                 </span>
                               ) : null}
@@ -6239,11 +6548,11 @@ function OrderPageContent() {
                                   {sectionQty}
                                 </span>
                               ) : null}
-                              {isOpen ? (
-                                <ChevronUp className="w-5 h-5 opacity-90" />
-                              ) : (
-                                <ChevronDown className="w-5 h-5 opacity-90" />
-                              )}
+                              <ChevronDown
+                                className={`w-5 h-5 opacity-90 transition-transform duration-300 ease-in-out ${
+                                  isOpen ? "rotate-180" : "rotate-0"
+                                }`}
+                              />
                             </span>
                           </div>
                           {canPayThisSeat ? (
@@ -6264,7 +6573,7 @@ function OrderPageContent() {
                                 e.stopPropagation();
                                 setSeatReleaseTarget({
                                   seatNumber: section.seatNumber,
-                                  label: section.label,
+                                  label: section.displayLabel,
                                 });
                               }}
                               className="shrink-0 rounded-xl bg-surface px-4 py-2.5 text-xs font-black uppercase tracking-wide text-primary shadow-md hover:bg-primary-soft"
@@ -6273,31 +6582,37 @@ function OrderPageContent() {
                             </button>
                           ) : null}
                         </div>
-                        {isOpen ? (
-                          <div className="bg-surface-muted p-2.5 space-y-2">
-                            {sectionItems.length === 0 ? (
-                              <div className="flex flex-col items-center justify-center py-8 text-muted-foreground px-3">
-                                <p className="font-bold text-sm text-foreground">
-                                  No items added
-                                </p>
-                                <p className="text-xs font-semibold mt-1 text-center">
-                                  Tap a menu item to add to{" "}
-                                  {section.seatNumber == null
-                                    ? "Table"
-                                    : `Seat ${section.seatNumber}`}
-                                  .
-                                </p>
-                              </div>
-                            ) : (
-                              groupOrderItemsForDisplay(sectionItems).map(
-                                (entry, idx) =>
-                                  entry.type === "group"
-                                    ? renderGroupedCartCard(entry)
-                                    : renderCartItemCard(entry.item, idx),
-                              )
-                            )}
+                        <div
+                          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
+                            isOpen
+                              ? "grid-rows-[1fr] opacity-100"
+                              : "grid-rows-[0fr] opacity-0"
+                          }`}
+                          aria-hidden={!isOpen}
+                        >
+                          <div className="overflow-hidden">
+                            <div className="bg-surface-muted p-2.5 space-y-2">
+                              {sectionItems.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center py-8 text-muted-foreground px-3">
+                                  <p className="font-bold text-sm text-foreground">
+                                    No items added
+                                  </p>
+                                  <p className="text-xs font-semibold mt-1 text-center">
+                                    Tap a menu item to add to{" "}
+                                    Table {section.displayLabel}.
+                                  </p>
+                                </div>
+                              ) : (
+                                groupOrderItemsForDisplay(sectionItems).map(
+                                  (entry, idx) =>
+                                    entry.type === "group"
+                                      ? renderGroupedCartCard(entry)
+                                      : renderCartItemCard(entry.item, idx),
+                                )
+                              )}
+                            </div>
                           </div>
-                        ) : null}
+                        </div>
                       </div>
                     );
                   })}
@@ -6321,7 +6636,7 @@ function OrderPageContent() {
                 </div>
               )}
 
-              {cart.length > 0 && (
+              {/* {cart.length > 0 && (
                 <div className="space-y-3 pt-1">
                   <div className="h-px bg-surface-muted" />
                   <div className="space-y-1.5">
@@ -6337,7 +6652,7 @@ function OrderPageContent() {
                     />
                   </div>
                 </div>
-              )}
+              )} */}
             </div>
           </div>
 
@@ -9348,6 +9663,7 @@ function OrderPageContent() {
                       <button
                         key={tblId}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => {
                           setMoveTargetTableId(tblId);
                           const otherSess = tblSessions.find(
@@ -9360,13 +9676,16 @@ function OrderPageContent() {
                             freeSeats[0] ?? (otherSess?.occupiedSeats?.[0] ?? 1),
                           );
                         }}
-                        className={`p-2.5 rounded-lg border text-left transition-colors ${isSelected
-                          ? "border-indigo-600 bg-indigo-50"
+                        className={`p-2.5 rounded-lg border text-left transition-all ${isSelected
+                          ? "move-option-active border-2 border-indigo-700 bg-indigo-100 ring-2 ring-indigo-600/25 shadow-sm"
                           : "border-border bg-surface hover:bg-surface-muted"
                           }`}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[13px] font-black text-foreground">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-[13px] font-black text-foreground">
+                            {isSelected && (
+                              <CheckCircle2 className="w-4 h-4 shrink-0 text-indigo-600" />
+                            )}
                             {t.tableNumber}
                           </span>
                           <span
@@ -9439,7 +9758,7 @@ function OrderPageContent() {
                                   setMoveTargetSeat(s.occupiedSeats?.[0] ?? null);
                                 }}
                                 className={`px-4 py-2 rounded-lg text-[12px] font-bold border ${moveTargetSessionId === String(s.id)
-                                  ? "bg-primary text-white border-primary"
+                                  ? "move-option-active bg-primary text-white border-primary"
                                   : "bg-surface text-foreground border-border"
                                   }`}
                               >
@@ -9455,7 +9774,7 @@ function OrderPageContent() {
                                   setMoveTargetSeat(freeSeats[0]);
                                 }}
                                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${!moveTargetSessionId
-                                  ? "bg-primary text-white border-primary"
+                                  ? "move-option-active bg-primary text-white border-primary"
                                   : "bg-surface text-black border-2 border-gray-500"
                                   }`}
                               >
@@ -9510,6 +9829,157 @@ function OrderPageContent() {
                 )}
               </Button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Transfer Table Order (Staff to Staff) Modal */}
+      {isTransferModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                {transferView === "CONFIRM" && (
+                  <button
+                    type="button"
+                    disabled={isTransferringTable}
+                    onClick={() => {
+                      setPendingTransferEmployee(null);
+                      setTransferView("SELECT");
+                    }}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-surface-muted"
+                    aria-label="Back to employee list"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </button>
+                )}
+                <div>
+                  <h3 className="text-lg font-black text-foreground">
+                    {transferView === "CONFIRM"
+                      ? "Confirm Transfer"
+                      : "Transfer Table"}
+                  </h3>
+                  <p className="text-xs font-semibold text-muted-foreground mt-0.5">
+                    {getDisplayTableNo() || "Table"}
+                    {assignedEmployeeName
+                      ? ` · Currently with ${assignedEmployeeName}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isTransferringTable}
+                onClick={() => {
+                  setIsTransferModalOpen(false);
+                  setPendingTransferEmployee(null);
+                  setTransferView("SELECT");
+                }}
+                className="p-2 border rounded text-white bg-destructive hover:text-foreground"
+                aria-label="Close transfer dialog"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {transferView === "CONFIRM" && pendingTransferEmployee ? (
+              <div className="flex flex-col gap-3 py-1">
+                <p className="text-xs sm:text-sm font-semibold text-muted-foreground text-center">
+                  Transfer{" "}
+                  <span className="font-bold text-foreground">
+                    {getDisplayTableNo() || "this table"}
+                  </span>{" "}
+                  to{" "}
+                  <span className="font-bold text-foreground">
+                    {pendingTransferEmployee.name}
+                  </span>
+                  ?
+                </p>
+                <div className="rounded-xl border border-border bg-surface-muted px-3 py-2.5 space-y-1.5">
+                  <p className="text-xs sm:text-sm font-semibold text-foreground">
+                    They can continue the order and collect payment.
+                  </p>
+                  {activeOrder?._id ? (
+                    <p className="text-xs sm:text-sm font-bold text-foreground">
+                      Order credit and tips will transfer to{" "}
+                      {pendingTransferEmployee.name}.
+                    </p>
+                  ) : (
+                    <p className="text-xs sm:text-sm font-bold text-foreground">
+                      Credit and tips will go to {pendingTransferEmployee.name}.
+                    </p>
+                  )}
+                </div>
+                <div className="flex gap-2.5 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isTransferringTable}
+                    onClick={() => {
+                      setPendingTransferEmployee(null);
+                      setTransferView("SELECT");
+                    }}
+                    className="flex-1 h-10 font-bold border-outline-border text-outline-foreground"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={isTransferringTable}
+                    onClick={handleConfirmTransferTable}
+                    className="flex-1 h-10 font-bold bg-primary hover:bg-primary-hover text-primary-foreground"
+                  >
+                    {isTransferringTable ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      "Transfer table"
+                    )}
+                  </Button>
+                </div>
+              </div>
+            ) : isLoadingTransferCandidates ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2 py-1 max-h-64 overflow-y-auto custom-scrollbar pr-1">
+                {transferCandidates.length === 0 ? (
+                  <p className="text-center text-xs font-semibold text-muted-foreground py-6">
+                    No other online employees available.
+                  </p>
+                ) : (
+                  transferCandidates.map((emp) => (
+                    <Button
+                      key={emp.id || emp._id}
+                      type="button"
+                      variant="outline"
+                      className="h-11 justify-start px-3 font-bold text-foreground"
+                      onClick={() => {
+                        setPendingTransferEmployee({
+                          ...emp,
+                          id: emp.id || emp._id,
+                        });
+                        setTransferView("CONFIRM");
+                      }}
+                      disabled={isTransferringTable}
+                    >
+                      <div className="w-7 h-7 rounded-full bg-surface-muted flex items-center justify-center mr-2.5 border border-border">
+                        <span
+                          className="w-3.5 h-3.5 rounded-full"
+                          style={{ backgroundColor: emp.color || "#ccc" }}
+                        />
+                      </div>
+                      <div className="flex flex-col items-start leading-tight">
+                        <span className="text-sm">{emp.name}</span>
+                        <span className="text-[10px] font-semibold text-muted-foreground uppercase">
+                          {emp.role}
+                        </span>
+                      </div>
+                    </Button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

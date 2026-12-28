@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { format } from "date-fns";
 import { Loader2, Search, Eye, History, CreditCard, User, Gift } from "lucide-react";
 import { toast } from "sonner";
@@ -31,6 +31,8 @@ export default function GiftCardDetailsTab() {
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [receiptOrder, setReceiptOrder] = useState(null);
   const [receiptLoadingId, setReceiptLoadingId] = useState(null);
+  const [openCardId, setOpenCardId] = useState(null);
+  const returnCardIdRef = useRef(null);
   const [orderNumberById, setOrderNumberById] = useState({});
   const [resolvingOrderIds, setResolvingOrderIds] = useState(false);
 
@@ -138,6 +140,10 @@ export default function GiftCardDetailsTab() {
         }));
       }
       setReceiptOrder(json.data);
+      // Close the Radix Dialog before showing PrintPreviewModal so Radix's
+      // body pointer-events: none and FocusScope do not freeze the receipt overlay.
+      returnCardIdRef.current = openCardId;
+      setOpenCardId(null);
       setReceiptOpen(true);
     } catch {
       toast.error("Failed to load order receipt");
@@ -214,8 +220,14 @@ export default function GiftCardDetailsTab() {
                     </TableCell>
                     <TableCell className="text-right">
                       <Dialog
+                        open={openCardId === gc._id}
                         onOpenChange={(open) => {
-                          if (open) resolveHistoryOrderNumbers(gc.history);
+                          if (open) {
+                            setOpenCardId(gc._id);
+                            resolveHistoryOrderNumbers(gc.history);
+                          } else {
+                            setOpenCardId(null);
+                          }
                         }}
                       >
                         <DialogTrigger asChild>
@@ -341,7 +353,7 @@ export default function GiftCardDetailsTab() {
                                             <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                                               {format(new Date(h.usedAt), "MMM d, yyyy HH:mm")}
                                             </TableCell>
-                                            <TableCell className="font-medium text-destructive">
+                                            <TableCell className="font-medium text-foreground">
                                               -${Number(h.amountUsed || 0).toFixed(2)}
                                             </TableCell>
                                             <TableCell className="font-medium text-foreground">
@@ -406,6 +418,11 @@ export default function GiftCardDetailsTab() {
         onClose={() => {
           setReceiptOpen(false);
           setReceiptOrder(null);
+          if (returnCardIdRef.current) {
+            const cardId = returnCardIdRef.current;
+            returnCardIdRef.current = null;
+            setOpenCardId(cardId);
+          }
         }}
         printType="customer"
         order={receiptOrder}

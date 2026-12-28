@@ -557,10 +557,29 @@ export const PUT = withAuth(async (request) => {
         transferredBy: request.user.id,
         transferredAt: new Date()
       });
-      // Reassign who can serve the table. Order.processedBy (sales/tip credit) is unchanged.
+      // Reassign who can serve the table AND transfer order/tip credit (Order.processedBy) to the new employee.
       session.assignedEmployee = newEmployeeId;
       await session.save();
-      logger.info(`Session ${session.sessionId} transferred to ${newEmployeeId}`);
+
+      const activeOrderIds = Array.isArray(session.activeOrders)
+        ? session.activeOrders.filter(Boolean)
+        : [];
+      const orderTransferFilter = {
+        restaurantId: request.restaurant,
+        status: { $ne: "CANCELLED" },
+        $or: [
+          { tableSession: session._id },
+          ...(activeOrderIds.length > 0 ? [{ _id: { $in: activeOrderIds } }] : []),
+        ],
+      };
+      const transferOrdersResult = await Order.updateMany(orderTransferFilter, {
+        $set: { processedBy: newEmployeeId },
+      });
+      const transferredOrdersCount = transferOrdersResult?.modifiedCount || 0;
+
+      logger.info(
+        `Session ${session.sessionId} transferred to ${newEmployeeId} (${transferredOrdersCount} order(s) updated)`,
+      );
       
       // Audit Log
       await OperationalAuditLog.create({
@@ -572,7 +591,7 @@ export const PUT = withAuth(async (request) => {
         floorId: session.floor,
         tableId: session.primaryTable,
         tableSessionId: session._id,
-        newValue: { newEmployeeId, previousEmployeeId }
+        newValue: { newEmployeeId, previousEmployeeId, transferredOrdersCount }
       });
 
       emitFloorTableEvent(

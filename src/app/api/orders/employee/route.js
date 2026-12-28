@@ -9,7 +9,9 @@ import { logger } from "@/utils/logger";
 import { getNextOrderNumber, getNextInvoiceNumber } from "@/utils/generateOrderNumber"; 
 import OperationalAuditLog from "@/models/OperationalAuditLog";
 import { resolveOperationalActor } from "@/lib/orders/resolveOperationalActor";
-import { createKotPrintJob, createBarReceiptPrintJob } from "@/lib/printing/printJobService";
+import { createKotPrintJob, createWaiveKotPrintJob, createBarReceiptPrintJob } from "@/lib/printing/printJobService";
+import WaivePassword from "@/models/WaivePassword";
+import { sendWaiveBillEmail } from "@/lib/brevo/sendWaiveBillEmail";
 import { createNotification } from "@/lib/notifications/notificationService";
 import { getSocketServer } from "@/lib/socketServer";
 import { sendOnlineOrderStatusEmail } from "@/lib/brevo/sendOnlineOrderStatusEmail";
@@ -1069,7 +1071,7 @@ export const PATCH = withAuth(async (request) => {
       );
     }
     const body = await request.json();
-    const { orderId, action, reason } = body || {};
+    const { orderId, action, reason, password } = body || {};
 
     if (!orderId) {
       return sendError(new Error("Missing orderId"), "orderId is required", 400);
@@ -1303,6 +1305,39 @@ export const PATCH = withAuth(async (request) => {
       return sendError(new Error("Missing reason"), "A waive reason is required", 400);
     }
 
+    const enteredPassword = String(password ?? "").trim();
+    if (!enteredPassword) {
+      return sendError(
+        new Error("Missing password"),
+        "Waive off password is required",
+        400,
+      );
+    }
+
+    const activeWaivePassword = await WaivePassword.findOne({
+      restaurantId,
+      isActive: true,
+    }).sort({ createdAt: -1 });
+
+    if (!activeWaivePassword) {
+      return sendError(
+        new Error("Password Not Configured"),
+        "No waive off password is set. Ask an Admin to configure one first.",
+        400,
+      );
+    }
+
+    if (
+      enteredPassword.toLowerCase() !==
+      String(activeWaivePassword.password || "").trim().toLowerCase()
+    ) {
+      return sendError(
+        new Error("Invalid Password"),
+        "Incorrect waive off password",
+        403,
+      );
+    }
+
     const order = await Order.findOne({
       _id: orderId,
       restaurantId,
@@ -1336,6 +1371,85 @@ export const PATCH = withAuth(async (request) => {
     order.waivedAt = new Date();
     order.waivedBy = employeeId;
     await order.save();
+
+    // Record full waive password usage log
+    const waivedByName =
+      actor.actorName || (await resolveServerName(employeeId)) || "Staff";
+    try {
+      const orderSnapshot = {
+        _id: String(order._id),
+        orderNumber: order.orderNumber || "",
+        invoiceNumber: order.invoiceNumber || "",
+        tableNo: order.tableNo || "",
+        orderType: order.orderType || "",
+        guestName: order.guestName || order.partyName || "",
+        subTotal: Number(order.subTotal) || 0,
+        taxTotal: Number(order.taxTotal) || 0,
+        discountTotal: Number(order.discountTotal) || 0,
+        totalAmount: Number(order.totalAmount) || 0,
+        status: order.status,
+        waiveReason,
+        waivedAt: order.waivedAt,
+        items: (order.items || []).map((it) => ({
+          name: it.name || "",
+          size: it.size || "",
+          qty: Number(it.qty) || 1,
+          price: Number(it.price) || 0,
+          seatNumber: it.seatNumber ?? null,
+        })),
+      };
+      activeWaivePassword.usageCount =
+        (Number(activeWaivePassword.usageCount) || 0) + 1;
+      activeWaivePassword.usageLogs.push({
+        employeeId: employeeId || null,
+        employeeName: waivedByName,
+        employeeRole: request.user?.role || "",
+        orderId: order._id,
+        orderNumber: String(order.orderNumber || ""),
+        tableNo: String(order.tableNo || ""),
+        reason: waiveReason,
+        enteredPassword,
+        orderSnapshot,
+        usedAt: order.waivedAt,
+      });
+      await activeWaivePassword.save();
+    } catch (logErr) {
+      logger.error("Failed to log waive password usage", logErr);
+    }
+
+    // Queue Waived KOT for kitchen printer
+    try {
+      const restaurantDoc = await Restaurant.findById(restaurantId)
+        .select("name")
+        .lean();
+      await createWaiveKotPrintJob({
+        order,
+        waiveReason,
+        requestedBy: employeeId,
+        guestCount: order.guestCount,
+        serverName: waivedByName,
+        restaurantName: restaurantDoc?.name || "Tasty Bites",
+        floorName: order.floorName || null,
+      });
+    } catch (printErr) {
+      logger.error("Failed to queue waive KOT print job", printErr);
+    }
+
+    // Send alert email strictly to BREVO_SENDER_EMAIL (non-blocking)
+    try {
+      const restaurantDoc = await Restaurant.findById(restaurantId)
+        .select("name")
+        .lean();
+      await sendWaiveBillEmail({
+        order: order.toObject ? order.toObject() : order,
+        reason: waiveReason,
+        waivedByName,
+        waivedByRole: request.user?.role || "",
+        restaurantName: restaurantDoc?.name || "Tasty Bites",
+      });
+    } catch (emailErr) {
+      logger.error("Failed to send waive bill email", emailErr);
+    }
 
     let sessionReleased = false;
     if (order.tableSession) {
