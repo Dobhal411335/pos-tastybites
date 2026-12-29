@@ -5,6 +5,7 @@ import Footer from "@/components/sections/Footer";
 import PopUpBanner from "@/components/sections/PopUpBanner";
 import QuickOrderBar from "@/components/ordering/QuickOrderBar";
 import CategoryCarousel from "@/components/ordering/CategoryCarousel";
+import LandingSpecialSections from "@/components/ordering/LandingSpecialSections";
 import BrowseMenuLanding from "@/components/ordering/BrowseMenuLanding";
 import SpecialOfferBanner from "@/components/ordering/SpecialOfferBanner";
 import RestaurantStory from "@/components/ordering/RestaurantStory";
@@ -32,6 +33,7 @@ export default function Home() {
         <Hero />
         <QuickOrderBar />
         <CategoryCarousel />
+        <LandingSpecialSections />
         <BrowseMenuLanding />
         <SpecialOfferBanner />
         <RestaurantStory />

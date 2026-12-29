@@ -140,16 +140,6 @@ export default function QuickOrderBar() {
               <span className="mr-1 text-xs font-bold uppercase tracking-wider text-[var(--customer-muted)]">
                 Popular:
               </span>
-              {dayDiscountCount > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => goSearch("__day_discount__")}
-                  className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-600 hover:text-white"
-                >
-                  <Percent className="h-3 w-3" />
-                  {weekdayLabel} Discount
-                </button>
-              ) : null}
               {hasTodaySpecials ? (
                 <button
                   type="button"
@@ -158,6 +148,16 @@ export default function QuickOrderBar() {
                 >
                   <Sparkles className="h-3 w-3" />
                   Today Special
+                </button>
+              ) : null}
+              {dayDiscountCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => goSearch("__day_discount__")}
+                  className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-800 transition-colors hover:bg-emerald-600 hover:text-white"
+                >
+                  <Percent className="h-3 w-3" />
+                  {weekdayLabel} Discount
                 </button>
               ) : null}
               {chips.map((cat) => (

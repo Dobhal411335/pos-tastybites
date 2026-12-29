@@ -11,6 +11,7 @@ import {
   MoreHorizontal,
   Edit,
   Loader2,
+  Search,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -50,11 +51,18 @@ export default function CreateGiftCardTab() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [tableSearch, setTableSearch] = useState("");
 
-  const fetchGiftcards = useCallback(async (page = 1) => {
+  const fetchGiftcards = useCallback(async (page = 1, search = tableSearch) => {
     try {
       setLoading(true);
-      const res = await employeeFetch(`/api/menu/giftcards?page=${page}&limit=10`);
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: "10",
+      });
+      const q = String(search || "").trim();
+      if (q) params.set("search", q);
+      const res = await employeeFetch(`/api/menu/giftcards?${params.toString()}`);
       const json = await res.json();
       if (json.success) {
         setGiftcards(json.data.batches || []);
@@ -68,32 +76,43 @@ export default function CreateGiftCardTab() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tableSearch]);
 
   useEffect(() => {
     let active = true;
-    employeeFetch(`/api/menu/giftcards?page=${currentPage}&limit=10`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (!active) return;
-        if (json.success) {
-          setGiftcards(json.data.batches || []);
-          setCurrentPage(json.data.pagination?.page || 1);
-          setTotalPages(json.data.pagination?.totalPages || 1);
-        } else {
-          toast.error(json.message || "Failed to load gift cards");
-        }
-      })
-      .catch(() => {
-        if (active) toast.error("Failed to load gift cards");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+    const delay = tableSearch.trim() ? 300 : 0;
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: "10",
       });
+      const q = tableSearch.trim();
+      if (q) params.set("search", q);
+      setLoading(true);
+      employeeFetch(`/api/menu/giftcards?${params.toString()}`)
+        .then((res) => res.json())
+        .then((json) => {
+          if (!active) return;
+          if (json.success) {
+            setGiftcards(json.data.batches || []);
+            setCurrentPage(json.data.pagination?.page || 1);
+            setTotalPages(json.data.pagination?.totalPages || 1);
+          } else {
+            toast.error(json.message || "Failed to load gift cards");
+          }
+        })
+        .catch(() => {
+          if (active) toast.error("Failed to load gift cards");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, delay);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [currentPage]);
+  }, [currentPage, tableSearch]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -337,10 +356,22 @@ export default function CreateGiftCardTab() {
       </form>
 
       <Card className="overflow-hidden border-border bg-surface shadow-sm">
-        <CardHeader className="border-b border-border px-6 py-4">
+        <CardHeader className="flex flex-col gap-3 border-b border-border px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-base font-bold text-foreground">
             Gift Card Batches
           </CardTitle>
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by name, code, email, phone, or status..."
+              value={tableSearch}
+              onChange={(e) => {
+                setTableSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full border-border bg-surface-muted pl-9"
+            />
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">

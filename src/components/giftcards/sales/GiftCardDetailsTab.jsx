@@ -83,6 +83,7 @@ export default function GiftCardDetailsTab() {
       const phoneDigits = phoneRaw.replace(/\D/g, "");
       return (
         gc.code?.toLowerCase().includes(search) ||
+        gc.name?.toLowerCase().includes(search) ||
         gc.recipientName?.toLowerCase().includes(search) ||
         gc.recipientEmail?.toLowerCase().includes(search) ||
         phoneRaw.includes(search) ||
@@ -186,6 +187,7 @@ export default function GiftCardDetailsTab() {
               <TableRow>
                 <TableHead className="w-16">S.No</TableHead>
                 <TableHead>Giftcard No</TableHead>
+                <TableHead>Gift Card Name</TableHead>
                 <TableHead>Recipient</TableHead>
                 <TableHead>Initial Amount</TableHead>
                 <TableHead>Balance</TableHead>
@@ -195,14 +197,14 @@ export default function GiftCardDetailsTab() {
             <TableBody>
               {fetching ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center">
+                  <TableCell colSpan={7} className="h-32 text-center">
                     <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin text-primary" />
                     <span className="text-muted-foreground">Loading gift cards...</span>
                   </TableCell>
                 </TableRow>
               ) : filteredGiftcards.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
+                  <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
                     No issued gift cards found.
                   </TableCell>
                 </TableRow>
@@ -215,6 +217,9 @@ export default function GiftCardDetailsTab() {
                         <CreditCard className="h-4 w-4 text-muted-foreground" />
                         <span className="font-mono font-medium text-foreground">{gc.code}</span>
                       </div>
+                    </TableCell>
+                    <TableCell className="font-medium text-foreground">
+                      {gc.name || "—"}
                     </TableCell>
                     <TableCell>
                       <div className="font-medium text-foreground">{gc.recipientName}</div>

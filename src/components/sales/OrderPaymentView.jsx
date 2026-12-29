@@ -5368,7 +5368,7 @@ function GiftCardField({
                 handleSearch();
               }
             }}
-            placeholder="Search by code or recipient name..."
+            placeholder="Search by code, name, email, or phone..."
             disabled={giftCardBalance !== null}
             className="h-12 w-full rounded-xl border border-border bg-surface pl-9 pr-4 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-ring disabled:bg-surface-muted disabled:text-muted-foreground"
           />
@@ -5426,7 +5426,7 @@ function GiftCardField({
             </div>
           ) : searchResults.length === 0 ? (
             <div className="px-3 py-4 text-center text-xs font-medium text-muted-foreground">
-              No active issued gift cards found. Try another code or name.
+              No active issued gift cards found. Try another code, name, email, or phone.
             </div>
           ) : (
             <div className="max-h-56 divide-y divide-border overflow-y-auto">

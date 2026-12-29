@@ -18,12 +18,21 @@ function productNeedsConfig(product) {
   const variants = product.variants || [];
   const addons = product.addons || [];
   const choices = product.choiceOptions || [];
+  const dressings = product.dressingOptions || [];
   const customData = product.customData || [];
+  const prep = product.preparationStyles || [];
   return (
     variants.length > 1 ||
     addons.length > 0 ||
     choices.length > 0 ||
-    customData.length > 0
+    dressings.length > 0 ||
+    customData.length > 0 ||
+    prep.length > 0 ||
+    variants.some(
+      (v) =>
+        (v.choiceOptions || []).length > 0 ||
+        (v.dressingOptions || []).length > 0,
+    )
   );
 }
 
@@ -48,8 +57,15 @@ export default function BrowseMenuLanding() {
         setActiveProduct(product);
         return;
       }
-      const sizeName = product.variants?.[0]?.size || "Standard";
-      const unitPrice = Number(product.variants?.[0]?.price ?? product.price) || 0;
+      const firstVar = product.variants?.[0] || {};
+      const sizeName = firstVar.size || "Standard";
+      const rawPrice = Number(firstVar.price ?? product.price) || 0;
+      const discPrice =
+        firstVar.discountedPrice != null
+          ? Number(firstVar.discountedPrice)
+          : product.discountedPrice != null
+            ? Number(product.discountedPrice)
+            : rawPrice;
       const cartKey = `${product.id}-${sizeName}`.replace(/\s+/g, "-");
       addToCart(
         {
@@ -57,18 +73,34 @@ export default function BrowseMenuLanding() {
           id: product.id,
           menuItemId: product.id,
           name: product.name,
-          price: unitPrice,
-          image: product.image,
+          price: discPrice,
+          originalPrice: discPrice < rawPrice ? rawPrice : null,
+          dayDiscount: product.dayDiscount || null,
+          image: product.image || "",
           selectedSize: sizeName,
           size: sizeName,
           sizes: sizeName && !/^standard$/i.test(sizeName) ? [sizeName] : [],
           selectedAddons: [],
           options: [],
           choiceSelections: [],
+          dressingSelections: [],
           customDataSelections: [],
-          category: product.category,
-          categoryName: product.categoryName,
+          addonChoiceSelections: [],
+          preparationStyle: null,
+          preparationStyleLabel: null,
+          noteWithout: "",
+          noteAdd: "",
+          notes: "",
+          isTodaySpecial: Boolean(product.isTodaySpecial),
+          category: product.isTodaySpecial
+            ? "Today Special"
+            : product.category,
+          categoryName: product.isTodaySpecial
+            ? "Today Special"
+            : product.categoryName,
           productType: product.productType,
+          productCode: product.productCode || "",
+          modifier: sizeName !== "Standard" ? `Size: ${sizeName}` : "",
         },
         1
       );

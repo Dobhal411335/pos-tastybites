@@ -183,12 +183,22 @@ export const GET = withAuth(async (request) => {
 
       if (q) {
         const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        andClauses.push({
-          $or: [
-            { code: { $regex: escaped, $options: "i" } },
-            { recipientName: { $regex: escaped, $options: "i" } },
-          ],
-        });
+        const searchDigits = q.replace(/\D/g, "");
+        const orClauses = [
+          { code: { $regex: escaped, $options: "i" } },
+          { name: { $regex: escaped, $options: "i" } },
+          { recipientName: { $regex: escaped, $options: "i" } },
+          { recipientEmail: { $regex: escaped, $options: "i" } },
+          { recipientPhone: { $regex: escaped, $options: "i" } },
+        ];
+        if (searchDigits.length >= 3) {
+          const digitPattern = searchDigits
+            .split("")
+            .map((d) => `${d}[\\s\\-().]*`)
+            .join("");
+          orClauses.push({ recipientPhone: { $regex: digitPattern, $options: "i" } });
+        }
+        andClauses.push({ $or: orClauses });
       }
 
       const cards = await Giftcard.find({
@@ -401,6 +411,7 @@ export const GET = withAuth(async (request) => {
         const searchDigits = search.replace(/\D/g, "");
         const or = [
           { code: { $regex: escaped, $options: "i" } },
+          { name: { $regex: escaped, $options: "i" } },
           { recipientName: { $regex: escaped, $options: "i" } },
           { recipientEmail: { $regex: escaped, $options: "i" } },
           { recipientPhone: { $regex: escaped, $options: "i" } },
@@ -452,8 +463,34 @@ export const GET = withAuth(async (request) => {
     }
 
     // Aggregate by batchId (Default View)
+    const batchSearch = String(searchParams.get("search") || searchParams.get("q") || "").trim();
+    const batchMatch = {
+      restaurant: new mongoose.Types.ObjectId(request.restaurant),
+    };
+    if (batchSearch) {
+      const escaped = batchSearch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const searchDigits = batchSearch.replace(/\D/g, "");
+      const regex = new RegExp(escaped, "i");
+      const or = [
+        { name: regex },
+        { code: regex },
+        { status: regex },
+        { recipientName: regex },
+        { recipientEmail: regex },
+        { recipientPhone: regex },
+      ];
+      if (searchDigits.length >= 3) {
+        const digitPattern = searchDigits
+          .split("")
+          .map((d) => d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+          .join("\\D*");
+        or.push({ recipientPhone: { $regex: digitPattern, $options: "i" } });
+      }
+      batchMatch.$or = or;
+    }
+
     const pipeline = [
-      { $match: { restaurant: new mongoose.Types.ObjectId(request.restaurant) } },
+      { $match: batchMatch },
       {
         $group: {
           _id: "$batchId",

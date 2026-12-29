@@ -36,6 +36,7 @@ function productNeedsConfig(product) {
 export default function WeekdayDiscountGrid({
   products = [],
   isLoading = false,
+  gridClassName = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
 }) {
   const { addToCart } = useCart();
   const [activeProduct, setActiveProduct] = useState(null);
@@ -92,7 +93,7 @@ export default function WeekdayDiscountGrid({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={gridClassName}>
         {products.map((product) => {
           const rule = product.dayDiscount;
           const variants = Array.isArray(product.variants)

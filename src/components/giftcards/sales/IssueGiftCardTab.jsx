@@ -158,6 +158,7 @@ export default function IssueGiftCardTab() {
   const [fetching, setFetching] = useState(true);
   const [giftcards, setGiftcards] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [tableSearch, setTableSearch] = useState("");
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [successMsg, setSuccessMsg] = useState("");
@@ -186,10 +187,17 @@ export default function IssueGiftCardTab() {
   const [printingCard, setPrintingCard] = useState(null);
   const lookupTimerRef = useRef(null);
 
-  const fetchGiftcards = useCallback(async (page = currentPage) => {
+  const fetchGiftcards = useCallback(async (page = currentPage, search = tableSearch) => {
     try {
       setFetching(true);
-      const res = await employeeFetch(`/api/menu/giftcards?view=flat&page=${page}&limit=10`);
+      const params = new URLSearchParams({
+        view: "flat",
+        page: String(page),
+        limit: "10",
+      });
+      const q = String(search || "").trim();
+      if (q) params.set("search", q);
+      const res = await employeeFetch(`/api/menu/giftcards?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -204,31 +212,43 @@ export default function IssueGiftCardTab() {
     } finally {
       setFetching(false);
     }
-  }, [currentPage]);
+  }, [currentPage, tableSearch]);
 
   useEffect(() => {
     let active = true;
-    employeeFetch(`/api/menu/giftcards?view=flat&page=${currentPage}&limit=10`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active) return;
-        if (data?.success) {
-          setGiftcards(data.data.giftcards || []);
-          setCurrentPage(data.data.pagination?.page || currentPage);
-          setTotalPages(data.data.pagination?.totalPages || 1);
-          setTotalCount(data.data.pagination?.total || 0);
-        }
-      })
-      .catch(() => {
-        if (active) toast.error("Failed to fetch issued gift cards");
-      })
-      .finally(() => {
-        if (active) setFetching(false);
+    const delay = tableSearch.trim() ? 300 : 0;
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams({
+        view: "flat",
+        page: String(currentPage),
+        limit: "10",
       });
+      const q = tableSearch.trim();
+      if (q) params.set("search", q);
+      setFetching(true);
+      employeeFetch(`/api/menu/giftcards?${params.toString()}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!active) return;
+          if (data?.success) {
+            setGiftcards(data.data.giftcards || []);
+            setCurrentPage(data.data.pagination?.page || currentPage);
+            setTotalPages(data.data.pagination?.totalPages || 1);
+            setTotalCount(data.data.pagination?.total || 0);
+          }
+        })
+        .catch(() => {
+          if (active) toast.error("Failed to fetch issued gift cards");
+        })
+        .finally(() => {
+          if (active) setFetching(false);
+        });
+    }, delay);
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [currentPage]);
+  }, [currentPage, tableSearch]);
 
   const lookupGiftCard = useCallback(async (rawCode) => {
     const code = rawCode.trim().toUpperCase();
@@ -577,8 +597,8 @@ export default function IssueGiftCardTab() {
                 <Label className="mb-2 block">
                   Search Gift Card <span className="text-destructive">*</span>
                 </Label>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {/* Left: Search-only input */}
+                <div className="space-y-3">
+                  {/* Search-only input (full width) */}
                   <div className="relative">
                     <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -591,7 +611,7 @@ export default function IssueGiftCardTab() {
                       }}
                       placeholder="Type Gift Card Name / Number"
                       autoComplete="off"
-                      className="border-border bg-surface pl-10 pr-8"
+                      className="w-full border-border bg-surface pl-10 pr-8"
                     />
                     {cardSearchLoading && (
                       <Loader2 className="absolute right-2.5 top-2.5 h-4 w-4 animate-spin text-secondary" />
@@ -641,38 +661,34 @@ export default function IssueGiftCardTab() {
                     )}
                   </div>
 
-                  {/* Right: Auto-filled selected card code & recipient/card name */}
-                  <div className="relative">
-                    <Input
-                      type="text"
-                      readOnly
-                      value={
-                        formData.code
-                          ? [
-                              formData.code,
-                              codeLookup.card?.recipientName ||
-                                codeLookup.card?.name ||
-                                "",
-                            ]
-                              .filter(Boolean)
-                              .join(" — ")
-                          : ""
-                      }
-                      placeholder="Print Number"
-                      aria-label="Selected gift card code and name"
-                      className={`border-border bg-surface-muted pr-14 font-semibold ${
-                        codeLookup.status === "valid"
-                          ? "border-success text-foreground"
-                          : codeLookup.status === "invalid"
-                            ? "border-destructive text-foreground"
-                            : "text-foreground"
-                      }`}
-                    />
-                    <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                      {codeLookup.status === "valid" && (
-                        <CheckCircle2 className="h-4 w-4 text-success" />
-                      )}
-                      {formData.code && (
+                  {/* Shown on a second row once a gift card is found/selected */}
+                  {formData.code ? (
+                    <div className="relative">
+                      <Input
+                        type="text"
+                        readOnly
+                        value={[
+                          formData.code,
+                          codeLookup.card?.recipientName ||
+                            codeLookup.card?.name ||
+                            "",
+                        ]
+                          .filter(Boolean)
+                          .join(" — ")}
+                        placeholder="Print Number"
+                        aria-label="Selected gift card code and name"
+                        className={`w-full border-border bg-surface-muted pr-14 font-semibold ${
+                          codeLookup.status === "valid"
+                            ? "border-success text-foreground"
+                            : codeLookup.status === "invalid"
+                              ? "border-destructive text-foreground"
+                              : "text-foreground"
+                        }`}
+                      />
+                      <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                        {codeLookup.status === "valid" && (
+                          <CheckCircle2 className="h-4 w-4 text-success" />
+                        )}
                         <button
                           type="button"
                           onClick={handleClearSelectedCard}
@@ -681,9 +697,9 @@ export default function IssueGiftCardTab() {
                         >
                           <X className="h-4 w-4" />
                         </button>
-                      )}
+                      </div>
                     </div>
-                  </div>
+                  ) : null}
                 </div>
 
                 {codeLookup.message && (
@@ -845,8 +861,20 @@ export default function IssueGiftCardTab() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
-        <div className="border-b border-border px-6 py-4">
+        <div className="flex flex-col gap-3 border-b border-border px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-base font-bold text-foreground">Allocated Gift Cards</h3>
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by code, name, email, or phone..."
+              value={tableSearch}
+              onChange={(e) => {
+                setTableSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full border-border bg-surface-muted pl-9"
+            />
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-border">
@@ -857,6 +885,9 @@ export default function IssueGiftCardTab() {
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Code
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Gift Card Name
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Recipient
@@ -881,14 +912,14 @@ export default function IssueGiftCardTab() {
             <tbody className="divide-y divide-border bg-surface">
               {fetching ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-8 text-center text-muted-foreground">
+                  <td colSpan="9" className="px-6 py-8 text-center text-muted-foreground">
                     <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin text-primary" />
                     Loading records...
                   </td>
                 </tr>
               ) : giftcards.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-8 text-center text-sm text-muted-foreground">
+                  <td colSpan="9" className="px-6 py-8 text-center text-sm text-muted-foreground">
                     No gift cards have been issued yet.
                   </td>
                 </tr>
@@ -903,6 +934,9 @@ export default function IssueGiftCardTab() {
                       </td>
                       <td className="whitespace-nowrap px-6 py-3.5 font-mono text-sm font-semibold text-foreground">
                         {gc.code}
+                      </td>
+                      <td className="whitespace-nowrap px-6 py-3.5 text-sm font-medium text-foreground">
+                        {gc.name || "—"}
                       </td>
                       <td className="whitespace-nowrap px-6 py-3.5">
                         <div className="text-sm font-medium text-foreground">

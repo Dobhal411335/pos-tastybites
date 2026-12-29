@@ -33,7 +33,11 @@ function specialNeedsConfig(special) {
   );
 }
 
-export default function TodaySpecialGrid({ specials = [], isLoading = false }) {
+export default function TodaySpecialGrid({
+  specials = [],
+  isLoading = false,
+  gridClassName = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
+}) {
   const { addToCart } = useCart();
   const [activeSpecial, setActiveSpecial] = useState(null);
 
@@ -82,7 +86,7 @@ export default function TodaySpecialGrid({ specials = [], isLoading = false }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={gridClassName}>
         {specials.map((special) => {
           const variants = Array.isArray(special.variants)
             ? special.variants

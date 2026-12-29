@@ -9083,8 +9083,8 @@ function OrderPageContent() {
                   setShiftTargetTableId("");
                   setShiftTargetSessionId("");
                 }}
-                className={`py-4 rounded-xl text-sm font-extrabold border ${shiftTab === "SAME_TABLE"
-                  ? "bg-primary text-white border-primary"
+                className={`py-4 rounded-xl text-sm font-extrabold border transition-colors ${shiftTab === "SAME_TABLE"
+                  ? "move-option-active bg-primary text-white border-primary"
                   : "bg-surface-muted text-foreground border-border"
                   }`}
               >
@@ -9096,8 +9096,8 @@ function OrderPageContent() {
                   setShiftTab("OTHER_TABLE");
                   if (!floorSnapshot.tables.length) loadFloorSnapshot();
                 }}
-                className={`py-4 rounded-lg text-xs font-extrabold border ${shiftTab === "OTHER_TABLE"
-                  ? "bg-primary text-white border-primary"
+                className={`py-4 rounded-lg text-xs font-extrabold border transition-colors ${shiftTab === "OTHER_TABLE"
+                  ? "move-option-active bg-primary text-white border-primary"
                   : "bg-surface-muted text-foreground border-border"
                   }`}
               >
@@ -9125,9 +9125,9 @@ function OrderPageContent() {
                         disabled={disabled}
                         onClick={() => setShiftTargetSeat(seatNo)}
                         className={`px-5 py-3 rounded-lg text-[14px] font-bold border transition-colors ${disabled
-                          ? "bg-surface-muted text-muted-foreground border-border cursor-not-allowed"
+                          ? "bg-surface-muted text-muted-foreground border-border cursor-not-allowed opacity-50"
                           : selected
-                            ? "bg-indigo-600 text-white border-indigo-700"
+                            ? "move-option-active bg-indigo-600 text-white border-indigo-700"
                             : "bg-surface text-foreground border-border hover:bg-surface-muted"
                           }`}
                       >
@@ -9177,7 +9177,7 @@ function OrderPageContent() {
                                 );
                               }}
                               className={`p-3 rounded-lg border-2 text-left transition-colors ${isSelected
-                                ? "border-indigo-600 bg-indigo-50"
+                                ? "move-option-active border-indigo-600 bg-indigo-50"
                                 : "border-border bg-surface hover:bg-surface-muted"
                                 }`}
                             >
@@ -9257,8 +9257,8 @@ function OrderPageContent() {
                                           setShiftTargetSessionId(String(s.id));
                                           setShiftLinkOverflow(false);
                                         }}
-                                        className={`px-5 py-2 rounded text-[13px] font-bold border ${shiftTargetSessionId === String(s.id)
-                                          ? "bg-indigo-600 text-white border-indigo-700"
+                                        className={`px-5 py-2 rounded text-[13px] font-bold border transition-colors ${shiftTargetSessionId === String(s.id)
+                                          ? "move-option-active bg-indigo-600 text-white border-indigo-700"
                                           : "bg-surface text-foreground border-border"
                                           }`}
                                       >
@@ -9273,8 +9273,8 @@ function OrderPageContent() {
                                           setShiftLinkOverflow(false);
                                           setShiftTargetSeat(freeSeats[0]);
                                         }}
-                                        className={`px-5 py-2 rounded text-[11px] font-bold border ${!shiftTargetSessionId && !shiftLinkOverflow
-                                          ? "bg-emerald-600 text-white border-emerald-700"
+                                        className={`px-5 py-2 rounded text-[11px] font-bold border transition-colors ${!shiftTargetSessionId && !shiftLinkOverflow
+                                          ? "move-option-active bg-emerald-600 text-white border-emerald-700"
                                           : "bg-surface text-emerald-800 border-emerald-300"
                                           }`}
                                       >
@@ -9320,8 +9320,8 @@ function OrderPageContent() {
                                         key={sNo == null ? "table" : sNo}
                                         type="button"
                                         onClick={() => setShiftTargetSeat(sNo)}
-                                        className={`px-5 py-2 rounded text-sm font-bold border ${shiftTargetSeat === sNo
-                                          ? "bg-indigo-600 text-white border-indigo-700"
+                                        className={`px-5 py-2 rounded text-sm font-bold border transition-colors ${shiftTargetSeat === sNo
+                                          ? "move-option-active bg-indigo-600 text-white border-indigo-700"
                                           : "bg-surface text-foreground border-border"
                                           }`}
                                       >
