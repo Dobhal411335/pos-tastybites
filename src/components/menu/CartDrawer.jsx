@@ -27,8 +27,14 @@ import {
   getProductChoiceDetailLines,
   getCustomDataDetailLines,
   getAddonChoiceDetailLines,
+  getDressingDetailLines,
   getItemLineTotal,
   getItemChoiceTotal,
+  groupOrderItemsForDisplay,
+  normalizeChoiceSelections,
+  normalizeCustomDataSelections,
+  normalizeDressingSelections,
+  formatChoiceLabelWithQty,
 } from "@/utils/productChoices";
 import { buildModifiedRequestRemark } from "@/utils/modifiedRequestRemark";
 import { countryCodes } from "@/utils/countryCodes";
@@ -110,6 +116,121 @@ function buildDaySlots(dayHours) {
   return slots;
 }
 
+function formatChoiceChipLabel(choice) {
+  const base = formatChoiceLabelWithQty(choice?.name, choice?.qty || 1);
+  const linePrice =
+    Math.round((Number(choice?.price) || 0) * (Number(choice?.qty) || 1) * 100) /
+    100;
+  return linePrice > 0 ? `${base} (+$${linePrice.toFixed(2)})` : base;
+}
+
+function LineSelectionChips({ item, includeHiddenDressing = true }) {
+  const customDataGroups = normalizeCustomDataSelections(
+    item?.customDataSelections,
+  );
+  const choiceGroups = normalizeChoiceSelections(item?.choiceSelections);
+  const addonChoiceGroups = normalizeChoiceSelections(
+    item?.addonChoiceSelections,
+  );
+  const dressingGroups = normalizeDressingSelections(item?.dressingSelections);
+  if (
+    !customDataGroups.length &&
+    !choiceGroups.length &&
+    !addonChoiceGroups.length &&
+    !dressingGroups.length
+  ) {
+    return null;
+  }
+
+  return (
+    <div className="mt-1.5 space-y-1 border-l-2 border-primary/35 pl-2.5">
+      {customDataGroups.map((grp) => (
+        <div key={`c-custom-${grp.name}`} className="space-y-0.5">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--customer-ink)]">
+            {grp.name}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {grp.subChoices.map((choice) => (
+              <span
+                key={`${grp.name}-${choice}`}
+                className="inline-flex items-center rounded-full border border-violet-100 bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-800"
+              >
+                {choice}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {choiceGroups.map((grp) => (
+        <div key={`c-choice-${grp.name}`} className="space-y-0.5">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--customer-ink)]">
+            {grp.name}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {grp.subChoices.map((choice) => (
+              <span
+                key={`${grp.name}-${choice.name}-${choice.subOption || ""}`}
+                className="inline-flex items-center rounded-full border border-orange-100 bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-[var(--customer-ink)]"
+              >
+                {formatChoiceChipLabel(choice)}
+                {choice.subOption ? ` (${choice.subOption})` : ""}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {addonChoiceGroups.map((grp) => (
+        <div key={`c-addon-${grp.name}`} className="space-y-0.5">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--customer-ink)]">
+            {grp.name}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {grp.subChoices.map((choice) => (
+              <span
+                key={`addon-${grp.name}-${choice.name}`}
+                className="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800"
+              >
+                {formatChoiceChipLabel(choice)}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {dressingGroups.map((grp) => (
+        <div key={`c-dressing-${grp.name}`} className="space-y-0.5">
+          {grp.options.map((opt) => {
+            const subs = includeHiddenDressing
+              ? opt.subOptions || []
+              : (opt.subOptions || []).filter(
+                  (sub) => !/^with\s+butter$/i.test(String(sub || "").trim()),
+                );
+            return (
+              <div
+                key={`dressing-${grp.name}-${opt.name}`}
+                className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--customer-ink)]"
+              >
+                <span>
+                  {subs.length > 0
+                    ? `${opt.name} (${subs.join(", ")})`
+                    : opt.name}
+                </span>
+                {Number(opt.price) > 0 ? (
+                  <span className="font-bold text-emerald-700">
+                    +${Number(opt.price).toFixed(2)}
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function lineNoteParts(item) {
   if (isOfferItem(item)) {
     // Structured offer lines are rendered separately in the bag UI.
@@ -125,6 +246,11 @@ function lineNoteParts(item) {
   }
   if (item.selectedAddons?.length) parts.push(item.selectedAddons.join(", "));
   if (item.preparationStyle) parts.push(item.preparationStyle);
+  for (const line of getDressingDetailLines(item)) {
+    const priceSuffix =
+      Number(line.price) > 0 ? ` (+$${Number(line.price).toFixed(2)})` : "";
+    parts.push(`${line.label}: ${line.value}${priceSuffix}`);
+  }
   for (const line of getCustomDataDetailLines(item)) {
     parts.push(`${line.label}: ${line.value}`);
   }
@@ -141,11 +267,29 @@ function lineNoteParts(item) {
 function CartLinePrice({ item }) {
   const lineTotal = getItemLineTotal(item);
   const choiceTotal = getItemChoiceTotal(item);
+  const qty = Math.max(1, Number(item?.quantity ?? item?.qty) || 1);
+  const hasDiscount =
+    item?.originalPrice != null &&
+    Number(item.originalPrice) > Number(item?.price || 0);
+  const origTotal = hasDiscount
+    ? Number(item.originalPrice) * qty + choiceTotal
+    : 0;
   return (
     <span className="inline-flex flex-col items-start">
       <span className="text-md font-bold tabular-nums text-primary">
         ${lineTotal.toFixed(2)}
       </span>
+      {hasDiscount ? (
+        <span className="text-[10px] font-semibold tabular-nums text-zinc-400 line-through">
+          ${origTotal.toFixed(2)}
+        </span>
+      ) : null}
+      {item?.dayDiscount?.dayOfWeek ? (
+        <span className="text-[10px] font-extrabold text-emerald-700">
+          {item.dayDiscount.dayOfWeek} (
+          {item.dayDiscount.shortLabel || item.dayDiscount.badge})
+        </span>
+      ) : null}
       {choiceTotal > 0 ? (
         <span className="text-[10px] font-semibold text-orange-600">
           incl. choices +${choiceTotal.toFixed(2)}
@@ -454,16 +598,6 @@ export default function CartDrawer({ open = false, onOpenChange, mode = "drawer"
         ) : null}
       </div>
 
-      <div className="bg-[var(--customer-surface-container)] px-4 py-2 text-xs text-[var(--customer-ink)]">
-        <div className="flex items-center gap-1.5 font-semibold text-primary">
-          <Store className="h-3.5 w-3.5" />
-          Same-day restaurant pickup
-        </div>
-        <p className="mt-0.5 text-[var(--customer-muted)]">
-          Pay at the restaurant when you collect your order.
-        </p>
-      </div>
-
       {itemCount === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
           <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--customer-surface-container)] text-[var(--customer-muted)]">
@@ -486,219 +620,459 @@ export default function CartDrawer({ open = false, onOpenChange, mode = "drawer"
       ) : (
         <>
           <div className="flex-1 space-y-3 overflow-y-auto p-4">
-            {cartItems.map((item) => (
-              <div
-                key={item.cartKey}
-                className="flex flex-col gap-2 rounded-xl bg-[var(--customer-surface-low)] p-3.5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <h4 className="text-sm font-bold leading-snug text-[var(--customer-ink)]">
-                      {item.name}
-                    </h4>
-                    {isOfferItem(item) ? (
-                      (() => {
-                        const offerLines = getOfferDetailLines(item);
-                        if (!offerLines.length) return null;
-                        return (
-                          <div className="mt-1.5 space-y-1.5 text-xs text-[var(--customer-muted)]">
-                            {offerLines.map((line) => (
-                              <div key={`${item.cartKey}-${line.label}`}>
-                                <p className="font-bold text-[var(--customer-ink)]">
-                                  {line.label}
-                                </p>
-                                <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
-                                  {(line.values || [line.value]).map((value) => (
-                                    <li key={`${item.cartKey}-${line.label}-${value}`}>
-                                      {value}
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            ))}
-                          </div>
-                        );
-                      })()
-                    ) : (
-                      (() => {
-                        const parts = lineNoteParts(item);
-                        if (!parts.length) return null;
-                        return (
-                          <div className="mt-1.5 space-y-1">
-                            {parts.map((part, partIdx) => (
-                              <p
-                                key={`${item.cartKey}-note-${partIdx}`}
-                                className="text-xs leading-relaxed text-[var(--customer-muted)]"
-                              >
-                                {part}
-                              </p>
-                            ))}
-                          </div>
-                        );
-                      })()
-                    )}
-                    {isOfferItem(item) && cartIsOfferOnly ? (
-                      <p className="mt-1.5 text-[11px] font-semibold text-[var(--customer-ink)]">
-                        Book for a date at checkout (today–{offerMaxDate})
-                      </p>
-                    ) : null}
-                    <span className="mt-1.5 inline-block">
-                      <CartLinePrice item={item} />
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2 pt-0.5">
-                    <div className="flex items-center rounded-lg bg-white shadow-sm">
-                      <button
-                        type="button"
-                        onClick={() => updateQuantity(item.cartKey, item.quantity - 1)}
-                        className="flex h-8 w-8 items-center justify-center text-[var(--customer-ink)] hover:text-primary"
-                        aria-label="Decrease"
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="w-7 text-center text-xs font-bold tabular-nums">
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateQuantity(item.cartKey, item.quantity + 1)}
-                        className="flex h-8 w-8 items-center justify-center text-[var(--customer-ink)] hover:text-primary"
-                        aria-label="Increase"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+            {groupOrderItemsForDisplay(cartItems, { includeSeatInKey: false }).map(
+              (entry) => {
+                const renderModifiedRequest = (item) => (
+                  <div className="mt-2 space-y-2">
                     <button
                       type="button"
-                      onClick={() => removeFromCart(item.cartKey)}
-                      className="p-1 text-[var(--customer-muted)] hover:text-red-600"
-                      aria-label={`Remove ${item.name}`}
+                      onClick={() => toggleModifiedRequest(item.cartKey)}
+                      className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--customer-muted)] hover:text-[var(--customer-ink)]"
+                      aria-expanded={expandedModifiedRequestKeys.has(item.cartKey)}
+                      aria-controls={`cart-modified-${item.cartKey}`}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      Modified request
+                      <span
+                        className={cn(
+                          "inline-flex h-4 w-4 items-center justify-center rounded border",
+                          expandedModifiedRequestKeys.has(item.cartKey)
+                            ? "border-primary/40 bg-primary/10 text-primary"
+                            : "border-[var(--border)]/40 bg-white text-[var(--customer-muted)]",
+                        )}
+                      >
+                        {expandedModifiedRequestKeys.has(item.cartKey) ? (
+                          <Minus className="h-3 w-3" />
+                        ) : (
+                          <Plus className="h-3 w-3" />
+                        )}
+                      </span>
                     </button>
+                    {expandedModifiedRequestKeys.has(item.cartKey) ? (
+                      <div
+                        id={`cart-modified-${item.cartKey}`}
+                        className="space-y-2"
+                      >
+                        <div className="flex items-center gap-2">
+                          <label
+                            htmlFor={`cart-note-without-${item.cartKey}`}
+                            className="w-14 shrink-0 text-[12px] font-bold text-[var(--customer-ink)]"
+                          >
+                            Without
+                          </label>
+                          <input
+                            id={`cart-note-without-${item.cartKey}`}
+                            type="text"
+                            value={item.noteWithout || ""}
+                            onChange={(e) => {
+                              const noteWithout = e.target.value;
+                              const noteAdd = item.noteAdd || "";
+                              updateCartItem(item.cartKey, {
+                                noteWithout,
+                                notes: buildModifiedRequestRemark(
+                                  noteWithout,
+                                  noteAdd,
+                                ),
+                              });
+                            }}
+                            onBlur={(e) => {
+                              const noteWithout = String(
+                                e.target.value || "",
+                              ).trim();
+                              const noteAdd = String(item.noteAdd || "").trim();
+                              updateCartItem(item.cartKey, {
+                                noteWithout,
+                                noteAdd,
+                                notes: buildModifiedRequestRemark(
+                                  noteWithout,
+                                  noteAdd,
+                                ),
+                              });
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            maxLength={80}
+                            placeholder="Type Here"
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--border)]/30 bg-white px-2.5 text-xs text-[var(--customer-ink)] placeholder:text-[var(--customer-muted)] focus:border-primary focus:outline-none"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label
+                            htmlFor={`cart-note-add-${item.cartKey}`}
+                            className="w-14 shrink-0 text-[12px] font-bold text-[var(--customer-ink)]"
+                          >
+                            Add
+                          </label>
+                          <input
+                            id={`cart-note-add-${item.cartKey}`}
+                            type="text"
+                            value={item.noteAdd || ""}
+                            onChange={(e) => {
+                              const noteAdd = e.target.value;
+                              const noteWithout = item.noteWithout || "";
+                              updateCartItem(item.cartKey, {
+                                noteAdd,
+                                notes: buildModifiedRequestRemark(
+                                  noteWithout,
+                                  noteAdd,
+                                ),
+                              });
+                            }}
+                            onBlur={(e) => {
+                              const noteAdd = String(e.target.value || "").trim();
+                              const noteWithout = String(
+                                item.noteWithout || "",
+                              ).trim();
+                              updateCartItem(item.cartKey, {
+                                noteWithout,
+                                noteAdd,
+                                notes: buildModifiedRequestRemark(
+                                  noteWithout,
+                                  noteAdd,
+                                ),
+                              });
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            maxLength={80}
+                            placeholder="Type Here"
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--border)]/30 bg-white px-2.5 text-xs text-[var(--customer-ink)] placeholder:text-[var(--customer-muted)] focus:border-primary focus:outline-none"
+                          />
+                        </div>
+                        <p className="text-[11px] text-[var(--customer-muted)]">
+                          Optional — sent to the kitchen with this item
+                        </p>
+                      </div>
+                    ) : null}
                   </div>
-                </div>
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleModifiedRequest(item.cartKey)}
-                    className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[var(--customer-muted)] hover:text-[var(--customer-ink)]"
-                    aria-expanded={expandedModifiedRequestKeys.has(item.cartKey)}
-                    aria-controls={`cart-modified-${item.cartKey}`}
-                  >
-                    Modified request
-                    <span
-                      className={cn(
-                        "inline-flex h-4 w-4 items-center justify-center rounded border",
-                        expandedModifiedRequestKeys.has(item.cartKey)
-                          ? "border-primary/40 bg-primary/10 text-primary"
-                          : "border-[var(--border)]/40 bg-white text-[var(--customer-muted)]",
-                      )}
-                    >
-                      {expandedModifiedRequestKeys.has(item.cartKey) ? (
-                        <Minus className="h-3 w-3" />
-                      ) : (
-                        <Plus className="h-3 w-3" />
-                      )}
-                    </span>
-                  </button>
-                  {expandedModifiedRequestKeys.has(item.cartKey) ? (
+                );
+
+                if (entry.type === "group") {
+                  const groupItems = entry.items || [];
+                  const mainItems = entry.mainItems || [];
+                  const extraItems = entry.extraItems || [];
+                  const groupTotal = groupItems.reduce(
+                    (sum, it) => sum + getItemLineTotal(it),
+                    0,
+                  );
+                  const groupChoiceTotal = groupItems.reduce(
+                    (sum, it) => sum + getItemChoiceTotal(it),
+                    0,
+                  );
+                  const totalGroupQty = groupItems.reduce(
+                    (sum, it) => sum + (Number(it.quantity) || 0),
+                    0,
+                  );
+                  const displayName =
+                    entry.displayName || mainItems[0]?.name || "Item";
+                  const displayCode =
+                    entry.displayCode || mainItems[0]?.productCode || "";
+
+                  return (
                     <div
-                      id={`cart-modified-${item.cartKey}`}
-                      className="space-y-2"
+                      key={entry.key}
+                      className="rounded-xl border border-[var(--border)]/30 bg-white p-3.5 shadow-sm"
                     >
-                      <div className="flex items-center gap-2">
-                        <label
-                          htmlFor={`cart-note-without-${item.cartKey}`}
-                          className="w-14 shrink-0 text-[12px] font-bold text-[var(--customer-ink)]"
-                        >
-                          Without
-                        </label>
-                        <input
-                          id={`cart-note-without-${item.cartKey}`}
-                          type="text"
-                          value={item.noteWithout || ""}
-                          onChange={(e) => {
-                            const noteWithout = e.target.value;
-                            const noteAdd = item.noteAdd || "";
-                            updateCartItem(item.cartKey, {
-                              noteWithout,
-                              notes: buildModifiedRequestRemark(
-                                noteWithout,
-                                noteAdd,
-                              ),
-                            });
-                          }}
-                          onBlur={(e) => {
-                            const noteWithout = String(
-                              e.target.value || "",
-                            ).trim();
-                            const noteAdd = String(item.noteAdd || "").trim();
-                            updateCartItem(item.cartKey, {
-                              noteWithout,
-                              noteAdd,
-                              notes: buildModifiedRequestRemark(
-                                noteWithout,
-                                noteAdd,
-                              ),
-                            });
-                          }}
-                          onKeyDown={(e) => e.stopPropagation()}
-                          maxLength={80}
-                          placeholder="Type Here"
-                          className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--border)]/30 bg-white px-2.5 text-xs text-[var(--customer-ink)] placeholder:text-[var(--customer-muted)] focus:border-primary focus:outline-none"
-                        />
+                      {/* Grouped card header */}
+                      <div className="flex items-start justify-between gap-2 border-b border-[var(--border)]/20 pb-2">
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold leading-tight text-[var(--customer-ink)]">
+                            {displayCode ? (
+                              <span className="mr-1.5 text-[var(--customer-ink)]">
+                                {displayCode}
+                              </span>
+                            ) : null}
+                            {displayName}
+                          </h4>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <span className="text-sm font-bold tabular-nums text-[var(--customer-ink)]">
+                            ${groupTotal.toFixed(2)}
+                          </span>
+                          {groupChoiceTotal > 0 ? (
+                            <span className="block text-[10px] font-semibold tabular-nums text-orange-600">
+                              incl. choices +${groupChoiceTotal.toFixed(2)}
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <label
-                          htmlFor={`cart-note-add-${item.cartKey}`}
-                          className="w-14 shrink-0 text-[12px] font-bold text-[var(--customer-ink)]"
-                        >
-                          Add
-                        </label>
-                        <input
-                          id={`cart-note-add-${item.cartKey}`}
-                          type="text"
-                          value={item.noteAdd || ""}
-                          onChange={(e) => {
-                            const noteAdd = e.target.value;
-                            const noteWithout = item.noteWithout || "";
-                            updateCartItem(item.cartKey, {
-                              noteAdd,
-                              notes: buildModifiedRequestRemark(
-                                noteWithout,
-                                noteAdd,
-                              ),
-                            });
-                          }}
-                          onBlur={(e) => {
-                            const noteAdd = String(e.target.value || "").trim();
-                            const noteWithout = String(
-                              item.noteWithout || "",
-                            ).trim();
-                            updateCartItem(item.cartKey, {
-                              noteWithout,
-                              noteAdd,
-                              notes: buildModifiedRequestRemark(
-                                noteWithout,
-                                noteAdd,
-                              ),
-                            });
-                          }}
-                          onKeyDown={(e) => e.stopPropagation()}
-                          maxLength={80}
-                          placeholder="Type Here"
-                          className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--border)]/30 bg-white px-2.5 text-xs text-[var(--customer-ink)] placeholder:text-[var(--customer-muted)] focus:border-primary focus:outline-none"
-                        />
+
+                      {/* Main variant lines */}
+                      <div className="mt-2 space-y-2">
+                        {mainItems.map((it) => {
+                          const lineTotal = getItemLineTotal(it);
+                          const sizeLabel =
+                            it.selectedSize || it.size || "Standard";
+                          const headerLabel = [
+                            !/^standard$/i.test(sizeLabel)
+                              ? `Size: ${sizeLabel}`
+                              : "Standard",
+                            it.preparationStyle || null,
+                          ]
+                            .filter(Boolean)
+                            .join(" | ");
+
+                          return (
+                            <div
+                              key={it.cartKey}
+                              className="rounded-lg border border-[var(--border)]/20 bg-[var(--customer-surface-low)] px-2.5 py-2"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="min-w-0 text-xs font-semibold leading-snug text-[var(--customer-ink)]">
+                                  {headerLabel}
+                                  {Number(it.quantity) > 1 ? (
+                                    <span className="ml-1.5 text-[11px] font-bold">
+                                      ×{it.quantity}
+                                    </span>
+                                  ) : null}
+                                </p>
+                                <span className="shrink-0 text-xs font-bold tabular-nums text-[var(--customer-ink)]">
+                                  ${lineTotal.toFixed(2)}
+                                </span>
+                              </div>
+
+                              <LineSelectionChips item={it} includeHiddenDressing />
+
+                              <div className="mt-2 flex items-center justify-between gap-2">
+                                <div className="flex items-center rounded-lg bg-white shadow-sm">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateQuantity(it.cartKey, it.quantity - 1)
+                                    }
+                                    className="flex h-7 w-7 items-center justify-center text-[var(--customer-ink)] hover:text-primary"
+                                    aria-label="Decrease"
+                                  >
+                                    <Minus className="h-3 w-3" />
+                                  </button>
+                                  <span className="w-6 text-center text-xs font-bold tabular-nums">
+                                    {it.quantity}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateQuantity(it.cartKey, it.quantity + 1)
+                                    }
+                                    className="flex h-7 w-7 items-center justify-center text-[var(--customer-ink)] hover:text-primary"
+                                    aria-label="Increase"
+                                  >
+                                    <Plus className="h-3 w-3" />
+                                  </button>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => removeFromCart(it.cartKey)}
+                                  className="p-1 text-[var(--customer-muted)] hover:text-red-600"
+                                  aria-label={`Remove ${it.name}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+
+                              {renderModifiedRequest(it)}
+                            </div>
+                          );
+                        })}
+
+                        {/* Grouped addons / extras inside the same card */}
+                        {extraItems.length > 0 ? (
+                          <div className="rounded-lg border border-dashed border-[var(--border)]/35 bg-[var(--customer-surface-low)]/60 px-2.5 py-2">
+                            <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--customer-muted)]">
+                              Addons
+                            </p>
+                            <div className="space-y-2">
+                              {extraItems.map((ex) => {
+                                const exTotal = getItemLineTotal(ex);
+                                return (
+                                  <div key={ex.cartKey} className="space-y-1">
+                                    <div className="flex items-center justify-between gap-2 text-xs">
+                                      <span className="min-w-0 font-semibold text-[var(--customer-ink)]">
+                                        + {ex.name}
+                                        {Number(ex.quantity) > 1
+                                          ? ` ×${ex.quantity}`
+                                          : ""}{" "}
+                                        <span className="tabular-nums text-[var(--customer-muted)]">
+                                          (+${exTotal.toFixed(2)})
+                                        </span>
+                                      </span>
+                                      <div className="flex shrink-0 items-center gap-1.5">
+                                        <div className="flex items-center rounded border bg-white">
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateQuantity(
+                                                ex.cartKey,
+                                                ex.quantity - 1,
+                                              )
+                                            }
+                                            className="flex h-6 w-6 items-center justify-center text-[var(--customer-ink)] hover:text-primary"
+                                            aria-label={`Decrease ${ex.name}`}
+                                          >
+                                            <Minus className="h-3 w-3" />
+                                          </button>
+                                          <span className="w-5 text-center text-[11px] font-bold tabular-nums">
+                                            {ex.quantity}
+                                          </span>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateQuantity(
+                                                ex.cartKey,
+                                                ex.quantity + 1,
+                                              )
+                                            }
+                                            className="flex h-6 w-6 items-center justify-center text-[var(--customer-ink)] hover:text-primary"
+                                            aria-label={`Increase ${ex.name}`}
+                                          >
+                                            <Plus className="h-3 w-3" />
+                                          </button>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            removeFromCart(ex.cartKey)
+                                          }
+                                          className="text-[10px] font-bold text-[var(--customer-muted)] hover:text-red-600"
+                                          aria-label={`Remove ${ex.name}`}
+                                        >
+                                          <Trash2 className="w-3 h-3"/>
+                                        </button>
+                                      </div>
+                                    </div>
+                                    <LineSelectionChips item={ex} includeHiddenDressing />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : null}
                       </div>
-                      <p className="text-[11px] text-[var(--customer-muted)]">
-                        Optional — sent to the kitchen with this item
-                      </p>
+
+                      {/* Footer item count */}
+                      <div className="mt-2 border-t border-[var(--border)]/20 pt-1.5 text-[11px] font-medium text-[var(--customer-muted)]">
+                        {totalGroupQty} {totalGroupQty === 1 ? "item" : "items"}
+                      </div>
                     </div>
-                  ) : null}
-                </div>
-              </div>
-            ))}
+                  );
+                }
+
+                const item = entry.item;
+                return (
+                  <div
+                    key={item.cartKey}
+                    className="flex flex-col gap-2 rounded-xl border border-[var(--border)]/20 bg-[var(--customer-surface-low)] p-3.5"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-sm font-bold leading-snug text-[var(--customer-ink)]">
+                          {item.productCode ? (
+                            <span className="mr-1.5">{item.productCode}</span>
+                          ) : null}
+                          {item.name}
+                        </h4>
+                        {isOfferItem(item) ? (
+                          (() => {
+                            const offerLines = getOfferDetailLines(item);
+                            if (!offerLines.length) return null;
+                            return (
+                              <div className="mt-1.5 space-y-1.5 text-xs text-[var(--customer-muted)]">
+                                {offerLines.map((line) => (
+                                  <div key={`${item.cartKey}-${line.label}`}>
+                                    <p className="font-bold text-[var(--customer-ink)]">
+                                      {line.label}
+                                    </p>
+                                    <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+                                      {(line.values || [line.value]).map((value) => (
+                                        <li
+                                          key={`${item.cartKey}-${line.label}-${value}`}
+                                        >
+                                          {value}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          })()
+                        ) : (
+                          <>
+                            {item.size === "Extra" ||
+                            item.selectedSize === "Extra" ? (
+                              <p className="mt-1 text-xs font-medium text-[var(--customer-muted)]">
+                                {item.parentProductName
+                                  ? `Extra for ${item.parentProductName}`
+                                  : "Extra"}
+                              </p>
+                            ) : (() => {
+                              const sizeLabel = item.selectedSize || item.size;
+                              const meta = [
+                                sizeLabel && !/^standard$/i.test(sizeLabel)
+                                  ? `Size: ${sizeLabel}`
+                                  : null,
+                                item.preparationStyle || null,
+                              ]
+                                .filter(Boolean)
+                                .join(" | ");
+                              return meta ? (
+                                <p className="mt-1 text-xs font-semibold text-[var(--customer-ink)]">
+                                  {meta}
+                                </p>
+                              ) : null;
+                            })()}
+                            <LineSelectionChips
+                              item={item}
+                              includeHiddenDressing
+                            />
+                          </>
+                        )}
+                        {isOfferItem(item) && cartIsOfferOnly ? (
+                          <p className="mt-1.5 text-[11px] font-semibold text-[var(--customer-ink)]">
+                            Book for a date at checkout (today–{offerMaxDate})
+                          </p>
+                        ) : null}
+                        <span className="mt-1.5 inline-block">
+                          <CartLinePrice item={item} />
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2 pt-0.5">
+                        <div className="flex items-center rounded-lg bg-white shadow-sm">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateQuantity(item.cartKey, item.quantity - 1)
+                            }
+                            className="flex h-8 w-8 items-center justify-center text-[var(--customer-ink)] hover:text-primary"
+                            aria-label="Decrease"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="w-7 text-center text-xs font-bold tabular-nums">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateQuantity(item.cartKey, item.quantity + 1)
+                            }
+                            className="flex h-8 w-8 items-center justify-center text-[var(--customer-ink)] hover:text-primary"
+                            aria-label="Increase"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.cartKey)}
+                          className="p-1 text-[var(--customer-muted)] hover:text-red-600"
+                          aria-label={`Remove ${item.name}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                    {renderModifiedRequest(item)}
+                  </div>
+                );
+              },
+            )}
           </div>
 
           <div className="space-y-3 bg-[var(--customer-surface-low)] p-4">
@@ -1058,7 +1432,7 @@ function CheckoutFlowModal({
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         aria-hidden
       />
-      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between bg-[var(--customer-surface-low)] px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2">
             <Lock className="h-5 w-5 text-primary" />
@@ -1284,79 +1658,197 @@ function CheckoutFlowModal({
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between space-y-4 rounded-2xl bg-[var(--customer-surface-low)] p-4 lg:col-span-5">
-                <div>
-                  <div className="flex items-center justify-between pb-3">
-                    <h3 className="text-sm font-bold text-[var(--customer-ink)]">
-                      Order Summary ({cartItems.length})
-                    </h3>
-                    <span className="text-[11px] font-semibold text-primary">
-                      {cartIsOfferOnly && watchedOfferDate
-                        ? `${watchedOfferDate} · Pickup`
-                        : "Today · Pickup"}
-                    </span>
-                  </div>
-                  <div className="max-h-48 space-y-2.5 overflow-y-auto py-2 text-sm">
-                    {cartItems.map((item) => (
-                      <div key={item.cartKey} className="flex justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="font-bold">{item.quantity}x</span> {item.name}
-                          {(() => {
-                            const notes = String(item.notes || "").trim();
-                            if (isOfferItem(item)) {
+              <div className="flex min-h-0 flex-col rounded-2xl bg-[var(--customer-surface-low)] p-4 lg:col-span-5">
+                <div className="flex shrink-0 items-center justify-between pb-3">
+                  <h3 className="text-sm font-bold text-[var(--customer-ink)]">
+                    Order Summary ({cartItems.length})
+                  </h3>
+                  <span className="text-[11px] font-semibold text-primary">
+                    {cartIsOfferOnly && watchedOfferDate
+                      ? `${watchedOfferDate} · Pickup`
+                      : "Today · Pickup"}
+                  </span>
+                </div>
+                <div className="min-h-0 flex-1 max-h-64 space-y-2.5 overflow-y-auto py-2 pr-1 text-sm lg:max-h-[380px]">
+                    {groupOrderItemsForDisplay(cartItems, {
+                      includeSeatInKey: false,
+                    }).map((entry) => {
+                      if (entry.type === "group") {
+                        const mainItems = entry.mainItems || [];
+                        const extraItems = entry.extraItems || [];
+                        const groupTotal = (entry.items || []).reduce(
+                          (sum, it) => sum + getItemLineTotal(it),
+                          0,
+                        );
+                        return (
+                          <div
+                            key={entry.key}
+                            className="space-y-1.5 rounded-lg border border-[var(--border)]/20 bg-white p-2.5 shadow-sm"
+                          >
+                            <div className="flex justify-between gap-2">
+                              <span className="font-bold text-[var(--customer-ink)]">
+                                {entry.displayCode
+                                  ? `${entry.displayCode} `
+                                  : ""}
+                                {entry.displayName}
+                              </span>
+                              <span className="shrink-0 font-bold tabular-nums text-primary">
+                                ${groupTotal.toFixed(2)}
+                              </span>
+                            </div>
+                            <div className="space-y-1.5">
+                              {mainItems.map((item) => {
+                                const notes = String(item.notes || "").trim();
+                                const sizeLabel =
+                                  item.selectedSize || item.size || "Standard";
+                                return (
+                                  <div
+                                    key={item.cartKey}
+                                    className="space-y-0.5 pl-2 text-xs"
+                                  >
+                                    <div className="flex justify-between gap-2 font-semibold text-[var(--customer-ink)]">
+                                      <span>
+                                        {!/^standard$/i.test(sizeLabel)
+                                          ? `Size: ${sizeLabel}`
+                                          : "Standard"}
+                                        {item.preparationStyle
+                                          ? ` | ${item.preparationStyle}`
+                                          : ""}
+                                        {Number(item.quantity) > 1
+                                          ? ` × ${item.quantity}`
+                                          : ""}
+                                      </span>
+                                      <span className="tabular-nums">
+                                        ${getItemLineTotal(item).toFixed(2)}
+                                      </span>
+                                    </div>
+                                    <LineSelectionChips
+                                      item={item}
+                                      includeHiddenDressing
+                                    />
+                                    {notes ? (
+                                      <div className="text-xs font-medium italic text-amber-800">
+                                        Remark: {notes}
+                                      </div>
+                                    ) : null}
+                                  </div>
+                                );
+                              })}
+                              {extraItems.length > 0 ? (
+                                <div className="border-t border-dashed border-[var(--border)]/30 pt-1 pl-2">
+                                  <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--customer-muted)]">
+                                    Addons
+                                  </p>
+                                  {extraItems.map((ex) => (
+                                    <div
+                                      key={ex.cartKey}
+                                      className="flex justify-between gap-2 text-xs text-[var(--customer-ink)]"
+                                    >
+                                      <span>
+                                        + {ex.name}
+                                        {Number(ex.quantity) > 1
+                                          ? ` ×${ex.quantity}`
+                                          : ""}
+                                      </span>
+                                      <span className="tabular-nums text-[var(--customer-muted)]">
+                                        +${getItemLineTotal(ex).toFixed(2)}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : null}
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      const item = entry.item;
+                      const notes = String(item.notes || "").trim();
+                      const sizeLabel =
+                        item.selectedSize || item.size || "Standard";
+                      return (
+                        <div
+                          key={item.cartKey}
+                          className="space-y-1.5 rounded-lg border border-[var(--border)]/20 bg-white p-2.5 shadow-sm"
+                        >
+                          <div className="flex justify-between gap-2">
+                            <span className="min-w-0 font-bold text-[var(--customer-ink)]">
+                              {item.productCode ? `${item.productCode} ` : ""}
+                              {item.name}
+                            </span>
+                            <span className="shrink-0 text-right">
+                              <CartLinePrice item={item} />
+                            </span>
+                          </div>
+                          {isOfferItem(item) ? (
+                            (() => {
                               const offerLines = getOfferDetailLines(item);
                               if (!offerLines.length && !notes) return null;
                               return (
-                                <div className="space-y-1.5 pl-4 pt-1">
+                                <div className="space-y-1.5 pl-2 text-xs">
                                   {offerLines.map((line) => (
-                                    <div key={`${item.cartKey}-sum-${line.label}`}>
-                                      <p className="text-xs font-bold text-[var(--customer-ink)]">
+                                    <div
+                                      key={`${item.cartKey}-sum-${line.label}`}
+                                    >
+                                      <p className="font-bold text-[var(--customer-ink)]">
                                         {line.label}
                                       </p>
-                                      <ul className="list-disc space-y-0.5 pl-4 text-xs text-[var(--customer-muted)]">
-                                        {(line.values || [line.value]).map((value) => (
-                                          <li key={`${item.cartKey}-sum-${line.label}-${value}`}>
-                                            {value}
-                                          </li>
-                                        ))}
+                                      <ul className="list-disc space-y-0.5 pl-4 text-[var(--customer-muted)]">
+                                        {(line.values || [line.value]).map(
+                                          (value) => (
+                                            <li
+                                              key={`${item.cartKey}-sum-${line.label}-${value}`}
+                                            >
+                                              {value}
+                                            </li>
+                                          ),
+                                        )}
                                       </ul>
                                     </div>
                                   ))}
                                   {notes ? (
-                                    <div className="text-xs font-medium italic text-amber-800">
+                                    <div className="font-medium italic text-amber-800">
                                       Remark: {notes}
                                     </div>
                                   ) : null}
                                 </div>
                               );
-                            }
-                            const parts = lineNoteParts(item);
-                            if (!parts.length && !notes) return null;
-                            return (
-                              <div className="space-y-0.5 pl-4">
-                                {parts.map((part, partIdx) => (
-                                  <div
-                                    key={`${item.cartKey}-sum-${partIdx}`}
-                                    className="text-xs leading-relaxed text-[var(--customer-muted)]"
-                                  >
-                                    {part}
-                                  </div>
-                                ))}
-                                {notes ? (
-                                  <div className="mt-0.5 text-xs font-medium italic text-amber-800">
-                                    Remark: {notes}
-                                  </div>
-                                ) : null}
+                            })()
+                          ) : (
+                            <div className="space-y-0.5 pl-2 text-xs">
+                              <div className="font-semibold text-[var(--customer-ink)]">
+                                {item.size === "Extra" ||
+                                item.selectedSize === "Extra"
+                                  ? item.parentProductName
+                                    ? `Extra for ${item.parentProductName}`
+                                    : "Extra"
+                                  : !/^standard$/i.test(sizeLabel)
+                                    ? `Size: ${sizeLabel}`
+                                    : "Standard"}
+                                {item.preparationStyle
+                                  ? ` | ${item.preparationStyle}`
+                                  : ""}
+                                {Number(item.quantity) > 1
+                                  ? ` × ${item.quantity}`
+                                  : ""}
                               </div>
-                            );
-                          })()}
+                              <LineSelectionChips
+                                item={item}
+                                includeHiddenDressing
+                              />
+                              {notes ? (
+                                <div className="font-medium italic text-amber-800">
+                                  Remark: {notes}
+                                </div>
+                              ) : null}
+                            </div>
+                          )}
                         </div>
-                        <span className="shrink-0 text-right">
-                          <CartLinePrice item={item} />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                      );
+                    })}
+                </div>
+
+                <div className="mt-auto shrink-0 space-y-3 pt-2">
                   <div className="space-y-1.5 border-t border-[var(--border)]/30 pt-3 text-sm">
                     <div className="flex justify-between text-[var(--customer-muted)]">
                       <span>Subtotal</span>
@@ -1381,25 +1873,24 @@ function CheckoutFlowModal({
                       </span>
                     </div>
                   </div>
-                </div>
-
-                <div className="space-y-2 pt-2">
-                  <button
-                    type="submit"
-                    disabled={
-                      submitting ||
-                      activeSlots.length === 0 ||
-                      quoting ||
-                      !totals.totalAmount
-                    }
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold text-white shadow-lg hover:bg-primary-hover disabled:opacity-60"
-                  >
-                    <Mail className="h-5 w-5" />
-                    {submitting ? "Sending code…" : "Send OTP & Continue"}
-                  </button>
-                  <p className="text-center text-[11px] text-[var(--customer-muted)]">
-                    Next: verify your email, then we send the order to the kitchen.
-                  </p>
+                  <div className="space-y-2">
+                    <button
+                      type="submit"
+                      disabled={
+                        submitting ||
+                        activeSlots.length === 0 ||
+                        quoting ||
+                        !totals.totalAmount
+                      }
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold text-white shadow-lg hover:bg-primary-hover disabled:opacity-60"
+                    >
+                      <Mail className="h-5 w-5" />
+                      {submitting ? "Sending code…" : "Send OTP & Continue"}
+                    </button>
+                    <p className="text-center text-[11px] text-[var(--customer-muted)]">
+                      Next: verify your email, then we send the order to the kitchen.
+                    </p>
+                  </div>
                 </div>
               </div>
             </form>

@@ -5705,7 +5705,7 @@ function OrderPageContent() {
                 {getHeadIcon(head.name)}
               </span>
             )}
-            <span className="mt-1.5 flex w-full flex-1 items-center justify-center px-0.5 max-w-15 text-[10px] font-black uppercase tracking-wide text-center leading-tight line-clamp-2">
+            <span className="mt-1.5 flex w-full flex-1 items-center justify-center px-0.5 max-w-20 text-[10px] font-black uppercase tracking-wide text-center leading-tight line-clamp-2">
               {head.name}
             </span>
           </button>
@@ -6137,7 +6137,7 @@ function OrderPageContent() {
                   <h2 className="text-[17px] font-black text-foreground">
                     Create Order For
                   </h2>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-foreground">
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm font-semibold text-foreground">
                     <span className="truncate">
                       {isTakeAway
                         ? "Takeaway Customer"
@@ -6153,10 +6153,10 @@ function OrderPageContent() {
                     </span>
                     {hasTableSession && assignedEmployeeName ? (
                       <span
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-bold text-foreground shrink-0"
+                        className="inline-flex items-center gap-1 rounded border border-border bg-surface-muted px-2 py-0.5 text-[13px] font-bold text-foreground shrink-0"
                         title="Current assigned employee"
                       >
-                        <User className="h-3 w-3 shrink-0" />
+                        <User className="h-4 w-4 shrink-0" />
                         <span>{assignedEmployeeName}</span>
                       </span>
                     ) : null}
@@ -6427,21 +6427,23 @@ function OrderPageContent() {
                         activeOrder?.tableNo ||
                         "",
                     ).trim();
+                    const tableHeading = mainTableName
+                      ? /^table\b/i.test(mainTableName)
+                        ? mainTableName
+                        : `Table ${mainTableName}`
+                      : formatSeatAccordionLabel(null);
                     return [
                       {
                         seatNumber: null,
                         label: formatSeatAccordionLabel(null),
-                        displayLabel:
-                          mainTableName || formatSeatAccordionLabel(null),
+                        displayLabel: tableHeading,
                       },
                       ...sessionSeatNumbers.map((n) => {
                         const seatLabel = formatSeatAccordionLabel(n);
                         return {
                           seatNumber: n,
                           label: seatLabel,
-                          displayLabel: mainTableName
-                            ? `${mainTableName}. ${seatLabel}`
-                            : seatLabel,
+                          displayLabel: seatLabel,
                         };
                       }),
                     ];
@@ -6524,7 +6526,7 @@ function OrderPageContent() {
                             className="seat-accordion-trigger min-w-0 flex-1 flex items-center justify-between gap-2 text-left cursor-pointer"
                           >
                             <span className="inline-flex items-center flex-wrap gap-1.5 text-sm font-black tracking-wide">
-                             Table {section.displayLabel}
+                             {section.displayLabel}
                               {isActiveSeat ? (
                                 <span className="seat-active-pill rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-black leading-none shadow-sm">
                                   Active

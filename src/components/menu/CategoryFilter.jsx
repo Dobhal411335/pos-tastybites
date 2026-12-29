@@ -2,14 +2,20 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Percent, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLoadMore } from "@/hooks/useLoadMore";
 
 const PAGE_SIZE = 10;
 const SCROLL_STEP = 220;
 
-export default function CategoryFilter({ categories = [], offersCount = 0 }) {
+export default function CategoryFilter({
+  categories = [],
+  offersCount = 0,
+  todaySpecialsCount = 0,
+  dayDiscountCount = 0,
+  dayDiscountLabel = "",
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -18,6 +24,10 @@ export default function CategoryFilter({ categories = [], offersCount = 0 }) {
   const offerVal = searchParams.get("offer") || "";
   const offersActive =
     filterVal === "offers" || filterVal === "offer" || Boolean(offerVal);
+  const todaySpecialActive =
+    filterVal === "today-special" || filterVal === "today-specials";
+  const dayDiscountActive =
+    filterVal === "day-discount" || filterVal === "weekday-discount";
   const [expanded, setExpanded] = useState(false);
   const scrollerRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -56,7 +66,14 @@ export default function CategoryFilter({ categories = [], offersCount = 0 }) {
       ro?.disconnect();
       window.removeEventListener("resize", updateScrollState);
     };
-  }, [updateScrollState, categories.length, expanded, offersCount]);
+  }, [
+    updateScrollState,
+    categories.length,
+    expanded,
+    offersCount,
+    todaySpecialsCount,
+    dayDiscountCount,
+  ]);
 
   const scrollByDir = (dir) => {
     const el = scrollerRef.current;
@@ -67,6 +84,26 @@ export default function CategoryFilter({ categories = [], offersCount = 0 }) {
   const shownCategories = expanded ? categories : visible;
   const items = [
     { id: "all", slug: "all", name: "All Items", items: null },
+    ...(dayDiscountCount > 0
+      ? [
+          {
+            id: "day-discount",
+            slug: "__day_discount__",
+            name: dayDiscountLabel || "Weekday Discount",
+            items: dayDiscountCount,
+          },
+        ]
+      : []),
+    ...(todaySpecialsCount > 0
+      ? [
+          {
+            id: "today-special",
+            slug: "__today_special__",
+            name: "Today Special",
+            items: todaySpecialsCount,
+          },
+        ]
+      : []),
     ...(offersCount > 0
       ? [
           {
@@ -84,7 +121,15 @@ export default function CategoryFilter({ categories = [], offersCount = 0 }) {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("page");
 
-    if (categorySlug === "__offers__") {
+    if (categorySlug === "__day_discount__") {
+      params.delete("category");
+      params.delete("offer");
+      params.set("filter", "day-discount");
+    } else if (categorySlug === "__today_special__") {
+      params.delete("category");
+      params.delete("offer");
+      params.set("filter", "today-special");
+    } else if (categorySlug === "__offers__") {
       params.delete("category");
       params.delete("offer");
       params.set("filter", "offers");
@@ -142,10 +187,19 @@ export default function CategoryFilter({ categories = [], offersCount = 0 }) {
         <div className="flex min-w-max items-center gap-2">
           {items.map((cat) => {
             const slug = cat.slug || cat.id;
+            const isDayDiscountChip = slug === "__day_discount__";
+            const isTodaySpecialChip = slug === "__today_special__";
             const isOffersChip = slug === "__offers__";
-            const isActive = isOffersChip
-              ? offersActive
-              : !offersActive && activeCategory === slug;
+            const isActive = isDayDiscountChip
+              ? dayDiscountActive
+              : isTodaySpecialChip
+                ? todaySpecialActive
+                : isOffersChip
+                  ? offersActive
+                  : !offersActive &&
+                    !todaySpecialActive &&
+                    !dayDiscountActive &&
+                    activeCategory === slug;
             const count = cat.items;
             return (
               <button
@@ -153,12 +207,25 @@ export default function CategoryFilter({ categories = [], offersCount = 0 }) {
                 type="button"
                 onClick={() => handleCategoryClick(slug)}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-md border border-gray-400 px-4 py-2 text-xs font-semibold shadow-sm transition-all",
-                  isActive
-                    ? "bg-[var(--customer-ink)] font-bold text-white"
-                    : "bg-white text-[var(--customer-ink)] hover:bg-[var(--customer-surface-container)]"
+                  "flex items-center gap-1.5 rounded-md border px-4 py-2 text-sm font-semibold shadow-sm transition-all",
+                  isDayDiscountChip
+                    ? isActive
+                      ? "border-emerald-600 bg-emerald-600 font-bold text-white"
+                      : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                    : isTodaySpecialChip
+                      ? isActive
+                        ? "border-rose-600 bg-rose-600 font-bold text-white"
+                        : "border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100"
+                      : isActive
+                        ? "border-gray-400 bg-[var(--customer-ink)] font-bold text-white"
+                        : "border-gray-400 bg-white text-[var(--customer-ink)] hover:bg-[var(--customer-surface-container)]"
                 )}
               >
+                {isDayDiscountChip ? (
+                  <Percent className="h-3.5 w-3.5 shrink-0" />
+                ) : isTodaySpecialChip ? (
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                ) : null}
                 <span>{cat.name}</span>
                 {count != null ? (
                   <span
@@ -166,7 +233,11 @@ export default function CategoryFilter({ categories = [], offersCount = 0 }) {
                       "rounded-full px-1.5 py-0.5 text-[10px]",
                       isActive
                         ? "bg-white/20 text-white"
-                        : "bg-[var(--customer-surface-container)] text-[var(--customer-muted)]"
+                        : isDayDiscountChip
+                          ? "bg-emerald-200/70 text-emerald-900"
+                          : isTodaySpecialChip
+                            ? "bg-rose-200/70 text-rose-900"
+                            : "bg-[var(--customer-surface-container)] text-[var(--customer-muted)]"
                     )}
                   >
                     {count}

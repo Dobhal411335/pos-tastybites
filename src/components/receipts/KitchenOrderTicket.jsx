@@ -167,7 +167,14 @@ const KitchenOrderTicket = ({
           {brand}
         </div>
         <h1 className="text-lg receipt-bold underline mb-1.5 uppercase">
-          KOT
+          {Boolean(
+            jobMetadata?.isWaiveKot ||
+              String(order?.status || "").toUpperCase() === "WAIVED",
+          )
+            ? "WAIVED KOT"
+            : Boolean(jobMetadata?.isOnlineOrderAlert)
+              ? "ONLINE ORDER"
+              : "KOT"}
         </h1>
         {Boolean(jobMetadata?.isWaiveKot || String(order?.status || "").toUpperCase() === "WAIVED") && (
           <div className="my-2 rounded border-2 border-black px-2 py-1.5 text-center">
@@ -181,34 +188,32 @@ const KitchenOrderTicket = ({
             </div>
           </div>
         )}
-        {Boolean(jobMetadata?.isOnlineOrderAlert) && (
-          <div className="my-2 rounded border-2 border-black px-2 py-1.5 text-center">
-            {order?.orderNumber || jobMetadata?.orderNumber ? (
-              <div className="text-xs receipt-bold tracking-wider">
-                ORDER #{order?.orderNumber || jobMetadata?.orderNumber}
-              </div>
-            ) : null}
-            <div className="text-sm receipt-bold uppercase tracking-wider">
-              *** NEW ONLINE ORDER ***
+        {Boolean(jobMetadata?.isOnlineOrderAlert) &&
+          (order?.orderNumber || jobMetadata?.orderNumber) && (
+            <div className="text-xs receipt-bold tracking-wider mb-1">
+              ORDER #{order?.orderNumber || jobMetadata?.orderNumber}
             </div>
-          </div>
-        )}
+          )}
         {isReprint && (
           <div className="text-xs receipt-bold tracking-wider text-center mb-1.5">
             *** REPRINT ***
           </div>
         )}
 
-        <div className="text-base receipt-bold mb-1">
-          {directSale
-            ? partyLabel || orderTypeLabel
-            : tableLabel
-              ? `${tableLabel}`
-              : orderTypeLabel}
-        </div>
-        <div className="text-xs receipt-bold uppercase tracking-wide">
-          {orderTypeLabel}
-        </div>
+        {!jobMetadata?.isOnlineOrderAlert && (
+          <>
+            <div className="text-base receipt-bold mb-1">
+              {directSale
+                ? partyLabel || orderTypeLabel
+                : tableLabel
+                  ? `${tableLabel}`
+                  : orderTypeLabel}
+            </div>
+            <div className="text-xs receipt-bold uppercase tracking-wide">
+              {orderTypeLabel}
+            </div>
+          </>
+        )}
       </div>
 
       <div className="receipt-divider border-t-2 border-black border-solid my-2.5" />
@@ -474,7 +479,23 @@ const KitchenOrderTicket = ({
 
       <div className="receipt-divider border-t-2 border-black border-solid mt-4 mb-1.5" />
       <div className="text-center text-xs mt-1.5 italic">
-        *** KOT ***
+        ***{" "}
+        {(() => {
+          const isOnlineSource =
+            Boolean(jobMetadata?.isOnlineOrderAlert) ||
+            String(order?.source || "").toUpperCase() === "ONLINE";
+          const isBarKot =
+            String(jobMetadata?.printType || "").toUpperCase() === "BAR_RECEIPT" ||
+            String(order?.orderType || "").toUpperCase() === "BAR";
+          if (isBarKot) return "Bar";
+          if (tableLabel) return tableLabel;
+          if (isOnlineSource) return "Online";
+          if (String(orderTypeLabel || "").toUpperCase().includes("TAKE")) {
+            return "Takeaway";
+          }
+          return orderTypeLabel || "KOT";
+        })()}{" "}
+        ***
       </div>
     </div>
   );

@@ -159,7 +159,9 @@ function formatSelectionSubLabel(entry) {
     const name = String(entry.name || entry.label || "").trim();
     if (!name) return "";
     const qty = Math.max(1, Math.floor(Number(entry.qty) || 1));
-    const label = qty > 1 ? `${name} ×${qty}` : name;
+    const baseLabel = qty > 1 ? `${name} ×${qty}` : name;
+    const subOption = String(entry.subOption || "").trim();
+    const label = subOption ? `${baseLabel} (${subOption})` : baseLabel;
     const linePrice =
       Math.round((Number(entry.price) || 0) * qty * 100) / 100;
     return linePrice > 0
@@ -226,6 +228,29 @@ function renderItemDetails(item) {
   if (custom) rows.push(renderDetailRow("Custom", custom));
   const modifiers = renderSelectionGroups(item.choiceSelections);
   if (modifiers) rows.push(renderDetailRow("Modifiers", modifiers));
+  const dressings = (Array.isArray(item.dressingSelections)
+    ? item.dressingSelections
+    : []
+  )
+    .map((group) => {
+      const options = (Array.isArray(group?.options) ? group.options : [])
+        .map((opt) => {
+          const optName = String(opt?.name || "").trim();
+          if (!optName) return "";
+          const subs = (Array.isArray(opt?.subOptions) ? opt.subOptions : [])
+            .map((s) => String(s || "").trim())
+            .filter(Boolean);
+          const text = subs.length > 0 ? `${optName} (${subs.join(", ")})` : optName;
+          const p = Number(opt?.price) > 0 ? money(opt.price) : null;
+          return `<div style="margin:0 0 4px;">${escapeHtml(text)}${p ? ` <span style="color:#047857;font-weight:700;">+${p}</span>` : ""}</div>`;
+        })
+        .filter(Boolean)
+        .join("");
+      return options;
+    })
+    .filter(Boolean)
+    .join("");
+  if (dressings) rows.push(renderDetailRow("Options", dressings));
   const addons = renderSelectionGroups(item.addonChoiceSelections);
   if (addons) rows.push(renderDetailRow("Add-ons", addons));
   const options = (item.options || []).filter(Boolean);
@@ -260,11 +285,21 @@ function renderItems(items = []) {
             ? money(Number(item.price) * qty)
             : null;
       const chips = [
+        item?.isTodaySpecial
+          ? `<span style="display:inline-block;margin:0 6px 6px 0;padding:3px 9px;border-radius:999px;background:#fff1f2;border:1px solid #fecdd3;font-size:10px;font-weight:800;color:#be123c;line-height:16px;text-transform:uppercase;">Today Special</span>`
+          : "",
+        item?.dayDiscount?.dayOfWeek
+          ? `<span style="display:inline-block;margin:0 6px 6px 0;padding:3px 9px;border-radius:999px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:10px;font-weight:800;color:#047857;line-height:16px;">${escapeHtml(item.dayDiscount.dayOfWeek)} · ${escapeHtml(item.dayDiscount.discountType === "percent" ? `${item.dayDiscount.value}% Discount` : `$${Number(item.dayDiscount.value || 0).toFixed(2)} Off`)}</span>`
+          : "",
         size ? metaChip(size) : "",
         item?.preparationStyle ? metaChip(item.preparationStyle) : "",
       ]
         .filter(Boolean)
         .join("");
+      const hasDiscount =
+        item?.originalPrice != null &&
+        Number(item.originalPrice) > Number(item?.price || 0);
+      const origUnit = hasDiscount ? money(item.originalPrice) : null;
       const details = renderItemDetails({
         ...item,
         // Style already shown as chip — avoid repeating in detail rows.
@@ -287,7 +322,7 @@ function renderItems(items = []) {
             <div style="font-size:15px;font-weight:800;color:#111827;line-height:20px;">${name}</div>
             ${
               unit
-                ? `<div style="margin-top:2px;font-size:12px;color:#9ca3af;">${unit} each</div>`
+                ? `<div style="margin-top:2px;font-size:12px;color:#9ca3af;">${unit} each${origUnit ? ` <span style="text-decoration:line-through;color:#cbd5e1;margin-left:4px;">${origUnit}</span>` : ""}</div>`
                 : ""
             }
             ${chips ? `<div style="margin-top:8px;">${chips}</div>` : ""}

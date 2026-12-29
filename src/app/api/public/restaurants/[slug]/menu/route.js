@@ -5,6 +5,12 @@ import { mapMenuForPublic, slugify } from "@/lib/public/mapMenuForPublic";
 import Category from "@/models/menu/Category";
 import Product from "@/models/menu/Product";
 import Offer from "@/models/menu/Offer";
+import TodaySpecial from "@/models/menu/TodaySpecial";
+import DayDiscount from "@/models/menu/DayDiscount";
+import {
+  getTodayDayContext,
+  isDayDiscountActiveForDate,
+} from "@/lib/orders/dayDiscount";
 import connectDB from "@/lib/db";
 
 export async function GET(_request, { params }) {
@@ -31,7 +37,9 @@ export async function GET(_request, { params }) {
 
     const categoryIds = categories.map((c) => c._id);
 
-    const [products, offers] = await Promise.all([
+    const dayContext = getTodayDayContext();
+
+    const [products, offers, todaySpecials, dayDiscountDocs] = await Promise.all([
       Product.find({
         restaurant: restaurant._id,
         status: "Active",
@@ -48,7 +56,22 @@ export async function GET(_request, { params }) {
         )
         .sort({ createdAt: -1 })
         .lean(),
+      TodaySpecial.find({
+        restaurant: restaurant._id,
+        status: "Active",
+        activeDays: dayContext.weekday,
+      })
+        .sort({ displayOrder: 1, createdAt: -1 })
+        .lean(),
+      DayDiscount.find({
+        restaurant: restaurant._id,
+        isActive: true,
+      }).lean(),
     ]);
+
+    const activeDayDiscounts = (dayDiscountDocs || []).filter((d) =>
+      isDayDiscountActiveForDate(d, dayContext),
+    );
 
     // Ensure every offer has a slug for /menu?offer=<slug> deep-links
     const offersWithSlug = offers.map((o) => ({
@@ -60,6 +83,9 @@ export async function GET(_request, { params }) {
       categories,
       products,
       offers: offersWithSlug,
+      todaySpecials,
+      activeDayDiscounts,
+      dayDiscountContext: dayContext,
     });
 
     return sendSuccess(
@@ -72,6 +98,8 @@ export async function GET(_request, { params }) {
         ...menu,
         meta: {
           offersCount: menu.offers.length,
+          todaySpecialsCount: menu.todaySpecials.length,
+          dayDiscountsCount: menu.dayDiscountProductsCount,
         },
       },
       "Menu retrieved",

@@ -116,7 +116,13 @@ function mapSelectionSubChoice(entry) {
       ? Math.max(1, Math.floor(rawQty))
       : 1;
     const price = Math.round((Number(entry.price) || 0) * 100) / 100;
-    return { name, price: price >= 0 ? price : 0, qty };
+    const subOption = String(entry.subOption || "").trim();
+    return {
+      name,
+      price: price >= 0 ? price : 0,
+      qty,
+      ...(subOption ? { subOption } : {}),
+    };
   }
   return null;
 }
@@ -202,6 +208,10 @@ function mapOrderItems(items = []) {
       size: mapItemSize(item),
       preparationStyle: item?.preparationStyle || null,
       isOffer: Boolean(item?.isOffer),
+      isTodaySpecial: Boolean(item?.isTodaySpecial),
+      originalPrice:
+        item?.originalPrice != null ? Number(item.originalPrice) : null,
+      dayDiscount: item?.dayDiscount || null,
       options: mapItemOptions(item),
       inclusions: cleanStringList(item?.inclusions),
       choices: cleanStringList(item?.choices),
@@ -209,6 +219,27 @@ function mapOrderItems(items = []) {
       choiceSelections: mapSelectionGroups(item?.choiceSelections),
       customDataSelections: mapSelectionGroups(item?.customDataSelections),
       addonChoiceSelections: mapSelectionGroups(item?.addonChoiceSelections),
+      dressingSelections: (Array.isArray(item?.dressingSelections)
+        ? item.dressingSelections
+        : []
+      )
+        .map((group) => {
+          const name = String(group?.name || "").trim();
+          const options = (Array.isArray(group?.options) ? group.options : [])
+            .map((opt) => {
+              const optName = String(opt?.name || "").trim();
+              if (!optName) return null;
+              return {
+                name: optName,
+                price: Number(opt?.price) > 0 ? Number(opt.price) : 0,
+                subOptions: cleanStringList(opt?.subOptions),
+              };
+            })
+            .filter(Boolean);
+          if (!name || !options.length) return null;
+          return { name, options };
+        })
+        .filter(Boolean),
       customExtras: mapCustomExtras(item?.customExtras),
       notes: String(item?.notes || "").trim() || null,
       lineTotal:

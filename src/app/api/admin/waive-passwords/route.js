@@ -15,7 +15,7 @@ export const GET = withAuth(async (request) => {
       .populate("usageLogs.employeeId", "firstName lastName name role email")
       .populate(
         "usageLogs.orderId",
-        "orderNumber invoiceNumber tableNo orderType status totalAmount subTotal taxTotal discountTotal items waivedAt waiveReason",
+        "orderNumber invoiceNumber tableNo orderType source guestName partyName status totalAmount subTotal taxTotal discountTotal items waivedAt waiveReason",
       )
       .lean();
 

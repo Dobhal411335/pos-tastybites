@@ -7,7 +7,14 @@ export const MENU_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const cache = new Map();
 
 function emptyMenu() {
-  return { categories: [], products: [], offers: [], restaurant: null };
+  return {
+    categories: [],
+    products: [],
+    offers: [],
+    todaySpecials: [],
+    dayDiscountContext: null,
+    restaurant: null,
+  };
 }
 
 export function getCachedMenu(slug) {
@@ -54,6 +61,8 @@ export async function fetchPublicMenu(slug, opts = {}) {
       categories: json.data.categories || [],
       products: json.data.products || [],
       offers: json.data.offers || [],
+      todaySpecials: json.data.todaySpecials || [],
+      dayDiscountContext: json.data.dayDiscountContext || null,
       restaurant: json.data.restaurant || null,
     };
 

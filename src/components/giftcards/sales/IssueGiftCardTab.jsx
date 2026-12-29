@@ -730,7 +730,7 @@ export default function IssueGiftCardTab() {
 
               <div>
                 <Label className="mb-2 block">
-                  Name <span className="text-destructive">*</span>
+                  Name / Print Card Number <span className="text-destructive">*</span>
                 </Label>
                 <div className="relative">
                   <User className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />

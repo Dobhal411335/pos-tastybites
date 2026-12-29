@@ -1,4 +1,10 @@
 import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/public/productImage";
+import {
+  resolveProductDayDiscount,
+  calcDayDiscountAmount,
+  formatDayDiscountBadge,
+  formatDayDiscountShort,
+} from "@/lib/orders/dayDiscount";
 
 /**
  * Map POS Product/Category documents into a safe public menu payload.
@@ -53,6 +59,39 @@ function mapChoiceOptions(choiceOptions = []) {
     .filter((c) => c.name && c.subChoices.length > 0);
 }
 
+function mapDressingOptions(dressingOptions = []) {
+  return (Array.isArray(dressingOptions) ? dressingOptions : [])
+    .map((group) => {
+      const name = String(group?.name || "").trim();
+      const rawMax = Math.floor(Number(group?.maxSelect) || 0);
+      const maxSelect = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 0;
+      const options = (Array.isArray(group?.options) ? group.options : [])
+        .map((opt) => {
+          const optName = String(opt?.name || "").trim();
+          const price = Math.round((Number(opt?.price) || 0) * 100) / 100;
+          const subOptions = Array.isArray(opt?.subOptions)
+            ? [
+                ...new Set(
+                  opt.subOptions
+                    .map((s) => String(s || "").trim())
+                    .filter(Boolean),
+                ),
+              ]
+            : [];
+          if (!optName || subOptions.length === 0) return null;
+          return {
+            name: optName,
+            price: price > 0 ? price : 0,
+            subOptions,
+          };
+        })
+        .filter(Boolean);
+      if (!name || options.length === 0) return null;
+      return { name, maxSelect, options };
+    })
+    .filter(Boolean);
+}
+
 function activeVariants(variants = []) {
   return (Array.isArray(variants) ? variants : [])
     .filter((v) => v && v.status !== false)
@@ -61,6 +100,7 @@ function activeVariants(variants = []) {
       price: Number(v.price) || 0,
       ingredients: normalizeIngredientList(v.ingredients),
       choiceOptions: mapChoiceOptions(v.choiceOptions),
+      dressingOptions: mapDressingOptions(v.dressingOptions),
     }));
 }
 
@@ -94,7 +134,24 @@ export function displayBasePrice(product) {
   return Math.min(...variants.map((v) => v.price));
 }
 
-export function mapProductForPublic(product, categoryMap = new Map()) {
+function mapDayDiscountMeta(rule) {
+  if (!rule) return null;
+  return {
+    discountId: rule._id ? String(rule._id) : null,
+    dayOfWeek: rule.dayOfWeek || "",
+    targetType: rule.targetType || "product",
+    discountType: rule.discountType || "percent",
+    value: Number(rule.value) || 0,
+    badge: formatDayDiscountBadge(rule),
+    shortLabel: formatDayDiscountShort(rule),
+  };
+}
+
+export function mapProductForPublic(
+  product,
+  categoryMap = new Map(),
+  activeDayDiscounts = [],
+) {
   const categoryId = product.category?._id
     ? String(product.category._id)
     : String(product.category || "");
@@ -104,11 +161,42 @@ export function mapProductForPublic(product, categoryMap = new Map()) {
     "";
   const categorySlug = slugify(categoryName) || categoryId;
 
-  const variants = activeVariants(product.variants);
+  const matchedRule = Array.isArray(activeDayDiscounts)
+    ? resolveProductDayDiscount(product, activeDayDiscounts)
+    : null;
+  const dayDiscount = mapDayDiscountMeta(matchedRule);
+
+  const variants = activeVariants(product.variants).map((v) => {
+    const rawPrice = Number(v.price) || 0;
+    const discountAmount = matchedRule
+      ? calcDayDiscountAmount(rawPrice, matchedRule)
+      : 0;
+    const discountedPrice = Math.max(
+      0,
+      Math.round((rawPrice - discountAmount) * 100) / 100,
+    );
+    return {
+      ...v,
+      originalPrice: discountAmount > 0 ? rawPrice : null,
+      discountAmount,
+      discountedPrice,
+    };
+  });
   const addons = activeAddons(product.addons);
   const choiceOptions = mapChoiceOptions(product.choiceOptions);
+  const dressingOptions = mapDressingOptions(product.dressingOptions);
   const customData = mapCustomData(product.customData);
+  const rawMaxVariants = Math.floor(Number(product.maxVariants) || 0);
+  const maxVariants = Number.isFinite(rawMaxVariants) && rawMaxVariants > 0 ? rawMaxVariants : 0;
   const imageUrl = product.image?.url || "";
+  const basePrice = displayBasePrice(product);
+  const baseDiscountAmount = matchedRule
+    ? calcDayDiscountAmount(basePrice, matchedRule)
+    : 0;
+  const discountedBasePrice = Math.max(
+    0,
+    Math.round((basePrice - baseDiscountAmount) * 100) / 100,
+  );
 
   return {
     id: String(product._id),
@@ -123,16 +211,25 @@ export function mapProductForPublic(product, categoryMap = new Map()) {
     image: imageUrl || PRODUCT_IMAGE_PLACEHOLDER,
     imageUrl,
     available: product.status === "Active",
-    price: displayBasePrice(product),
+    price: basePrice,
+    originalPrice: baseDiscountAmount > 0 ? basePrice : null,
+    discountedPrice: discountedBasePrice,
+    discountAmount: baseDiscountAmount,
+    dayDiscount,
+    maxVariants,
     variants,
     // Back-compat shape for existing ProductConfigModal (sizes as variants)
     sizes: variants.map((v) => ({
       name: v.size,
       price: 0,
       absolutePrice: v.price,
+      originalPrice: v.originalPrice,
+      discountAmount: v.discountAmount,
+      discountedPrice: v.discountedPrice,
       tax: 0,
       ingredients: v.ingredients || [],
       choiceOptions: v.choiceOptions || [],
+      dressingOptions: v.dressingOptions || [],
     })),
     addons: addons.map((a) => ({
       name: a.name,
@@ -143,6 +240,7 @@ export function mapProductForPublic(product, categoryMap = new Map()) {
     })),
     customData,
     choiceOptions,
+    dressingOptions,
     preparationStyleLabel: product.preparationStyleLabel
       ? String(product.preparationStyleLabel).trim()
       : "Style of Preparation",
@@ -152,7 +250,12 @@ export function mapProductForPublic(product, categoryMap = new Map()) {
       addons.length > 0 ||
       customData.length > 0 ||
       choiceOptions.length > 0 ||
-      variants.some((v) => (v.choiceOptions || []).length > 0) ||
+      dressingOptions.length > 0 ||
+      variants.some(
+        (v) =>
+          (v.choiceOptions || []).length > 0 ||
+          (v.dressingOptions || []).length > 0,
+      ) ||
       (product.preparationStyles || []).length > 0,
   };
 }
@@ -201,7 +304,26 @@ export function mapOfferForPublic(offer) {
   };
 }
 
-export function mapMenuForPublic({ categories = [], products = [], offers = [] }) {
+export function mapTodaySpecialForPublic(special) {
+  const mapped = mapProductForPublic(special, new Map());
+  return {
+    ...mapped,
+    categoryId: "today-special",
+    category: "today-special",
+    categoryName: "Today Special",
+    isTodaySpecial: true,
+    activeDays: Array.isArray(special.activeDays) ? special.activeDays : [],
+  };
+}
+
+export function mapMenuForPublic({
+  categories = [],
+  products = [],
+  offers = [],
+  todaySpecials = [],
+  activeDayDiscounts = [],
+  dayDiscountContext = null,
+}) {
   const categoryMap = new Map(
     categories.map((c) => [String(c._id), c])
   );
@@ -227,17 +349,28 @@ export function mapMenuForPublic({ categories = [], products = [], offers = [] }
 
   const publicProducts = products
     .filter((p) => p.status === "Active")
-    .map((p) => mapProductForPublic(p, categoryMap));
+    .map((p) => mapProductForPublic(p, categoryMap, activeDayDiscounts));
 
   const now = new Date();
   const publicOffers = offers
     .filter((o) => isOfferCurrentlyValid(o, now))
     .map(mapOfferForPublic);
 
+  const publicTodaySpecials = (Array.isArray(todaySpecials) ? todaySpecials : [])
+    .filter((s) => s && s.status === "Active")
+    .map(mapTodaySpecialForPublic);
+
+  const dayDiscountProductsCount = publicProducts.filter((p) =>
+    Boolean(p.dayDiscount),
+  ).length;
+
   return {
     categories: publicCategories,
     products: publicProducts,
     offers: publicOffers,
+    todaySpecials: publicTodaySpecials,
+    dayDiscountContext,
+    dayDiscountProductsCount,
   };
 }
 

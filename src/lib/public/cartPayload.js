@@ -1,3 +1,5 @@
+import { isHiddenKotDressingSubOption } from "@/utils/productChoices";
+
 /**
  * Convert public cart lines into the shape expected by repricePosCartItems.
  */
@@ -36,6 +38,31 @@ export function cartItemsToRepricePayload(cartItems = []) {
     const addonChoiceSelections = Array.isArray(item.addonChoiceSelections)
       ? item.addonChoiceSelections
       : [];
+    // Strip default/implicit dressing sub-options (e.g. "With Butter") on submission
+    // so only the option name (or explicit overrides like "No Butter") reach order/KOT.
+    const dressingSelections = Array.isArray(item.dressingSelections)
+      ? item.dressingSelections
+          .map((group) => {
+            const name = String(group?.name || "").trim();
+            const options = (Array.isArray(group?.options) ? group.options : [])
+              .map((opt) => {
+                const optName = String(opt?.name || "").trim();
+                if (!optName) return null;
+                const subOptions = (
+                  Array.isArray(opt?.subOptions) ? opt.subOptions : []
+                ).filter((sub) => !isHiddenKotDressingSubOption(sub));
+                return {
+                  name: optName,
+                  price: Number(opt?.price) > 0 ? Number(opt.price) : 0,
+                  subOptions,
+                };
+              })
+              .filter(Boolean);
+            if (!name || !options.length) return null;
+            return { name, options };
+          })
+          .filter(Boolean)
+      : [];
 
     return {
       id: item.id || item.menuItemId,
@@ -48,8 +75,11 @@ export function cartItemsToRepricePayload(cartItems = []) {
       choiceSelections,
       customDataSelections,
       addonChoiceSelections,
+      dressingSelections,
       preparationStyle: item.preparationStyle || null,
+      preparationStyleLabel: item.preparationStyleLabel || null,
       isOffer: Boolean(item.isOffer),
+      isTodaySpecial: Boolean(item.isTodaySpecial),
       inclusions: item.inclusions || [],
       choices: item.choices || [],
       drinks: item.drinks || [],
@@ -58,7 +88,9 @@ export function cartItemsToRepricePayload(cartItems = []) {
       validTo: item.validTo || null,
       category: item.isOffer
         ? "Offers"
-        : item.categoryName || item.category || "",
+        : item.isTodaySpecial
+          ? "Today Special"
+          : item.categoryName || item.category || "",
       cartId: item.cartKey || item.cartId || `online-${index}`,
     };
   });

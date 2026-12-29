@@ -1209,19 +1209,20 @@ function buildKotTicketInner({
     if (onlineOrderNo) {
       e.size(1, 2).line(`ORDER #${toPrinterText(String(onlineOrderNo))}`);
     }
-    e.size(1, 2).line("*** NEW ONLINE ORDER ***");
   }
   if (reprint) {
     e.size(1, 2).line("*** REPRINT ***");
   }
-  e.size(2, 2).line(
-    toPrinterText(
-      directSale
-        ? partyLabel || orderTypeLabel
-        : tableLabel || orderTypeLabel,
-    ),
-  );
-  e.size(1, 2).line(toPrinterText(String(orderTypeLabel).toUpperCase()));
+  if (!isOnlineOrderAlert) {
+    e.size(2, 2).line(
+      toPrinterText(
+        directSale
+          ? partyLabel || orderTypeLabel
+          : tableLabel || orderTypeLabel,
+      ),
+    );
+    e.size(1, 2).line(toPrinterText(String(orderTypeLabel).toUpperCase()));
+  }
   e.resetStyle();
   e.line(divider("="));
 
@@ -1337,7 +1338,24 @@ function buildKotTicketInner({
   }
 
   e.line(divider("="));
-  e.align(1).size(1, 2).line("*** KOT ***");
+  const isOnlineSource =
+    isOnlineOrderAlert ||
+    String(order?.source || "").toUpperCase() === "ONLINE";
+  const isBarKot =
+    String(job?.printType || "").toUpperCase() === "BAR_RECEIPT" ||
+    String(order?.orderType || "").toUpperCase() === "BAR";
+  const kotFooterLabel = isBarKot
+    ? "Bar"
+    : tableLabel
+      ? tableLabel
+      : isOnlineSource
+        ? "Online"
+        : String(orderTypeLabel || "").toUpperCase().includes("TAKE")
+          ? "Takeaway"
+          : orderTypeLabel || "KOT";
+  e.align(1)
+    .size(1, 2)
+    .line(`*** ${toPrinterText(String(kotFooterLabel))} ***`);
   e.resetStyle();
   e.line("");
   e.line("");

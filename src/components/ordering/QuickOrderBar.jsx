@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Store, UtensilsCrossed } from "lucide-react";
+import { Percent, Search, Sparkles, Store, UtensilsCrossed } from "lucide-react";
 import { usePublicMenu } from "@/hooks/usePublicMenu";
 import {
   Select,
@@ -14,16 +14,35 @@ import {
 
 export default function QuickOrderBar() {
   const router = useRouter();
-  const { categories, loading } = usePublicMenu();
+  const {
+    categories,
+    products,
+    todaySpecials,
+    dayDiscountContext,
+    loading,
+  } = usePublicMenu();
   const [categorySlug, setCategorySlug] = useState("all");
   const [query, setQuery] = useState("");
+  const hasTodaySpecials =
+    Array.isArray(todaySpecials) && todaySpecials.length > 0;
+  const dayDiscountCount = useMemo(
+    () => (Array.isArray(products) ? products.filter((p) => Boolean(p.dayDiscount)).length : 0),
+    [products],
+  );
+  const weekdayLabel = dayDiscountContext?.weekday || "Today";
 
   const chips = useMemo(() => categories.slice(0, 8), [categories]);
 
   const goSearch = (overrideCategory) => {
     const params = new URLSearchParams();
     const cat = overrideCategory ?? categorySlug;
-    if (cat && cat !== "all") params.set("category", cat);
+    if (cat === "__day_discount__") {
+      params.set("filter", "day-discount");
+    } else if (cat === "__today_special__") {
+      params.set("filter", "today-special");
+    } else if (cat && cat !== "all") {
+      params.set("category", cat);
+    }
     if (query.trim()) params.set("search", query.trim());
     const qs = params.toString();
     router.push(qs ? `/menu?${qs}` : "/menu");
@@ -68,6 +87,16 @@ export default function QuickOrderBar() {
                   </SelectTrigger>
                   <SelectContent className="bg-white">
                     <SelectItem value="all">All Menu Categories</SelectItem>
+                    {dayDiscountCount > 0 ? (
+                      <SelectItem value="__day_discount__">
+                        {weekdayLabel} Discount ({dayDiscountCount})
+                      </SelectItem>
+                    ) : null}
+                    {hasTodaySpecials ? (
+                      <SelectItem value="__today_special__">
+                        Today Special ({todaySpecials.length})
+                      </SelectItem>
+                    ) : null}
                     {categories.map((cat) => (
                       <SelectItem key={cat.id} value={cat.slug}>
                         {cat.name}
@@ -106,17 +135,37 @@ export default function QuickOrderBar() {
             </div>
           </div>
 
-          {chips.length > 0 ? (
+          {(dayDiscountCount > 0 || hasTodaySpecials || chips.length > 0) ? (
             <div className="hidden md:flex items-center gap-2 overflow-x-auto pb-1 text-nowrap scrollbar-none">
               <span className="mr-1 text-xs font-bold uppercase tracking-wider text-[var(--customer-muted)]">
                 Popular:
               </span>
+              {dayDiscountCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => goSearch("__day_discount__")}
+                  className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-600 hover:text-white"
+                >
+                  <Percent className="h-3 w-3" />
+                  {weekdayLabel} Discount
+                </button>
+              ) : null}
+              {hasTodaySpecials ? (
+                <button
+                  type="button"
+                  onClick={() => goSearch("__today_special__")}
+                  className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-600 hover:text-white"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  Today Special
+                </button>
+              ) : null}
               {chips.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => goSearch(cat.slug)}
-                  className="rounded-full bg-[var(--customer-surface-container)] px-3 py-1 text-xs font-semibold text-[var(--customer-ink)] transition-colors hover:bg-primary hover:text-white"
+                  className="rounded-full bg-[var(--customer-surface-container)] px-3 py-1 text-sm font-semibold text-[var(--customer-ink)] transition-colors hover:bg-primary hover:text-white"
                 >
                   {cat.name}
                 </button>

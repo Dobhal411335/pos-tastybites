@@ -25,6 +25,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getOrderTypeLabel } from "@/utils/orderDisplay";
+import { formatSeatLabel, groupItemsBySeat } from "@/lib/orders/seatHelpers";
 
 function formatDateTime(value) {
   if (!value) return "—";
@@ -37,6 +39,105 @@ function formatDateTime(value) {
 
 function money(val) {
   return `$${(Number(val) || 0).toFixed(2)}`;
+}
+
+function resolveTableTypeText(log) {
+  const order = log?.orderId && typeof log.orderId === "object" ? log.orderId : null;
+  const snap = log?.orderSnapshot || {};
+  const tableNo = String(
+    log?.tableNo || snap.tableNo || order?.tableNo || "",
+  ).trim();
+  const rawType = String(
+    order?.orderType || snap.orderType || "",
+  )
+    .trim()
+    .toUpperCase();
+  const source = String(order?.source || snap.source || "")
+    .trim()
+    .toUpperCase();
+
+  if (tableNo) return tableNo;
+  if (rawType === "STAFF" || rawType === "STAFF_ORDER") return "Staff Order";
+  if (source === "ONLINE") return "Online";
+  if (
+    rawType === "TAKEAWAY" ||
+    rawType === "TAKE_AWAY" ||
+    rawType === "TAKEOUT" ||
+    rawType === "PICKUP"
+  ) {
+    return "Takeaway";
+  }
+  const typeLabel = getOrderTypeLabel(order || snap);
+  return typeLabel && typeLabel.toUpperCase() !== "DINE-IN"
+    ? typeLabel
+    : "Takeaway";
+}
+
+function renderOrderItemRow(it, key) {
+  const qty = Math.max(1, Number(it?.qty) || 1);
+  const unitPrice = Number(it?.price) || 0;
+  const base = unitPrice * qty;
+  const tax = Number(it?.tax) || 0;
+  const total = base + tax;
+  const code = String(it?.productCode || "").trim();
+  const title = code ? `${code} ${it?.name || "Item"}` : it?.name || "Item";
+  const variant = String(it?.size || "").trim();
+  const notes = String(it?.notes || it?.specialInstructions || "").trim();
+  const customExtras = Array.isArray(it?.customExtras) ? it.customExtras : [];
+
+  return (
+    <div
+      key={key}
+      className="flex items-start justify-between gap-4 border-b border-border/60 py-2.5 last:border-b-0"
+    >
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="text-sm font-bold text-foreground">
+          <span className="mr-2 tabular-nums">{qty}×</span>
+          {title}
+        </p>
+        {variant && variant !== "Standard" && (
+          <p className="pl-7 text-xs font-medium text-muted-foreground">
+            Variant: {variant}
+          </p>
+        )}
+        {variant === "Standard" && (
+          <p className="pl-7 text-xs font-medium text-muted-foreground">
+            Variant: Standard
+          </p>
+        )}
+        {notes && (
+          <p className="pl-7 text-[11px] text-muted-foreground">
+            Note: {notes}
+          </p>
+        )}
+        {customExtras.length > 0 && (
+          <div className="pl-7 space-y-0.5 pt-0.5">
+            {customExtras.map((ex, exIdx) => (
+              <p key={exIdx} className="text-[11px] text-muted-foreground">
+                + {ex.name}
+                {Number(ex.qty) > 1 ? ` ×${ex.qty}` : ""}{" "}
+                {Number(ex.price) > 0 ? `(${money(Number(ex.price) * (Number(ex.qty) || 1))})` : ""}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="w-32 shrink-0 space-y-0.5 text-xs">
+        <div className="flex justify-between text-muted-foreground">
+          <span>Base</span>
+          <span className="tabular-nums text-foreground">{money(base)}</span>
+        </div>
+        <div className="flex justify-between text-muted-foreground">
+          <span>Tax</span>
+          <span className="tabular-nums text-foreground">{money(tax)}</span>
+        </div>
+        <div className="flex justify-between border-t border-border pt-1 font-black text-foreground">
+          <span>Total</span>
+          <span className="tabular-nums">{money(total)}</span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function AdminWaivePasswordPage() {
@@ -321,7 +422,7 @@ export default function AdminWaivePasswordPage() {
                         : `${orderNums
                             .slice(0, 3)
                             .map((n) => `#${n}`)
-                            .join(", ")} +${orderNums.length - 3} more`;
+                            .join(", ")}, +${orderNums.length - 3} orders`;
 
                   return (
                     <TableRow key={rec._id}>
@@ -377,7 +478,7 @@ export default function AdminWaivePasswordPage() {
       {/* Password Usage Details Modal */}
       {selectedRecord && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl">
+          <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-border p-5">
               <div>
                 <h3 className="flex items-center gap-2 text-lg font-black text-foreground">
@@ -462,14 +563,19 @@ export default function AdminWaivePasswordPage() {
                               <TableCell className="font-bold text-foreground">
                                 #{orderNum}
                               </TableCell>
-                              <TableCell className="text-xs text-foreground">
-                                {log.tableNo || log.orderSnapshot?.tableNo || "—"}
+                              <TableCell className="text-xs font-medium text-foreground">
+                                {resolveTableTypeText(log)}
                               </TableCell>
                               <TableCell className="font-bold tabular-nums text-foreground">
                                 {money(total)}
                               </TableCell>
-                              <TableCell className="max-w-[200px] text-xs text-muted-foreground">
-                                {log.reason || "—"}
+                              <TableCell className="max-w-[220px] text-xs text-muted-foreground">
+                                <p
+                                  className="line-clamp-2 break-words"
+                                  title={log.reason || ""}
+                                >
+                                  {log.reason || "—"}
+                                </p>
                               </TableCell>
                               <TableCell className="text-right">
                                 <Button
@@ -491,71 +597,125 @@ export default function AdminWaivePasswordPage() {
                 </div>
               )}
 
-              {selectedLog && (
-                <div className="rounded-xl border border-border bg-surface-muted p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-black text-foreground">
-                      Order #{selectedLog.orderNumber || selectedLog.orderId?.orderNumber}{" "}
-                      Snapshot
-                    </h4>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedLog(null)}
-                      className="text-xs font-semibold text-muted-foreground hover:text-foreground"
-                    >
-                      Close
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-                    <div>
-                      <p className="text-muted-foreground">Table</p>
-                      <p className="font-bold text-foreground">
-                        {selectedLog.orderSnapshot?.tableNo || selectedLog.tableNo || "—"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Subtotal</p>
-                      <p className="font-bold text-foreground">
-                        {money(selectedLog.orderSnapshot?.subTotal)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Tax</p>
-                      <p className="font-bold text-foreground">
-                        {money(selectedLog.orderSnapshot?.taxTotal)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground">Total</p>
-                      <p className="font-black text-foreground">
-                        {money(selectedLog.orderSnapshot?.totalAmount)}
-                      </p>
-                    </div>
-                  </div>
-                  {Array.isArray(selectedLog.orderSnapshot?.items) &&
-                    selectedLog.orderSnapshot.items.length > 0 && (
-                      <div className="rounded-lg border border-border bg-surface p-3 space-y-1.5">
-                        <p className="text-[11px] font-bold uppercase text-muted-foreground">
-                          Items
+              {selectedLog && (() => {
+                const liveOrder =
+                  selectedLog.orderId && typeof selectedLog.orderId === "object"
+                    ? selectedLog.orderId
+                    : null;
+                const snap = selectedLog.orderSnapshot || {};
+                const fullItems =
+                  Array.isArray(liveOrder?.items) && liveOrder.items.length > 0
+                    ? liveOrder.items
+                    : Array.isArray(snap.items)
+                      ? snap.items
+                      : [];
+                const seatGroups = groupItemsBySeat(fullItems);
+                const hasAnySeat = seatGroups.some((g) => g.seatNumber != null);
+                const subTotal = liveOrder?.subTotal ?? snap.subTotal ?? 0;
+                const taxTotal = liveOrder?.taxTotal ?? snap.taxTotal ?? 0;
+                const discountTotal =
+                  liveOrder?.discountTotal ?? snap.discountTotal ?? 0;
+                const totalAmount =
+                  liveOrder?.totalAmount ?? snap.totalAmount ?? 0;
+
+                return (
+                  <div className="rounded-xl border border-border bg-surface-muted p-4 space-y-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h4 className="text-sm font-black text-foreground">
+                          Order #
+                          {selectedLog.orderNumber || liveOrder?.orderNumber || "—"}
+                          {" · "}
+                          {resolveTableTypeText(selectedLog)}
+                        </h4>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Waived by{" "}
+                          <span className="font-bold text-foreground">
+                            {selectedLog.employeeName || "Unknown"}
+                          </span>{" "}
+                          on {formatDateTime(selectedLog.usedAt)}
                         </p>
-                        {selectedLog.orderSnapshot.items.map((it, i) => (
-                          <div
-                            key={i}
-                            className="flex items-center justify-between text-xs"
-                          >
-                            <span className="font-semibold text-foreground">
-                              {it.qty || 1} × {it.name}
-                              {it.size ? ` (${it.size})` : ""}
-                            </span>
-                            <span className="font-bold tabular-nums text-foreground">
-                              {money(it.price)}
-                            </span>
-                          </div>
-                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLog(null)}
+                        className="text-xs font-semibold text-muted-foreground hover:text-foreground"
+                      >
+                        Close
+                      </button>
+                    </div>
+
+                    {selectedLog.reason && (
+                      <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs">
+                        <span className="font-bold text-red-700">Reason: </span>
+                        <span className="font-medium text-red-900">
+                          {selectedLog.reason}
+                        </span>
                       </div>
                     )}
-                </div>
-              )}
+
+                    <div className="rounded-lg border border-border bg-surface p-4 space-y-3">
+                      <p className="text-[11px] font-black uppercase tracking-wider text-foreground">
+                        Order Items
+                      </p>
+
+                      {fullItems.length === 0 ? (
+                        <p className="py-4 text-center text-xs text-muted-foreground">
+                          No items recorded for this order.
+                        </p>
+                      ) : hasAnySeat ? (
+                        <div className="space-y-4">
+                          {seatGroups.map((group, gIdx) => (
+                            <div key={gIdx}>
+                              <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
+                                {formatSeatLabel(group.seatNumber)}
+                              </p>
+                              <div>
+                                {(group.items || []).map((it, i) =>
+                                  renderOrderItemRow(it, `${gIdx}-${i}`),
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div>
+                          {fullItems.map((it, i) => renderOrderItemRow(it, i))}
+                        </div>
+                      )}
+
+                      <div className="space-y-1.5 border-t border-border pt-3 text-sm">
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Subtotal</span>
+                          <span className="tabular-nums text-foreground">
+                            {money(subTotal)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Tax</span>
+                          <span className="tabular-nums text-foreground">
+                            {money(taxTotal)}
+                          </span>
+                        </div>
+                        {Number(discountTotal) > 0 && (
+                          <div className="flex justify-between text-emerald-700">
+                            <span>Discount</span>
+                            <span className="tabular-nums">
+                              -{money(discountTotal)}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex justify-between border-t border-border pt-2 font-black">
+                          <span className="text-foreground">Total Waived</span>
+                          <span className="tabular-nums text-destructive">
+                            {money(totalAmount)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>

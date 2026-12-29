@@ -19,6 +19,8 @@ const MenuPublicContext = createContext({
   categories: [],
   products: [],
   offers: [],
+  todaySpecials: [],
+  dayDiscountContext: null,
   restaurant: null,
   loading: true,
   error: null,
@@ -32,6 +34,12 @@ export function MenuPublicProvider({ children }) {
   const [categories, setCategories] = useState(cached?.categories || []);
   const [products, setProducts] = useState(cached?.products || []);
   const [offers, setOffers] = useState(cached?.offers || []);
+  const [todaySpecials, setTodaySpecials] = useState(
+    cached?.todaySpecials || [],
+  );
+  const [dayDiscountContext, setDayDiscountContext] = useState(
+    cached?.dayDiscountContext || null,
+  );
   const [restaurant, setRestaurant] = useState(cached?.restaurant || null);
   const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState(null);
@@ -40,6 +48,8 @@ export function MenuPublicProvider({ children }) {
     setCategories(data.categories || []);
     setProducts(data.products || []);
     setOffers(data.offers || []);
+    setTodaySpecials(data.todaySpecials || []);
+    setDayDiscountContext(data.dayDiscountContext || null);
     setRestaurant(data.restaurant || null);
   }, []);
 
@@ -57,6 +67,8 @@ export function MenuPublicProvider({ children }) {
           setCategories([]);
           setProducts([]);
           setOffers([]);
+          setTodaySpecials([]);
+          setDayDiscountContext(null);
         }
       } finally {
         setLoading(false);
@@ -75,12 +87,25 @@ export function MenuPublicProvider({ children }) {
       categories,
       products,
       offers,
+      todaySpecials,
+      dayDiscountContext,
       restaurant,
       loading,
       error,
       refresh: () => load({ force: true }),
     }),
-    [slug, categories, products, offers, restaurant, loading, error, load]
+    [
+      slug,
+      categories,
+      products,
+      offers,
+      todaySpecials,
+      dayDiscountContext,
+      restaurant,
+      loading,
+      error,
+      load,
+    ]
   );
 
   return (

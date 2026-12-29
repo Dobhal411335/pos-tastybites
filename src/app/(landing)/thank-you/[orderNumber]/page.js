@@ -18,25 +18,133 @@ import {
 import Navbar from "@/components/sections/Navbar";
 import Footer from "@/components/sections/Footer";
 import { Button } from "@/components/ui/button";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { publicApiBase, getPublicRestaurantSlug } from "@/lib/public/clientConfig";
 import { useRestaurantPublic } from "@/context/RestaurantPublicContext";
 import {
   getItemLineTotal,
-  getReceiptModifierLines,
-  formatReceiptModifierPriceSuffix,
+  getItemChoiceTotal,
+  groupOrderItemsForDisplay,
+  normalizeChoiceSelections,
+  normalizeCustomDataSelections,
+  normalizeDressingSelections,
+  formatChoiceLabelWithQty,
 } from "@/utils/productChoices";
 import { getOfferDetailLines, isOfferItem } from "@/utils/offerDetails";
 import { todayRestaurantISO } from "@/lib/restaurantTime";
-import { cn } from "@/lib/utils";
 
 function money(n) {
   return `$${Number(n || 0).toFixed(2)}`;
+}
+
+function formatChoiceChipLabel(choice) {
+  const base = formatChoiceLabelWithQty(choice?.name, choice?.qty || 1);
+  const linePrice =
+    Math.round((Number(choice?.price) || 0) * (Number(choice?.qty) || 1) * 100) /
+    100;
+  return linePrice > 0 ? `${base} (+$${linePrice.toFixed(2)})` : base;
+}
+
+function LineSelectionChips({ item }) {
+  const customDataGroups = normalizeCustomDataSelections(
+    item?.customDataSelections,
+  );
+  const choiceGroups = normalizeChoiceSelections(item?.choiceSelections);
+  const addonChoiceGroups = normalizeChoiceSelections(
+    item?.addonChoiceSelections,
+  );
+  const dressingGroups = normalizeDressingSelections(item?.dressingSelections);
+  if (
+    !customDataGroups.length &&
+    !choiceGroups.length &&
+    !addonChoiceGroups.length &&
+    !dressingGroups.length
+  ) {
+    return null;
+  }
+
+  return (
+    <div className="mt-1.5 space-y-1 border-l-2 border-primary/35 pl-2.5">
+      {customDataGroups.map((grp) => (
+        <div key={`c-custom-${grp.name}`} className="space-y-0.5">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--customer-ink)]">
+            {grp.name}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {grp.subChoices.map((choice) => (
+              <span
+                key={`${grp.name}-${choice}`}
+                className="inline-flex items-center rounded-full border border-violet-100 bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-800"
+              >
+                {choice}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {choiceGroups.map((grp) => (
+        <div key={`c-choice-${grp.name}`} className="space-y-0.5">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--customer-ink)]">
+            {grp.name}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {grp.subChoices.map((choice) => (
+              <span
+                key={`${grp.name}-${choice.name}-${choice.subOption || ""}`}
+                className="inline-flex items-center rounded-full border border-orange-100 bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-[var(--customer-ink)]"
+              >
+                {formatChoiceChipLabel(choice)}
+                {choice.subOption ? ` (${choice.subOption})` : ""}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {addonChoiceGroups.map((grp) => (
+        <div key={`c-addon-${grp.name}`} className="space-y-0.5">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--customer-ink)]">
+            {grp.name}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {grp.subChoices.map((choice) => (
+              <span
+                key={`addon-${grp.name}-${choice.name}`}
+                className="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800"
+              >
+                {formatChoiceChipLabel(choice)}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {dressingGroups.map((grp) => (
+        <div key={`c-dressing-${grp.name}`} className="space-y-0.5">
+          {grp.options.map((opt) => {
+            const subs = opt.subOptions || [];
+            return (
+              <div
+                key={`dressing-${grp.name}-${opt.name}`}
+                className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--customer-ink)]"
+              >
+                <span>
+                  {subs.length > 0
+                    ? `${opt.name} (${subs.join(", ")})`
+                    : opt.name}
+                </span>
+                {Number(opt.price) > 0 ? (
+                  <span className="font-bold text-emerald-700">
+                    +${Number(opt.price).toFixed(2)}
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function formatTime12h(timeStr) {
@@ -392,109 +500,219 @@ function ThankYouContent() {
                 <p className="mb-3 text-[11px] font-extrabold uppercase tracking-widest text-primary">
                   Your order
                 </p>
-                <p className="mb-3 text-[11px] font-medium text-[var(--customer-muted)]">
-                  Tap an item to view details
-                </p>
-                <Accordion type="multiple" className="space-y-2">
-                  {order.items.map((item, idx) => {
+                <div className="space-y-3">
+                  {groupOrderItemsForDisplay(order.items, {
+                    includeSeatInKey: false,
+                  }).map((entry) => {
+                    if (entry.type === "group") {
+                      const groupItems = entry.items || [];
+                      const mainItems = entry.mainItems || [];
+                      const extraItems = entry.extraItems || [];
+                      const groupTotal = groupItems.reduce(
+                        (sum, it) => sum + getItemLineTotal(it),
+                        0,
+                      );
+                      const groupChoiceTotal = groupItems.reduce(
+                        (sum, it) => sum + getItemChoiceTotal(it),
+                        0,
+                      );
+                      const totalGroupQty = groupItems.reduce(
+                        (sum, it) => sum + (Number(it.qty) || 0),
+                        0,
+                      );
+
+                      return (
+                        <div
+                          key={entry.key}
+                          className="rounded-xl border border-zinc-200/80 bg-white p-3.5 shadow-sm"
+                        >
+                          <div className="flex items-start justify-between gap-2 border-b border-zinc-100 pb-2">
+                            <h4 className="min-w-0 text-sm font-bold leading-tight text-[var(--customer-ink)]">
+                              {entry.displayCode ? (
+                                <span className="mr-1.5">{entry.displayCode}</span>
+                              ) : null}
+                              {entry.displayName}
+                            </h4>
+                            <div className="shrink-0 text-right">
+                              <span className="text-sm font-black tabular-nums text-primary">
+                                {money(groupTotal)}
+                              </span>
+                              {groupChoiceTotal > 0 ? (
+                                <span className="block text-[10px] font-semibold tabular-nums text-orange-600">
+                                  incl. choices +{money(groupChoiceTotal)}
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          <div className="mt-2 space-y-2">
+                            {mainItems.map((it, mIdx) => {
+                              const lineTotal = getItemLineTotal(it);
+                              const sizeLabel = it.size || "Standard";
+                              const headerLabel = [
+                                !/^standard$/i.test(sizeLabel)
+                                  ? `Size: ${sizeLabel}`
+                                  : "Standard",
+                                it.preparationStyle || null,
+                              ]
+                                .filter(Boolean)
+                                .join(" | ");
+                              const notes = String(it.notes || "").trim();
+
+                              return (
+                                <div
+                                  key={it.cartId || `${entry.key}-main-${mIdx}`}
+                                  className="rounded-lg border border-zinc-100 bg-[var(--customer-surface-low)] px-2.5 py-2"
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p className="min-w-0 text-xs font-semibold leading-snug text-[var(--customer-ink)]">
+                                      {headerLabel}
+                                      {Number(it.qty) > 1 ? ` × ${it.qty}` : ""}
+                                    </p>
+                                    <span className="shrink-0 text-xs font-bold tabular-nums text-[var(--customer-ink)]">
+                                      {money(lineTotal)}
+                                    </span>
+                                  </div>
+                                  <LineSelectionChips item={it} />
+                                  {notes ? (
+                                    <p className="mt-1.5 text-xs font-medium italic text-amber-800">
+                                      Remark: {notes}
+                                    </p>
+                                  ) : null}
+                                </div>
+                              );
+                            })}
+
+                            {extraItems.length > 0 ? (
+                              <div className="rounded-lg border border-dashed border-zinc-200 bg-[var(--customer-surface-low)]/60 px-2.5 py-2">
+                                <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--customer-muted)]">
+                                  Addons
+                                </p>
+                                <div className="space-y-1.5">
+                                  {extraItems.map((ex, exIdx) => (
+                                    <div
+                                      key={ex.cartId || `${entry.key}-ex-${exIdx}`}
+                                      className="space-y-1"
+                                    >
+                                      <div className="flex items-center justify-between gap-2 text-xs">
+                                        <span className="min-w-0 font-semibold text-[var(--customer-ink)]">
+                                          + {ex.name}
+                                          {Number(ex.qty) > 1
+                                            ? ` × ${ex.qty}`
+                                            : ""}
+                                        </span>
+                                        <span className="shrink-0 tabular-nums text-[var(--customer-muted)]">
+                                          +{money(getItemLineTotal(ex))}
+                                        </span>
+                                      </div>
+                                      <LineSelectionChips item={ex} />
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ) : null}
+                          </div>
+
+                          <div className="mt-2 border-t border-zinc-100 pt-1.5 text-[11px] font-medium text-[var(--customer-muted)]">
+                            {totalGroupQty}{" "}
+                            {totalGroupQty === 1 ? "item" : "items"}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const item = entry.item;
                     const offer = isOfferItem(item);
                     const offerLines = offer ? getOfferDetailLines(item) : [];
-                    const modifierLines = offer
-                      ? []
-                      : getReceiptModifierLines(item);
-                    const hasDetails =
-                      offerLines.length > 0 ||
-                      modifierLines.length > 0 ||
-                      Boolean(item.notes) ||
-                      (!offer && item.size && item.size !== "Standard");
-                    const itemKey = `item-${idx}`;
+                    const lineTotal = getItemLineTotal(item);
+                    const choiceTotal = getItemChoiceTotal(item);
+                    const notes = String(item.notes || "").trim();
+                    const sizeLabel = item.size || "Standard";
 
                     return (
-                      <AccordionItem
-                        key={itemKey}
-                        value={itemKey}
-                        className="overflow-hidden rounded-xl border border-zinc-100 bg-[var(--customer-surface-low)]/60 px-0"
+                      <div
+                        key={item.cartId || `single-${entry.idx}`}
+                        className="rounded-xl border border-zinc-200/80 bg-white p-3.5 shadow-sm"
                       >
-                        <AccordionTrigger className="px-3.5 py-3 text-sm hover:no-underline [&[data-state=open]]:bg-zinc-50/80">
-                          <span className="flex min-w-0 flex-1 items-center gap-2 pr-2 text-left">
+                        <div className="flex items-start justify-between gap-2 border-b border-zinc-100 pb-2">
+                          <h4 className="flex min-w-0 items-center gap-2 text-sm font-bold leading-tight text-[var(--customer-ink)]">
                             {offer ? (
                               <span className="shrink-0 rounded border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-700">
                                 Offer
                               </span>
                             ) : null}
                             <span className="min-w-0 truncate">
-                              <span className="font-extrabold tabular-nums">
-                                {item.qty}×
-                              </span>{" "}
-                              <span className="font-bold">{item.name}</span>
+                              {item.productCode ? (
+                                <span className="mr-1.5">{item.productCode}</span>
+                              ) : null}
+                              {item.name}
                             </span>
-                            <span className="ml-auto shrink-0 font-black tabular-nums text-[var(--customer-ink)]">
-                              {money(getItemLineTotal(item))}
+                          </h4>
+                          <div className="shrink-0 text-right">
+                            <span className="text-sm font-black tabular-nums text-primary">
+                              {money(lineTotal)}
                             </span>
-                          </span>
-                        </AccordionTrigger>
-                        <AccordionContent className="border-t border-zinc-100/80 px-3.5 pb-3 pt-2 text-xs text-[var(--customer-muted)]">
-                          {!hasDetails ? (
-                            <p className="italic">No extra details for this item.</p>
-                          ) : null}
-                          {!offer && item.size && item.size !== "Standard" ? (
-                            <p className={cn(hasDetails && "mb-2")}>
-                              <span className="font-bold text-[var(--customer-ink)]">
-                                Size:
-                              </span>{" "}
-                              {item.size}
-                            </p>
-                          ) : null}
-                          {offerLines.length > 0 ? (
-                            <div className="space-y-2">
-                              {offerLines.map((line) => (
-                                <div key={`${itemKey}-${line.label}`}>
-                                  <p className="font-bold text-[var(--customer-ink)]">
-                                    {line.label}
-                                  </p>
-                                  <ul className="mt-0.5 list-disc space-y-0.5 pl-5">
-                                    {(line.values || [line.value]).map(
-                                      (value) => (
-                                        <li
-                                          key={`${itemKey}-${line.label}-${value}`}
-                                        >
-                                          {value}
-                                        </li>
-                                      ),
-                                    )}
-                                  </ul>
-                                </div>
-                              ))}
+                            {choiceTotal > 0 ? (
+                              <span className="block text-[10px] font-semibold tabular-nums text-orange-600">
+                                incl. choices +{money(choiceTotal)}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <div className="mt-2 space-y-1.5 text-xs">
+                          {offer ? (
+                            offerLines.length > 0 ? (
+                              <div className="space-y-2">
+                                {offerLines.map((line) => (
+                                  <div key={`${entry.key}-${line.label}`}>
+                                    <p className="font-bold text-[var(--customer-ink)]">
+                                      {line.label}
+                                    </p>
+                                    <ul className="mt-0.5 list-disc space-y-0.5 pl-5 text-[var(--customer-muted)]">
+                                      {(line.values || [line.value]).map(
+                                        (value) => (
+                                          <li
+                                            key={`${entry.key}-${line.label}-${value}`}
+                                          >
+                                            {value}
+                                          </li>
+                                        ),
+                                      )}
+                                    </ul>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null
+                          ) : (
+                            <div className="rounded-lg border border-zinc-100 bg-[var(--customer-surface-low)] px-2.5 py-2">
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="min-w-0 text-xs font-semibold leading-snug text-[var(--customer-ink)]">
+                                  {/^extra$/i.test(sizeLabel)
+                                    ? "Extra"
+                                    : !/^standard$/i.test(sizeLabel)
+                                      ? `Size: ${sizeLabel}`
+                                      : "Standard"}
+                                  {item.preparationStyle
+                                    ? ` | ${item.preparationStyle}`
+                                    : ""}
+                                  {Number(item.qty) > 1 ? ` × ${item.qty}` : ""}
+                                </p>
+                              </div>
+                              <LineSelectionChips item={item} />
                             </div>
-                          ) : null}
-                          {modifierLines.length > 0 ? (
-                            <ul className="mt-1 space-y-0.5 pl-5">
-                              {modifierLines.map((line, lineIdx) => {
-                                const priceSuffix =
-                                  formatReceiptModifierPriceSuffix(line);
-                                return (
-                                  <li key={`${line.kind}-${lineIdx}`}>
-                                    {line.text}
-                                    {priceSuffix ? (
-                                      <span className="font-bold text-[var(--customer-ink)]">
-                                        {priceSuffix}
-                                      </span>
-                                    ) : null}
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          ) : null}
-                          {item.notes ? (
-                            <p className="mt-2 font-medium italic text-amber-800">
-                              Remark: {item.notes}
+                          )}
+
+                          {notes ? (
+                            <p className="text-xs font-medium italic text-amber-800">
+                              Remark: {notes}
                             </p>
                           ) : null}
-                        </AccordionContent>
-                      </AccordionItem>
+                        </div>
+                      </div>
                     );
                   })}
-                </Accordion>
+                </div>
                 {order.specialNote ? (
                   <p className="mt-4 border-t border-zinc-100 pt-3 text-sm text-[var(--customer-muted)]">
                     <span className="font-bold text-[var(--customer-ink)]">
