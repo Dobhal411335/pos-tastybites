@@ -23,7 +23,11 @@ import {
   CreditCard,
 } from "lucide-react";
 import { toast } from "sonner";
-import { canManageColorPalette, canAccessGiftCards } from "@/utils/floorRoles";
+import {
+  canManageColorPalette,
+  canAccessGiftCards,
+  canManageOnlineOrdering,
+} from "@/utils/floorRoles";
 import {
   Sheet,
   SheetContent,
@@ -145,6 +149,12 @@ const NAV_SECTIONS = [
         href: "/sales/color-palette",
         icon: Palette,
         requiresPaletteAccess: true,
+      },
+      {
+        label: "Online Ordering",
+        href: "/sales/online-ordering",
+        icon: ShoppingBag,
+        requiresOnlineOrderingAccess: true,
       },
     ],
   },
@@ -448,6 +458,12 @@ export default function EmployeeSidebar({
                           return false;
                         }
                         if (item.requiresGiftCardAccess && !canAccessGiftCards(employeeRole)) {
+                          return false;
+                        }
+                        if (
+                          item.requiresOnlineOrderingAccess &&
+                          !canManageOnlineOrdering(employeeRole)
+                        ) {
                           return false;
                         }
                         return true;

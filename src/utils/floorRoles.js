@@ -81,6 +81,15 @@ export function canAccessGiftCards(role) {
 }
 
 /**
+ * Only Manager / Master Terminal / Manager Terminal (and admin) may enable or
+ * disable customer online ordering from Admin or Sales.
+ */
+export function canManageOnlineOrdering(role) {
+  if (!role) return false;
+  return COLOR_PALETTE_MANAGER_ROLES.has(String(role).trim().toUpperCase());
+}
+
+/**
  * Only Manager / Master Terminal (and admin) may Pay Now from Create Order.
  * Staff must use Today's Orders / main counter.
  */
