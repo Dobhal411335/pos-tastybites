@@ -151,7 +151,7 @@ const NAV_SECTIONS = [
         requiresPaletteAccess: true,
       },
       {
-        label: "Online Ordering",
+        label: "Pause Online Ordering",
         href: "/sales/online-ordering",
         icon: ShoppingBag,
         requiresOnlineOrderingAccess: true,
