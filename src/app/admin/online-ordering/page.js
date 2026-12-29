@@ -218,7 +218,7 @@ export default function AdminOnlineOrderingPage() {
                 checkout, and order routes.
               </p>
               <Button asChild variant="outline" className="w-full gap-2">
-                <Link href="/online-ordering-unavailable" target="_blank" rel="noopener noreferrer">
+                <Link href="https://online.tastybitesrestaurant.com/online-ordering-unavailable" target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-4 w-4" />
                   Preview Paused Screen
                 </Link>
