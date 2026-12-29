@@ -27,6 +27,9 @@ import { employeeFetch } from "@/lib/employeeFetch";
 export default function GiftCardDetailsTab() {
   const [fetching, setFetching] = useState(true);
   const [giftcards, setGiftcards] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [receiptOrder, setReceiptOrder] = useState(null);
@@ -36,16 +39,25 @@ export default function GiftCardDetailsTab() {
   const [orderNumberById, setOrderNumberById] = useState({});
   const [resolvingOrderIds, setResolvingOrderIds] = useState(false);
 
-  const fetchGiftcards = async (search = "") => {
+  const fetchGiftcards = async (search = "", page = 1) => {
     try {
       setFetching(true);
-      const params = new URLSearchParams({ view: "flat", limit: "100" });
+      const params = new URLSearchParams({
+        view: "flat",
+        page: String(page),
+        limit: "10",
+      });
       const q = String(search || "").trim();
       if (q) params.set("search", q);
       const res = await employeeFetch(`/api/menu/giftcards?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        if (data.success) setGiftcards(data.data.giftcards || []);
+        if (data.success) {
+          setGiftcards(data.data.giftcards || []);
+          setCurrentPage(data.data.pagination?.page || page);
+          setTotalPages(data.data.pagination?.totalPages || 1);
+          setTotalCount(data.data.pagination?.total || 0);
+        }
       }
     } catch {
       toast.error("Failed to fetch gift card details");
@@ -57,10 +69,10 @@ export default function GiftCardDetailsTab() {
   useEffect(() => {
     const delay = searchTerm.trim() ? 300 : 0;
     const handle = setTimeout(() => {
-      fetchGiftcards(searchTerm);
+      fetchGiftcards(searchTerm, currentPage);
     }, delay);
     return () => clearTimeout(handle);
-  }, [searchTerm]);
+  }, [searchTerm, currentPage]);
 
   const filteredGiftcards = useMemo(() => {
     const search = searchTerm.trim().toLowerCase();
@@ -160,7 +172,10 @@ export default function GiftCardDetailsTab() {
           <Input
             placeholder="Search by code, name, email, or phone..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
             className="w-full border-border bg-surface-muted pl-9"
           />
         </div>
@@ -194,7 +209,7 @@ export default function GiftCardDetailsTab() {
               ) : (
                 filteredGiftcards.map((gc, index) => (
                   <TableRow key={gc._id} className="hover:bg-surface-muted/60">
-                    <TableCell className="font-medium">{index + 1}</TableCell>
+                    <TableCell className="font-medium">{(currentPage - 1) * 10 + index + 1}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <CreditCard className="h-4 w-4 text-muted-foreground" />
@@ -212,7 +227,7 @@ export default function GiftCardDetailsTab() {
                     <TableCell>
                       <span
                         className={`font-semibold ${
-                          (gc.balance ?? gc.value) > 0 ? "text-success" : "text-muted-foreground"
+                          (gc.balance ?? gc.value) > 0 ? "text-foreground" : "text-foreground"
                         }`}
                       >
                         ${Number(gc.balance ?? gc.value ?? 0).toFixed(2)}
@@ -411,6 +426,35 @@ export default function GiftCardDetailsTab() {
             </TableBody>
           </Table>
         </div>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between rounded-md border border-border bg-surface-muted px-6 py-3.5">
+            <p className="text-xs font-medium text-muted-foreground">
+              Showing Page {currentPage} of {totalPages}
+              {totalCount > 0 ? ` (${totalCount} total)` : ""}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1 || fetching}
+              >
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages || fetching}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       <PrintPreviewModal

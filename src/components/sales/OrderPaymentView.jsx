@@ -2578,7 +2578,7 @@ export default function OrderPaymentView({
         selectedSplit.seatNumbers.length > 1));
   return (
     <>
-      <div className="flex h-full min-h-0 w-full flex-col bg-surface-muted">
+      <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-surface-muted">
         {/* Header */}
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
@@ -2623,9 +2623,9 @@ export default function OrderPaymentView({
         </header>
 
         {/* Body: 3 columns */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] custom-scrollbar sm:pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:flex-row lg:overflow-hidden lg:pb-0">
           {/* LEFT — History / Split groups */}
-          <aside className="flex max-h-[34vh] w-full shrink-0 flex-col border-b border-border bg-surface lg:max-h-none lg:w-[300px] lg:border-b-0 lg:border-r xl:w-[320px]">
+          <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface lg:min-h-0 lg:w-[280px] lg:overflow-hidden lg:border-b-0 lg:border-r xl:w-[320px]">
             <div className="shrink-0 border-b border-border px-4 py-3">
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-foreground">
                 {billMode === "by_seat"
@@ -2646,7 +2646,7 @@ export default function OrderPaymentView({
                       : "Live tender breakdown"}
               </p>
             </div>
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3 custom-scrollbar">
+            <div className="space-y-2 p-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-[calc(6.25rem+env(safe-area-inset-bottom))] custom-scrollbar">
               {billMode === "by_seat" ? (
                 <>
                   {bySeatGroups.length === 0 ? (
@@ -3023,7 +3023,7 @@ export default function OrderPaymentView({
           </aside>
 
           {/* MIDDLE — Payment options */}
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto custom-scrollbar bg-surface-muted">
+          <main className="min-w-0 shrink-0 bg-surface-muted lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-[calc(6.25rem+env(safe-area-inset-bottom))] custom-scrollbar">
             <div className="mx-auto max-w-2xl space-y-5 p-4 sm:p-6">
               {!isSeatPayMode ? (
                 <div>
@@ -3953,7 +3953,7 @@ export default function OrderPaymentView({
           </main>
 
           {/* RIGHT — Live CustomerReceipt */}
-          <aside className="flex max-h-[40vh] w-full shrink-0 flex-col border-t border-border bg-surface-muted lg:max-h-none lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[380px]">
+          <aside className="flex w-full shrink-0 flex-col border-t border-border bg-surface-muted lg:min-h-0 lg:w-[320px] lg:overflow-hidden lg:border-l lg:border-t-0 xl:w-[380px]">
             <div className="shrink-0 border-b border-border bg-surface px-4 py-3">
               <p className="text-[11px] font-extrabold uppercase tracking-widest text-muted-foreground">
                 Live bill
@@ -3976,7 +3976,7 @@ export default function OrderPaymentView({
                         : "Customer receipt preview"}
               </p>
             </div>
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 custom-scrollbar">
+            <div className="space-y-3 p-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-[calc(6.25rem+env(safe-area-inset-bottom))] custom-scrollbar">
               <div className="space-y-2 rounded-xl border border-border bg-surface p-3">
                 <label className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-muted-foreground">
                   <User className="h-3.5 w-3.5" />
@@ -4144,19 +4144,23 @@ export default function OrderPaymentView({
           </aside>
         </div>
 
-        {/* Footer */}
-        <footer className="flex shrink-0 gap-3 border-t border-border bg-surface p-4 sm:px-5">
+        {/* Footer — pinned above scrollable sections on all viewports (incl. iPad Safari) */}
+        <footer className="fixed inset-x-0 bottom-0 z-40 flex shrink-0 gap-3 border-t border-border bg-surface px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.06)] sm:px-5 sm:py-3.5">
           <Button
             variant="outline"
             onClick={onCancel}
-            className="h-16 flex-1 rounded-xl border-border bg-destructive text-base font-bold text-white shadow-none hover:bg-destructive-hover"
+            className="h-12 flex-1 rounded-xl border-border bg-destructive text-sm font-bold text-white shadow-none hover:bg-destructive-hover sm:h-14 sm:text-base lg:h-16"
           >
             Cancel
           </Button>
           <Button
             onClick={handlePayment}
             disabled={completeDisabled}
-            className="h-16 flex-[1.4] rounded-xl bg-primary px-6 text-base font-bold text-white shadow-none hover:bg-primary-hover"
+            className={`h-12 flex-[1.4] rounded-xl px-4 text-sm font-bold shadow-none transition-colors sm:h-14 sm:px-6 sm:text-base lg:h-16 ${
+              completeDisabled
+                ? "cursor-not-allowed border border-border bg-muted text-muted-foreground opacity-70"
+                : "payment-tab-active bg-primary text-white hover:bg-primary-hover"
+            }`}
           >
             {isSubmitting ? (
               <Loader2 className="h-5 w-5 animate-spin" />

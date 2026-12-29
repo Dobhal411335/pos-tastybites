@@ -465,6 +465,7 @@ export const GET = withAuth(async (request) => {
           validUntil: { $first: "$validUntil" },
           status: { $first: "$status" },
           count: { $sum: 1 },
+          issueDate: { $first: "$issueDate" },
           createdAt: { $first: "$createdAt" }
         }
       },

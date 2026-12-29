@@ -25,18 +25,20 @@ export default function SalesAppShell({ children }) {
     pathname === "/sales/today" ||
     pathname === "/today" ||
     pathname?.endsWith("/today");
+  const isPaymentPage =
+    pathname?.startsWith("/sales/payment/") ||
+    pathname?.startsWith("/payment/");
   const usesInPageNavButton =
     isFloorPage ||
     isTodayOrdersPage ||
+    isPaymentPage ||
     pathname?.startsWith("/sales/orders/") ||
     pathname?.startsWith("/orders/") ||
-    pathname?.startsWith("/sales/payment/") ||
-    pathname?.startsWith("/payment/") ||
     pathname === "/sales/print-jobs" ||
     pathname?.startsWith("/sales/print-jobs/") ||
     pathname === "/sales/upcoming-offers" ||
     pathname === "/sales/reservations";
-  const lockViewport = isFloorPage || isTodayOrdersPage;
+  const lockViewport = isFloorPage || isTodayOrdersPage || isPaymentPage;
   const [employeeUser, setEmployeeUser] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [loading, setLoading] = useState(!isLoginPage);

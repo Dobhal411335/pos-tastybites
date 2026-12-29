@@ -368,7 +368,7 @@ export default function GiftcardsConfigPage() {
                       <TableCell className="px-6">
                         <div className="flex flex-col">
                           <span className="font-mono font-bold text-[15px] text-foreground tracking-wide flex items-center gap-2">
-                            <Gift className="w-4 h-4 text-[#F97316]" /> {g.name || "Gift Card Batch"}
+                            <Gift className="w-4 h-4 text-[#F97316]" /> {g.name || "No Name"}
                           </span>
                           <span className="text-[13px] text-muted-foreground">{g.count} Card{g.count > 1 ? "s" : ""} generated on {new Date(g.createdAt).toLocaleDateString()}</span>
                         </div>

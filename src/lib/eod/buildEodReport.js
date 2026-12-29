@@ -171,15 +171,7 @@ export async function buildEodReport({
       Giftcard.find({
         restaurant: rid,
         isIssued: true,
-        $or: [
-          { issueDate: { $gte: start, $lt: end } },
-          {
-            $and: [
-              { $or: [{ issueDate: null }, { issueDate: { $exists: false } }] },
-              { createdAt: { $gte: start, $lt: end } },
-            ],
-          },
-        ],
+        issueDate: { $gte: start, $lt: end },
       })
         .select("value balance paymentMethod cardType status")
         .lean(),

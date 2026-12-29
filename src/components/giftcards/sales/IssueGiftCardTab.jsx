@@ -157,6 +157,9 @@ export default function IssueGiftCardTab() {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [giftcards, setGiftcards] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [codeLookup, setCodeLookup] = useState({ status: "idle", message: "", card: null });
@@ -183,28 +186,38 @@ export default function IssueGiftCardTab() {
   const [printingCard, setPrintingCard] = useState(null);
   const lookupTimerRef = useRef(null);
 
-  const fetchGiftcards = useCallback(async () => {
+  const fetchGiftcards = useCallback(async (page = currentPage) => {
     try {
       setFetching(true);
-      const res = await employeeFetch("/api/menu/giftcards?view=flat&limit=50");
+      const res = await employeeFetch(`/api/menu/giftcards?view=flat&page=${page}&limit=10`);
       if (res.ok) {
         const data = await res.json();
-        if (data.success) setGiftcards(data.data.giftcards || []);
+        if (data.success) {
+          setGiftcards(data.data.giftcards || []);
+          setCurrentPage(data.data.pagination?.page || page);
+          setTotalPages(data.data.pagination?.totalPages || 1);
+          setTotalCount(data.data.pagination?.total || 0);
+        }
       }
     } catch {
       toast.error("Failed to fetch issued gift cards");
     } finally {
       setFetching(false);
     }
-  }, []);
+  }, [currentPage]);
 
   useEffect(() => {
     let active = true;
-    employeeFetch("/api/menu/giftcards?view=flat&limit=50")
+    employeeFetch(`/api/menu/giftcards?view=flat&page=${currentPage}&limit=10`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active) return;
-        if (data?.success) setGiftcards(data.data.giftcards || []);
+        if (data?.success) {
+          setGiftcards(data.data.giftcards || []);
+          setCurrentPage(data.data.pagination?.page || currentPage);
+          setTotalPages(data.data.pagination?.totalPages || 1);
+          setTotalCount(data.data.pagination?.total || 0);
+        }
       })
       .catch(() => {
         if (active) toast.error("Failed to fetch issued gift cards");
@@ -215,7 +228,7 @@ export default function IssueGiftCardTab() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [currentPage]);
 
   const lookupGiftCard = useCallback(async (rawCode) => {
     const code = rawCode.trim().toUpperCase();
@@ -415,7 +428,8 @@ export default function IssueGiftCardTab() {
         setCardSearchQuery("");
         setCardSearchResults([]);
         setCardSearchOpen(false);
-        fetchGiftcards();
+        setCurrentPage(1);
+        fetchGiftcards(1);
       } else {
         setErrorMsg(data.message || "Failed to issue gift card");
       }
@@ -838,6 +852,9 @@ export default function IssueGiftCardTab() {
           <table className="min-w-full divide-y divide-border">
             <thead className="bg-surface-muted">
               <tr>
+                <th className="w-16 px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  S.No
+                </th>
                 <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Code
                 </th>
@@ -864,23 +881,26 @@ export default function IssueGiftCardTab() {
             <tbody className="divide-y divide-border bg-surface">
               {fetching ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-8 text-center text-muted-foreground">
+                  <td colSpan="8" className="px-6 py-8 text-center text-muted-foreground">
                     <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin text-primary" />
                     Loading records...
                   </td>
                 </tr>
               ) : giftcards.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-8 text-center text-sm text-muted-foreground">
+                  <td colSpan="8" className="px-6 py-8 text-center text-sm text-muted-foreground">
                     No gift cards have been issued yet.
                   </td>
                 </tr>
               ) : (
-                giftcards.map((gc) => {
+                giftcards.map((gc, index) => {
                   const isActive = (gc.status || "Active") === "Active";
                   const isToggling = togglingStatusId === gc._id;
                   return (
                     <tr key={gc._id} className="hover:bg-surface-muted/60">
+                      <td className="whitespace-nowrap px-6 py-3.5 text-sm font-medium text-muted-foreground">
+                        {(currentPage - 1) * 10 + index + 1}
+                      </td>
                       <td className="whitespace-nowrap px-6 py-3.5 font-mono text-sm font-semibold text-foreground">
                         {gc.code}
                       </td>
@@ -964,6 +984,35 @@ export default function IssueGiftCardTab() {
             </tbody>
           </table>
         </div>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-border bg-surface-muted px-6 py-3.5">
+            <p className="text-xs font-medium text-muted-foreground">
+              Showing Page {currentPage} of {totalPages}
+              {totalCount > 0 ? ` (${totalCount} total)` : ""}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1 || fetching}
+              >
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages || fetching}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       <Dialog

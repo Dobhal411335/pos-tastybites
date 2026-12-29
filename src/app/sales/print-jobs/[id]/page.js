@@ -1217,7 +1217,7 @@ export default function PrintJobDetailPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-foreground">
-              <Printer className="w-5 h-5 text-primary" />
+              <Printer className="w-5 h-5 text-foreground" />
               Print this ticket again?
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -1259,7 +1259,7 @@ export default function PrintJobDetailPage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={reprinting}>Cancel</AlertDialogCancel>
             <Button
-              className="bg-primary hover:bg-primary-hover text-white"
+              className="bg-primary hover:bg-primary-hover text-foreground"
               disabled={reprinting}
               onClick={handleConfirmPrintAgain}
             >

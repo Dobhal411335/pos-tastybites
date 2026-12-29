@@ -234,7 +234,7 @@ export default function CreateGiftCardTab() {
             <CardContent className="space-y-5 p-6">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-foreground">
-                  Gift Card Name <span className="text-red-500">*</span>
+                  Gift Card Name (Optional Gift Card Number) <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <Gift className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -347,6 +347,9 @@ export default function CreateGiftCardTab() {
             <Table>
               <TableHeader className="bg-surface-muted">
                 <TableRow>
+                  <TableHead className="w-16 px-6 py-3.5 text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    S.No
+                  </TableHead>
                   <TableHead className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Batch Name &amp; Details
                   </TableHead>
@@ -370,29 +373,34 @@ export default function CreateGiftCardTab() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-28 text-center text-muted-foreground">
+                    <TableCell colSpan={7} className="h-28 text-center text-muted-foreground">
                       <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin text-primary" />
                       Loading gift card batches...
                     </TableCell>
                   </TableRow>
                 ) : giftcards.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={7} className="h-24 text-center text-sm text-muted-foreground">
                       No gift card batches found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  giftcards.map((g) => (
+                  giftcards.map((g, index) => (
                     <TableRow key={g._id} className="hover:bg-surface-muted/60">
+                      <TableCell className="px-6 py-3.5 text-center text-sm font-medium text-muted-foreground">
+                        {(currentPage - 1) * 10 + index + 1}
+                      </TableCell>
                       <TableCell className="px-6 py-3.5">
                         <div className="flex flex-col">
                           <span className="flex items-center gap-2 font-mono text-sm font-bold text-foreground">
                             <Gift className="h-4 w-4 text-foreground" />
-                            {g.name || "Gift Card Batch"}
+                            {g.name || "No Name"}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            {g.count} Card{g.count > 1 ? "s" : ""} generated on{" "}
-                            {new Date(g.createdAt).toLocaleDateString()}
+                            {g.count} Card{g.count > 1 ? "s" : ""}{" "}
+                            {g.issueDate
+                              ? `issued on ${new Date(g.issueDate).toLocaleDateString()}`
+                              : `generated on ${new Date(g.createdAt).toLocaleDateString()}`}
                           </span>
                         </div>
                       </TableCell>
