@@ -84,6 +84,15 @@ export async function POST(request, { params }) {
       return sendError(new Error("Restaurant not found"), "Restaurant not found", 404);
     }
 
+    if (profile.onlineOrderingEnabled === false) {
+      return sendError(
+        new Error("Online ordering disabled"),
+        profile.onlineOrderingMessage ||
+          "Online ordering is temporarily unavailable. Please call the restaurant directly.",
+        403
+      );
+    }
+
     const body = await request.json();
     const {
       items,

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ShieldAlert, ArrowLeft, Gift, CreditCard, ClipboardList, PlusCircle } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { canManageGiftCards } from "@/utils/floorRoles";
+import { canAccessGiftCards, canManageGiftCards } from "@/utils/floorRoles";
 import { Button } from "@/components/ui/button";
 import CreateGiftCardTab from "@/components/giftcards/sales/CreateGiftCardTab";
 import IssueGiftCardTab from "@/components/giftcards/sales/IssueGiftCardTab";
@@ -19,7 +19,9 @@ const TABS = [
 export default function SalesGiftCardsPage() {
   const { user } = useAuth();
   const role = user?.role || "";
-  const allowed = canManageGiftCards(role);
+  const allowed = canAccessGiftCards(role);
+  const canCreateGiftCards = canManageGiftCards(role);
+  const visibleTabs = canCreateGiftCards ? TABS : TABS.filter((t) => t.id !== "create");
   const [activeTab, setActiveTab] = useState("issue");
 
   if (!allowed) {
@@ -31,8 +33,7 @@ export default function SalesGiftCardsPage() {
           </div>
           <h1 className="text-xl font-bold text-foreground">Access Restricted</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Only Managers and Master Terminal accounts can create, issue, or manage
-            gift cards.
+            Only Managers, Master Terminal, and Staff accounts can access gift cards.
           </p>
           <Button
             asChild
@@ -64,7 +65,7 @@ export default function SalesGiftCardsPage() {
         </div>
 
         <div className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface p-1.5 shadow-sm">
-          {TABS.map((tab) => {
+          {visibleTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
@@ -86,7 +87,7 @@ export default function SalesGiftCardsPage() {
         </div>
 
         <div>
-          {activeTab === "create" && <CreateGiftCardTab />}
+          {canCreateGiftCards && activeTab === "create" && <CreateGiftCardTab />}
           {activeTab === "issue" && <IssueGiftCardTab />}
           {activeTab === "details" && <GiftCardDetailsTab />}
         </div>

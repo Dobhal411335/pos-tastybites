@@ -23,7 +23,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import { toast } from "sonner";
-import { canManageColorPalette, canManageGiftCards } from "@/utils/floorRoles";
+import { canManageColorPalette, canAccessGiftCards } from "@/utils/floorRoles";
 import {
   Sheet,
   SheetContent,
@@ -447,7 +447,7 @@ export default function EmployeeSidebar({
                         if (item.requiresPaletteAccess && !canManageColorPalette(employeeRole)) {
                           return false;
                         }
-                        if (item.requiresGiftCardAccess && !canManageGiftCards(employeeRole)) {
+                        if (item.requiresGiftCardAccess && !canAccessGiftCards(employeeRole)) {
                           return false;
                         }
                         return true;

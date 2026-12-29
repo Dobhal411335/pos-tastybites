@@ -173,6 +173,7 @@ export default function IssueGiftCardTab() {
   const [togglingStatusId, setTogglingStatusId] = useState(null);
   const [editingCard, setEditingCard] = useState(null);
   const [editFormData, setEditFormData] = useState({
+    value: "",
     recipientName: "",
     countryCode: "+1",
     phoneNumber: "",
@@ -293,6 +294,12 @@ export default function IssueGiftCardTab() {
 
   const searchUnissuedCards = useCallback(async (rawQuery) => {
     const q = String(rawQuery || "").trim();
+    if (!q) {
+      setCardSearchResults([]);
+      setCardSearchOpen(false);
+      setCardSearchLoading(false);
+      return;
+    }
     setCardSearchLoading(true);
     try {
       const res = await employeeFetch(
@@ -314,8 +321,14 @@ export default function IssueGiftCardTab() {
   const handleCardSearchChange = (e) => {
     const val = e.target.value;
     setCardSearchQuery(val);
-    setCardSearchOpen(true);
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    if (!val.trim()) {
+      setCardSearchResults([]);
+      setCardSearchOpen(false);
+      setCardSearchLoading(false);
+      return;
+    }
+    setCardSearchOpen(true);
     searchTimerRef.current = setTimeout(() => searchUnissuedCards(val), 250);
   };
 
@@ -490,6 +503,7 @@ export default function IssueGiftCardTab() {
     setEditingCard(gc);
     setEditError("");
     setEditFormData({
+      value: String(gc.value ?? 0),
       recipientName: gc.recipientName || "",
       countryCode,
       phoneNumber,
@@ -514,6 +528,11 @@ export default function IssueGiftCardTab() {
       setEditError("Recipient name is required.");
       return;
     }
+    const parsedValue = Number(editFormData.value);
+    if (editFormData.value === "" || Number.isNaN(parsedValue) || parsedValue < 0) {
+      setEditError("Amount must be 0 or greater.");
+      return;
+    }
     if (editFormData.paymentMethod === "Card" && !editFormData.cardType) {
       setEditError("Please select a card type (Mastercard, Visa, or Debit).");
       return;
@@ -524,6 +543,7 @@ export default function IssueGiftCardTab() {
     try {
       const payload = {
         id: editingCard._id,
+        value: Math.round(parsedValue * 100) / 100,
         recipientName: trimmedName,
         recipientPhone: editFormData.phoneNumber?.trim()
           ? `${editFormData.countryCode} ${editFormData.phoneNumber.trim()}`
@@ -574,13 +594,13 @@ export default function IssueGiftCardTab() {
   return (
     <div className="space-y-6">
       {successMsg && (
-        <div className="flex items-center gap-3 rounded-lg border border-success/30 bg-success-soft p-4 text-success">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
+        <div className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
           <p className="text-sm font-medium">{successMsg}</p>
         </div>
       )}
       {errorMsg && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive-soft p-4 text-destructive">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
           <p className="text-sm font-medium">{errorMsg}</p>
         </div>
       )}
@@ -605,10 +625,6 @@ export default function IssueGiftCardTab() {
                       type="text"
                       value={cardSearchQuery}
                       onChange={handleCardSearchChange}
-                      onFocus={() => {
-                        setCardSearchOpen(true);
-                        searchUnissuedCards(cardSearchQuery);
-                      }}
                       placeholder="Type Gift Card Name / Number"
                       autoComplete="off"
                       className="w-full border-border bg-surface pl-10 pr-8"
@@ -730,12 +746,9 @@ export default function IssueGiftCardTab() {
                     min="1"
                     step="0.01"
                     value={formData.value}
-                    readOnly={codeLookup.status === "valid"}
                     onChange={handleChange}
                     placeholder="0.00"
-                    className={`border-border pl-8 ${
-                      codeLookup.status === "valid" ? "bg-surface-muted" : "bg-surface"
-                    }`}
+                    className="border-border bg-surface pl-8"
                   />
                 </div>
               </div>
@@ -1081,11 +1094,18 @@ export default function IssueGiftCardTab() {
                 <Input readOnly value={editingCard?.code || ""} className="bg-surface-muted" />
               </div>
               <div>
-                <Label className="mb-1.5 block">Amount</Label>
+                <Label className="mb-1.5 block">Amount ($)</Label>
                 <Input
-                  readOnly
-                  value={editingCard ? `$${Number(editingCard.value || 0).toFixed(2)}` : ""}
-                  className="bg-surface-muted"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  value={editFormData.value}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({ ...prev, value: e.target.value }))
+                  }
+                  placeholder="0.00"
+                  className="border-border bg-surface"
                 />
               </div>
             </div>

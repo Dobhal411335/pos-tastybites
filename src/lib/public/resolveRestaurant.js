@@ -150,6 +150,8 @@ export async function getPublicRestaurantProfile(slug) {
     },
     restaurantHours,
     todayHours,
+    onlineOrderingEnabled: restaurant.onlineOrderingEnabled !== false,
+    onlineOrderingMessage: String(restaurant.onlineOrderingMessage || "").trim(),
   };
 }
 

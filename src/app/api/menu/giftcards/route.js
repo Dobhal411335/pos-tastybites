@@ -13,6 +13,11 @@ import {
   rateLimitResponse,
 } from "@/lib/rateLimit";
 
+function isAdminOrManagerOrStaff(role) {
+  const upper = String(role || "").trim().toUpperCase();
+  return isAdminOrManager(role) || upper === "STAFF";
+}
+
 function isAdminOrManager(role) {
   const upper = String(role || "").trim().toUpperCase();
   return (
@@ -222,10 +227,10 @@ export const GET = withAuth(async (request) => {
 
     // Search unissued active gift cards by code, card name, or recipient name (for issue forms)
     if (purpose === "search-issue") {
-      if (!isAdminOrManager(request.role)) {
+      if (!isAdminOrManagerOrStaff(request.role)) {
         return sendError(
           new Error("Forbidden"),
-          "Only managers/admins can search unissued gift cards",
+          "Only managers/admins/staff can search unissued gift cards",
           403,
         );
       }
@@ -241,20 +246,24 @@ export const GET = withAuth(async (request) => {
       }
 
       const q = String(searchParams.get("q") || searchParams.get("search") || "").trim();
+      if (!q) {
+        return sendSuccess(
+          { giftcards: [] },
+          "Enter a gift card code or name to search",
+        );
+      }
+
+      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const query = {
         restaurant: request.restaurant,
         isIssued: { $ne: true },
         status: "Active",
-      };
-
-      if (q) {
-        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        query.$or = [
+        $or: [
           { code: { $regex: escaped, $options: "i" } },
           { name: { $regex: escaped, $options: "i" } },
           { recipientName: { $regex: escaped, $options: "i" } },
-        ];
-      }
+        ],
+      };
 
       const cards = await Giftcard.find(query)
         .select(
@@ -394,9 +403,9 @@ export const GET = withAuth(async (request) => {
       );
     }
 
-    // Listing all cards/batches is admin/manager only
-    if (!isAdminOrManager(request.role)) {
-      return sendError(new Error("Forbidden"), "Only managers/admins can list gift cards", 403);
+    // Listing all cards/batches is admin/manager/staff only (flat view allowed for staff)
+    if (!isAdminOrManagerOrStaff(request.role)) {
+      return sendError(new Error("Forbidden"), "Only managers/admins/staff can list gift cards", 403);
     }
 
     if (view === "flat") {
@@ -540,8 +549,13 @@ export const POST = withAuth(async (request) => {
     const data = await request.json();
     const { name, discountType, value, validFrom, validUntil, count = 1, recipientName, recipientPhone, recipientEmail, issueDate, code, paymentMethod, cardType } = data;
 
-    if (!discountType || !value) {
+    if (!discountType || value === undefined || value === null || value === "") {
       return sendError(new Error("Missing fields"), "Discount type and value are required", 400);
+    }
+
+    const numericValue = Math.round(Number(value) * 100) / 100;
+    if (Number.isNaN(numericValue) || numericValue < 0) {
+      return sendError(new Error("Invalid Value"), "Gift card value must be 0 or greater", 400);
     }
 
     let normalizedPayment = { paymentMethod: null, cardType: null };
@@ -574,8 +588,8 @@ export const POST = withAuth(async (request) => {
         paymentMethod: normalizedPayment.paymentMethod,
         cardType: normalizedPayment.cardType,
         discountType,
-        value,
-        balance: value,
+        value: numericValue,
+        balance: numericValue,
         validFrom,
         validUntil,
         status: "Active",
@@ -624,6 +638,18 @@ export const PATCH = withAuth(async (request) => {
           return sendError(new Error("Validation Error"), "Recipient name is required", 400);
         }
         giftcard.recipientName = trimmedName;
+      }
+
+      if (data.value !== undefined) {
+        const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+        const newValue = r2(data.value);
+        if (data.value === "" || data.value === null || Number.isNaN(Number(data.value)) || newValue < 0) {
+          return sendError(new Error("Validation Error"), "Amount must be 0 or greater", 400);
+        }
+        const history = Array.isArray(giftcard.history) ? giftcard.history : [];
+        const totalUsed = history.reduce((sum, h) => sum + (Number(h?.amountUsed) || 0), 0);
+        giftcard.value = newValue;
+        giftcard.balance = r2(Math.max(0, newValue - totalUsed));
       }
 
       if (data.recipientPhone !== undefined) {
@@ -728,8 +754,14 @@ export const PATCH = withAuth(async (request) => {
       return sendError(new Error("Already Issued"), "This gift card has already been issued", 400);
     }
 
-    if (value && Number(value) !== giftcard.value) {
-      return sendError(new Error("Validation Error"), `The provided amount ($${value}) does not match the actual gift card amount ($${giftcard.value})`, 400);
+    if (value !== undefined && value !== null && value !== "") {
+      const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+      const newValue = r2(value);
+      if (Number.isNaN(Number(value)) || newValue < 0) {
+        return sendError(new Error("Validation Error"), "Amount must be 0 or greater", 400);
+      }
+      giftcard.value = newValue;
+      giftcard.balance = newValue;
     }
 
     giftcard.recipientName = recipientName;
@@ -778,4 +810,4 @@ export const PATCH = withAuth(async (request) => {
     logger.error("Failed to issue giftcard", error);
     return sendError(error, "Failed to issue gift card", 500);
   }
-}, ["ADMIN", "SUPER ADMIN", "MANAGER", "MASTER TERMINAL", "MANAGER TERMINAL"]);
+}, ["ADMIN", "SUPER ADMIN", "MANAGER", "MASTER TERMINAL", "MANAGER TERMINAL", "STAFF"]);

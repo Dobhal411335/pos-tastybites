@@ -11,6 +11,8 @@ const RestaurantSchema = new mongoose.Schema(
     posSettings: {
       hideOptionQty: { type: Boolean, default: false },
     },
+    onlineOrderingEnabled: { type: Boolean, default: true },
+    onlineOrderingMessage: { type: String, default: "" },
   },
   { timestamps: true }
 );

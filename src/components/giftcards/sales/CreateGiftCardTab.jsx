@@ -131,7 +131,7 @@ export default function CreateGiftCardTab() {
     }
 
     const value = parseFloat(discountValue);
-    if (isNaN(value) || value <= 0) {
+    if (isNaN(value) || value < 0) {
       toast.error("Please enter a valid gift card value.");
       return;
     }
@@ -295,7 +295,7 @@ export default function CreateGiftCardTab() {
                   <Input
                     type="number"
                     step="0.01"
-                    min="0.01"
+                    min="0"
                     placeholder="0.00"
                     value={discountValue}
                     onChange={(e) => setDiscountValue(e.target.value)}

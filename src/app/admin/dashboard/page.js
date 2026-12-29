@@ -723,6 +723,14 @@ export default function AdminDashboardPage() {
                       stat="Configure"
                       desc="Configure categories, items, modifiers, pricing, and availability."
                     />
+                     <ModuleCard
+                      href="/admin/online-ordering"
+                      icon={ShoppingCart}
+                      color="emerald"
+                      title="Disable Online Ordering"
+                      stat="Control"
+                      desc="Enable or pause customer online ordering and customize the unavailable message."
+                    />
                     <ModuleCard
                       href="/admin/menu/update-price"
                       icon={Percent}
@@ -819,6 +827,7 @@ export default function AdminDashboardPage() {
                       stat="Apps"
                       desc="Download the latest Tasty Bites POS apps for Android tablets and Windows PCs."
                     />
+
                   </div>
                 </section>
               )}
