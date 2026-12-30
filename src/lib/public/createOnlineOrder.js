@@ -31,13 +31,17 @@ import { sendOnlineOrderStatusEmail } from "@/lib/brevo/sendOnlineOrderStatusEma
 import { createOnlineOrderAlertKotPrintJob } from "@/lib/printing/printJobService";
 
 function pickupOptsFromHours(dayHours) {
+  const openMin = timeToMinutes(dayHours.open);
   const closeMin = timeToMinutes(dayHours.close);
   if (dayHours.is24Hours) {
     return { is24Hours: true, openMinutes: 0, endMinutes: 23 * 60 + 45 };
   }
+  // Online ordering opens 30 min after open and closes 30 min before close.
+  const onlineOpenMin = openMin != null ? openMin + 30 : undefined;
+  const onlineCloseMin = closeMin != null ? Math.max(0, closeMin - 30) : undefined;
   return {
-    openMinutes: timeToMinutes(dayHours.open) ?? undefined,
-    endMinutes: closeMin != null ? Math.max(0, closeMin - 15) : undefined,
+    openMinutes: onlineOpenMin,
+    endMinutes: onlineCloseMin,
   };
 }
 

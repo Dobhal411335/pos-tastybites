@@ -49,10 +49,18 @@ export async function GET(_request, { params }) {
     } else if (todayHours) {
       const openMin = timeToMinutes(todayHours.open);
       const closeMin = timeToMinutes(todayHours.close);
-      if (openMin != null) pickupOptions.openMinutes = openMin;
-      // Last slot must be before close (exclusive of closing minute).
-      if (closeMin != null) {
-        pickupOptions.endMinutes = Math.max(0, closeMin - 15);
+      // Online ordering opens 30 min after restaurant opens and closes 30 min before close.
+      const onlineOpenMin = openMin != null ? openMin + 30 : null;
+      const onlineCloseMin = closeMin != null ? closeMin - 30 : null;
+      if (
+        onlineOpenMin != null &&
+        onlineCloseMin != null &&
+        onlineOpenMin > onlineCloseMin
+      ) {
+        pickupOptions.forceClosed = true;
+      } else {
+        if (onlineOpenMin != null) pickupOptions.openMinutes = onlineOpenMin;
+        if (onlineCloseMin != null) pickupOptions.endMinutes = Math.max(0, onlineCloseMin);
       }
     }
 

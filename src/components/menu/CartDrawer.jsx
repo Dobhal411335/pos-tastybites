@@ -102,7 +102,10 @@ function buildDaySlots(dayHours) {
     openMin = 0;
     closeMin = 23 * 60 + 45;
   } else {
-    closeMin = Math.max(openMin, closeMin - 15);
+    // Online ordering opens 30 min after open and closes 30 min before close.
+    openMin = openMin + 30;
+    closeMin = closeMin - 30;
+    if (openMin > closeMin) return [];
   }
   const aligned = Math.ceil(openMin / 15) * 15;
   const slots = [];
@@ -1640,6 +1643,9 @@ function CheckoutFlowModal({
                       watchedOfferDate !== todayISO
                         ? `${selectedDayHours.dayLabel || "Hours"} · ${selectedDayHours.label}`
                         : `Today · ${selectedDayHours.label}`}
+                      {!selectedDayHours?.is24Hours
+                        ? " (online orders: 30 min after open to 30 min before close)"
+                        : ""}
                     </p>
                   ) : null}
                 </div>
