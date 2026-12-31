@@ -29,10 +29,12 @@ import {
 import { isOfferItem } from "@/utils/offerDetails";
 import {
   formatSeatLabel,
+  getOrderBillCount,
   groupItemsBySeat,
+  isSeatWiseSplit,
   normalizeSeatNumber,
 } from "@/lib/orders/seatHelpers";
-import { resolveTenders } from "@/lib/eod/eodHelpers";
+import { resolveSplitTenders, resolveTenders } from "@/lib/eod/eodHelpers";
 import { formatTimeInRestaurantTz } from "@/lib/restaurantTime";
 
 const STATUSES = ["All", "PENDING", "CONFIRMED", "CANCELLED", "WAIVED", "PAID", "ONLINE"];
@@ -388,7 +390,7 @@ function TodayOrdersPageContent() {
 
   const stats = useMemo(() => {
     const valid = orders.filter((o) => o.status !== "CANCELLED" && o.status !== "WAIVED");
-    const totalOrders = valid.length;
+    const totalOrders = valid.reduce((sum, o) => sum + getOrderBillCount(o), 0);
     const totalSales = valid.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
     const avgOrderValue = totalOrders > 0 ? totalSales / totalOrders : 0;
     const tipsEarned = valid.reduce((sum, o) => sum + Number(o.tipAmount || 0), 0);
@@ -413,17 +415,24 @@ function TodayOrdersPageContent() {
     paid.forEach((order) => {
       // Same tender split as EOD / financial reports (handles Cash + Card).
       const { cash, card, giftCard } = resolveTenders(order);
-      if (cash > 0) {
-        totals.cash += cash;
-        counts.cash += 1;
-      }
-      if (card > 0) {
-        totals.card += card;
-        counts.card += 1;
-      }
-      if (giftCard > 0) {
-        totals.gift += giftCard;
-        counts.gift += 1;
+      if (cash > 0) totals.cash += cash;
+      if (card > 0) totals.card += card;
+      if (giftCard > 0) totals.gift += giftCard;
+
+      const seatSplits = (Array.isArray(order?.paymentSplits) ? order.paymentSplits : []).filter(
+        isSeatWiseSplit
+      );
+      if (seatSplits.length > 0) {
+        seatSplits.forEach((split) => {
+          const st = resolveSplitTenders(split);
+          if (st.cash > 0) counts.cash += 1;
+          if (st.card > 0) counts.card += 1;
+          if (st.giftCard > 0) counts.gift += 1;
+        });
+      } else {
+        if (cash > 0) counts.cash += 1;
+        if (card > 0) counts.card += 1;
+        if (giftCard > 0) counts.gift += 1;
       }
     });
 

@@ -818,3 +818,96 @@ export function getTableSeatAvailability(table, openSessions = []) {
     sessionCount,
   };
 }
+
+/**
+ * Whether a paymentSplits entry represents a seat-wise payment
+ * (numbered seat(s), merged seat(s), or an explicit Table-bucket seat split).
+ * Whole-table splits store seatNumber: null and seatNumbers: null/undefined/[].
+ */
+export function isSeatWiseSplit(split) {
+  if (!split || typeof split !== "object") return false;
+  return (
+    (Array.isArray(split.seatNumbers) && split.seatNumbers.length > 0) ||
+    split.seatNumber != null
+  );
+}
+
+/**
+ * Count how many orders an Order document represents:
+ * - Only PAID (and non-cancelled/non-waived) orders with seat-wise paymentSplits
+ *   count as 1 order per seat-wise split entry (merged seats in one split = 1;
+ *   Table bucket in its own seat-wise split = 1).
+ * - Whole-table splits, full-table single payments, unpaid/partial/cancelled/waived
+ *   orders always count as 1.
+ */
+export function getOrderBillCount(order) {
+  if (!order) return 0;
+  const status = String(order.status || "").toUpperCase();
+  const paymentStatus = String(order.paymentStatus || "").toUpperCase();
+  const isPaid = paymentStatus === "PAID" || status === "PAID";
+  if (!isPaid || status === "CANCELLED" || status === "WAIVED") {
+    return 1;
+  }
+  const splits = Array.isArray(order.paymentSplits) ? order.paymentSplits : [];
+  const seatSplitCount = splits.filter(isSeatWiseSplit).length;
+  return seatSplitCount > 0 ? seatSplitCount : 1;
+}
+
+/**
+ * MongoDB aggregation expression mirroring getOrderBillCount(order).
+ */
+export const ORDER_BILL_COUNT_EXPR = {
+  $let: {
+    vars: {
+      isPaid: {
+        $and: [
+          {
+            $not: {
+              $in: [
+                { $toUpper: { $ifNull: ["$status", ""] } },
+                ["CANCELLED", "WAIVED"],
+              ],
+            },
+          },
+          {
+            $or: [
+              {
+                $eq: [
+                  { $toUpper: { $ifNull: ["$paymentStatus", ""] } },
+                  "PAID",
+                ],
+              },
+              { $eq: [{ $toUpper: { $ifNull: ["$status", ""] } }, "PAID"] },
+            ],
+          },
+        ],
+      },
+      seatSplits: {
+        $size: {
+          $filter: {
+            input: { $ifNull: ["$paymentSplits", []] },
+            as: "s",
+            cond: {
+              $or: [
+                {
+                  $and: [
+                    { $isArray: "$$s.seatNumbers" },
+                    { $gt: [{ $size: "$$s.seatNumbers" }, 0] },
+                  ],
+                },
+                { $ne: [{ $ifNull: ["$$s.seatNumber", null] }, null] },
+              ],
+            },
+          },
+        },
+      },
+    },
+    in: {
+      $cond: [
+        { $and: ["$$isPaid", { $gt: ["$$seatSplits", 0] }] },
+        "$$seatSplits",
+        1,
+      ],
+    },
+  },
+};

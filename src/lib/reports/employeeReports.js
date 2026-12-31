@@ -18,6 +18,7 @@ import {
   formatEmployeeName,
   isValidBusinessDate,
   normalizePaymentTypeLabel,
+  paymentTypeContributions,
   r2,
   resolveTenders,
   tipPaymentBucket,
@@ -27,6 +28,7 @@ import { ACTIVE_ORDER_FILTER } from "@/lib/orders/activeOrderFilter";
 import {
   formatMergedSeatLabel,
   formatSeatLabel,
+  getOrderBillCount,
   getOrderPaidAmount,
   getOrderRemainingDue,
   groupItemsBySeat,
@@ -182,11 +184,12 @@ function emptyMetrics() {
 }
 
 function addOrderMetrics(bucket, order) {
-  bucket.totalOrders += 1;
+  const billCount = getOrderBillCount(order);
+  bucket.totalOrders += billCount;
   if (order.status === "CANCELLED") bucket.cancelledOrders += 1;
   if (order.status === "WAIVED") bucket.waivedOrders += 1;
   if (!isRevenueOrder(order)) return;
-  bucket.completedOrders += 1;
+  bucket.completedOrders += billCount;
 
   const subTotal = Number(order.subTotal) || 0;
   const discountTotal = Number(order.discountTotal) || 0;
@@ -2855,16 +2858,28 @@ export async function buildTodayStaffPerformance({
     }
   }
 
-  const paymentByType = paymentMethods.map((pm) => {
-    const pmTips = r2(tipAmountByBucket.get(pm.method) || 0);
-    return {
-      paymentType: pm.method,
-      paymentCount: Number(pm.orders) || 0,
-      refunds: 0,
-      tips: pmTips,
-      paymentTotal: r2((Number(pm.amount) || 0) + pmTips),
-    };
-  });
+  const paymentTypeMap = new Map();
+  for (const order of orderDocs || []) {
+    if (!isRevenueOrder(order)) continue;
+    for (const contrib of paymentTypeContributions(order)) {
+      if (!paymentTypeMap.has(contrib.paymentType)) {
+        paymentTypeMap.set(contrib.paymentType, {
+          paymentType: contrib.paymentType,
+          paymentCount: 0,
+          refunds: 0,
+          tips: 0,
+          paymentTotal: 0,
+        });
+      }
+      const row = paymentTypeMap.get(contrib.paymentType);
+      row.paymentCount += Number(contrib.paymentCount) || 0;
+      row.tips = r2(row.tips + (Number(contrib.tips) || 0));
+      row.paymentTotal = r2(row.paymentTotal + (Number(contrib.paymentTotal) || 0));
+    }
+  }
+  const paymentByType = [...paymentTypeMap.values()].sort((a, b) =>
+    a.paymentType.localeCompare(b.paymentType)
+  );
 
   const paymentCount = paymentByType.reduce((s, r) => s + r.paymentCount, 0);
   const totalPayments = r2(paymentByType.reduce((s, r) => s + r.paymentTotal, 0));

@@ -278,6 +278,9 @@ export default function ElectronPrintAgent() {
           serverName,
           guestCount,
           paperWidthMm: printer?.paperWidthMm,
+          protocol: printer?.protocol,
+          printerName: printer?.name,
+          systemPrinterName: printer?.systemPrinterName,
         });
 
         const printResult = await sendToPrinter(printer, dataBase64);
@@ -400,6 +403,8 @@ export default function ElectronPrintAgent() {
         port: printer.port || payload?.port || 9100,
         connectionType: printer.connectionType || "LAN",
         paperWidthMm: printer.paperWidthMm || payload?.paperWidthMm,
+        protocol: printer.protocol || payload?.protocol,
+        systemPrinterName: printer.systemPrinterName,
       });
 
       const result = await sendToPrinter(printer, dataBase64);
@@ -428,6 +433,9 @@ export default function ElectronPrintAgent() {
 
       const dataBase64 = buildStaffPerformanceTicket(payload, {
         paperWidthMm: printer.paperWidthMm || payload?.paperWidthMm,
+        protocol: printer.protocol || payload?.protocol,
+        printerName: printer.name,
+        systemPrinterName: printer.systemPrinterName,
       });
 
       const result = await sendToPrinter(printer, dataBase64);

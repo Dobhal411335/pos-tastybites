@@ -78,6 +78,7 @@ const EMPTY_FORM = {
   bluetoothAddress: "",
   systemPrinterName: "",
   paperWidthMm: 80,
+  protocol: "ESCPOS",
   orderTypes: ["TAKE_AWAY", "DINE_IN", "DELIVERY"],
   enabled: true,
 };
@@ -394,6 +395,7 @@ export default function PrinterManagementView({ mode = "admin" }) {
           ? BUILTIN_SYSTEM_NAME
           : printer.systemPrinterName || "",
       paperWidthMm: Number(printer.paperWidthMm) || 80,
+      protocol: String(printer.protocol || "ESCPOS").toUpperCase() === "STAR" ? "STAR" : "ESCPOS",
       orderTypes:
         Array.isArray(printer.orderTypes) && printer.orderTypes.length
           ? [...printer.orderTypes]
@@ -469,6 +471,7 @@ export default function PrinterManagementView({ mode = "admin" }) {
         bluetoothAddress,
         systemPrinterName,
         paperWidthMm: Number(form.paperWidthMm) || 80,
+        protocol: form.protocol === "STAR" ? "STAR" : "ESCPOS",
         orderTypes: form.orderTypes,
         location:
           form.target === "KITCHEN"
@@ -505,7 +508,7 @@ export default function PrinterManagementView({ mode = "admin" }) {
   const toggleEnabled = async (printer, enabled) => {
     try {
       const res = await fetcher(`/api/admin/printers/${printer._id}`, {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ enabled }),
       });
@@ -534,6 +537,7 @@ export default function PrinterManagementView({ mode = "admin" }) {
             target: printer.target,
             connectionType: "USB",
             paperWidthMm: printer.paperWidthMm,
+            protocol: printer.protocol,
           });
           const result = await window.electronPOS.printUsb({
             systemPrinterName: printer.systemPrinterName,
@@ -1127,6 +1131,29 @@ export default function PrinterManagementView({ mode = "admin" }) {
                   ))}
                 </div>
               </div>
+
+              <div className="space-y-2">
+                <Label>Command Protocol</Label>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { value: "ESCPOS", label: "ESC/POS" },
+                    { value: "STAR", label: "Star Line Mode (TSP100)" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, protocol: opt.value }))}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                        (form.protocol || "ESCPOS") === opt.value
+                          ? "border-orange-500 bg-orange-50 text-orange-800"
+                          : "border-stone-200 bg-white text-stone-600"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-100">
@@ -1198,6 +1225,7 @@ export default function PrinterManagementView({ mode = "admin" }) {
                       <div className="font-bold text-stone-900 text-base">{printer.name}</div>
                       <div className="text-xs text-stone-500 mt-0.5">
                         {TARGET_LABELS[printer.target] || printer.target} • {printer.paperWidthMm || 80}mm
+                        {String(printer.protocol || "").toUpperCase() === "STAR" ? " • Star" : ""}
                       </div>
                     </div>
                     <Badge variant="outline" className={`text-[11px] ${toneClass(st.tone)}`}>

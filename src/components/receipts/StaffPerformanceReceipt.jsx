@@ -2,7 +2,28 @@ import React from "react";
 import "./print.css";
 
 const SECTION_HEADER_PATTERN =
-  /^(ATTENDANCE & PAY|SALES, TAX & TIP SUMMARY|TIP-OUTS & TIPS|PAYMENTS SUMMARY|SALES BY CATEGORY|ORDERS \/ INVOICES HANDLED|SHIFT \/ LOGIN PUNCHES)/;
+  /^(ATTENDANCE & PAY|SALES, TAX & TIP SUMMARY|TIP-OUTS & TIPS|PAYMENTS SUMMARY|PAYMENTS BY PAYMENT TYPE|ORDERS \/ INVOICES HANDLED|SHIFT \/ LOGIN PUNCHES)/;
+
+function stripSalesByCategoryLines(rawLines = []) {
+  const out = [];
+  let skipping = false;
+  for (const raw of rawLines) {
+    const line = String(raw ?? "");
+    const trimmed = line.trim();
+    if (/^SALES BY CATEGORY$/i.test(trimmed)) {
+      skipping = true;
+      continue;
+    }
+    if (skipping) {
+      if (/^[-=]{4,}$/.test(trimmed)) {
+        skipping = false;
+      }
+      continue;
+    }
+    out.push(line);
+  }
+  return out;
+}
 
 /**
  * Hardware-independent Staff Performance thermal report preview for 80mm paper.
@@ -14,12 +35,13 @@ const StaffPerformanceReceipt = ({
   isReprint = false,
 }) => {
   const payload = metadata && typeof metadata === "object" ? metadata : {};
-  const lines =
+  const rawLines =
     Array.isArray(payload.lines) && payload.lines.length > 0
       ? payload.lines
       : String(payload.slipText || "")
           .split(/\r?\n/)
           .filter((l) => l.length > 0);
+  const lines = stripSalesByCategoryLines(rawLines);
 
   const brand = restaurantName || payload.restaurantName || null;
 

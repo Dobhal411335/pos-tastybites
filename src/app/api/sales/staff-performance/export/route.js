@@ -101,7 +101,6 @@ async function buildExcelBuffer(data) {
   const ts = sr.tipsSummary || {};
   const ps = sr.paymentsSummary || {};
   const pbt = sr.paymentByType || [];
-  const sbc = sr.salesByCategory || [];
 
   const shiftSheet = wb.addWorksheet("Shift Report");
   shiftSheet.columns = Array.from({ length: 12 }, (_, idx) => ({
@@ -216,14 +215,6 @@ async function buildExcelBuffer(data) {
           num2(pm.paymentTotal),
         ])
       : [["No completed payments today", "0", "0.00", "0.00", "0.00"]]
-  );
-
-  addSection(
-    "SALES-BY-CATEGORY",
-    ["Sales Category", "Quantity Sold", "Net Sales"],
-    sbc.length > 0
-      ? sbc.map((cat) => [cat.category, String(cat.quantitySold), num2(cat.netSales)])
-      : [["No category sales today", "0", "0.00"]]
   );
 
   const summarySheet = wb.addWorksheet("Pay & Hours");
@@ -423,7 +414,6 @@ function buildPdfBuffer(data) {
     const ts = sr.tipsSummary || {};
     const ps = sr.paymentsSummary || {};
     const pbt = sr.paymentByType || [];
-    const sbc = sr.salesByCategory || [];
 
     // 3. Shift Information
     drawSectionHeading(doc, "Shift Information");
@@ -540,21 +530,7 @@ function buildPdfBuffer(data) {
       );
     }
 
-    // 7. Sales By Category
-    drawSectionHeading(doc, "Sales By Category");
-    const catRows =
-      sbc.length > 0
-        ? sbc.map((cat) => [cat.category, String(cat.quantitySold), money(cat.netSales)])
-        : [["No category sales today", "0", "$0.00"]];
-    drawBorderedTable(
-      doc,
-      ["Sales Category", "Quantity Sold", "Net Sales"],
-      [width * 0.5, width * 0.25, width * 0.25],
-      catRows,
-      { alignRightFrom: 1 }
-    );
-
-    // 8. Same-Day Hours & Payout Table
+    // 7. Same-Day Hours & Payout Table
     drawSectionHeading(doc, "Same-Day Hours & Payout Summary");
     drawBorderedTable(
       doc,

@@ -5,6 +5,7 @@ import {
   PRINTER_LOCATIONS,
   ORDER_TYPES,
   PAPER_WIDTHS_MM,
+  PRINTER_PROTOCOLS,
 } from "@/models/PrinterConfig";
 
 const IPV4_RE =
@@ -42,6 +43,19 @@ function normalizePaperWidthMm(value) {
     return { error: "paperWidthMm must be 58, 72, 78, or 80" };
   }
   return { value: n };
+}
+
+function normalizeProtocol(value) {
+  if (value === undefined || value === null || value === "") {
+    return { value: "ESCPOS" };
+  }
+  const p = String(value).trim().toUpperCase();
+  if (p === "STARLINE" || p === "STARPRNT") return { value: "STAR" };
+  if (p === "ESC/POS") return { value: "ESCPOS" };
+  if (!PRINTER_PROTOCOLS.includes(p)) {
+    return { error: "protocol must be ESCPOS or STAR" };
+  }
+  return { value: p };
 }
 
 function normalizeOrderTypes(value) {
@@ -136,6 +150,8 @@ export function normalizePrinterPayload(body) {
 
   const paper = normalizePaperWidthMm(body?.paperWidthMm);
   if (paper.error) return { error: paper.error };
+  const protocol = normalizeProtocol(body?.protocol);
+  if (protocol.error) return { error: protocol.error };
   const orderTypes = normalizeOrderTypes(body?.orderTypes);
   if (orderTypes.error) return { error: orderTypes.error };
 
@@ -148,6 +164,7 @@ export function normalizePrinterPayload(body) {
 
   const shared = {
     paperWidthMm: paper.value,
+    protocol: protocol.value,
     orderTypes: orderTypes.value,
     usbVendorId: usbIds.usbVendorId,
     usbProductId: usbIds.usbProductId,

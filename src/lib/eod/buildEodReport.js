@@ -10,6 +10,10 @@ import Giftcard from "@/models/menu/Giftcard";
 import { buildWorkingHoursSummaryPipeline } from "@/lib/payEstimate";
 import { ACTIVE_ORDER_FILTER } from "@/lib/orders/activeOrderFilter";
 import { toActiveOrderReportView } from "@/lib/orders/orderDeleteEligibility";
+import {
+  getOrderBillCount,
+  ORDER_BILL_COUNT_EXPR,
+} from "@/lib/orders/seatHelpers";
 import { paidRevenueOrderMatch } from "@/lib/reports/financial/match";
 import { getItemLineTotal } from "@/utils/productChoices";
 import { businessDayOrderTimeClause } from "@/lib/public/offerFulfillment";
@@ -36,7 +40,7 @@ function normalizeOrderSource(order) {
 }
 
 function sourceSectionName(source) {
-  if (source === "TAKEAWAY") return "Takeaway";
+  if (source === "WALK_IN" || source === "TAKEAWAY") return "Takeaway";
   if (source === "STAFF") return "Staff";
   if (source === "ONLINE") return "Online";
   return null;
@@ -128,7 +132,7 @@ export async function buildEodReport({
         {
           $group: {
             _id: "$status",
-            count: { $sum: 1 },
+            count: { $sum: ORDER_BILL_COUNT_EXPR },
             amount: { $sum: { $ifNull: ["$totalAmount", 0] } },
           },
         },
@@ -144,7 +148,7 @@ export async function buildEodReport({
         {
           $group: {
             _id: { $ifNull: ["$source", "POS"] },
-            count: { $sum: 1 },
+            count: { $sum: ORDER_BILL_COUNT_EXPR },
             paidCount: {
               $sum: {
                 $cond: [
@@ -159,7 +163,7 @@ export async function buildEodReport({
                       },
                     ],
                   },
-                  1,
+                  ORDER_BILL_COUNT_EXPR,
                   0,
                 ],
               },
@@ -213,6 +217,7 @@ export async function buildEodReport({
   let totalGiftCardPayments = 0;
   let totalCashRounding = 0;
   let billsWithOutstanding = 0;
+  let billCount = 0;
 
   const sectionMap = new Map();
   const categoryMap = new Map();
@@ -278,6 +283,8 @@ export async function buildEodReport({
   for (const rawOrder of paidOrders) {
     // Cash seat deletes: report only remaining live tenders/items (no write-off evidence).
     const order = toActiveOrderReportView(rawOrder);
+    const orderBillCount = getOrderBillCount(order);
+    billCount += orderBillCount;
     const sub = r2(order.subTotal);
     const disc = r2(order.discountTotal);
     const tax = r2(order.taxTotal);
@@ -317,14 +324,14 @@ export async function buildEodReport({
       }
     }
     const sec = ensureSection(sectionName);
-    sec.billCount += 1;
+    sec.billCount += orderBillCount;
     sec.netSales = r2(sec.netSales + net);
     sec.grossSales = r2(sec.grossSales + sub);
     sec.discounts = r2(sec.discounts + disc);
     sec.taxes = r2(sec.taxes + tax);
 
     const srcRow = sourceMap.get(orderSource) || sourceMap.get("POS");
-    srcRow.billCount += 1;
+    srcRow.billCount += orderBillCount;
     srcRow.netSales = r2(srcRow.netSales + net);
     srcRow.grossSales = r2(srcRow.grossSales + sub);
     srcRow.discounts = r2(srcRow.discounts + disc);
@@ -440,7 +447,11 @@ export async function buildEodReport({
         allocatedOrderTax = r2(allocatedOrderTax + amt);
         row.taxAmount = r2(row.taxAmount + amt);
         row.netSales = r2(row.netSales + net);
-        row._bills.add(String(order._id));
+        const orderKey = String(order._id);
+        if (!row._bills.has(orderKey)) {
+          row._bills.add(orderKey);
+          row.billCount += orderBillCount;
+        }
       });
     } else if (tax > 0) {
       const name = "Sales Tax";
@@ -456,11 +467,14 @@ export async function buildEodReport({
       const row = taxMap.get(name);
       row.taxAmount = r2(row.taxAmount + tax);
       row.netSales = r2(row.netSales + net);
-      row._bills.add(String(order._id));
+      const orderKey = String(order._id);
+      if (!row._bills.has(orderKey)) {
+        row._bills.add(orderKey);
+        row.billCount += orderBillCount;
+      }
     }
   }
 
-  const billCount = paidOrders.length;
   const totalPayment = r2(totalCash + totalNonCash);
   const avgPerGuest =
     totalGuestCount > 0 ? r2(netSales / totalGuestCount) : 0;
@@ -629,7 +643,7 @@ export async function buildEodReport({
 
   const taxSummaryRows = [...taxMap.values()].map((row) => ({
     taxName: row.taxName,
-    billCount: row._bills.size,
+    billCount: row.billCount,
     taxAmount: row.taxAmount,
     netSales: row.netSales,
   }));

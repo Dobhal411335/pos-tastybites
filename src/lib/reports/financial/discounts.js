@@ -41,7 +41,7 @@ export async function buildFinancialDiscounts({ restaurantId, ...filters }) {
                   "No code",
                 ],
               },
-              orders: { $sum: 1 },
+              orders: { $sum: { $ifNull: ["$billCount", 1] } },
               amount: { $sum: { $ifNull: ["$discountTotal", 0] } },
             },
           },
@@ -61,7 +61,7 @@ export async function buildFinancialDiscounts({ restaurantId, ...filters }) {
             $group: {
               _id: { $ifNull: ["$processedBy", "unknown"] },
               employeeName: { $first: "$employeeName" },
-              orders: { $sum: 1 },
+              orders: { $sum: { $ifNull: ["$billCount", 1] } },
               amount: { $sum: { $ifNull: ["$discountTotal", 0] } },
             },
           },

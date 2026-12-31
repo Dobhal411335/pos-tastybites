@@ -31,10 +31,6 @@ export const PATCH = withAuth(async (request, { params }) => {
   try {
     const { id } = await params;
     const body = await request.json();
-    const normalized = normalizePrinterPayload(body);
-    if (normalized.error) {
-      return sendError(new Error("Validation"), normalized.error, 400);
-    }
 
     const before = await PrinterConfig.findOne({
       _id: id,
@@ -43,9 +39,29 @@ export const PATCH = withAuth(async (request, { params }) => {
       .select("enabled")
       .lean();
 
+    if (!before) {
+      return sendError(new Error("Not Found"), "Printer not found", 404);
+    }
+
+    let updateData;
+    if (
+      body &&
+      typeof body === "object" &&
+      Object.keys(body).length === 1 &&
+      Object.prototype.hasOwnProperty.call(body, "enabled")
+    ) {
+      updateData = { enabled: body.enabled !== false };
+    } else {
+      const normalized = normalizePrinterPayload(body);
+      if (normalized.error) {
+        return sendError(new Error("Validation"), normalized.error, 400);
+      }
+      updateData = normalized.data;
+    }
+
     const printer = await PrinterConfig.findOneAndUpdate(
       { _id: id, restaurant: request.restaurant },
-      normalized.data,
+      updateData,
       { returnDocument: "after", runValidators: true },
     );
 
@@ -88,6 +104,8 @@ export const PATCH = withAuth(async (request, { params }) => {
     return sendError(error, "Failed to update printer", 500);
   }
 }, ADMIN_ROLES);
+
+export const PUT = PATCH;
 
 export const DELETE = withAuth(async (request, { params }) => {
   try {

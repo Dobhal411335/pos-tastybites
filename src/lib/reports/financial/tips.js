@@ -30,7 +30,7 @@ export async function buildFinancialTips({ restaurantId, ...filters }) {
             $group: {
               _id: { $ifNull: ["$processedBy", "unknown"] },
               employeeName: { $first: "$employeeName" },
-              orders: { $sum: 1 },
+              orders: { $sum: { $ifNull: ["$billCount", 1] } },
               tips: { $sum: { $ifNull: ["$tipAmount", 0] } },
               serviceCharges: { $sum: { $ifNull: ["$serviceChargeTotal", 0] } },
             },

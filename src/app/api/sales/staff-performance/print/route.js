@@ -4,6 +4,7 @@ import { sendSuccess } from "@/utils/apiResponse";
 import { sendError } from "@/utils/errorHandler";
 import { logger } from "@/utils/logger";
 import { buildTodayStaffPerformance } from "@/lib/reports/employeeReports";
+import { paymentTypeContributions } from "@/lib/eod/eodHelpers";
 import { createPrintJob } from "@/lib/printing/printJobService";
 
 const ALLOWED_ROLES = [
@@ -50,6 +51,24 @@ function fmtDuration(workedMinutes, workedHours) {
   return `${h} hrs, ${m} mins`;
 }
 
+function formatOrderPaymentBreakdown(ord) {
+  try {
+    const contribs = paymentTypeContributions(ord);
+    if (!contribs?.length) return ord.paymentMethod || ord.paymentLabel || "Unpaid";
+    return contribs
+      .filter((c) => Number(c.paymentTotal) > 0)
+      .map((c) => {
+        const label = String(c.paymentType || "Other")
+          .replace(/^Credit\s+/i, "")
+          .replace(/^Master\s+Card$/i, "Mastercard");
+        return `${label}(${money(c.paymentTotal)})`;
+      })
+      .join(", ");
+  } catch {
+    return ord.paymentMethod || ord.paymentLabel || "Unpaid";
+  }
+}
+
 function buildPerformanceSlipLines(data) {
   const sr = data.shiftReport || {};
   const st = sr.salesTaxTipSummary || {};
@@ -57,7 +76,18 @@ function buildPerformanceSlipLines(data) {
   const ts = sr.tipsSummary || {};
   const ps = sr.paymentsSummary || {};
   const pbt = sr.paymentByType || [];
-  const sbc = sr.salesByCategory || [];
+  const empName = String(data.employee?.name || "Server").trim();
+  const shortEmpName = empName.slice(0, 14);
+  const pbtTotalCount = pbt.reduce((s, r) => s + (Number(r.paymentCount) || 0), 0);
+  const pbtTotalTips = pbt.reduce((s, r) => s + (Number(r.tips) || 0), 0);
+  const pbtTotalAmt = pbt.reduce((s, r) => s + (Number(r.paymentTotal) || 0), 0);
+  const printedAt = new Date().toLocaleString([], {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
   const lines = [
     "ATTENDANCE & PAY (TODAY)",
@@ -76,12 +106,14 @@ function buildPerformanceSlipLines(data) {
     `Sales Taxes  : ${money(st.totalSalesTaxes ?? data.salesSummary.tax)}`,
     `Total Tips   : ${money(st.totalTips ?? data.salesSummary.collectedTips)}`,
     `Net+Tax+Tips : ${money(st.totalNetSalesTaxesTips ?? (Number(data.salesSummary.grossTotal || 0) + Number(data.salesSummary.collectedTips || 0)))}`,
-    `Voids / Ref  : ${money(st.totalVoids)} / ${money(st.totalRefunds)}`,
+    `Total Voids  : ${money(st.totalVoids)}`,
+    `Total Refunds: ${money(st.totalRefunds)}`,
+    `GC Sales     : ${money(st.totalGiftCardSales)}`,
     `Outstanding  : ${st.billsWithOutstandingBalance ?? 0} bills`,
     "----------------------------------------",
     "TIP-OUTS & TIPS",
-    `Cash->House  : ${money(to.cashOwedToHouse)}`,
-    `Cash->Server : ${money(to.cashOwedToServer)}`,
+    `Owed To House: ${money(to.cashOwedToHouse)}`,
+    `Owed To ${shortEmpName}: ${money(to.cashOwedToServer)}`,
     `Cash Tips    : ${money(ts.totalCashTips)}`,
     `Non-Cash Tips: ${money(ts.totalNonCashTips)}`,
     `Gratuity     : ${money(ts.totalGratuity)}`,
@@ -90,28 +122,31 @@ function buildPerformanceSlipLines(data) {
     "PAYMENTS SUMMARY",
     `Pay Count/Tot: ${ps.paymentCount ?? 0} / ${money(ps.totalPayments)}`,
     `Pay - Sales  : ${money(ps.totalPaymentsMinusTotalSales)}`,
-    ...(pbt.length
-      ? pbt.map(
-          (pm) =>
-            `${String(pm.paymentType).slice(0, 10).padEnd(10)} (${String(pm.paymentCount).padStart(2)}) ${money(pm.paymentTotal)} (Tip ${money(pm.tips)})`
-        )
-      : ["No completed payments today"]),
+    `Cash Rounding: ${money(ps.totalCashRounding)}`,
     "----------------------------------------",
-    "SALES BY CATEGORY",
-    ...(sbc.length
-      ? sbc.map(
-          (cat) =>
-            `${String(cat.category).slice(0, 18).padEnd(18)} x${String(cat.quantitySold).padStart(3)} ${money(cat.netSales)}`
-        )
-      : ["No category sales today"]),
+    "PAYMENTS BY PAYMENT TYPE",
+    "Type         Cnt    Tip      Total",
+    ...(pbt.length
+      ? [
+          ...pbt.map((pm) => {
+            const label = String(pm.paymentType || "Other").slice(0, 12).padEnd(12);
+            const cnt = String(pm.paymentCount ?? 0).padStart(3);
+            const tip = money(pm.tips).padStart(8);
+            const tot = money(pm.paymentTotal).padStart(10);
+            return `${label} ${cnt} ${tip} ${tot}`;
+          }),
+          `${"TOTAL".padEnd(12)} ${String(pbtTotalCount).padStart(3)} ${money(pbtTotalTips).padStart(8)} ${money(pbtTotalAmt).padStart(10)}`,
+        ]
+      : ["No completed payments today"]),
     "----------------------------------------",
     "ORDERS / INVOICES HANDLED",
     ...((data.orders || []).length
-      ? (data.orders || []).map((ord) => {
+      ? (data.orders || []).flatMap((ord) => {
           const inv = `#${ord.invoiceNumber || ord.orderNumber || "-"}`.padEnd(7);
           const tip = `Tip ${money(ord.tipAmount)}`.padEnd(11);
           const total = `Tot ${money(ord.totalAmount)}`;
-          return `${inv} ${tip} ${total}`;
+          const payText = formatOrderPaymentBreakdown(ord);
+          return [`${inv} ${tip} ${total}`, `  ${payText}`];
         })
       : ["No orders handled today"]),
     "----------------------------------------",
@@ -125,6 +160,7 @@ function buildPerformanceSlipLines(data) {
         })
       : ["No clock-in records today"]),
     "========================================",
+    `Printed at ${printedAt}`,
   ];
   return lines;
 }

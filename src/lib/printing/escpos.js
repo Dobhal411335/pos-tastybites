@@ -31,6 +31,41 @@ const WIDTH = 48;
 /** Active layout width for the ticket currently being built */
 let activeWidth = WIDTH;
 
+/** Active command protocol for the ticket currently being built ("ESCPOS" | "STAR") */
+let activeProtocol = "ESCPOS";
+
+const STAR_MODEL_RE = /\b(star|tsp\s*100|tsp\s*143|tsp\s*650|tsp\s*700|sp\s*700)/i;
+
+/**
+ * Determine whether to emit ESC/POS or Star Line Mode (StarPRNT / TSP100) bytes.
+ * Honors an explicit `protocol`, otherwise auto-detects from printer/system name.
+ */
+export function detectPrinterProtocol(info = {}) {
+  const raw = String(info?.protocol || "").trim().toUpperCase();
+  if (raw === "STAR" || raw === "STARLINE" || raw === "STARPRNT") return "STAR";
+  if (raw === "ESCPOS" || raw === "ESC/POS") return "ESCPOS";
+  const label = [
+    info?.name,
+    info?.printerName,
+    info?.systemPrinterName,
+    info?.model,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  if (label && STAR_MODEL_RE.test(label)) return "STAR";
+  return "ESCPOS";
+}
+
+function withPrinterProtocol(info, fn) {
+  const prev = activeProtocol;
+  activeProtocol = detectPrinterProtocol(info);
+  try {
+    return fn();
+  } finally {
+    activeProtocol = prev;
+  }
+}
+
 /** Map saved paperWidthMm → Font A columns (≈12 dots/char). */
 export function colsForPaperWidthMm(mm) {
   const n = Number(mm);
@@ -52,12 +87,14 @@ function withPaperWidthMm(mm, fn) {
 
 function encoder() {
   const chunks = [];
+  const isStar = activeProtocol === "STAR";
   let isBold = false;
   let isFontB = false;
   let widthScale = 1;
   let heightScale = 1;
 
   const applyEscStyle = (target) => {
+    if (isStar) return;
     const mode =
       (isFontB ? 0x01 : 0) |
       (isBold ? 0x08 : 0) |
@@ -73,6 +110,11 @@ function encoder() {
       widthScale = 1;
       heightScale = 1;
       this.raw([ESC, 0x40]);
+      if (isStar) {
+        // Star Line Mode (TSP100 / StarPRNT): avoid ESC r, GS L, GS W which break parsing
+        this.raw([ESC, 0x1d, 0x61, 0x00]); // Left align
+        return this;
+      }
       // Explicitly select Black (color 0) on two-color impact printers (e.g. TM-U220 / SP700)
       this.raw([ESC, 0x72, 0x00]);
       // Explicitly select Font A; skip thermal-only GS L/W on 72mm/impact printers
@@ -98,24 +140,46 @@ function encoder() {
       return this;
     },
     align(mode) {
-      this.raw([ESC, 0x61, mode]);
+      if (isStar) {
+        // Star Line Mode alignment: ESC GS a n (0=left, 1=center, 2=right)
+        this.raw([ESC, 0x1d, 0x61, mode & 0x03]);
+      } else {
+        this.raw([ESC, 0x61, mode]);
+      }
       return this;
     },
     font(mode = 0) {
       isFontB = mode === 1 || String(mode).toUpperCase() === "B";
-      this.raw([ESC, 0x4d, isFontB ? 1 : 0]);
-      applyEscStyle(this);
+      if (isStar) {
+        // Star Line Mode: ESC P = 15-dot condensed/Font B, ESC M = 12-dot standard/Font A
+        this.raw([ESC, isFontB ? 0x50 : 0x4d]);
+      } else {
+        this.raw([ESC, 0x4d, isFontB ? 1 : 0]);
+        applyEscStyle(this);
+      }
       return this;
     },
     bold(on = true) {
       isBold = Boolean(on);
-      this.raw([ESC, 0x45, isBold ? 1 : 0]);
-      applyEscStyle(this);
+      if (isStar) {
+        // Star Line Mode: ESC E = emphasized ON (no param), ESC F = emphasized OFF
+        this.raw([ESC, isBold ? 0x45 : 0x46]);
+      } else {
+        this.raw([ESC, 0x45, isBold ? 1 : 0]);
+        applyEscStyle(this);
+      }
       return this;
     },
     size(width = 1, height = 1) {
       widthScale = Math.max(1, Math.min(8, width));
       heightScale = Math.max(1, Math.min(8, height));
+      if (isStar) {
+        // Star Line Mode: ESC i n1 n2 (n1=height-1, n2=width-1)
+        const h = Math.max(0, Math.min(7, heightScale - 1));
+        const w = Math.max(0, Math.min(7, widthScale - 1));
+        this.raw([ESC, 0x69, h, w]);
+        return this;
+      }
       // ESC ! works on both 9-wire impact (e.g. Star SP700) and thermal printers for 1x/2x
       applyEscStyle(this);
       if (widthScale > 2 || heightScale > 2) {
@@ -129,8 +193,13 @@ function encoder() {
       return this;
     },
     cut() {
-      // GS V 66 0: feed paper to cutting position and cut (supported on ESC/POS thermal + SP700)
-      this.raw([GS, 0x56, 0x42, 0x00]);
+      if (isStar) {
+        // Star Line Mode: ESC d 3 = feed to cut position and partial cut
+        this.raw([ESC, 0x64, 0x03]);
+      } else {
+        // GS V 66 0: feed paper to cutting position and cut (supported on ESC/POS thermal + SP700)
+        this.raw([GS, 0x56, 0x42, 0x00]);
+      }
       return this;
     },
     toUint8Array() {
@@ -1079,32 +1148,35 @@ export function buildTestTicket({
   connectionType,
   systemPrinterName,
   paperWidthMm,
+  protocol,
 }) {
-  return withPaperWidthMm(paperWidthMm, () => {
-    const e = encoder();
-    e.init();
-    e.align(1).bold(true).line("TASTY BITES").bold(false);
-    e.line("PRINTER TEST");
-    e.resetStyle();
-    e.line(divider());
-    e.line(`Printer: ${name || "Test"}`);
-    e.line(`Target:  ${target || "-"}`);
-    e.line(`Conn:    ${connectionType || "-"}`);
-    if (systemPrinterName) {
-      e.line(`System:  ${systemPrinterName}`);
-    } else if (host) {
-      e.line(`Address: ${host}:${port || 9100}`);
-    }
-    e.line(
-      `Width:   ${activeWidth} cols / ${Number(paperWidthMm) || 80}mm`,
-    );
-    e.line(divider());
-    e.align(1).line(toPrinterText(formatReceiptDateTimeInRestaurantTz(new Date())));
-    e.resetStyle();
-    e.line("");
-    e.cut();
-    return e.toBase64();
-  });
+  return withPrinterProtocol({ protocol, name, systemPrinterName }, () =>
+    withPaperWidthMm(paperWidthMm, () => {
+      const e = encoder();
+      e.init();
+      e.align(1).bold(true).line("TASTY BITES").bold(false);
+      e.line("PRINTER TEST");
+      e.resetStyle();
+      e.line(divider());
+      e.line(`Printer: ${name || "Test"}`);
+      e.line(`Target:  ${target || "-"}`);
+      e.line(`Conn:    ${connectionType || "-"}`);
+      if (systemPrinterName) {
+        e.line(`System:  ${systemPrinterName}`);
+      } else if (host) {
+        e.line(`Address: ${host}:${port || 9100}`);
+      }
+      e.line(
+        `Width:   ${activeWidth} cols / ${Number(paperWidthMm) || 80}mm`,
+      );
+      e.line(divider());
+      e.align(1).line(toPrinterText(formatReceiptDateTimeInRestaurantTz(new Date())));
+      e.resetStyle();
+      e.line("");
+      e.cut();
+      return e.toBase64();
+    }),
+  );
 }
 
 /**
@@ -1997,63 +2069,79 @@ export function buildTicketFromJob({
   guestCount,
   isReprint,
   paperWidthMm,
+  protocol,
+  printerName,
+  systemPrinterName,
 }) {
-  const reprintFlag =
-    isReprint !== undefined
-      ? isReprint
-      : Boolean(job?.parentPrintJobId || job?.metadata?.isReprint) ||
-        (Number(job?.attemptCount) || 0) > 1;
+  return withPrinterProtocol(
+    {
+      protocol: protocol ?? job?.metadata?.protocol,
+      name: printerName ?? job?.metadata?.printerName,
+      systemPrinterName:
+        systemPrinterName ?? job?.metadata?.systemPrinterName,
+    },
+    () => {
+      const reprintFlag =
+        isReprint !== undefined
+          ? isReprint
+          : Boolean(job?.parentPrintJobId || job?.metadata?.isReprint) ||
+            (Number(job?.attemptCount) || 0) > 1;
 
-  const printType = String(job?.printType || "KOT").trim().toUpperCase();
-  if (printType === "GIFT_CARD_RECEIPT" || job?.metadata?.giftcardId) {
-    return buildGiftCardReceiptTicket({
-      job,
-      restaurantName,
-      restaurantDetails,
-      serverName,
-      isReprint: reprintFlag,
-      paperWidthMm,
-    });
-  }
-  if (printType === "STAFF_PERFORMANCE") {
-    return buildStaffPerformanceTicket(job?.metadata || job, {
-      paperWidthMm,
-    });
-  }
-  if (printType === "RECEIPT") {
-    return buildReceiptTicket({
-      job,
-      order,
-      restaurantName,
-      restaurantDetails,
-      serverName,
-      guestCount,
-      isReprint: reprintFlag,
-      paperWidthMm,
-    });
-  }
-  if (printType === "BAR_RECEIPT") {
-    return buildBarTicket({
-      job,
-      order,
-      kotItems,
-      restaurantName,
-      serverName,
-      guestCount,
-      isReprint: reprintFlag,
-      paperWidthMm,
-    });
-  }
-  return buildKotTicket({
-    job,
-    order,
-    kotItems,
-    restaurantName,
-    serverName,
-    guestCount,
-    isReprint: reprintFlag,
-    paperWidthMm,
-  });
+      const printType = String(job?.printType || "KOT").trim().toUpperCase();
+      if (printType === "GIFT_CARD_RECEIPT" || job?.metadata?.giftcardId) {
+        return buildGiftCardReceiptTicket({
+          job,
+          restaurantName,
+          restaurantDetails,
+          serverName,
+          isReprint: reprintFlag,
+          paperWidthMm,
+        });
+      }
+      if (printType === "STAFF_PERFORMANCE") {
+        return buildStaffPerformanceTicket(job?.metadata || job, {
+          paperWidthMm,
+          protocol,
+          printerName,
+          systemPrinterName,
+        });
+      }
+      if (printType === "RECEIPT") {
+        return buildReceiptTicket({
+          job,
+          order,
+          restaurantName,
+          restaurantDetails,
+          serverName,
+          guestCount,
+          isReprint: reprintFlag,
+          paperWidthMm,
+        });
+      }
+      if (printType === "BAR_RECEIPT") {
+        return buildBarTicket({
+          job,
+          order,
+          kotItems,
+          restaurantName,
+          serverName,
+          guestCount,
+          isReprint: reprintFlag,
+          paperWidthMm,
+        });
+      }
+      return buildKotTicket({
+        job,
+        order,
+        kotItems,
+        restaurantName,
+        serverName,
+        guestCount,
+        isReprint: reprintFlag,
+        paperWidthMm,
+      });
+    },
+  );
 }
 
 export function buildGiftCardReceiptTicket({
@@ -2200,45 +2288,78 @@ export function buildGiftCardReceiptTicket({
   });
 }
 
-export function buildStaffPerformanceTicket(payload = {}, { paperWidthMm } = {}) {
-  const widthMm = paperWidthMm ?? payload?.paperWidthMm;
-  return withPaperWidthMm(widthMm, () => {
-    const enc = encoder().init();
-    const lines = Array.isArray(payload?.lines) && payload.lines.length > 0
-      ? payload.lines
-      : String(payload?.slipText || "")
-          .split(/\r?\n/)
-          .filter(Boolean);
-
-    enc.align(1).bold(true).size(1, 2).line("STAFF PERFORMANCE").size(1, 1);
-    if (payload?.date) enc.line(toPrinterText(`Date: ${payload.date}`));
-    if (payload?.employeeName) enc.line(toPrinterText(String(payload.employeeName)));
-    enc.bold(false).align(0).line(divider("-"));
-
-    if (lines.length > 0) {
-      for (const rawLine of lines) {
-        const line = toPrinterText(rawLine ?? "");
-        if (/^={4,}$/.test(line.trim())) {
-          enc.line(divider("="));
-        } else if (/^-{4,}$/.test(line.trim())) {
-          enc.line(divider("-"));
-        } else if (line.startsWith("TOTAL DUE")) {
-          enc.bold(true).line(line).bold(false);
-        } else {
-          enc.line(line);
-        }
-      }
-    } else {
-      enc.line("No performance summary lines.");
+function stripSalesByCategoryLines(rawLines = []) {
+  const out = [];
+  let skipping = false;
+  for (const raw of rawLines) {
+    const line = String(raw ?? "");
+    const trimmed = line.trim();
+    if (/^SALES BY CATEGORY$/i.test(trimmed)) {
+      skipping = true;
+      continue;
     }
+    if (skipping) {
+      if (/^[-=]{4,}$/.test(trimmed)) {
+        skipping = false;
+      }
+      continue;
+    }
+    out.push(line);
+  }
+  return out;
+}
 
-    enc.resetStyle();
-    enc.line("");
-    enc.line("");
-    enc.line("");
-    enc.cut();
-    return enc.toBase64();
-  });
+export function buildStaffPerformanceTicket(
+  payload = {},
+  { paperWidthMm, protocol, printerName, systemPrinterName } = {},
+) {
+  const widthMm = paperWidthMm ?? payload?.paperWidthMm;
+  return withPrinterProtocol(
+    {
+      protocol: protocol ?? payload?.protocol,
+      name: printerName ?? payload?.printerName,
+      systemPrinterName: systemPrinterName ?? payload?.systemPrinterName,
+    },
+    () =>
+      withPaperWidthMm(widthMm, () => {
+        const enc = encoder().init();
+        const rawLines = Array.isArray(payload?.lines) && payload.lines.length > 0
+          ? payload.lines
+          : String(payload?.slipText || "")
+              .split(/\r?\n/)
+              .filter(Boolean);
+        const lines = stripSalesByCategoryLines(rawLines);
+
+        enc.align(1).bold(true).size(1, 2).line("STAFF PERFORMANCE").size(1, 1);
+        if (payload?.date) enc.line(toPrinterText(`Date: ${payload.date}`));
+        if (payload?.employeeName) enc.line(toPrinterText(String(payload.employeeName)));
+        enc.bold(false).align(0).line(divider("-"));
+
+        if (lines.length > 0) {
+          for (const rawLine of lines) {
+            const line = toPrinterText(rawLine ?? "");
+            if (/^={4,}$/.test(line.trim())) {
+              enc.line(divider("="));
+            } else if (/^-{4,}$/.test(line.trim())) {
+              enc.line(divider("-"));
+            } else if (line.startsWith("TOTAL DUE")) {
+              enc.bold(true).line(line).bold(false);
+            } else {
+              enc.line(line);
+            }
+          }
+        } else {
+          enc.line("No performance summary lines.");
+        }
+
+        enc.resetStyle();
+        enc.line("");
+        enc.line("");
+        enc.line("");
+        enc.cut();
+        return enc.toBase64();
+      }),
+  );
 }
 
 export function base64ToUint8Array(base64) {

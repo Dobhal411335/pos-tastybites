@@ -6,6 +6,7 @@ const PRINTER_TYPES = ["THERMAL"];
 const PRINTER_LOCATIONS = ["COUNTER", "KITCHEN", "BAR"];
 const ORDER_TYPES = ["TAKE_AWAY", "DINE_IN", "DELIVERY"];
 const PAPER_WIDTHS_MM = [58, 72, 78, 80];
+const PRINTER_PROTOCOLS = ["ESCPOS", "STAR"];
 
 const PrinterConfigSchema = new mongoose.Schema(
   {
@@ -79,6 +80,12 @@ const PrinterConfigSchema = new mongoose.Schema(
       enum: PAPER_WIDTHS_MM,
       default: 80,
     },
+    /** Raw command protocol (ESCPOS or Star Line Mode / StarPRNT) */
+    protocol: {
+      type: String,
+      enum: PRINTER_PROTOCOLS,
+      default: "ESCPOS",
+    },
     /** Which order types this printer should handle */
     orderTypes: {
       type: [
@@ -139,7 +146,15 @@ export {
   PRINTER_LOCATIONS,
   ORDER_TYPES,
   PAPER_WIDTHS_MM,
+  PRINTER_PROTOCOLS,
 };
+
+if (
+  mongoose.models.PrinterConfig &&
+  !mongoose.models.PrinterConfig.schema.path("protocol")
+) {
+  delete mongoose.models.PrinterConfig;
+}
 
 export default mongoose.models.PrinterConfig ||
   mongoose.model("PrinterConfig", PrinterConfigSchema);

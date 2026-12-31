@@ -532,31 +532,55 @@ export default function StaffPerformanceView({ mode = "sales" }) {
             <Card className="border-zinc-200 bg-white shadow-sm">
               <CardHeader className="pb-3 border-b border-zinc-100">
                 <CardTitle className="text-base font-bold text-zinc-900">Payment Methods (Today)</CardTitle>
-                <CardDescription className="text-xs">Card, Cash, and other tender totals collected today.</CardDescription>
+                <CardDescription className="text-xs">Breakdown by Cash, Debit, Visa, Mastercard, Gift Card, and tips collected today.</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
-                {data.paymentMethods.length === 0 ? (
-                  <p className="p-4 text-sm text-zinc-500">No completed payments recorded today.</p>
-                ) : (
-                  <table className="w-full text-sm">
-                    <thead className="bg-zinc-50 text-xs uppercase text-zinc-500">
-                      <tr>
-                        <th className="text-left px-4 py-2.5 font-semibold">Method</th>
-                        <th className="text-right px-4 py-2.5 font-semibold">Orders</th>
-                        <th className="text-right px-4 py-2.5 font-semibold">Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-100">
-                      {data.paymentMethods.map((pm) => (
-                        <tr key={pm.method}>
-                          <td className="px-4 py-2.5 font-medium text-zinc-900">{pm.method}</td>
-                          <td className="px-4 py-2.5 text-right text-zinc-600">{pm.orders}</td>
-                          <td className="px-4 py-2.5 text-right font-semibold text-zinc-900">{formatMoney(pm.amount)}</td>
+                {(() => {
+                  const rows =
+                    Array.isArray(data.shiftReport?.paymentByType) &&
+                    data.shiftReport.paymentByType.length > 0
+                      ? data.shiftReport.paymentByType
+                      : (data.paymentMethods || []).map((pm) => ({
+                          paymentType: pm.method,
+                          paymentCount: pm.orders,
+                          tips: 0,
+                          paymentTotal: pm.amount,
+                        }));
+                  if (rows.length === 0) {
+                    return <p className="p-4 text-sm text-zinc-500">No completed payments recorded today.</p>;
+                  }
+                  const totalCount = rows.reduce((s, r) => s + (Number(r.paymentCount) || 0), 0);
+                  const totalTips = rows.reduce((s, r) => s + (Number(r.tips) || 0), 0);
+                  const totalAmount = rows.reduce((s, r) => s + (Number(r.paymentTotal) || 0), 0);
+                  return (
+                    <table className="w-full text-sm">
+                      <thead className="bg-zinc-50 text-xs uppercase text-zinc-500">
+                        <tr>
+                          <th className="text-left px-4 py-2.5 font-semibold">Method</th>
+                          <th className="text-right px-3 py-2.5 font-semibold">Count</th>
+                          <th className="text-right px-3 py-2.5 font-semibold">Tips</th>
+                          <th className="text-right px-4 py-2.5 font-semibold">Amount</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100">
+                        {rows.map((pm) => (
+                          <tr key={pm.paymentType}>
+                            <td className="px-4 py-2.5 font-medium text-zinc-900">{pm.paymentType}</td>
+                            <td className="px-3 py-2.5 text-right text-zinc-600 tabular-nums">{pm.paymentCount}</td>
+                            <td className="px-3 py-2.5 text-right text-zinc-600 tabular-nums">{formatMoney(pm.tips)}</td>
+                            <td className="px-4 py-2.5 text-right font-semibold text-zinc-900 tabular-nums">{formatMoney(pm.paymentTotal)}</td>
+                          </tr>
+                        ))}
+                        <tr className="bg-zinc-50 font-bold">
+                          <td className="px-4 py-2.5 text-zinc-900">Total</td>
+                          <td className="px-3 py-2.5 text-right text-zinc-900 tabular-nums">{totalCount}</td>
+                          <td className="px-3 py-2.5 text-right text-zinc-900 tabular-nums">{formatMoney(totalTips)}</td>
+                          <td className="px-4 py-2.5 text-right text-zinc-900 tabular-nums">{formatMoney(totalAmount)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  );
+                })()}
               </CardContent>
             </Card>
 

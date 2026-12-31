@@ -64,7 +64,14 @@ export async function buildFinancialOrders({ restaurantId, ...filters }) {
     ...EMPLOYEE_LOOKUP,
     {
       $facet: {
-        statusCounts: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
+        statusCounts: [
+          {
+            $group: {
+              _id: "$status",
+              count: { $sum: { $ifNull: ["$billCount", 1] } },
+            },
+          },
+        ],
         total: [{ $count: "count" }],
         rows: [
           { $sort: { [sortBy]: sortDir, _id: sortDir } },

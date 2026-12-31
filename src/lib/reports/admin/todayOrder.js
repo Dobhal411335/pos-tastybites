@@ -14,7 +14,10 @@ import {
   financialPipeline,
 } from "@/lib/reports/financial/metrics";
 import { paymentDisplayLabel } from "@/lib/orders/orderDeleteEligibility";
-import { getOrderPaidAmount } from "@/lib/orders/seatHelpers";
+import {
+  getOrderPaidAmount,
+  ORDER_BILL_COUNT_EXPR,
+} from "@/lib/orders/seatHelpers";
 import {
   getOrderSourceLabel,
   getOrderTypeLabel,
@@ -90,7 +93,14 @@ export async function buildAdminTodayOrders({ restaurantId, ...filters }) {
     ...EMPLOYEE_LOOKUP,
     {
       $facet: {
-        statusCounts: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
+        statusCounts: [
+          {
+            $group: {
+              _id: "$status",
+              count: { $sum: ORDER_BILL_COUNT_EXPR },
+            },
+          },
+        ],
         total: [{ $count: "count" }],
         rows: [
           { $sort: { updatedAt: -1, _id: -1 } },
@@ -126,7 +136,7 @@ export async function buildAdminTodayOrders({ restaurantId, ...filters }) {
     meta: adminReportMeta(filters),
     empty: total === 0,
     counts: {
-      total,
+      total: statusCounts.total,
       open: openCount,
       paid: statusCounts.PAID,
       cancelled: statusCounts.CANCELLED,

@@ -28,7 +28,7 @@ export async function buildFinancialTax({ restaurantId, ...filters }) {
           {
             $group: {
               _id: null,
-              orders: { $sum: 1 },
+              orders: { $sum: { $ifNull: ["$billCount", 1] } },
               grossSales: { $sum: { $ifNull: ["$subTotal", 0] } },
             },
           },

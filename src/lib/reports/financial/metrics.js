@@ -1,4 +1,5 @@
 import { r2 } from "@/lib/eod/eodHelpers";
+import { ORDER_BILL_COUNT_EXPR } from "@/lib/orders/seatHelpers";
 import { DEFAULT_RESTAURANT_TIMEZONE } from "@/lib/restaurantTime";
 import { eachBusinessDate } from "./datePresets.js";
 import { dayKeyExpr, paymentTenderMatch } from "./match.js";
@@ -117,13 +118,14 @@ export const TENDER_STAGES = [
           2,
         ],
       },
+      billCount: ORDER_BILL_COUNT_EXPR,
     },
   },
 ];
 
 export const KPI_GROUP = {
   _id: null,
-  orderCount: { $sum: 1 },
+  orderCount: { $sum: { $ifNull: ["$billCount", 1] } },
   grossSales: { $sum: { $ifNull: ["$subTotal", 0] } },
   discounts: { $sum: { $ifNull: ["$discountTotal", 0] } },
   dayDiscounts: { $sum: { $ifNull: ["$dayDiscountTotal", 0] } },
@@ -199,7 +201,7 @@ export function seriesByDay(timeZone = DEFAULT_RESTAURANT_TIMEZONE) {
       tips: { $sum: { $ifNull: ["$tipAmount", 0] } },
       serviceCharges: { $sum: { $ifNull: ["$serviceChargeTotal", 0] } },
       collected: { $sum: "$tenderCollected" },
-      orders: { $sum: 1 },
+      orders: { $sum: { $ifNull: ["$billCount", 1] } },
     },
   };
 }
