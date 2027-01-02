@@ -1034,9 +1034,9 @@ function writeGroupedTicketItem(
     }
   }
 
+  writeHeader();
   entry.mainItems.forEach((it, idx) => {
     if (idx > 0) e.line("  ---");
-    writeHeader();
     writeSubLine(it, false);
     const linked = it.groupSectionId
       ? extrasBySection.get(it.groupSectionId) || []
@@ -1047,16 +1047,11 @@ function writeGroupedTicketItem(
   });
   if (unlinkedExtras.length > 0) {
     if (entry.mainItems.length > 0) e.line("  ---");
-    writeHeader();
     for (const it of unlinkedExtras) writeSubLine(it, true);
   }
 }
 
 function writeGroupedReceiptItem(e, entry) {
-  const groupTotal = [...entry.mainItems, ...entry.extraItems].reduce(
-    (sum, it) => sum + itemLineTotalForPrint(it),
-    0,
-  );
   const mainSectionIds = new Set(
     entry.mainItems.map((m) => m.groupSectionId).filter(Boolean),
   );
@@ -1073,7 +1068,7 @@ function writeGroupedReceiptItem(e, entry) {
   }
 
   e.bold(true);
-  e.line(formatTwoColumnLine(entry.header, money(groupTotal)));
+  e.line(entry.header);
   e.bold(false);
 
   const writeSubReceipt = (item, isExtra, overrideRight = null) => {
@@ -1128,10 +1123,7 @@ function writeGroupedReceiptItem(e, entry) {
     const linked = it.groupSectionId
       ? extrasBySection.get(it.groupSectionId) || []
       : [];
-    const sectionTotal =
-      itemLineTotalForPrint(it) +
-      linked.reduce((sum, ex) => sum + itemLineTotalForPrint(ex), 0);
-    writeSubReceipt(it, false, sectionTotal);
+    writeSubReceipt(it, false, itemLineTotalForPrint(it));
     for (const ex of linked) writeSubReceipt(ex, true);
   });
   for (const it of unlinkedExtras) writeSubReceipt(it, true);

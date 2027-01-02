@@ -1528,7 +1528,59 @@ function OrderPageContent() {
       return;
     }
 
-    setAddonQtyById({});
+    const nextLinkedAddons = {};
+    if (item.groupSectionId && Array.isArray(catalogEntry.addons)) {
+      const itemSeat = normalizeCartSeatNumber(item.seatNumber);
+      const linkedExtras = cart.filter(
+        (c) =>
+          isStandaloneExtraLine(c) &&
+          c.groupSectionId === item.groupSectionId &&
+          normalizeCartSeatNumber(c.seatNumber) === itemSeat,
+      );
+      linkedExtras.forEach((ex) => {
+        const matchedAddon = catalogEntry.addons.find(
+          (a) =>
+            String(a.name || "").toLowerCase() ===
+              String(ex.name || "").toLowerCase() ||
+            (Array.isArray(ex.options) && ex.options.includes(a.name)),
+        );
+        if (!matchedAddon) return;
+        const addonKey = getAddonKey(matchedAddon);
+        const nestedGroups = normalizeChoiceOptions(matchedAddon.choiceOptions);
+        const savedAddonGroups = normalizeChoiceSelections(
+          ex.addonChoiceSelections,
+        );
+        const choicesByGroup = {};
+        nestedGroups.forEach((group, groupIndex) => {
+          const savedGroup = savedAddonGroups.find(
+            (g) => g.name.toLowerCase() === group.name.toLowerCase(),
+          );
+          if (savedGroup) {
+            const qtyMap = {};
+            savedGroup.subChoices.forEach((sub) => {
+              const opt = group.subChoices.find(
+                (o) => getSubChoiceName(o).toLowerCase() === sub.name.toLowerCase(),
+              );
+              if (opt) {
+                qtyMap[getSubChoiceName(opt)] = Math.max(1, Number(sub.qty) || 1);
+              }
+            });
+            choicesByGroup[groupIndex] = qtyMap;
+          }
+        });
+        const existingEntry = nextLinkedAddons[addonKey];
+        nextLinkedAddons[addonKey] = {
+          qty:
+            (existingEntry?.qty || 0) + Math.max(1, Number(ex.qty) || 1),
+          addon: matchedAddon,
+          choicesByGroup:
+            Object.keys(choicesByGroup).length > 0
+              ? choicesByGroup
+              : existingEntry?.choicesByGroup || {},
+        };
+      });
+    }
+    setAddonQtyById(nextLinkedAddons);
     setSelectedPreparationStyle(item.preparationStyle || "");
 
     const nextCustomData = {};
@@ -3957,7 +4009,16 @@ function OrderPageContent() {
           ? editingCartItem.seatNumber
           : resolveLineSeatNumber();
       const [primaryLine, ...restLines] = newLines;
-      const extraLines = restLines.map((line) => ({ ...line, seatNumber }));
+      const preservedSectionId =
+        editingCartItem.groupSectionId ||
+        (hideOptionQty && restLines.length > 0
+          ? `sec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+          : null);
+      const extraLines = restLines.map((line) => ({
+        ...line,
+        seatNumber,
+        groupSectionId: preservedSectionId,
+      }));
       const preservedCustomExtras = Array.isArray(editingCartItem.customExtras)
         ? editingCartItem.customExtras
         : [];
@@ -3968,6 +4029,7 @@ function OrderPageContent() {
       const updatedPrimary = {
         ...primaryLine,
         cartId: editingCartItem.cartId,
+        groupSectionId: preservedSectionId,
         seatNumber,
         noteWithout: editingCartItem.noteWithout || "",
         noteAdd: editingCartItem.noteAdd || "",
@@ -3987,9 +4049,22 @@ function OrderPageContent() {
       };
       setCart((prev) => {
         const targetKey = editingCartItem.cartId || editingCartItem.id;
-        const withoutEdited = prev.filter(
-          (c) => (c.cartId || c.id) !== targetKey,
-        );
+        const isEditingMain = !isStandaloneExtraLine(editingCartItem);
+        const oldSectionId = editingCartItem.groupSectionId;
+        const editedSeat = normalizeCartSeatNumber(editingCartItem.seatNumber);
+        const withoutEdited = prev.filter((c) => {
+          if ((c.cartId || c.id) === targetKey) return false;
+          if (
+            isEditingMain &&
+            oldSectionId &&
+            isStandaloneExtraLine(c) &&
+            c.groupSectionId === oldSectionId &&
+            normalizeCartSeatNumber(c.seatNumber) === editedSeat
+          ) {
+            return false;
+          }
+          return true;
+        });
         const matchIdx = withoutEdited.findIndex((c) =>
           isSameCartLine(c, updatedPrimary),
         );
@@ -3998,8 +4073,9 @@ function OrderPageContent() {
           next = mergeCartLines(withoutEdited, [updatedPrimary], cartIdSeq);
         } else {
           const origIdx = prev.findIndex((c) => (c.cartId || c.id) === targetKey);
+          const safeIdx = Math.min(Math.max(0, origIdx), withoutEdited.length);
           next = [...withoutEdited];
-          if (origIdx >= 0) next.splice(origIdx, 0, updatedPrimary);
+          if (origIdx >= 0) next.splice(safeIdx, 0, updatedPrimary);
           else next.push(updatedPrimary);
         }
         return extraLines.length > 0

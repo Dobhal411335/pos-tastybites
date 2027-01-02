@@ -340,10 +340,6 @@ const CustomerReceipt = ({
     ) : null;
 
   const renderReceiptGroup = (entry, idx) => {
-    const groupTotal = [...entry.mainItems, ...entry.extraItems].reduce(
-      (sum, it) => sum + getItemLineTotal(it),
-      0,
-    );
     const mainSectionIds = new Set(
       entry.mainItems.map((m) => m.groupSectionId).filter(Boolean),
     );
@@ -360,14 +356,9 @@ const CustomerReceipt = ({
     }
     return (
       <div key={entry.key || idx} className="mb-2.5 space-y-1.5 text-[11px]">
-        <div className="flex justify-between items-start gap-2 receipt-bold">
-          <div className="flex-1 pr-1">
-            {entry.displayCode ? `${entry.displayCode} ` : ""}
-            {entry.displayName}
-          </div>
-          <span className="shrink-0 tabular-nums">
-            ${groupTotal.toFixed(2)}
-          </span>
+        <div className="receipt-bold">
+          {entry.displayCode ? `${entry.displayCode} ` : ""}
+          {entry.displayName}
         </div>
         <div className="pl-2 space-y-1.5 border-l border-zinc-400">
           {entry.mainItems.map((it, mIdx) => {
@@ -379,9 +370,7 @@ const CustomerReceipt = ({
             const linkedExtras = it.groupSectionId
               ? extrasBySection.get(it.groupSectionId) || []
               : [];
-            const sectionTotal =
-              getItemLineTotal(it) +
-              linkedExtras.reduce((sum, ex) => sum + getItemLineTotal(ex), 0);
+            const variantTotal = getItemLineTotal(it);
             return (
               <div
                 key={it.cartId || `m-${mIdx}`}
@@ -393,7 +382,7 @@ const CustomerReceipt = ({
                     {it.size || "Standard"}
                   </div>
                   <span className="shrink-0 tabular-nums">
-                    ${sectionTotal.toFixed(2)}
+                    ${variantTotal.toFixed(2)}
                   </span>
                 </div>
                 <div className="text-[10px]">
