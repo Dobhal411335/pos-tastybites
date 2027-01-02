@@ -6,7 +6,10 @@ import EmployeeShift from "@/models/employee/EmployeeShift";
 import ShiftTemplate from "@/models/employee/ShiftTemplate";
 import DutyChange from "@/models/employee/DutyChange";
 import Order from "@/models/Order";
-import { buildWorkingHoursSummaryPipeline } from "@/lib/payEstimate";
+import {
+  buildWorkingHoursSummaryPipeline,
+  effectiveWorkedMinutes,
+} from "@/lib/payEstimate";
 import { resolveScheduleFromDocs } from "@/lib/attendance";
 import {
   DEFAULT_RESTAURANT_TIMEZONE,
@@ -766,8 +769,8 @@ function mapHoursRow(row) {
   };
 }
 
-function mapAttendanceLog(log) {
-  const workedMinutes = Number(log.workedMinutes) || 0;
+function mapAttendanceLog(log, now = new Date()) {
+  const workedMinutes = effectiveWorkedMinutes(log, now);
   const overtimeMinutes = Number(log.overtimeMinutes) || 0;
   const regularMinutes = Math.max(0, workedMinutes - overtimeMinutes);
   const template = log.shift?.templateId;
@@ -1062,11 +1065,13 @@ function cancelledItemsFromOrders(orders) {
 function buildHoursSeries(logs, dateFrom, dateTo) {
   const days = dayCountInclusive(dateFrom, dateTo);
   const buckets = new Map();
+  const now = new Date();
   for (const log of logs) {
     const key = log.dayKey || restaurantDayKey(log.date || log.loginTime || log.clockIn);
     if (!key) continue;
     const minutes =
-      Number(log.workedMinutes) || Math.round((Number(log.workedHours) || 0) * MINUTES_PER_HOUR);
+      effectiveWorkedMinutes(log, now) ||
+      Math.round((Number(log.workedHours) || 0) * MINUTES_PER_HOUR);
     buckets.set(key, r2((buckets.get(key) || 0) + hoursFromMinutes(minutes)));
   }
 
@@ -1099,11 +1104,20 @@ function buildAttendanceStats(logs) {
   let earliestClockIn = null;
   let latestClockOut = null;
 
+  const now = new Date();
   for (const log of logs) {
     const status = log.attendanceStatus;
     const shiftStatus = log.shiftStatus;
+    const logMinutes = effectiveWorkedMinutes(
+      {
+        workedMinutes: log.workedMinutes,
+        loginTime: log.loginTime || log.clockIn,
+        logoutTime: log.logoutTime || log.clockOut,
+      },
+      now
+    );
     scheduledMinutes += Number(log.scheduledShiftMinutes || log.scheduledMinutes) || 0;
-    workedMinutes += Number(log.workedMinutes) || 0;
+    workedMinutes += logMinutes;
     overtimeMinutes += Number(log.overtimeMinutes) || 0;
     if (status === "Late") lateDays += 1;
     if (
@@ -1118,7 +1132,7 @@ function buildAttendanceStats(logs) {
       scheduledDays += 1;
     } else {
       scheduledDays += 1;
-      if ((Number(log.workedMinutes) || 0) > 0 || log.isIncomplete) workedDays += 1;
+      if (logMinutes > 0 || log.isIncomplete) workedDays += 1;
     }
     if (log.loginTime && (!earliestClockIn || new Date(log.loginTime) < new Date(earliestClockIn))) {
       earliestClockIn = log.loginTime;
@@ -1530,14 +1544,15 @@ async function buildSummarySection({
     shiftId && !shiftIds.length
       ? []
       : await EmployeeLog.find(logMatch)
-        .select("loginTime date workedMinutes workedHours")
+        .select("loginTime logoutTime date workedMinutes workedHours")
         .lean();
+  const hoursNow = new Date();
   const hoursOverTime = buildHoursSeries(
     hoursOverTimeLogs.map((log) => ({
       ...log,
       dayKey: restaurantDayKey(log.date || log.loginTime),
       workedMinutes:
-        Number(log.workedMinutes) ||
+        effectiveWorkedMinutes(log, hoursNow) ||
         Math.round((Number(log.workedHours) || 0) * MINUTES_PER_HOUR),
     })),
     dateFrom,
@@ -1736,9 +1751,10 @@ async function buildAttendanceSection({ rid, dateFrom, dateTo, empId, shiftId, r
   const total = filtered.length;
   const rows = filtered.slice(skip, skip + limit);
 
+  const totalsNow = new Date();
   const totals = filtered.reduce(
     (acc, log) => {
-      const worked = Number(log.workedMinutes) || 0;
+      const worked = effectiveWorkedMinutes(log, totalsNow);
       const ot = Number(log.overtimeMinutes) || 0;
       acc.totalHours += worked / MINUTES_PER_HOUR;
       acc.overtimeHours += ot / MINUTES_PER_HOUR;
@@ -2667,6 +2683,7 @@ async function buildCancellationsSection({
 export async function buildTodayStaffPerformance({
   restaurantId,
   employeeId,
+  date = null,
   skipFilters = false,
 }) {
   const rid = toObjectId(restaurantId);
@@ -2675,7 +2692,11 @@ export async function buildTodayStaffPerformance({
     throw Object.assign(new Error("Invalid restaurant or employee ID"), { status: 400 });
   }
 
-  const today = todayBusinessDate();
+  const requestedDate = date ? String(date).trim() : "";
+  const today =
+    requestedDate && isValidBusinessDate(requestedDate)
+      ? requestedDate
+      : todayBusinessDate();
   const employee = await Employee.findOne({ _id: empId, restaurant: rid })
     .select("firstName lastName role employeeId email hourlyPaid tipPercent receiveOwnTips status")
     .lean();

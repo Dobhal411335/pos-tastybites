@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  Calendar,
   Clock,
   CreditCard,
   DollarSign,
@@ -72,6 +73,7 @@ export default function StaffPerformanceView({ mode = "sales" }) {
   const [data, setData] = useState(null);
   const [printers, setPrinters] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -110,12 +112,14 @@ export default function StaffPerformanceView({ mode = "sales" }) {
   }, [fetcher, printers.length]);
 
   const loadData = useCallback(
-    async (empIdOverride = null) => {
+    async (empIdOverride = null, dateOverride = null) => {
       setLoading(true);
       try {
         const targetId = empIdOverride ?? selectedEmployeeId;
+        const targetDate = dateOverride ?? selectedDate;
         const params = new URLSearchParams();
         if (targetId) params.set("employeeId", targetId);
+        if (targetDate) params.set("date", targetDate);
         if (data?.employeesList?.length) params.set("skipFilters", "1");
         const query = params.toString() ? `?${params.toString()}` : "";
         const perfRes = await fetcher(`/api/sales/staff-performance${query}`);
@@ -136,13 +140,16 @@ export default function StaffPerformanceView({ mode = "sales" }) {
         if (perfJson.data?.employee?.id && !targetId) {
           setSelectedEmployeeId(perfJson.data.employee.id);
         }
+        if (perfJson.data?.date && !targetDate) {
+          setSelectedDate(perfJson.data.date);
+        }
       } catch (err) {
-        toast.error(err.message || "Failed to load today's performance");
+        toast.error(err.message || "Failed to load staff performance");
       } finally {
         setLoading(false);
       }
     },
-    [fetcher, selectedEmployeeId, data]
+    [fetcher, selectedEmployeeId, selectedDate, data]
   );
 
   useEffect(() => {
@@ -158,6 +165,9 @@ export default function StaffPerformanceView({ mode = "sales" }) {
           setData(perfJson.data);
           if (perfJson.data?.employee?.id) {
             setSelectedEmployeeId(perfJson.data.employee.id);
+          }
+          if (perfJson.data?.date) {
+            setSelectedDate(perfJson.data.date);
           }
         }
       } catch (err) {
@@ -177,14 +187,20 @@ export default function StaffPerformanceView({ mode = "sales" }) {
 
   const handleEmployeeChange = (nextId) => {
     setSelectedEmployeeId(nextId);
-    void loadData(nextId);
+    void loadData(nextId, selectedDate);
+  };
+
+  const handleDateChange = (nextDate) => {
+    setSelectedDate(nextDate);
+    void loadData(selectedEmployeeId, nextDate);
   };
 
   const handleExportDownload = async (format) => {
     if (!data?.employee?.id) return;
     setExportingKind(format);
     try {
-      const url = `/api/sales/staff-performance/export?format=${format}&employeeId=${encodeURIComponent(data.employee.id)}`;
+      const dateParam = data.date || selectedDate;
+      const url = `/api/sales/staff-performance/export?format=${format}&employeeId=${encodeURIComponent(data.employee.id)}${dateParam ? `&date=${encodeURIComponent(dateParam)}` : ""}`;
       const res = await fetcher(url);
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
@@ -219,6 +235,7 @@ export default function StaffPerformanceView({ mode = "sales" }) {
         body: JSON.stringify({
           printerId: String(printer._id),
           employeeId: data.employee.id,
+          date: data.date || selectedDate || undefined,
         }),
       });
       const json = await res.json();
@@ -294,7 +311,7 @@ export default function StaffPerformanceView({ mode = "sales" }) {
             Staff Performance
           </h1>
           <Badge variant="outline" className="bg-sky-50 text-sky-700 border-sky-200 font-semibold">
-            Today Only{data?.date ? ` • ${data.date}` : ""}
+            {data?.date || selectedDate || "Today"}
           </Badge>
         </div>
         <p className="text-sm text-zinc-500 mt-1">
@@ -319,6 +336,17 @@ export default function StaffPerformanceView({ mode = "sales" }) {
               </SelectContent>
             </Select>
           )}
+
+          <div className="relative w-full sm:w-44">
+            <Calendar className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
+              type="date"
+              value={selectedDate || data?.date || ""}
+              onChange={(e) => handleDateChange(e.target.value)}
+              aria-label="Select date"
+              className="pl-9 h-9 bg-white border-zinc-200 text-sm"
+            />
+          </div>
 
           <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />

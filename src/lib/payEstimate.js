@@ -40,17 +40,65 @@ export function buildPayEstimateFields() {
   ];
 }
 
-export function buildWorkingHoursSummaryPipeline(match) {
+export function effectiveWorkedMinutes(log, now = new Date()) {
+  const stored = Number(log?.workedMinutes) || 0;
+  if (stored > 0) return stored;
+  if (!log?.logoutTime && log?.loginTime) {
+    const loginMs = new Date(log.loginTime).getTime();
+    const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
+    if (Number.isFinite(loginMs) && Number.isFinite(nowMs) && nowMs > loginMs) {
+      return Math.max(0, Math.round((nowMs - loginMs) / 60000));
+    }
+  }
+  return 0;
+}
+
+export function buildWorkingHoursSummaryPipeline(match, { now = new Date() } = {}) {
+  const asOf = now instanceof Date ? now : new Date(now);
   return [
     { $match: match },
     {
+      $addFields: {
+        effectiveWorkedMinutes: {
+          $cond: [
+            { $gt: [{ $ifNull: ["$workedMinutes", 0] }, 0] },
+            { $ifNull: ["$workedMinutes", 0] },
+            {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: [{ $ifNull: ["$logoutTime", null] }, null] },
+                    { $ne: [{ $ifNull: ["$loginTime", null] }, null] },
+                  ],
+                },
+                {
+                  $max: [
+                    0,
+                    {
+                      $round: [
+                        {
+                          $divide: [{ $subtract: [asOf, "$loginTime"] }, 60000],
+                        },
+                        0,
+                      ],
+                    },
+                  ],
+                },
+                0,
+              ],
+            },
+          ],
+        },
+      },
+    },
+    {
       $group: {
         _id: "$employee",
-        totalWorkedMinutes: { $sum: "$workedMinutes" },
+        totalWorkedMinutes: { $sum: "$effectiveWorkedMinutes" },
         totalLateMinutes: { $sum: "$lateMinutes" },
         totalEarlyLeaveMinutes: { $sum: "$earlyLeaveMinutes" },
         totalOvertimeMinutes: { $sum: "$overtimeMinutes" },
-        daysWorked: { $sum: { $cond: [{ $gt: ["$workedMinutes", 0] }, 1, 0] } },
+        daysWorked: { $sum: { $cond: [{ $gt: ["$effectiveWorkedMinutes", 0] }, 1, 0] } },
         incompleteDays: { $sum: { $cond: ["$isIncomplete", 1, 0] } },
       },
     },

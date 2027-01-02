@@ -592,6 +592,7 @@ export const GET = withAuth(async (request) => {
     const { searchParams } = new URL(request.url);
     const format = String(searchParams.get("format") || "pdf").toLowerCase();
     const requestedEmployeeId = searchParams.get("employeeId")?.trim() || null;
+    const requestedDate = searchParams.get("date")?.trim() || null;
     const canSwitch = PRIVILEGED_ROLES.has(String(request.role || "").trim().toUpperCase());
 
     let targetEmployeeId = canSwitch
@@ -613,6 +614,7 @@ export const GET = withAuth(async (request) => {
     const data = await buildTodayStaffPerformance({
       restaurantId: request.restaurant,
       employeeId: targetEmployeeId,
+      date: requestedDate,
     });
 
     const filenameBase = `staff-performance-${safeSlug(data.employee.name)}-${data.date}`;

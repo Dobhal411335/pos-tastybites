@@ -35,6 +35,7 @@ export const GET = withAuth(async (request) => {
   try {
     const { searchParams } = new URL(request.url);
     const requestedEmployeeId = searchParams.get("employeeId")?.trim() || null;
+    const requestedDate = searchParams.get("date")?.trim() || null;
     const skipFilters = searchParams.get("skipFilters") === "1";
     const canSwitchEmployee = canViewAllEmployees(request.role);
 
@@ -57,6 +58,7 @@ export const GET = withAuth(async (request) => {
     const data = await buildTodayStaffPerformance({
       restaurantId: request.restaurant,
       employeeId: targetEmployeeId,
+      date: requestedDate,
       skipFilters,
     });
 

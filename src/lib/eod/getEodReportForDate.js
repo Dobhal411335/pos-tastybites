@@ -1,4 +1,5 @@
 import EodReport from "@/models/EodReport";
+import Admin from "@/models/Admin";
 import Employee from "@/models/employee/Employee";
 import { buildEodReport } from "@/lib/eod/buildEodReport";
 import {
@@ -18,9 +19,19 @@ export const EOD_ALLOWED_ROLES = [
 export async function resolveActorName(userId) {
   if (!userId) return null;
   const emp = await Employee.findById(userId)
-    .select("firstName lastName name")
+    .select("firstName lastName name email")
     .lean();
-  return formatEmployeeFirstLast(emp);
+  if (emp) {
+    const label = formatEmployeeFirstLast(emp);
+    if (label && label !== "Unknown") return label;
+    if (emp.email) return String(emp.email).trim();
+  }
+  const admin = await Admin.findById(userId).select("name email").lean();
+  if (admin) {
+    const label = String(admin.name || admin.email || "").trim();
+    if (label) return label;
+  }
+  return null;
 }
 
 /**

@@ -173,7 +173,7 @@ function buildPerformanceSlipLines(data) {
 export const POST = withAuth(async (request) => {
   try {
     const body = await request.json();
-    const { printerId, employeeId } = body || {};
+    const { printerId, employeeId, date } = body || {};
 
     if (!printerId) {
       return sendError(new Error("Bad Request"), "printerId is required", 400);
@@ -201,6 +201,7 @@ export const POST = withAuth(async (request) => {
     const data = await buildTodayStaffPerformance({
       restaurantId: request.restaurant,
       employeeId: targetEmployeeId,
+      date: date ? String(date).trim() : null,
     });
 
     const lines = buildPerformanceSlipLines(data);

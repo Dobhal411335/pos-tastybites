@@ -43,7 +43,7 @@ export const POST = withAuth(async (request) => {
       restaurantId: request.restaurant,
       businessDate: date,
       preferSaved,
-      userId: request.user?.id,
+      userId: request.employeeId || request.user?.id,
     });
 
     const [pdfBuffer, excelBuffer] = await Promise.all([

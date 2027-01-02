@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Order from "@/models/Order";
 import Table from "@/models/floor/Table";
 import TableSession from "@/models/floor/TableSession";
+import Admin from "@/models/Admin";
 import Employee from "@/models/employee/Employee";
 import EmployeeLog from "@/models/employee/EmployeeLog";
 import EmployeeShift from "@/models/employee/EmployeeShift";
@@ -636,9 +637,20 @@ export async function buildEodReport({
   let generatedByResolved = generatedByName;
   if (!generatedByResolved && generatedBy) {
     const emp = await Employee.findById(generatedBy)
-      .select("firstName lastName name")
+      .select("firstName lastName name email")
       .lean();
-    generatedByResolved = formatEmployeeFirstLast(emp);
+    if (emp) {
+      const label = formatEmployeeFirstLast(emp);
+      generatedByResolved =
+        label && label !== "Unknown" ? label : emp.email || null;
+    } else {
+      const admin = await Admin.findById(generatedBy)
+        .select("name email")
+        .lean();
+      generatedByResolved = admin
+        ? String(admin.name || admin.email || "").trim() || null
+        : null;
+    }
   }
 
   const taxSummaryRows = [...taxMap.values()].map((row) => ({

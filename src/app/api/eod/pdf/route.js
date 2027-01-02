@@ -28,7 +28,7 @@ export const GET = withAuth(async (request) => {
       restaurantId: request.restaurant,
       businessDate: date,
       preferSaved,
-      userId: request.user?.id,
+      userId: request.employeeId || request.user?.id,
     });
 
     const buffer = await exportEodPdf(report);

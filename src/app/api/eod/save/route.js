@@ -23,12 +23,13 @@ export const POST = withAuth(async (request) => {
         ? r2(body.actualDeposit)
         : null;
 
-    const generatedByName = await resolveActorName(request.user?.id);
+    const actorId = request.employeeId || request.user?.id;
+    const generatedByName = await resolveActorName(actorId);
     const report = await buildEodReport({
       restaurantId: request.restaurant,
       businessDate: date,
       actualDeposit,
-      generatedBy: request.user?.id,
+      generatedBy: actorId,
       generatedByName,
     });
     report.meta.source = "saved";
