@@ -286,29 +286,22 @@ const KitchenOrderTicket = ({
                     }
                   }
                   return (
-                    <div key={entry.key || entryIdx} className="space-y-1.5">
-                      <div className="leading-snug receipt-bold text-[15px]">
-                        {entry.displayCode ? `${entry.displayCode} ` : ""}
-                        {entry.displayName}
-                      </div>
-                      <div className="pl-2 space-y-2.5 border-l-2 border-black/40">
-                        {entry.mainItems.map((it, mIdx) => {
-                          const modifierLines = getReceiptModifierLines(it, {
-                            includeSubOptions: true,
-                            includeDressingOptions: true,
-                          });
-                          const linkedExtras = it.groupSectionId
-                            ? extrasBySection.get(it.groupSectionId) || []
-                            : [];
-                          return (
-                            <div
-                              key={it.cartId || `m-${mIdx}`}
-                              className={
-                                mIdx > 0
-                                  ? "pt-2 border-t border-dashed border-black/40"
-                                  : ""
-                              }
-                            >
+                    <div key={entry.key || entryIdx} className="space-y-3">
+                      {entry.mainItems.map((it, mIdx) => {
+                        const modifierLines = getReceiptModifierLines(it, {
+                          includeSubOptions: true,
+                          includeDressingOptions: true,
+                        });
+                        const linkedExtras = it.groupSectionId
+                          ? extrasBySection.get(it.groupSectionId) || []
+                          : [];
+                        return (
+                          <div key={it.cartId || `m-${mIdx}`} className="space-y-1.5">
+                            <div className="leading-snug receipt-bold text-[15px]">
+                              {entry.displayCode ? `${entry.displayCode} ` : ""}
+                              {entry.displayName}
+                            </div>
+                            <div className="pl-2 border-l-2 border-black/40">
                               <div className="flex items-start leading-snug">
                                 <span className="receipt-bold mr-1.5 text-[14px] whitespace-nowrap">
                                   {it.qty} ×
@@ -353,16 +346,16 @@ const KitchenOrderTicket = ({
                                 </div>
                               )}
                             </div>
-                          );
-                        })}
-                        {unlinkedExtras.length > 0 && (
-                          <div
-                            className={`space-y-1.5 ${
-                              entry.mainItems.length > 0
-                                ? "pt-2 border-t border-dashed border-black/40"
-                                : ""
-                            }`}
-                          >
+                          </div>
+                        );
+                      })}
+                      {unlinkedExtras.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="leading-snug receipt-bold text-[15px]">
+                            {entry.displayCode ? `${entry.displayCode} ` : ""}
+                            {entry.displayName}
+                          </div>
+                          <div className="pl-2 space-y-1.5 border-l-2 border-black/40">
                             {unlinkedExtras.map((it, eIdx) => {
                               const modifierLines = getReceiptModifierLines(it, {
                                 includeSubOptions: true,
@@ -388,8 +381,8 @@ const KitchenOrderTicket = ({
                               );
                             })}
                           </div>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                   );
                 }

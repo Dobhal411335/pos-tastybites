@@ -947,10 +947,7 @@ function writeReceiptItem(e, item) {
     }
   }
   if (item.notes || item.specialInstructions) {
-    writeWrapped(
-      e,
-      `   Note: ${toPrinterText(item.notes || item.specialInstructions)}`,
-    );
+    // Customer receipt intentionally omits item notes.
   }
 }
 
@@ -1034,9 +1031,15 @@ function writeGroupedTicketItem(
     }
   }
 
-  writeHeader();
+  if (entry.mainItems.length === 0 && unlinkedExtras.length > 0) {
+    writeHeader();
+    for (const it of unlinkedExtras) writeSubLine(it, true);
+    return;
+  }
+
   entry.mainItems.forEach((it, idx) => {
-    if (idx > 0) e.line("  ---");
+    if (idx > 0) e.line("");
+    writeHeader();
     writeSubLine(it, false);
     const linked = it.groupSectionId
       ? extrasBySection.get(it.groupSectionId) || []
@@ -1046,7 +1049,8 @@ function writeGroupedTicketItem(
     }
   });
   if (unlinkedExtras.length > 0) {
-    if (entry.mainItems.length > 0) e.line("  ---");
+    e.line("");
+    writeHeader();
     for (const it of unlinkedExtras) writeSubLine(it, true);
   }
 }
@@ -1067,9 +1071,11 @@ function writeGroupedReceiptItem(e, entry) {
     }
   }
 
-  e.bold(true);
-  e.line(entry.header);
-  e.bold(false);
+  const writeHeader = () => {
+    e.bold(true);
+    e.line(entry.header);
+    e.bold(false);
+  };
 
   const writeSubReceipt = (item, isExtra, overrideRight = null) => {
     const qty = item.qty ?? 1;
@@ -1110,23 +1116,28 @@ function writeGroupedReceiptItem(e, entry) {
         writeWrapped(e, `     ${row.left}`);
       }
     }
-    if (item.notes || item.specialInstructions) {
-      writeWrapped(
-        e,
-        `     Note: ${toPrinterText(item.notes || item.specialInstructions)}`,
-      );
-    }
   };
 
+  if (entry.mainItems.length === 0 && unlinkedExtras.length > 0) {
+    writeHeader();
+    for (const it of unlinkedExtras) writeSubReceipt(it, true);
+    return;
+  }
+
   entry.mainItems.forEach((it, idx) => {
-    if (idx > 0) e.line("  ---");
+    if (idx > 0) e.line("");
+    writeHeader();
     const linked = it.groupSectionId
       ? extrasBySection.get(it.groupSectionId) || []
       : [];
     writeSubReceipt(it, false, itemLineTotalForPrint(it));
     for (const ex of linked) writeSubReceipt(ex, true);
   });
-  for (const it of unlinkedExtras) writeSubReceipt(it, true);
+  if (unlinkedExtras.length > 0) {
+    e.line("");
+    writeHeader();
+    for (const it of unlinkedExtras) writeSubReceipt(it, true);
+  }
 }
 
 /**

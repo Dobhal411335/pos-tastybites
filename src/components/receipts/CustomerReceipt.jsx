@@ -355,27 +355,24 @@ const CustomerReceipt = ({
       }
     }
     return (
-      <div key={entry.key || idx} className="mb-2.5 space-y-1.5 text-[11px]">
-        <div className="receipt-bold">
-          {entry.displayCode ? `${entry.displayCode} ` : ""}
-          {entry.displayName}
-        </div>
-        <div className="pl-2 space-y-1.5 border-l border-zinc-400">
-          {entry.mainItems.map((it, mIdx) => {
-            const modifierLines = getReceiptModifierLines(it, {
-              includeGroupNames: false,
-              includeDressingOptions: true,
-              paidOnly: true,
-            });
-            const linkedExtras = it.groupSectionId
-              ? extrasBySection.get(it.groupSectionId) || []
-              : [];
-            const variantTotal = getItemLineTotal(it);
-            return (
-              <div
-                key={it.cartId || `m-${mIdx}`}
-                className={mIdx > 0 ? "pt-1 border-t border-dashed border-zinc-300" : ""}
-              >
+      <div key={entry.key || idx} className="mb-2.5 space-y-2 text-[11px]">
+        {entry.mainItems.map((it, mIdx) => {
+          const modifierLines = getReceiptModifierLines(it, {
+            includeGroupNames: false,
+            includeDressingOptions: true,
+            paidOnly: true,
+          });
+          const linkedExtras = it.groupSectionId
+            ? extrasBySection.get(it.groupSectionId) || []
+            : [];
+          const variantTotal = getItemLineTotal(it);
+          return (
+            <div key={it.cartId || `m-${mIdx}`}>
+              <div className="receipt-bold">
+                {entry.displayCode ? `${entry.displayCode} ` : ""}
+                {entry.displayName}
+              </div>
+              <div className="pl-2 mt-0.5 border-l border-zinc-400">
                 <div className="flex justify-between items-start gap-2 text-[10px] font-semibold">
                   <div className="flex-1 pr-1">
                     {it.qty > 1 ? `${it.qty} × ` : "1 × "}
@@ -405,44 +402,40 @@ const CustomerReceipt = ({
                       ))}
                     </div>
                   )}
-                  {it.notes ? (
-                    <div className="pl-2 mt-0.5 text-[9px] italic text-zinc-700">
-                      Note: {it.notes}
-                    </div>
-                  ) : null}
                 </div>
               </div>
-            );
-          })}
-        </div>
+            </div>
+          );
+        })}
         {unlinkedExtras.length > 0 && (
-          <div className="pl-2.5 space-y-1 border-l border-zinc-300">
-            {unlinkedExtras.map((it, eIdx) => {
-              const modifierLines = getReceiptModifierLines(it, {
-                includeGroupNames: false,
-                includeDressingOptions: true,
-                paidOnly: true,
-              });
-              return (
-                <div key={it.cartId || `e-${eIdx}`} className="text-[10px]">
-                  <div className="flex justify-between items-start gap-2">
-                    <div className="flex-1 pr-1">
-                      + {it.qty > 1 ? `${it.qty} × ` : ""}
-                      {it.name}
+          <div>
+            <div className="receipt-bold">
+              {entry.displayCode ? `${entry.displayCode} ` : ""}
+              {entry.displayName}
+            </div>
+            <div className="pl-2.5 mt-0.5 space-y-1 border-l border-zinc-300">
+              {unlinkedExtras.map((it, eIdx) => {
+                const modifierLines = getReceiptModifierLines(it, {
+                  includeGroupNames: false,
+                  includeDressingOptions: true,
+                  paidOnly: true,
+                });
+                return (
+                  <div key={it.cartId || `e-${eIdx}`} className="text-[10px]">
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="flex-1 pr-1">
+                        + {it.qty > 1 ? `${it.qty} × ` : ""}
+                        {it.name}
+                      </div>
+                      <span className="shrink-0 text-[9px] text-zinc-600 tabular-nums">
+                        ${getItemLineTotal(it).toFixed(2)}
+                      </span>
                     </div>
-                    <span className="shrink-0 text-[9px] text-zinc-600 tabular-nums">
-                      ${getItemLineTotal(it).toFixed(2)}
-                    </span>
+                    {renderReceiptModifierLines(modifierLines, "pl-2")}
                   </div>
-                  {renderReceiptModifierLines(modifierLines, "pl-2")}
-                  {it.notes ? (
-                    <div className="pl-2 mt-0.5 text-[9px] italic text-zinc-700">
-                      Note: {it.notes}
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
@@ -475,11 +468,6 @@ const CustomerReceipt = ({
                 {item.size}
               </div>
               {renderReceiptModifierLines(modifierLines, "pl-2")}
-              {item.notes ? (
-                <div className="pl-2 mt-0.5 text-[9px] italic text-zinc-700">
-                  Note: {item.notes}
-                </div>
-              ) : null}
             </div>
           </>
         ) : (
@@ -495,11 +483,6 @@ const CustomerReceipt = ({
               </span>
             </div>
             {renderReceiptModifierLines(modifierLines, "pl-3")}
-            {item.notes ? (
-              <div className="pl-3 mt-0.5 text-[9px] italic text-zinc-700">
-                Note: {item.notes}
-              </div>
-            ) : null}
           </>
         )}
       </div>
